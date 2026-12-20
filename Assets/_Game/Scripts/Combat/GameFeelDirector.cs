@@ -22,6 +22,7 @@ namespace Luo2.Gameplay
 
         private float _hitstopRemaining;
         private float _bulletTimeRemaining;
+        private float _guidedSlowMoRemaining;
         private float _shakeAmplitude;
         private float _shakeRemaining;
 
@@ -66,6 +67,18 @@ namespace Luo2.Gameplay
             ApplyTimeScale();
         }
 
+        public void TriggerGuidedTutorialSlowMo(float seconds)
+        {
+            _guidedSlowMoRemaining = Mathf.Max(_guidedSlowMoRemaining, seconds);
+            ApplyTimeScale();
+        }
+
+        public void ClearGuidedTutorialSlowMo()
+        {
+            _guidedSlowMoRemaining = 0f;
+            ApplyTimeScale();
+        }
+
         public void TriggerShake(float amplitude, float duration)
         {
             _shakeAmplitude = Mathf.Max(_shakeAmplitude, amplitude);
@@ -82,6 +95,11 @@ namespace Luo2.Gameplay
             if (_hitstopRemaining > 0f)
             {
                 Time.timeScale = 0.03f;
+                return;
+            }
+            if (_guidedSlowMoRemaining > 0f)
+            {
+                Time.timeScale = 0.18f;
                 return;
             }
             if (_bulletTimeRemaining > 0f)
@@ -102,6 +120,11 @@ namespace Luo2.Gameplay
                 {
                     _hitstopRemaining -= unscaled;
                     if (_hitstopRemaining <= 0f) changed = true;
+                }
+                else if (_guidedSlowMoRemaining > 0f)
+                {
+                    _guidedSlowMoRemaining -= unscaled;
+                    if (_guidedSlowMoRemaining <= 0f) changed = true;
                 }
                 else if (_bulletTimeRemaining > 0f)
                 {
@@ -149,18 +172,18 @@ namespace Luo2.Gameplay
             });
         }
 
-        public void SpawnShockwaveRing(Vector3 pos, Color color, float endScale = 2.6f, float duration = 0.26f)
+        public void SpawnShockwaveRing(Vector3 pos, Color color, float endScale = 2.6f, float duration = 0.26f, bool flatGround = false)
         {
             if (ringSprite == null) return;
             var go = new GameObject("Fx_Ring");
             go.transform.position = pos;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = ringSprite;
-            sr.sortingOrder = SortingOrder.CombatVfx;
+            sr.sortingOrder = flatGround ? SortingOrder.GroundDecals + 2 : SortingOrder.CombatVfx;
             sr.color = color;
 
-            Vector3 s0 = new Vector3(0.35f, 0.18f, 1f);
-            Vector3 s1 = new Vector3(endScale, endScale * 0.42f, 1f);
+            Vector3 s0 = flatGround ? new Vector3(0.45f, 0.16f, 1f) : new Vector3(0.35f, 0.35f, 1f);
+            Vector3 s1 = flatGround ? new Vector3(endScale, endScale * 0.34f, 1f) : new Vector3(endScale * 0.62f, endScale * 0.62f, 1f);
             go.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx

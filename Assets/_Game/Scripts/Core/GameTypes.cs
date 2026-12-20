@@ -22,7 +22,7 @@ namespace Luo2.Core
         Dancer = 0,
         Guard = 1,
         Delivery = 2,
-        PatrolCaptainBoss = 3
+        WuShuruiTieflingBoss = 3
     }
 
     public enum PoseState
@@ -78,7 +78,6 @@ namespace Luo2.Core
 
     /// <summary>
     /// Central named sorting order table.
-    /// Notice FingerOverlay sits ABOVE HeldWeapon so the character's fingers visually wrap OVER the grip!
     /// </summary>
     public static class SortingOrder
     {
@@ -95,23 +94,14 @@ namespace Luo2.Core
         public const int ActiveHero = 25;
         public const int HeldWeapon = 27;
         public const int HeroFingerOverlay = 29;
+        public const int DwarfShoulderCannon = 31;
         public const int Projectiles = 40;
         public const int CombatVfx = 50;
         public const int TelegraphBadges = 60;
     }
 
     /// <summary>
-    /// Per-sprite hand grip anchor (in local character units from foot pivot) + grip angle.
-    /// </summary>
-    [Serializable]
-    public struct SpriteHandAnchor
-    {
-        public Vector2 localGripPos;
-        public float restAngleDeg;
-    }
-
-    /// <summary>
-    /// Locked core combat parameters from PLANNING-BOOK.md + upgraded action depth tuning.
+    /// Core combat & Chapter 1 progression tuning.
     /// </summary>
     public static class CombatTuning
     {
@@ -121,9 +111,9 @@ namespace Luo2.Core
         public const float RedBulletTimeDuration = 0.30f;
         public const float RedBulletTimeScale = 0.28f;
 
-        public const float YellowWindup = 0.80f;
-        public const float RedWindup = 0.88f;
-        public const float GoldParryWindow = 0.42f;
+        public const float YellowWindup = 0.82f;
+        public const float RedWindup = 0.90f;
+        public const float GoldParryWindow = 0.45f;
 
         public const int MaxAssistPoints = 6;
         public const int StartAssistPoints = 3;
@@ -144,5 +134,12 @@ namespace Luo2.Core
 
         public const float ChargeHoldThreshold = 0.28f;
         public const int NailsForDetonation = 2;
+
+        // Hero Unique Trait & Ultimate Parameters (Chapter 1 Unlock)
+        public const float MaxTraitGauge = 100f;
+        public const float LuoRedHotDuration = 12.0f;
+        public const float LuoRedHotDamageMultiplier = 1.55f;
+        public const float XiaOverdriveDuration = 12.0f;
+        public const float MaxUltimateGauge = 100f;
     }
 }

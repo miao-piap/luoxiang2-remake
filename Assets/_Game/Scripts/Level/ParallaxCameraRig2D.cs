@@ -3,8 +3,9 @@ using UnityEngine;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// Enforces landscape orientation on mobile, smoothly tracks the active hero within clamped
-    /// stage bounds (never leaking empty edges), and drives multi-layer 2D parallax backgrounds.
+    /// Enforces landscape-only orientation on Android, adapts framing cleanly for ultrawide
+    /// 20:9 / 21:9 mobile screens (e.g. 2400x1080) without ever exposing background edges,
+    /// and drives multi-layer 2D parallax scrolling.
     /// </summary>
     public sealed class ParallaxCameraRig2D : MonoBehaviour
     {
@@ -20,7 +21,7 @@ namespace Luo2.Gameplay
         public float minWorldX = 0f;
         public float maxWorldX = 57.6f;
         public float fixedCameraY = 0f;
-        public float orthoSize = 5.4f;
+        public float baseOrthoSize = 5.4f;
         public ParallaxLayer[] layers;
 
         private float _currentX;
@@ -35,16 +36,31 @@ namespace Luo2.Gameplay
                 Screen.orientation = ScreenOrientation.LandscapeLeft;
 
             if (targetCamera == null) targetCamera = GetComponent<Camera>();
-            if (targetCamera != null)
-            {
-                targetCamera.orthographic = true;
-                targetCamera.orthographicSize = orthoSize;
-            }
+            UpdateAspectOrthoSize();
             _currentX = transform.position.x;
+        }
+
+        private void UpdateAspectOrthoSize()
+        {
+            if (targetCamera == null) return;
+            targetCamera.orthographic = true;
+            // On ultrawide 20:9 / 21:9 phones (aspect > 1.85), zoom slightly inward vertically (down to 4.95)
+            // while keeping vertical floor & awning visibility full and heroes large & readable on mobile!
+            float aspect = targetCamera.aspect;
+            float size = aspect > 1.95f ? 5.05f : baseOrthoSize;
+            targetCamera.orthographicSize = size;
+        }
+
+        public void SetStageBounds(float minX, float maxX)
+        {
+            minWorldX = minX;
+            maxWorldX = maxX;
+            _currentX = ClampCameraX(_currentX);
         }
 
         public void SnapToHero()
         {
+            UpdateAspectOrthoSize();
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (hero != null)
             {
@@ -55,6 +71,7 @@ namespace Luo2.Gameplay
 
         private void LateUpdate()
         {
+            UpdateAspectOrthoSize();
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (hero != null)
             {

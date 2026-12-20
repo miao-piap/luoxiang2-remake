@@ -223,6 +223,11 @@ MonoBehaviour:
   attackSprite: {fileID: 21300000, guid: 3a9fb3c093aa19f45ade0a2364fe8494, type: 3}
   attack2Sprite: {fileID: 21300000, guid: aed0f68babd29704f9d176e715cf9d5d, type: 3}
   hurtSprite: {fileID: 21300000, guid: ed79a7d6a48bf7e47b10a32f761bd1e7, type: 3}
+  altIdleSprite: {fileID: 0}
+  altRunFrames: []
+  altAttackSprite: {fileID: 0}
+  altAttack2Sprite: {fileID: 0}
+  altHurtSprite: {fileID: 0}
   idleFingerSprite: {fileID: 21300000, guid: 45bac2dcc1478b34bbd9d7a209d7bc86, type: 3}
   runFingerSprites:
   - {fileID: 21300000, guid: 64d016cf2457eea46ac80fe9ac357793, type: 3}
@@ -232,20 +237,22 @@ MonoBehaviour:
   attackFingerSprite: {fileID: 21300000, guid: f5bc592b03679494cad2e723ea4d9a90, type: 3}
   attack2FingerSprite: {fileID: 21300000, guid: 7917389f42c65f74ca013cb8612542e9, type: 3}
   hurtFingerSprite: {fileID: 21300000, guid: ebcb78f4dbbe6da4295bbf0addb4a93d, type: 3}
-  idleGrip: {x: 0.5486, y: 1.32}
+  idleGrip: {x: 0.52, y: 1.0343}
   runGrips:
-  - {x: 0.6171, y: 1.2857}
-  - {x: 0.4571, y: 1}
-  - {x: 0.6286, y: 1.2229}
-  - {x: 0.6114, y: 1.3086}
-  attackGrip: {x: 0.8457, y: 1.3771}
-  attack2Grip: {x: 0.6, y: 0.6743}
-  hurtGrip: {x: 0.6171, y: 1.16}
+  - {x: 0.6057, y: 1.0286}
+  - {x: 0.36, y: 1.0171}
+  - {x: 0.5829, y: 1.0114}
+  - {x: 0.6229, y: 1.0514}
+  attackGrip: {x: 0.7257, y: 1.1314}
+  attack2Grip: {x: 0.2971, y: 0.88}
+  hurtGrip: {x: 0.4229, y: 1}
   visualRoot: {fileID: 3052443628870488009}
   bodyRenderer: {fileID: 3182732660271234657}
   fingerOverlayRenderer: {fileID: 5945797677814652197}
   weaponPivot: {fileID: 7246489505220065802}
   weaponRenderer: {fileID: 5971178895909560838}
+  shoulderCannonPivot: {fileID: 7688557354593889900}
+  shoulderCannonRenderer: {fileID: 7114693701714058095}
   shadowTransform: {fileID: 759658875269292482}
 --- !u!114 &5046449349650472390
 MonoBehaviour:
@@ -391,6 +398,7 @@ Transform:
   m_Children:
   - {fileID: 7246489505220065802}
   - {fileID: 6512163332975710033}
+  - {fileID: 7688557354593889900}
   m_Father: {fileID: 6003413981543313482}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &3182732660271234657
@@ -543,5 +551,97 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
+--- !u!1 &5801241991527229736
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7688557354593889900}
+  - component: {fileID: 7114693701714058095}
+  m_Layer: 0
+  m_Name: DwarfShoulderCannon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7688557354593889900
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5801241991527229736}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.08, y: 1.48, z: 0}
+  m_LocalScale: {x: 0.42, y: 0.42, z: 0.42}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3052443628870488009}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &7114693701714058095
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5801241991527229736}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 31
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: 748f495ccb3d68e4288619895910e7b5, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1.92, y: 1.28}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []

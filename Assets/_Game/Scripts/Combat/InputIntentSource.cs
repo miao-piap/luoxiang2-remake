@@ -20,6 +20,7 @@ namespace Luo2.Gameplay
         private bool _touchDashQueued;
         private bool _touchSwapQueued;
         private bool _touchWeaponQueued;
+        private bool _touchUltimateQueued;
         private bool _touchInteractQueued;
         private bool _touchPauseQueued;
 
@@ -31,6 +32,7 @@ namespace Luo2.Gameplay
         private bool _scriptDashQueued;
         private bool _scriptSwapQueued;
         private bool _scriptWeaponQueued;
+        private bool _scriptUltimateQueued;
         private bool _scriptInteractQueued;
 
         private float _attackHoldTimer;
@@ -46,6 +48,7 @@ namespace Luo2.Gameplay
         public bool DashPressed { get; private set; }
         public bool SwapPressed { get; private set; }
         public bool CycleWeaponPressed { get; private set; }
+        public bool UltimatePressed { get; private set; }
         public bool InteractPressed { get; private set; }
         public bool PausePressed { get; private set; }
 
@@ -67,6 +70,7 @@ namespace Luo2.Gameplay
             bool kbDash = false;
             bool kbSwap = false;
             bool kbWpn = false;
+            bool kbUlt = false;
             bool kbInt = false;
             bool kbPause = false;
 
@@ -83,6 +87,7 @@ namespace Luo2.Gameplay
                 kbDash = kb.kKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame;
                 kbSwap = kb.tabKey.wasPressedThisFrame || kb.lKey.wasPressedThisFrame;
                 kbWpn = kb.rKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame;
+                kbUlt = kb.uKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame;
                 kbInt = kb.eKey.wasPressedThisFrame;
                 kbPause = kb.escapeKey.wasPressedThisFrame;
             }
@@ -94,7 +99,7 @@ namespace Luo2.Gameplay
             {
                 MoveX = 0f;
                 DownHeld = JumpHeld = false;
-                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = InteractPressed = false;
+                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = UltimatePressed = InteractPressed = false;
                 _attackHoldTimer = 0f;
                 _chargeDispatchedForCurrentHold = false;
                 ClearQueuedActions();
@@ -137,6 +142,7 @@ namespace Luo2.Gameplay
             DashPressed = kbDash || _touchDashQueued || _scriptDashQueued;
             SwapPressed = kbSwap || _touchSwapQueued || _scriptSwapQueued;
             CycleWeaponPressed = kbWpn || _touchWeaponQueued || _scriptWeaponQueued;
+            UltimatePressed = kbUlt || _touchUltimateQueued || _scriptUltimateQueued;
             InteractPressed = kbInt || _touchInteractQueued || _scriptInteractQueued;
 
             ClearQueuedActions();
@@ -145,9 +151,9 @@ namespace Luo2.Gameplay
         private void ClearQueuedActions()
         {
             _touchAttackQueued = _touchJumpQueued = _touchDashQueued = false;
-            _touchSwapQueued = _touchWeaponQueued = _touchInteractQueued = false;
+            _touchSwapQueued = _touchWeaponQueued = _touchUltimateQueued = _touchInteractQueued = false;
             _scriptAttackQueued = _scriptChargeAttackQueued = _scriptJumpQueued = _scriptDashQueued = false;
-            _scriptSwapQueued = _scriptWeaponQueued = _scriptInteractQueued = false;
+            _scriptSwapQueued = _scriptWeaponQueued = _scriptUltimateQueued = _scriptInteractQueued = false;
         }
 
         // --- Touch UI Hooks ---
@@ -172,6 +178,7 @@ namespace Luo2.Gameplay
         public void TouchDash() => _touchDashQueued = true;
         public void TouchSwap() => _touchSwapQueued = true;
         public void TouchCycleWeapon() => _touchWeaponQueued = true;
+        public void TouchUltimate() => _touchUltimateQueued = true;
         public void TouchInteract() => _touchInteractQueued = true;
         public void TouchPause() => _touchPauseQueued = true;
 
@@ -188,6 +195,7 @@ namespace Luo2.Gameplay
         public void ScriptDash() => _scriptDashQueued = true;
         public void ScriptSwap() => _scriptSwapQueued = true;
         public void ScriptCycleWeapon() => _scriptWeaponQueued = true;
+        public void ScriptUltimate() => _scriptUltimateQueued = true;
         public void ScriptInteract() => _scriptInteractQueued = true;
     }
 }

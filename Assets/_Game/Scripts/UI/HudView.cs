@@ -14,6 +14,7 @@ namespace Luo2.UI
     {
         [Header("Sprites")]
         public Sprite luoPortrait;
+        public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
         public Sprite hammerSprite;
         public Sprite wrenchSprite;
@@ -26,6 +27,10 @@ namespace Luo2.UI
         public Image hpFillImg;
         public Text hpNumberText;
         public Image[] dashChargeImgs;
+        public Image traitFillImg;
+        public Text traitLabelText;
+        public Image ultFillImg;
+        public Text ultLabelText;
 
         public Image standbyPortraitImg;
         public Image swapCooldownOverlay;
@@ -41,7 +46,8 @@ namespace Luo2.UI
         public Text ammoCountText;
         public Button pauseButton;
 
-        [Header("Top-Center Boss Bar & Counter")]
+        [Header("Top-Center Sub-Stage, Boss Bar & Counter")]
+        public Text subStageText;
         public GameObject bossBarRoot;
         public Text bossNameText;
         public Image bossHpFillImg;
@@ -87,13 +93,14 @@ namespace Luo2.UI
             if (party == null) return;
 
             bool isLuo = party.ActiveHeroId == HeroId.Luo;
+            Sprite luoCurrentPort = (party.IsLuoRedHot && luoRagePortrait != null) ? luoRagePortrait : luoPortrait;
             if (activePortraitImg != null)
-                activePortraitImg.sprite = isLuo ? luoPortrait : xiaPortrait;
+                activePortraitImg.sprite = isLuo ? luoCurrentPort : xiaPortrait;
             if (standbyPortraitImg != null)
-                standbyPortraitImg.sprite = isLuo ? xiaPortrait : luoPortrait;
+                standbyPortraitImg.sprite = isLuo ? xiaPortrait : luoCurrentPort;
 
             if (activeHeroNameText != null)
-                activeHeroNameText.text = Loc.HeroName(party.ActiveHeroId);
+                activeHeroNameText.text = Loc.HeroName(party.ActiveHeroId, party.IsActiveHeroTransformed);
 
             float hpFrac = party.ActiveMaxHp > 0f ? Mathf.Clamp01(party.ActiveHp / party.ActiveMaxHp) : 0f;
             _ghostHpFrac = Mathf.MoveTowards(_ghostHpFrac, hpFrac, Time.unscaledDeltaTime * 0.55f);
@@ -124,6 +131,60 @@ namespace Luo2.UI
                 }
             }
 
+            // Unique Hero Trait Gauge (Luo Red-Hot Rage / Xia Dwarven Forge)
+            if (traitFillImg != null)
+            {
+                traitFillImg.fillAmount = party.ActiveTraitRatio;
+                float pulse = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 10f);
+                if (isLuo)
+                {
+                    traitFillImg.color = party.IsLuoRedHot
+                        ? new Color(1f, 0.20f * pulse, 0.12f, 1f)
+                        : new Color(0.92f, 0.34f, 0.16f, 0.95f);
+                    traitFillImg.rectTransform.localScale = party.IsLuoRedHot
+                        ? new Vector3(1f, 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 12f), 1f)
+                        : Vector3.one;
+                }
+                else
+                {
+                    traitFillImg.color = party.IsXiaOverdrive
+                        ? new Color(0.42f, 0.98f * pulse, 1f, 1f)
+                        : new Color(0.22f, 0.72f, 0.95f, 0.95f);
+                    traitFillImg.rectTransform.localScale = party.IsXiaOverdrive
+                        ? new Vector3(1f, 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 12f), 1f)
+                        : Vector3.one;
+                }
+            }
+            if (traitLabelText != null)
+            {
+                if (isLuo)
+                    traitLabelText.text = Loc.Get(party.IsLuoRedHot ? "gauge_luo_active" : "gauge_luo_label");
+                else
+                    traitLabelText.text = Loc.Get(party.IsXiaOverdrive ? "gauge_xia_active" : "gauge_xia_label");
+            }
+
+            // Shared Ultimate Gauge
+            if (ultFillImg != null)
+            {
+                ultFillImg.fillAmount = party.UltimateRatio;
+                if (party.IsUltimateReady)
+                {
+                    float p = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 11f);
+                    ultFillImg.color = new Color(1f, 0.84f * p, 0.20f, 1f);
+                }
+                else
+                {
+                    ultFillImg.color = new Color(0.64f, 0.42f, 0.96f, 0.95f);
+                }
+            }
+            if (ultLabelText != null)
+            {
+                if (party.IsUltimateReady)
+                    ultLabelText.text = Loc.Get("ult_ready");
+                else
+                    ultLabelText.text = (Loc.IsZh ? "必杀 " : "ULT ") + $"{Mathf.FloorToInt(party.UltimateGauge)}%";
+            }
+
             if (swapCooldownOverlay != null)
                 swapCooldownOverlay.fillAmount = party.SwapCooldownRatio;
 
@@ -149,27 +210,38 @@ namespace Luo2.UI
             }
 
             // Single Weapon Slot + Distinct Hero×Weapon Moveset Summary!
-            WeaponId wpn = party.CurrentWeapon;
+            bool rageLocked = isLuo && party.IsLuoRedHot;
+            WeaponId wpn = party.EffectiveWeapon;
             if (weaponNameText != null)
-                weaponNameText.text = Loc.WeaponName(wpn);
+                weaponNameText.text = Loc.WeaponName(wpn, rageLocked);
             if (movesetSummaryText != null)
                 movesetSummaryText.text = party.GetCurrentMovesetBanner();
 
             if (weaponIconImg != null)
             {
-                Sprite wSpr = wpn switch
+                if (rageLocked && luoRagePortrait != null)
                 {
-                    WeaponId.Hammer => hammerSprite,
-                    WeaponId.Wrench => wrenchSprite,
-                    WeaponId.NailPistol => pistolSprite,
-                    _ => null
-                };
-                weaponIconImg.sprite = wSpr;
-                weaponIconImg.enabled = wSpr != null;
+                    weaponIconImg.sprite = luoRagePortrait;
+                    weaponIconImg.enabled = true;
+                    weaponIconImg.color = new Color(1f, 0.86f, 0.72f, 1f);
+                }
+                else
+                {
+                    Sprite wSpr = wpn switch
+                    {
+                        WeaponId.Hammer => hammerSprite,
+                        WeaponId.Wrench => wrenchSprite,
+                        WeaponId.NailPistol => pistolSprite,
+                        _ => null
+                    };
+                    weaponIconImg.sprite = wSpr;
+                    weaponIconImg.enabled = wSpr != null;
+                    weaponIconImg.color = Color.white;
+                }
             }
 
             if (weaponCycleBadge != null)
-                weaponCycleBadge.SetActive(party.UnlockedWeapons.Count >= 2);
+                weaponCycleBadge.SetActive(party.UnlockedWeapons.Count >= 2 && !rageLocked);
 
             if (ammoBarRoot != null)
             {
@@ -209,10 +281,17 @@ namespace Luo2.UI
                     calloutText.gameObject.SetActive(false);
             }
 
-            // Top-Center Boss Bar vs Patrol Counter
+            // Top-Center Sub-Stage Banner, Boss Bar vs Patrol Counter
             var stage = Chapter1StageDirector.Instance;
             if (stage != null)
             {
+                if (subStageText != null)
+                {
+                    string stageKey = stage.CurrentSubStage == 1 ? "stage_1_1"
+                        : (stage.CurrentSubStage == 2 ? "stage_1_2" : "stage_1_3");
+                    subStageText.text = Loc.Get(stageKey);
+                }
+
                 if (hintText != null)
                     hintText.text = Loc.Get(stage.CurrentHintKey);
 
@@ -225,7 +304,7 @@ namespace Luo2.UI
                 if (bossUp)
                 {
                     var b = stage.ActiveBoss;
-                    if (bossNameText != null) bossNameText.text = Loc.Get("boss_captain");
+                    if (bossNameText != null) bossNameText.text = Loc.Get("boss_wushurui");
                     if (bossHpFillImg != null) bossHpFillImg.fillAmount = Mathf.Clamp01(b.Hp / Mathf.Max(1f, b.MaxHp));
                     if (bossPoiseFillImg != null) bossPoiseFillImg.fillAmount = Mathf.Clamp01(b.Poise / Mathf.Max(1f, b.MaxPoise));
                 }

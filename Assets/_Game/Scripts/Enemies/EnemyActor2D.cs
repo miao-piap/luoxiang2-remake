@@ -26,6 +26,7 @@ namespace Luo2.Gameplay
         public Sprite bellIntactSprite;
         public Sprite bellShatterSprite;
         public Sprite nailStuckSprite;
+        public Sprite hellfireOrbSprite;
 
         public float Hp { get; private set; }
         public float MaxHp { get; private set; }
@@ -359,14 +360,14 @@ namespace Luo2.Gameplay
         {
             if (IsMiniBoss)
             {
-                // Patrol Captain alternates fast Gold Parry halberd clashes with Red Shockwave Overhead Smashes!
-                if (_bossEnraged && _bossComboFlurryRemaining == 0 && UnityEngine.Random.value < 0.6f)
-                    _bossComboFlurryRemaining = 1; // 2-hit rapid parryable chain in Phase 2!
+                // Wu Shurui (Tiefling Boss): alternates 3-orb Hellfire Fan, Shadow-Step Gold-Parryable Cane Thrust, and Phase 2 Infernal Pillar!
+                if (_bossEnraged && _bossComboFlurryRemaining == 0 && UnityEngine.Random.value < 0.55f)
+                    _bossComboFlurryRemaining = 1;
 
-                bool doRedOverhead = _bossComboFlurryRemaining == 0 && UnityEngine.Random.value < 0.35f;
-                ActiveTelegraph = doRedOverhead ? TelegraphType.RedUnblockable : TelegraphType.GoldParry;
-                _windupRemaining = (doRedOverhead ? CombatTuning.RedWindup : CombatTuning.YellowWindup) * (_bossEnraged ? 0.82f : 1f);
-                if (doRedOverhead)
+                bool doRedInfernal = _bossComboFlurryRemaining == 0 && UnityEngine.Random.value < 0.34f;
+                ActiveTelegraph = doRedInfernal ? TelegraphType.RedUnblockable : TelegraphType.GoldParry;
+                _windupRemaining = (doRedInfernal ? CombatTuning.RedWindup : CombatTuning.YellowWindup) * (_bossEnraged ? 0.84f : 1f);
+                if (doRedInfernal)
                     anim?.PlayAttackPose(_windupRemaining, useSecondaryPose: true, 25f, 45f);
             }
             else if (enemyId == EnemyId.Delivery && distToHero > 2.8f)
@@ -382,6 +383,7 @@ namespace Luo2.Gameplay
                     : CombatTuning.YellowWindup;
             }
             UpdateTelegraphVisual();
+            Chapter1StageDirector.Instance?.NotifyEnemyWindupStarted(this);
         }
 
         private void UpdateTelegraphVisual()
@@ -423,6 +425,41 @@ namespace Luo2.Gameplay
 
             anim?.SetFacing(dir);
             anim?.PlayAttackPose(0.32f, useSecondaryPose: firedType == TelegraphType.RedUnblockable);
+
+            // Wu Shurui Tiefling Boss Ranged Hellfire 3-Orb Fan OR Shadow-Step Cane Thrust!
+            if (enemyId == EnemyId.WuShuruiTieflingBoss)
+            {
+                float dHero = Vector2.Distance(hero.transform.position, transform.position);
+                if (dHero > 2.9f && hellfireOrbSprite != null)
+                {
+                    // Fires a fan of 3 purple-crimson Tiefling Hellfire Orbs!
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        var orbGo = new GameObject("TieflingHellfireOrb");
+                        orbGo.transform.position = transform.position + new Vector3(dir * 0.75f, 1.35f + i * 0.15f, 0f);
+                        orbGo.transform.localScale = Vector3.one * 0.82f;
+                        var sr = orbGo.AddComponent<SpriteRenderer>();
+                        sr.sprite = hellfireOrbSprite;
+                        sr.sortingOrder = SortingOrder.Projectiles;
+                        var proj = orbGo.AddComponent<EnemyProjectile2D>();
+                        proj.damage = _spec.Damage * 0.75f;
+                        proj.gravity = 1.2f; // Flat fast arcane trajectory!
+                        proj.floorY = _groundY + 0.05f;
+                        proj.velocity = new Vector2(dir * 8.6f, 0.8f + i * 1.65f);
+                    }
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + new Vector3(dir * 0.8f, 1.3f, 0f),
+                        new Color(0.92f, 0.24f, 0.68f, 0.92f), 1.6f, 0.18f);
+                    AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0.15f);
+                    return;
+                }
+                else if (dHero > 2.1f)
+                {
+                    // Sinister Shadow-Step blink right in front of the hero!
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f,
+                        new Color(0.75f, 0.20f, 0.85f, 0.85f), 1.8f, 0.18f);
+                    transform.position = new Vector3(hero.transform.position.x - dir * 1.45f, _groundY, 0f);
+                }
+            }
 
             if (enemyId == EnemyId.Delivery && Vector2.Distance(hero.transform.position, transform.position) > 2.4f && mealBoxSprite != null)
             {
@@ -584,11 +621,12 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            // Boss Phase 2 Enrage at 55% HP!
-            if (IsMiniBoss && !_bossEnraged && Hp <= MaxHp * 0.55f)
+            // Boss Phase 2 Enrage at 58% HP!
+            if (IsMiniBoss && !_bossEnraged && Hp <= MaxHp * 0.58f)
             {
                 _bossEnraged = true;
-                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.1f, new Color(1f, 0.35f, 0.20f, 0.95f), 3.4f, 0.30f);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.1f, new Color(0.95f, 0.22f, 0.62f, 0.96f), 3.6f, 0.32f);
+                HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("boss_taunt_2"), new Color(1f, 0.48f, 0.82f));
             }
 
             if (!IsDazed && Poise >= MaxPoise)

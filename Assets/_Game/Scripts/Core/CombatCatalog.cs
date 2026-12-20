@@ -294,25 +294,51 @@ namespace Luo2.Core
                 PrimaryTelegraph = TelegraphType.RedUnblockable,
                 ThrowsProjectiles = true
             },
-            [EnemyId.PatrolCaptainBoss] = new EnemySpec
+            [EnemyId.WuShuruiTieflingBoss] = new EnemySpec
             {
-                Id = EnemyId.PatrolCaptainBoss,
-                NameEn = "Patrol Captain Zhao",
-                NameZh = "受控巡防队长",
-                MaxHp = 420f,
-                MaxPoise = 135f,
-                MoveSpeed = 2.55f,
-                AttackRange = 2.35f,
-                PreferredRange = 1.95f,
-                Damage = 20f,
+                Id = EnemyId.WuShuruiTieflingBoss,
+                NameEn = "Wu Shurui · Tiefling Enforcer",
+                NameZh = "吴书睿 · 斯文败类提夫林",
+                MaxHp = 480f,
+                MaxPoise = 140f,
+                MoveSpeed = 3.05f,
+                AttackRange = 4.6f,
+                PreferredRange = 2.6f,
+                Damage = 19f,
                 PrimaryTelegraph = TelegraphType.GoldParry,
-                HasFrontShield = true,
+                HasFrontShield = false,
+                ThrowsProjectiles = true,
                 IsMiniBoss = true
             }
         };
 
-        public static HeroWeaponMoveset GetMoveset(HeroId hero, WeaponId weapon)
+        /// <summary>
+        /// Special locked bare-fist berserk moveset when Luo Xiang erupts into Red-Hot Shirtless Form!
+        /// </summary>
+        public static readonly HeroWeaponMoveset LuoRedHotBerserkMoveset = new HeroWeaponMoveset
         {
+            StyleSummaryEn = "RED-HOT BERSERK [WEAPON LOCKED]: Savage Haymaker -> Volcanic Uppercut -> Earth-Shatter Double Fist | Hold [J]: Meteor Tackle!",
+            StyleSummaryZh = "【红温爆衣·狂拳锁定】狂兽摆拳 → 熔岩升龙 → 双拳轰地波 | 长按 [J]：蛮牛破城冲撞！",
+            SlashColor = new Color(1f, 0.24f, 0.14f),
+            NormalCombo = new[]
+            {
+                new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 36f, PoiseDamage = 38f, Cooldown = 0.22f, Reach = 1.95f, LungeSpeed = 6.2f, KnockVelocity = new Vector2(4.2f, 1.2f), BreaksShield = true },
+                new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 42f, PoiseDamage = 45f, Cooldown = 0.24f, Reach = 2.05f, LungeSpeed = 6.8f, KnockVelocity = new Vector2(2.8f, 11.4f), BreaksShield = true },
+                new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 64f, PoiseDamage = 70f, Cooldown = 0.34f, Reach = 2.65f, LungeSpeed = 7.5f, KnockVelocity = new Vector2(15.5f, 5.8f), BreaksShield = true, CausesWallBowling = true }
+            },
+            HoldSignatureMove = new MoveStepSpec
+            {
+                Style = AttackMotionStyle.HorizontalStrike, Damage = 74f, PoiseDamage = 82f, Cooldown = 0.38f, Reach = 2.75f, LungeSpeed = 15.5f,
+                KnockVelocity = new Vector2(18.5f, 5.2f), BreaksShield = true, CausesWallBowling = true
+            },
+            TagInMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 48f, PoiseDamage = 58f, Cooldown = 0.26f, Reach = 2.6f, KnockVelocity = new Vector2(9.5f, 6.5f), BreaksShield = true },
+            ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 82f, PoiseDamage = 85f, Cooldown = 0.32f, Reach = 3.2f, KnockVelocity = new Vector2(17.5f, 6.8f), BreaksShield = true, CausesWallBowling = true }
+        };
+
+        public static HeroWeaponMoveset GetMoveset(HeroId hero, WeaponId weapon, bool luoRedHotActive = false)
+        {
+            if (hero == HeroId.Luo && luoRedHotActive)
+                return LuoRedHotBerserkMoveset;
             if (!Weapons.TryGetValue(weapon, out var spec))
                 spec = Weapons[WeaponId.None];
             return hero == HeroId.Luo ? spec.Luo : spec.Xia;

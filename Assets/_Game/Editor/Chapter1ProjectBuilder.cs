@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -17,7 +18,8 @@ namespace Luo2.Editor
 {
     /// <summary>
     /// Upgrades Chapter 1 Prefabs, Weapon Handle Pivots, Per-Frame Hand Grip Sockets,
-    /// Interactive Street Hazards, Patrol Captain Mini-Boss, and uGUI Style/Boss HUD.
+    /// Luo Shirtless Red-Hot Rage, Xia Dwarven Rune Shoulder Cannon, Tiefling Boss Wu Shurui,
+    /// 3-Sub-Stage Tutorials, Interactive Hazards, uGUI Trait/Ult HUD, and Android Landscape APK Build!
     /// </summary>
     public static class Chapter1ProjectBuilder
     {
@@ -50,14 +52,15 @@ namespace Luo2.Editor
             Sprite slashSpr = LoadSprite("Assets/_Game/Art/UI/vfx_slash_arc.png");
             Sprite mealBoxSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_mealbox.png");
             Sprite nailSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_nail.png");
+            Sprite hellfireOrbSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_hellfire_orb.png");
             Sprite bellIntactSpr = LoadSprite("Assets/_Game/Art/Props/icon_bell_intact.png");
             Sprite bellShatterSpr = LoadSprite("Assets/_Game/Art/Props/vfx_bell_shatter.png");
 
-            // 1. Save 4-phase stride Enemy + Mini-Boss Prefabs
-            GameObject dancerPrefab = CreateEnemyPrefab("Enemy_Dancer", EnemyId.Dancer, "Dancer", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr);
-            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr);
-            GameObject deliveryPrefab = CreateEnemyPrefab("Enemy_Delivery", EnemyId.Delivery, "Delivery", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr);
-            GameObject captainPrefab = CreateEnemyPrefab("Boss_PatrolCaptain", EnemyId.PatrolCaptainBoss, "Captain", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr);
+            // 1. Save 4-phase stride Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
+            GameObject dancerPrefab = CreateEnemyPrefab("Enemy_Dancer", EnemyId.Dancer, "Dancer", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, null);
+            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, null);
+            GameObject deliveryPrefab = CreateEnemyPrefab("Enemy_Delivery", EnemyId.Delivery, "Delivery", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, null);
+            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, hellfireOrbSpr);
 
             // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
             GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, 13.0f, shadowSpr, anchorJson);
@@ -93,7 +96,7 @@ namespace Luo2.Editor
             camRig.minWorldX = 0f;
             camRig.maxWorldX = 57.6f;
             camRig.fixedCameraY = 0f;
-            camRig.orthoSize = 5.4f;
+            camRig.baseOrthoSize = 5.4f;
 
             var envRoot = new GameObject("Environment_2DParallax");
             var skyLayer = BuildTiledBackgroundStrip("SkyFar_Layer", "Assets/_Game/Art/Backgrounds/bg_sky_far.png",
@@ -122,6 +125,7 @@ namespace Luo2.Editor
             party.wrenchSprite = LoadSprite("Assets/_Game/Art/Weapons/wpn_wrench.png");
             party.pistolSprite = LoadSprite("Assets/_Game/Art/Weapons/wpn_pistol.png");
             party.nailProjSprite = nailSpr;
+            party.runeBoltSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_rune_bolt.png");
 
             var interactablesRoot = new GameObject("StageInteractables").transform;
             var pickupWrench = CreateWeaponPickup("Pickup_PipeWrench", WeaponId.Wrench, party.wrenchSprite, circleSpr,
@@ -161,27 +165,29 @@ namespace Luo2.Editor
 
             var stage = systemsGo.AddComponent<Chapter1StageDirector>();
             stage.cameraRig = camRig;
-            stage.stageMinX = 0f;
-            stage.stageMaxX = 57.6f;
+            stage.fullStageMinX = 0f;
+            stage.fullStageMaxX = 57.6f;
             stage.streetFloorY = FloorY;
-            stage.initialSpawnPos = new Vector3(3.0f, FloorY, 0f);
-            stage.enemyPrefabs = new[] { dancerPrefab, guardPrefab, deliveryPrefab, captainPrefab };
+            stage.enemyPrefabs = new[] { dancerPrefab, guardPrefab, deliveryPrefab, wuShuruiPrefab };
             stage.weaponPickups = new[] { pickupWrench, pickupHammer, pickupPistol };
             stage.checkpoints = new[] { bellCp };
             stage.breakables = crates;
             stage.streetHazards = hazards;
-            stage.bossSpawnX = 51.5f;
+            stage.bossSpawnX = 48.5f;
             stage.spawnTable = new[]
             {
-                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 10.6f, waveZone = 1 },
-                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 14.8f, waveZone = 1 },
-                new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 21.2f, waveZone = 2 },
-                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 23.0f, waveZone = 2 },
-                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 24.6f, waveZone = 2 },
-                new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 36.8f, waveZone = 3 },
-                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 39.2f, waveZone = 3 },
-                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 44.5f, waveZone = 3 },
-                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 47.8f, waveZone = 3 }
+                // Stage 1-1: Basic Tutorial
+                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 10.8f, subStage = 1 },
+                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 15.5f, subStage = 1 },
+                // Stage 1-2: Gold Parry & Interactive Street Hazards
+                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 22.2f, subStage = 2 },
+                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 25.0f, subStage = 2 },
+                new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 31.5f, subStage = 2 },
+                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 35.5f, subStage = 2 },
+                // Stage 1-3: Climax Prelude -> Tiefling Boss Wu Shurui
+                new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 36.5f, subStage = 3 },
+                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 40.5f, subStage = 3 },
+                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 44.0f, subStage = 3 }
             };
 
             Font font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/SmileySans-Oblique.ttf");
@@ -193,7 +199,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V2 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V3 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -208,6 +214,39 @@ namespace Luo2.Editor
         {
             BuildSceneAndPrefabs();
             BuildWindowsInternal("Build/Windows/LuoXiang2.exe", BuildOptions.None);
+        }
+
+        [MenuItem("LuoXiang2/4. Build Android Landscape APK")]
+        public static void BuildAndroidApk()
+        {
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
+            {
+                Debug.LogWarning("[Chapter1ProjectBuilder] Android Build Support module is not installed in Unity Hub yet. Install 'Android Build Support' (with OpenJDK & SDK/NDK) to export the landscape APK.");
+                return;
+            }
+
+            BuildSceneAndPrefabs();
+            ConfigurePlayerSettings();
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.luoxiang.hegang2");
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Build/Android/LuoXiang2.apk"));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = fullPath,
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            });
+
+            Debug.Log($"[Chapter1ProjectBuilder] Build Android APK -> {report.summary.result} (errors={report.summary.totalErrors})");
+            if (report.summary.result != BuildResult.Succeeded)
+                EditorApplication.Exit(1);
         }
 
         private static void BuildWindowsInternal(string relExePath, BuildOptions opts)
@@ -232,7 +271,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "2.1.0";
+            PlayerSettings.bundleVersion = "3.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -365,6 +404,35 @@ namespace Luo2.Editor
             anim.attack2Sprite = LoadSprite($"{prefix}_attack2.png");
             anim.hurtSprite = LoadSprite($"{prefix}_hurt.png");
 
+            if (id == HeroId.Luo)
+            {
+                string ragePrefix = "Assets/_Game/Art/Characters/LuoRage/luorage";
+                anim.altIdleSprite = LoadSprite($"{ragePrefix}_idle.png");
+                anim.altRunFrames = new[]
+                {
+                    LoadSprite($"{ragePrefix}_run0.png"),
+                    LoadSprite($"{ragePrefix}_run1.png"),
+                    LoadSprite($"{ragePrefix}_run2.png"),
+                    LoadSprite($"{ragePrefix}_run3.png")
+                };
+                anim.altAttackSprite = LoadSprite($"{ragePrefix}_attack.png");
+                anim.altAttack2Sprite = LoadSprite($"{ragePrefix}_attack2.png");
+                anim.altHurtSprite = LoadSprite($"{ragePrefix}_hurt.png");
+            }
+            else if (id == HeroId.Xia)
+            {
+                var cannonGo = new GameObject("DwarfShoulderCannon");
+                cannonGo.transform.SetParent(visGo.transform, false);
+                cannonGo.transform.localPosition = new Vector3(-0.08f, 1.48f, 0f);
+                cannonGo.transform.localScale = Vector3.one * 0.42f;
+                var cannonSr = cannonGo.AddComponent<SpriteRenderer>();
+                cannonSr.sprite = LoadSprite("Assets/_Game/Art/Props/prop_dwarf_cannon.png");
+                cannonSr.sortingOrder = SortingOrder.DwarfShoulderCannon;
+                cannonSr.enabled = false;
+                anim.shoulderCannonPivot = cannonGo.transform;
+                anim.shoulderCannonRenderer = cannonSr;
+            }
+
             anim.idleFingerSprite = LoadSprite($"{prefix}_idle_fingers.png");
             anim.runFingerSprites = new[]
             {
@@ -411,7 +479,7 @@ namespace Luo2.Editor
 
         private static GameObject CreateEnemyPrefab(string prefabName, EnemyId id, string folder,
             Sprite shadowSpr, Sprite circleSpr, Sprite ringSpr, Sprite mealBoxSpr, Sprite nailSpr,
-            Sprite bellIntactSpr, Sprite bellShatterSpr)
+            Sprite bellIntactSpr, Sprite bellShatterSpr, Sprite hellfireOrbSpr)
         {
             var root = new GameObject(prefabName);
             var rb = root.AddComponent<Rigidbody2D>();
@@ -419,7 +487,7 @@ namespace Luo2.Editor
             rb.freezeRotation = true;
 
             var col = root.AddComponent<BoxCollider2D>();
-            col.size = id == EnemyId.PatrolCaptainBoss ? new Vector2(0.98f, 2.35f) : new Vector2(0.84f, 2.05f);
+            col.size = id == EnemyId.WuShuruiTieflingBoss ? new Vector2(0.98f, 2.35f) : new Vector2(0.84f, 2.05f);
             col.offset = new Vector2(0f, col.size.y * 0.5f);
 
             var shadowGo = new GameObject("Shadow");
@@ -460,6 +528,7 @@ namespace Luo2.Editor
             actor.nailStuckSprite = nailSpr;
             actor.bellIntactSprite = bellIntactSpr;
             actor.bellShatterSprite = bellShatterSpr;
+            actor.hellfireOrbSprite = hellfireOrbSpr;
 
             string outPath = $"{PrefabDir}/{prefabName}.prefab";
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, outPath);
@@ -652,6 +721,7 @@ namespace Luo2.Editor
         private static void BuildAdaptiveCanvasUi(GameObject systemsGo, Font font, Sprite circleSpr, Sprite ringSpr, HeroPartyDirector party)
         {
             Sprite luoPort = LoadSprite("Assets/_Game/Art/UI/portrait_luo.png");
+            Sprite luoRagePort = LoadSprite("Assets/_Game/Art/UI/portrait_luo_rage.png");
             Sprite xiaPort = LoadSprite("Assets/_Game/Art/UI/portrait_xia.png");
             Sprite whiteSq = LoadSprite("Assets/_Game/Art/UI/ui_white_square.png");
 
@@ -675,13 +745,14 @@ namespace Luo2.Editor
             var hudGo = CreateUiRect("HudRoot", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var hud = hudGo.gameObject.AddComponent<HudView>();
             hud.luoPortrait = luoPort;
+            hud.luoRagePortrait = luoRagePort;
             hud.xiaPortrait = xiaPort;
             hud.hammerSprite = party.hammerSprite;
             hud.wrenchSprite = party.wrenchSprite;
             hud.pistolSprite = party.pistolSprite;
 
-            // Top-Left Active Hero & Standby Partner
-            var topLeft = CreateUiRect("TopLeftParty", hudGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -12f), new Vector2(620f, 150f));
+            // Top-Left Active Hero, Trait Gauge, Ultimate Gauge & Standby Partner
+            var topLeft = CreateUiRect("TopLeftParty", hudGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -12f), new Vector2(620f, 196f));
             topLeft.pivot = new Vector2(0f, 1f);
 
             var activePortRt = CreateUiRect("ActivePortrait", topLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(116f, 116f));
@@ -719,9 +790,37 @@ namespace Luo2.Editor
             for (int i = 0; i < 2; i++)
             {
                 var dRt = CreateUiPanel($"DashPip_{i}", topLeft, new Color(0.35f, 0.90f, 1f),
-                    new Vector2(0f, 1f), new Vector2(128f + i * 74f, -82f), new Vector2(66f, 12f));
+                    new Vector2(0f, 1f), new Vector2(128f + i * 74f, -80f), new Vector2(66f, 10f));
                 hud.dashChargeImgs[i] = dRt.GetComponent<Image>();
             }
+
+            // Hero Unique Trait Gauge (Red-Hot Rage / Dwarven Forge)
+            var traitBg = CreateUiPanel("TraitBarBg", topLeft, new Color(0.10f, 0.08f, 0.13f, 0.92f),
+                new Vector2(0f, 1f), new Vector2(128f, -96f), new Vector2(310f, 22f));
+            var traitFill = CreateUiPanel("TraitFill", traitBg, new Color(0.92f, 0.34f, 0.16f, 1f),
+                new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(304f, 16f));
+            traitFill.pivot = new Vector2(0f, 0.5f);
+            hud.traitFillImg = traitFill.GetComponent<Image>();
+            hud.traitFillImg.sprite = whiteSq;
+            hud.traitFillImg.type = Image.Type.Filled;
+            hud.traitFillImg.fillMethod = Image.FillMethod.Horizontal;
+            hud.traitLabelText = CreateUiText("TraitLabel", traitBg, font, 15, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 20f));
+            hud.traitLabelText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            // Shared Ultimate Gauge
+            var ultBg = CreateUiPanel("UltBarBg", topLeft, new Color(0.10f, 0.08f, 0.14f, 0.92f),
+                new Vector2(0f, 1f), new Vector2(128f, -124f), new Vector2(310f, 22f));
+            var ultFill = CreateUiPanel("UltFill", ultBg, new Color(0.64f, 0.42f, 0.96f, 1f),
+                new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(304f, 16f));
+            ultFill.pivot = new Vector2(0f, 0.5f);
+            hud.ultFillImg = ultFill.GetComponent<Image>();
+            hud.ultFillImg.sprite = whiteSq;
+            hud.ultFillImg.type = Image.Type.Filled;
+            hud.ultFillImg.fillMethod = Image.FillMethod.Horizontal;
+            hud.ultLabelText = CreateUiText("UltLabel", ultBg, font, 15, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 20f));
+            hud.ultLabelText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
             var buddyRoot = CreateUiRect("StandbyPartner", topLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(456f, -8f), new Vector2(92f, 92f));
             buddyRoot.pivot = new Vector2(0f, 1f);
@@ -754,13 +853,17 @@ namespace Luo2.Editor
                 hud.assistPointImgs[i] = apRt.GetComponent<Image>();
             }
 
-            // Top-Center Boss HP & Poise Banner + Patrol Counter
+            // Top-Center Sub-Stage Label, Boss HP & Poise Banner + Patrol Counter
+            hud.subStageText = CreateUiText("SubStageLabel", hudGo, font, 20, TextAnchor.MiddleCenter, new Color(1f, 0.90f, 0.52f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(680f, 28f));
+            hud.subStageText.rectTransform.pivot = new Vector2(0.5f, 1f);
+
             hud.enemiesLeftText = CreateUiText("EnemiesRemaining", hudGo, font, 24, TextAnchor.MiddleCenter, new Color(0.95f, 0.92f, 0.85f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(420f, 36f));
+                new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(420f, 36f));
             hud.enemiesLeftText.rectTransform.pivot = new Vector2(0.5f, 1f);
 
             var bossRoot = CreateUiPanel("BossHudRoot", hudGo, new Color(0.10f, 0.08f, 0.12f, 0.92f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(540f, 82f));
+                new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(540f, 82f));
             bossRoot.pivot = new Vector2(0.5f, 1f);
             hud.bossBarRoot = bossRoot.gameObject;
             hud.bossNameText = CreateUiText("BossName", bossRoot, font, 23, TextAnchor.MiddleCenter, new Color(1f, 0.84f, 0.30f),
@@ -838,10 +941,10 @@ namespace Luo2.Editor
             hud.calloutText.gameObject.SetActive(false);
 
             var hintPill = CreateUiPanel("HintBanner", hudGo, new Color(0.08f, 0.08f, 0.12f, 0.80f),
-                new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(1140f, 44f));
+                new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(1040f, 44f));
             hintPill.pivot = new Vector2(0.5f, 0f);
-            hud.hintText = CreateUiText("HintText", hintPill, font, 21, TextAnchor.MiddleCenter, new Color(0.94f, 0.92f, 0.84f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1110f, 40f));
+            hud.hintText = CreateUiText("HintText", hintPill, font, 20, TextAnchor.MiddleCenter, new Color(0.94f, 0.92f, 0.84f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1010f, 40f));
             hud.hintText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
             // Touch Controls Layer
@@ -874,15 +977,43 @@ namespace Luo2.Editor
             touchCtrl.xiaPortrait = xiaPort;
 
             touchCtrl.attackPad = CreateTouchPadButton("Pad_Attack", touchRoot, circleSpr, font, "ATK",
-                new Vector2(-135f, 130f), 172f, new Color(0.86f, 0.28f, 0.22f, 0.88f));
+                new Vector2(-135f, 130f), 172f, new Color(0.86f, 0.28f, 0.22f, 0.88f), out _);
+            var atkChargeRt = CreateUiRect("AttackChargeRing", touchCtrl.attackPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(194f, 194f));
+            atkChargeRt.pivot = new Vector2(0.5f, 0.5f);
+            touchCtrl.attackChargeRing = atkChargeRt.gameObject.AddComponent<Image>();
+            touchCtrl.attackChargeRing.sprite = ringSpr;
+            touchCtrl.attackChargeRing.color = new Color(1f, 0.88f, 0.22f, 0.96f);
+            touchCtrl.attackChargeRing.type = Image.Type.Filled;
+            touchCtrl.attackChargeRing.fillMethod = Image.FillMethod.Radial360;
+            touchCtrl.attackChargeRing.raycastTarget = false;
+            touchCtrl.attackChargeRing.enabled = false;
+
             touchCtrl.jumpPad = CreateTouchPadButton("Pad_Jump", touchRoot, circleSpr, font, "JUMP",
-                new Vector2(-325f, 110f), 146f, new Color(0.20f, 0.58f, 0.86f, 0.85f));
+                new Vector2(-325f, 110f), 146f, new Color(0.20f, 0.58f, 0.86f, 0.85f), out _);
             touchCtrl.dashPad = CreateTouchPadButton("Pad_Dash", touchRoot, circleSpr, font, "DASH",
-                new Vector2(-305f, 275f), 144f, new Color(0.22f, 0.75f, 0.72f, 0.85f));
+                new Vector2(-305f, 275f), 144f, new Color(0.22f, 0.75f, 0.72f, 0.85f), out _);
             touchCtrl.swapPad = CreateTouchPadButton("Pad_Swap", touchRoot, circleSpr, font, "SWAP",
-                new Vector2(-120f, 320f), 148f, new Color(0.88f, 0.66f, 0.16f, 0.90f));
+                new Vector2(-120f, 320f), 148f, new Color(0.88f, 0.66f, 0.16f, 0.90f), out touchCtrl.swapLabelText);
+            var swapRingRt = CreateUiRect("SwapHighlightRing", touchCtrl.swapPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170f, 170f));
+            swapRingRt.pivot = new Vector2(0.5f, 0.5f);
+            touchCtrl.swapHighlightRing = swapRingRt.gameObject.AddComponent<Image>();
+            touchCtrl.swapHighlightRing.sprite = ringSpr;
+            touchCtrl.swapHighlightRing.color = new Color(1f, 0.86f, 0.18f, 0.98f);
+            touchCtrl.swapHighlightRing.raycastTarget = false;
+            touchCtrl.swapHighlightRing.enabled = false;
+
             touchCtrl.weaponPad = CreateTouchPadButton("Pad_Weapon", touchRoot, circleSpr, font, "WPN",
-                new Vector2(-465f, 215f), 140f, new Color(0.45f, 0.36f, 0.72f, 0.85f));
+                new Vector2(-465f, 215f), 140f, new Color(0.45f, 0.36f, 0.72f, 0.85f), out _);
+
+            touchCtrl.ultPad = CreateTouchPadButton("Pad_Ult", touchRoot, circleSpr, font, "ULT",
+                new Vector2(-285f, 420f), 138f, new Color(0.40f, 0.24f, 0.62f, 0.65f), out touchCtrl.ultLabelText);
+            var ultRingRt = CreateUiRect("UltReadyRing", touchCtrl.ultPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(160f, 160f));
+            ultRingRt.pivot = new Vector2(0.5f, 0.5f);
+            touchCtrl.ultReadyRing = ultRingRt.gameObject.AddComponent<Image>();
+            touchCtrl.ultReadyRing.sprite = ringSpr;
+            touchCtrl.ultReadyRing.color = new Color(1f, 0.82f, 0.18f, 0.98f);
+            touchCtrl.ultReadyRing.raycastTarget = false;
+            touchCtrl.ultReadyRing.enabled = false;
 
             // Menus
             var flow = canvasGo.AddComponent<GameFlowUiController>();
@@ -1030,7 +1161,7 @@ namespace Luo2.Editor
         }
 
         private static ActionPadButton CreateTouchPadButton(string name, Transform parent, Sprite circleSpr, Font font,
-            string label, Vector2 anchoredFromBottomRight, float diameterPx, Color baseColor)
+            string label, Vector2 anchoredFromBottomRight, float diameterPx, Color baseColor, out Text labelOut)
         {
             var rt = CreateUiRect(name, parent, new Vector2(1f, 0f), new Vector2(1f, 0f),
                 anchoredFromBottomRight, new Vector2(diameterPx, diameterPx));
@@ -1046,10 +1177,10 @@ namespace Luo2.Editor
             pad.idleColor = baseColor;
             pad.pressedColor = new Color(1f, 0.88f, 0.30f, 0.98f);
 
-            var txt = CreateUiText("Label", rt, font, 28, TextAnchor.MiddleCenter, Color.white,
+            labelOut = CreateUiText("Label", rt, font, 28, TextAnchor.MiddleCenter, Color.white,
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(diameterPx - 16f, 44f));
-            txt.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            txt.text = label;
+            labelOut.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            labelOut.text = label;
             return pad;
         }
     }

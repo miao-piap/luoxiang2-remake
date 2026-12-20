@@ -27,6 +27,13 @@ namespace Luo2.UI
         public ActionPadButton dashPad;
         public ActionPadButton swapPad;
         public ActionPadButton weaponPad;
+        public ActionPadButton ultPad;
+
+        public Image attackChargeRing;
+        public Image swapHighlightRing;
+        public Text swapLabelText;
+        public Image ultReadyRing;
+        public Text ultLabelText;
 
         public Image swapPartnerIcon;
         public Sprite luoPortrait;
@@ -55,6 +62,8 @@ namespace Luo2.UI
                 swapPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchSwap(); };
             if (weaponPad != null)
                 weaponPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchCycleWeapon(); };
+            if (ultPad != null)
+                ultPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchUltimate(); };
         }
 
         public void RefreshVisibility()
@@ -76,13 +85,73 @@ namespace Luo2.UI
         {
             if (touchLayerRoot == null || !touchLayerRoot.activeSelf) return;
 
+            var input = InputIntentSource.Instance;
+            if (attackChargeRing != null)
+            {
+                float charge = input != null ? input.ChargeProgress01 : 0f;
+                bool charging = charge > 0.02f;
+                attackChargeRing.enabled = charging;
+                attackChargeRing.fillAmount = charge;
+            }
+
             var party = HeroPartyDirector.Instance;
             if (party != null)
             {
                 if (swapPartnerIcon != null)
                     swapPartnerIcon.sprite = party.ActiveHeroId == HeroId.Luo ? xiaPortrait : luoPortrait;
+
+                bool rageLocked = party.ActiveHeroId == HeroId.Luo && party.IsLuoRedHot;
                 if (weaponPad != null)
-                    weaponPad.gameObject.SetActive(party.UnlockedWeapons.Count >= 2);
+                    weaponPad.gameObject.SetActive(party.UnlockedWeapons.Count >= 2 && !rageLocked);
+
+                bool parryReady = party.IsGoldParryAvailableNearHero;
+                bool chainReady = party.IsChainReady;
+                bool highlightSwap = parryReady || chainReady;
+                if (swapHighlightRing != null)
+                {
+                    swapHighlightRing.enabled = highlightSwap;
+                    if (highlightSwap)
+                    {
+                        float s = 1.06f + 0.10f * Mathf.Sin(Time.unscaledTime * 14f);
+                        swapHighlightRing.rectTransform.localScale = new Vector3(s, s, 1f);
+                        swapHighlightRing.color = new Color(1f, 0.86f, 0.18f, 0.98f);
+                    }
+                }
+                if (swapPad != null)
+                    swapPad.transform.localScale = highlightSwap
+                        ? Vector3.one * (1.12f + 0.04f * Mathf.Sin(Time.unscaledTime * 14f))
+                        : Vector3.one;
+                if (swapLabelText != null)
+                {
+                    if (parryReady) swapLabelText.text = Loc.IsZh ? "金闪!" : "PARRY!";
+                    else if (chainReady) swapLabelText.text = Loc.IsZh ? "连携!" : "CHAIN!";
+                    else swapLabelText.text = Loc.IsZh ? "换人" : "SWAP";
+                }
+
+                bool ultReady = party.IsUltimateReady;
+                if (ultReadyRing != null)
+                {
+                    ultReadyRing.enabled = ultReady;
+                    if (ultReady)
+                    {
+                        float s = 1.06f + 0.10f * Mathf.Sin(Time.unscaledTime * 12f);
+                        ultReadyRing.rectTransform.localScale = new Vector3(s, s, 1f);
+                    }
+                }
+                if (ultPad != null)
+                {
+                    Color c = ultReady
+                        ? new Color(1f, 0.72f, 0.18f, 0.96f)
+                        : new Color(0.40f, 0.24f, 0.62f, 0.65f);
+                    ultPad.idleColor = c;
+                    if (ultPad.backgroundImg != null) ultPad.backgroundImg.color = c;
+                }
+                if (ultLabelText != null)
+                {
+                    ultLabelText.text = ultReady
+                        ? (Loc.IsZh ? "大招!" : "ULT!")
+                        : (Loc.IsZh ? "ULT" : "ULT");
+                }
             }
         }
 

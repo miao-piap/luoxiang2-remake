@@ -31,6 +31,8 @@ namespace Luo2.Gameplay
         private float _activeTimer;
         private float _tickTimer;
         private int _scooterDir = 1;
+        private readonly System.Collections.Generic.HashSet<EnemyActor2D> _scooterVictims =
+            new System.Collections.Generic.HashSet<EnemyActor2D>();
 
         private void Awake()
         {
@@ -53,6 +55,7 @@ namespace Luo2.Gameplay
         {
             IsTriggered = false;
             _activeTimer = 0f;
+            _scooterVictims.Clear();
             transform.position = _initialPosition;
             transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x), transform.localScale.y, 1f);
             if (mainRenderer != null && _initialSprite != null)
@@ -83,6 +86,7 @@ namespace Luo2.Gameplay
         {
             if (IsTriggered) return;
             IsTriggered = true;
+            _scooterVictims.Clear();
             TotalHazardActivations++;
 
             switch (kind)
@@ -167,6 +171,8 @@ namespace Luo2.Gameplay
                     if (Mathf.Abs(e.transform.position.x - transform.position.x) <= 1.15f &&
                         Mathf.Abs(e.transform.position.y - transform.position.y) <= 1.4f)
                     {
+                        if (_scooterVictims.Contains(e)) continue;
+                        _scooterVictims.Add(e);
                         e.ApplyLaunchAndHit(42f, 48f, new Vector2(_scooterDir * 12.5f, 6.8f), breaksShield: true, startBowling: true);
                         GameFeelDirector.Instance?.TriggerShake(0.18f, 0.14f);
                     }

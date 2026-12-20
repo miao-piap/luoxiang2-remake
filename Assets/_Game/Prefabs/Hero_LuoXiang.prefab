@@ -223,6 +223,15 @@ MonoBehaviour:
   attackSprite: {fileID: 21300000, guid: 795cbdad8f9d4424ca324aa9252258d8, type: 3}
   attack2Sprite: {fileID: 21300000, guid: e889a59c7a3fa414cac0977007f17cac, type: 3}
   hurtSprite: {fileID: 21300000, guid: bddefc2b218f47849a1e7a346ba46e01, type: 3}
+  altIdleSprite: {fileID: 21300000, guid: fb5f3c28d458bd549abc80c920ecbe3d, type: 3}
+  altRunFrames:
+  - {fileID: 21300000, guid: 7a8d93cb9b8606a4292a0b253f6fc1f0, type: 3}
+  - {fileID: 21300000, guid: b353b39cb03cb4b459a80821e59751af, type: 3}
+  - {fileID: 21300000, guid: c65dd4de9d094684c841184424c4dc39, type: 3}
+  - {fileID: 21300000, guid: bbb60be004a10e24aa1683d022dda244, type: 3}
+  altAttackSprite: {fileID: 21300000, guid: 5e6f622e75a2eb442990a1cb380540fd, type: 3}
+  altAttack2Sprite: {fileID: 21300000, guid: ac8122d88cc6f47479791060b04b1790, type: 3}
+  altHurtSprite: {fileID: 21300000, guid: 1f32f5ed82b90cd48b5458fe3fe1fe35, type: 3}
   idleFingerSprite: {fileID: 21300000, guid: 9f8a969d598f99c479ffa23091c57fd2, type: 3}
   runFingerSprites:
   - {fileID: 21300000, guid: 7b2f5b9a089e40543bdec80bb5d4ba98, type: 3}
@@ -232,20 +241,22 @@ MonoBehaviour:
   attackFingerSprite: {fileID: 21300000, guid: e8fb5912d9dc1454295325aa64a86e31, type: 3}
   attack2FingerSprite: {fileID: 21300000, guid: 1a81275e73f17204b9ea58e27bdedd59, type: 3}
   hurtFingerSprite: {fileID: 21300000, guid: 37f9e29394744be40b01672ec1dbe6c9, type: 3}
-  idleGrip: {x: 0.6686, y: 1.7429}
+  idleGrip: {x: 0.68, y: 1.7771}
   runGrips:
-  - {x: 0.8914, y: 1.6629}
-  - {x: 0.8857, y: 1.6171}
-  - {x: 0.8857, y: 1.68}
-  - {x: 0.8857, y: 1.6286}
-  attackGrip: {x: 1.0857, y: 1.7314}
-  attack2Grip: {x: 1.0343, y: 1.4857}
-  hurtGrip: {x: 0.4, y: 1.5086}
+  - {x: 0.9029, y: 1.68}
+  - {x: 0.8971, y: 1.6343}
+  - {x: 0.8971, y: 1.6971}
+  - {x: 0.8971, y: 1.6457}
+  attackGrip: {x: 1.0914, y: 1.7314}
+  attack2Grip: {x: 1.0457, y: 1.4857}
+  hurtGrip: {x: 0.3943, y: 1.52}
   visualRoot: {fileID: 356838615288741621}
   bodyRenderer: {fileID: 3650924561656925291}
   fingerOverlayRenderer: {fileID: 5842340645902741624}
   weaponPivot: {fileID: 8111488949414324820}
   weaponRenderer: {fileID: 663469176337174948}
+  shoulderCannonPivot: {fileID: 0}
+  shoulderCannonRenderer: {fileID: 0}
   shadowTransform: {fileID: 795809880285706516}
 --- !u!114 &7482270171694349200
 MonoBehaviour:

@@ -315,6 +315,11 @@ MonoBehaviour:
   attackSprite: {fileID: 21300000, guid: f9f31cd8e1f886f40aafcd1d935e4459, type: 3}
   attack2Sprite: {fileID: 21300000, guid: 93adeed31db0ebb4da4d73b16a0d9f61, type: 3}
   hurtSprite: {fileID: 21300000, guid: f594b1f8ac9effe4a8166cc862f6b6e1, type: 3}
+  altIdleSprite: {fileID: 0}
+  altRunFrames: []
+  altAttackSprite: {fileID: 0}
+  altAttack2Sprite: {fileID: 0}
+  altHurtSprite: {fileID: 0}
   idleFingerSprite: {fileID: 0}
   runFingerSprites: []
   attackFingerSprite: {fileID: 0}
@@ -334,6 +339,8 @@ MonoBehaviour:
   fingerOverlayRenderer: {fileID: 0}
   weaponPivot: {fileID: 0}
   weaponRenderer: {fileID: 0}
+  shoulderCannonPivot: {fileID: 0}
+  shoulderCannonRenderer: {fileID: 0}
   shadowTransform: {fileID: 8593749193872724398}
 --- !u!114 &1884591656255318768
 MonoBehaviour:
@@ -355,3 +362,4 @@ MonoBehaviour:
   bellIntactSprite: {fileID: 21300000, guid: e6978d2fb964d4848b3c3abd0ffda53c, type: 3}
   bellShatterSprite: {fileID: 21300000, guid: eb10d707fd53a0142bf6c65994631439, type: 3}
   nailStuckSprite: {fileID: 21300000, guid: b04c7c4f69aefe745a377914297d509b, type: 3}
+  hellfireOrbSprite: {fileID: 0}
