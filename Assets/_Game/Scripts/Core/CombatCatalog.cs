@@ -85,9 +85,9 @@ namespace Luo2.Core
                     SlashColor = new Color(1f, 0.78f, 0.30f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 14f, PoiseDamage = 15f, Cooldown = 0.36f, Reach = 1.50f, LungeSpeed = 3.0f, KnockVelocity = new Vector2(2.2f, 0.5f) },
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 17f, PoiseDamage = 18f, Cooldown = 0.38f, Reach = 1.55f, LungeSpeed = 3.5f, KnockVelocity = new Vector2(2.8f, 0.8f) },
-                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 25f, PoiseDamage = 28f, Cooldown = 0.56f, Reach = 1.65f, LungeSpeed = 4.2f, KnockVelocity = new Vector2(2.0f, 9.6f), BreaksShield = false }
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 14f, PoiseDamage = 15f, Cooldown = 0.34f, Reach = 1.50f, LungeSpeed = 3.0f, KnockVelocity = new Vector2(1.8f, 0.4f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 17f, PoiseDamage = 18f, Cooldown = 0.36f, Reach = 1.55f, LungeSpeed = 3.5f, KnockVelocity = new Vector2(2.4f, 0.6f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 25f, PoiseDamage = 28f, Cooldown = 0.50f, Reach = 1.65f, LungeSpeed = 4.2f, KnockVelocity = new Vector2(3.6f, 1.2f), BreaksShield = false }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
@@ -104,10 +104,10 @@ namespace Luo2.Core
                     SlashColor = new Color(0.35f, 0.90f, 1f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 9f,  PoiseDamage = 8f,  Cooldown = 0.24f, Reach = 1.40f, LungeSpeed = 3.6f, KnockVelocity = new Vector2(1.4f, 0.4f) },
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 10f, PoiseDamage = 8f,  Cooldown = 0.24f, Reach = 1.42f, LungeSpeed = 3.8f, KnockVelocity = new Vector2(1.5f, 0.4f) },
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 12f, PoiseDamage = 10f, Cooldown = 0.28f, Reach = 1.48f, LungeSpeed = 4.2f, KnockVelocity = new Vector2(1.8f, 1.2f) },
-                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,     Damage = 19f, PoiseDamage = 18f, Cooldown = 0.46f, Reach = 1.85f, LungeSpeed = 5.0f, KnockVelocity = new Vector2(5.5f, 5.2f) }
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 9f,  PoiseDamage = 8f,  Cooldown = 0.24f, Reach = 1.40f, LungeSpeed = 3.6f, KnockVelocity = new Vector2(1.6f, 0.3f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 10f, PoiseDamage = 8f,  Cooldown = 0.26f, Reach = 1.42f, LungeSpeed = 3.8f, KnockVelocity = new Vector2(1.8f, 0.4f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 12f, PoiseDamage = 10f, Cooldown = 0.30f, Reach = 1.48f, LungeSpeed = 4.2f, KnockVelocity = new Vector2(2.0f, 0.6f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,     Damage = 19f, PoiseDamage = 18f, Cooldown = 0.44f, Reach = 1.85f, LungeSpeed = 5.0f, KnockVelocity = new Vector2(3.8f, 1.1f) }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
@@ -129,9 +129,9 @@ namespace Luo2.Core
                     SlashColor = new Color(1f, 0.56f, 0.20f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 22f, PoiseDamage = 24f, Cooldown = 0.42f, Reach = 1.85f, LungeSpeed = 3.2f, KnockVelocity = new Vector2(3.2f, 0.6f), BreaksShield = false, SwingStartDeg = 65f, SwingEndDeg = -35f },
-                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 25f, PoiseDamage = 28f, Cooldown = 0.46f, Reach = 1.85f, LungeSpeed = 3.8f, KnockVelocity = new Vector2(1.8f, 10.0f), BreaksShield = false, SwingStartDeg = -55f, SwingEndDeg = 70f },
-                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 38f, PoiseDamage = 44f, Cooldown = 0.64f, Reach = 2.15f, LungeSpeed = 4.5f, KnockVelocity = new Vector2(11.5f, 4.2f), BreaksShield = false, CausesWallBowling = true, SwingStartDeg = 95f, SwingEndDeg = -55f }
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 22f, PoiseDamage = 24f, Cooldown = 0.34f, Reach = 1.85f, LungeSpeed = 3.2f, KnockVelocity = new Vector2(2.6f, 0.4f), BreaksShield = false, SwingStartDeg = 65f, SwingEndDeg = -35f },
+                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 25f, PoiseDamage = 28f, Cooldown = 0.36f, Reach = 1.85f, LungeSpeed = 3.8f, KnockVelocity = new Vector2(2.8f, 0.9f), BreaksShield = false, SwingStartDeg = -55f, SwingEndDeg = 70f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 38f, PoiseDamage = 44f, Cooldown = 0.50f, Reach = 2.15f, LungeSpeed = 4.5f, KnockVelocity = new Vector2(4.2f, 1.2f), BreaksShield = false, CausesWallBowling = false, SwingStartDeg = 95f, SwingEndDeg = -55f }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
@@ -148,10 +148,10 @@ namespace Luo2.Core
                     SlashColor = new Color(0.32f, 0.96f, 0.84f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 13f, PoiseDamage = 11f, Cooldown = 0.24f, Reach = 1.72f, LungeSpeed = 4.4f, KnockVelocity = new Vector2(1.8f, 0.5f), SwingStartDeg = 50f, SwingEndDeg = -30f },
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 14f, PoiseDamage = 12f, Cooldown = 0.24f, Reach = 1.75f, LungeSpeed = 4.6f, KnockVelocity = new Vector2(1.8f, 0.8f), SwingStartDeg = -40f, SwingEndDeg = 45f },
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 16f, PoiseDamage = 15f, Cooldown = 0.28f, Reach = 1.80f, LungeSpeed = 5.2f, KnockVelocity = new Vector2(2.2f, 2.5f), SwingStartDeg = 60f, SwingEndDeg = -40f },
-                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,     Damage = 26f, PoiseDamage = 26f, Cooldown = 0.46f, Reach = 2.15f, LungeSpeed = 5.8f, KnockVelocity = new Vector2(6.8f, 6.2f), SwingStartDeg = 160f, SwingEndDeg = -160f }
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 13f, PoiseDamage = 11f, Cooldown = 0.24f, Reach = 1.72f, LungeSpeed = 4.4f, KnockVelocity = new Vector2(1.8f, 0.4f), SwingStartDeg = 50f, SwingEndDeg = -30f },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 14f, PoiseDamage = 12f, Cooldown = 0.26f, Reach = 1.75f, LungeSpeed = 4.6f, KnockVelocity = new Vector2(2.0f, 0.5f), SwingStartDeg = -40f, SwingEndDeg = 45f },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 16f, PoiseDamage = 15f, Cooldown = 0.30f, Reach = 1.80f, LungeSpeed = 5.2f, KnockVelocity = new Vector2(2.4f, 0.8f), SwingStartDeg = 60f, SwingEndDeg = -40f },
+                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,     Damage = 26f, PoiseDamage = 26f, Cooldown = 0.44f, Reach = 2.15f, LungeSpeed = 5.8f, KnockVelocity = new Vector2(3.8f, 1.2f), SwingStartDeg = 160f, SwingEndDeg = -160f }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
@@ -173,9 +173,9 @@ namespace Luo2.Core
                     SlashColor = new Color(1f, 0.74f, 0.16f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 32f, PoiseDamage = 36f, Cooldown = 0.44f, Reach = 2.15f, LungeSpeed = 3.0f, KnockVelocity = new Vector2(4.5f, 1.2f), BreaksShield = false, SwingStartDeg = 80f, SwingEndDeg = -45f },
-                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 36f, PoiseDamage = 42f, Cooldown = 0.48f, Reach = 2.20f, LungeSpeed = 3.6f, KnockVelocity = new Vector2(2.4f, 11.2f), BreaksShield = false, SwingStartDeg = -70f, SwingEndDeg = 85f },
-                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 56f, PoiseDamage = 65f, Cooldown = 0.66f, Reach = 2.60f, LungeSpeed = 4.8f, KnockVelocity = new Vector2(13.0f, 5.5f), BreaksShield = false, CausesWallBowling = true, SwingStartDeg = 110f, SwingEndDeg = -60f }
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 32f, PoiseDamage = 36f, Cooldown = 0.36f, Reach = 2.15f, LungeSpeed = 3.0f, KnockVelocity = new Vector2(3.2f, 0.5f), BreaksShield = false, SwingStartDeg = 80f, SwingEndDeg = -45f },
+                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 36f, PoiseDamage = 42f, Cooldown = 0.38f, Reach = 2.20f, LungeSpeed = 3.6f, KnockVelocity = new Vector2(3.0f, 1.0f), BreaksShield = false, SwingStartDeg = -70f, SwingEndDeg = 85f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 56f, PoiseDamage = 65f, Cooldown = 0.52f, Reach = 2.60f, LungeSpeed = 4.8f, KnockVelocity = new Vector2(4.2f, 1.2f), BreaksShield = false, CausesWallBowling = false, SwingStartDeg = 110f, SwingEndDeg = -60f }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
@@ -192,9 +192,9 @@ namespace Luo2.Core
                     SlashColor = new Color(0.98f, 0.88f, 0.34f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.SlideCharge,   Damage = 20f, PoiseDamage = 22f, Cooldown = 0.28f, Reach = 2.05f, LungeSpeed = 11.5f, KnockVelocity = new Vector2(3.0f, 3.8f), BreaksShield = false, SwingStartDeg = -35f, SwingEndDeg = 45f },
-                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,  Damage = 24f, PoiseDamage = 26f, Cooldown = 0.28f, Reach = 2.25f, LungeSpeed = 7.5f,  KnockVelocity = new Vector2(4.2f, 4.5f), BreaksShield = false, SwingStartDeg = 170f, SwingEndDeg = -170f },
-                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 36f, PoiseDamage = 38f, Cooldown = 0.46f, Reach = 2.35f, LungeSpeed = 6.5f,  KnockVelocity = new Vector2(9.5f, 6.8f), BreaksShield = false, CausesWallBowling = true, SwingStartDeg = 95f, SwingEndDeg = -55f }
+                        new MoveStepSpec { Style = AttackMotionStyle.SlideCharge,   Damage = 20f, PoiseDamage = 22f, Cooldown = 0.26f, Reach = 2.05f, LungeSpeed = 11.5f, KnockVelocity = new Vector2(2.6f, 0.6f), BreaksShield = false, SwingStartDeg = -35f, SwingEndDeg = 45f },
+                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,  Damage = 24f, PoiseDamage = 26f, Cooldown = 0.28f, Reach = 2.25f, LungeSpeed = 7.5f,  KnockVelocity = new Vector2(3.2f, 0.8f), BreaksShield = false, SwingStartDeg = 170f, SwingEndDeg = -170f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 36f, PoiseDamage = 38f, Cooldown = 0.44f, Reach = 2.35f, LungeSpeed = 6.5f,  KnockVelocity = new Vector2(4.0f, 1.2f), BreaksShield = false, CausesWallBowling = false, SwingStartDeg = 95f, SwingEndDeg = -55f }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
@@ -216,9 +216,9 @@ namespace Luo2.Core
                     SlashColor = new Color(1f, 0.86f, 0.32f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.ShotgunNailFan,   Damage = 18f, PoiseDamage = 12f, Cooldown = 0.36f, Reach = 5.5f, LungeSpeed = 1.0f, KnockVelocity = new Vector2(4.5f, 1.0f), SwingStartDeg = 10f, SwingEndDeg = 22f },
-                        new MoveStepSpec { Style = AttackMotionStyle.ShotgunNailFan,   Damage = 20f, PoiseDamage = 14f, Cooldown = 0.38f, Reach = 5.5f, LungeSpeed = 1.2f, KnockVelocity = new Vector2(5.2f, 1.5f), SwingStartDeg = 8f, SwingEndDeg = 26f },
-                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 32f, PoiseDamage = 36f, Cooldown = 0.56f, Reach = 1.95f, LungeSpeed = 5.5f, KnockVelocity = new Vector2(10.5f, 4.5f), BreaksShield = false, CausesWallBowling = true, SwingStartDeg = 75f, SwingEndDeg = -45f }
+                        new MoveStepSpec { Style = AttackMotionStyle.ShotgunNailFan,   Damage = 18f, PoiseDamage = 12f, Cooldown = 0.34f, Reach = 5.5f, LungeSpeed = 1.0f, KnockVelocity = new Vector2(3.2f, 0.4f), SwingStartDeg = 10f, SwingEndDeg = 22f },
+                        new MoveStepSpec { Style = AttackMotionStyle.ShotgunNailFan,   Damage = 20f, PoiseDamage = 14f, Cooldown = 0.36f, Reach = 5.5f, LungeSpeed = 1.2f, KnockVelocity = new Vector2(3.6f, 0.6f), SwingStartDeg = 8f, SwingEndDeg = 26f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 32f, PoiseDamage = 36f, Cooldown = 0.50f, Reach = 1.95f, LungeSpeed = 5.5f, KnockVelocity = new Vector2(4.2f, 1.2f), BreaksShield = false, CausesWallBowling = false, SwingStartDeg = 75f, SwingEndDeg = -45f }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
@@ -235,9 +235,9 @@ namespace Luo2.Core
                     SlashColor = new Color(0.45f, 0.96f, 1f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 14f, PoiseDamage = 8f,  Cooldown = 0.24f, Reach = 8.5f, LungeSpeed = 0f,    KnockVelocity = new Vector2(1.5f, 0.5f), SwingStartDeg = 4f, SwingEndDeg = 14f },
-                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 15f, PoiseDamage = 8f,  Cooldown = 0.24f, Reach = 8.5f, LungeSpeed = 0f,    KnockVelocity = new Vector2(1.5f, 0.5f), SwingStartDeg = 4f, SwingEndDeg = 16f },
-                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 20f, PoiseDamage = 14f, Cooldown = 0.36f, Reach = 9.0f, LungeSpeed = -5.0f, KnockVelocity = new Vector2(3.5f, 2.0f), SwingStartDeg = 2f, SwingEndDeg = 22f }
+                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 14f, PoiseDamage = 8f,  Cooldown = 0.24f, Reach = 8.5f, LungeSpeed = 0f,    KnockVelocity = new Vector2(1.6f, 0.3f), SwingStartDeg = 4f, SwingEndDeg = 14f },
+                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 15f, PoiseDamage = 8f,  Cooldown = 0.26f, Reach = 8.5f, LungeSpeed = 0f,    KnockVelocity = new Vector2(1.8f, 0.4f), SwingStartDeg = 4f, SwingEndDeg = 16f },
+                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 20f, PoiseDamage = 14f, Cooldown = 0.36f, Reach = 9.0f, LungeSpeed = -5.0f, KnockVelocity = new Vector2(2.8f, 0.8f), SwingStartDeg = 2f, SwingEndDeg = 22f }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
@@ -322,9 +322,9 @@ namespace Luo2.Core
             SlashColor = new Color(1f, 0.24f, 0.14f),
             NormalCombo = new[]
             {
-                new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 36f, PoiseDamage = 38f, Cooldown = 0.28f, Reach = 1.95f, LungeSpeed = 6.2f, KnockVelocity = new Vector2(4.2f, 1.2f), BreaksShield = false },
-                new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 42f, PoiseDamage = 45f, Cooldown = 0.30f, Reach = 2.05f, LungeSpeed = 6.8f, KnockVelocity = new Vector2(2.8f, 11.4f), BreaksShield = false },
-                new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 64f, PoiseDamage = 70f, Cooldown = 0.44f, Reach = 2.65f, LungeSpeed = 7.5f, KnockVelocity = new Vector2(15.5f, 5.8f), BreaksShield = true, CausesWallBowling = true }
+                new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 36f, PoiseDamage = 38f, Cooldown = 0.32f, Reach = 1.95f, LungeSpeed = 6.2f, KnockVelocity = new Vector2(3.0f, 0.5f), BreaksShield = false },
+                new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 42f, PoiseDamage = 45f, Cooldown = 0.34f, Reach = 2.05f, LungeSpeed = 6.8f, KnockVelocity = new Vector2(3.2f, 0.9f), BreaksShield = false },
+                new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 64f, PoiseDamage = 70f, Cooldown = 0.48f, Reach = 2.65f, LungeSpeed = 7.5f, KnockVelocity = new Vector2(4.2f, 1.2f), BreaksShield = false, CausesWallBowling = false }
             },
             HoldSignatureMove = new MoveStepSpec
             {

@@ -54,6 +54,7 @@ namespace Luo2.Gameplay
             if (hero != null && Vector2.Distance(hero.transform.position + Vector3.up * 0.8f, transform.position) <= 1.25f)
             {
                 _collected = true;
+                GameFeelDirector.Instance?.EmitPickupBurst(transform.position, new Color(1f, 0.86f, 0.30f, 1f), 14);
                 GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(1f, 0.86f, 0.25f, 0.90f), 1.8f, 0.22f);
                 HeroPartyDirector.Instance.UnlockAndEquipWeapon(weaponId);
                 gameObject.SetActive(false);

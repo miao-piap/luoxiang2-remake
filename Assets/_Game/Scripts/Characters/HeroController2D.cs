@@ -24,6 +24,7 @@ namespace Luo2.Gameplay
         public float slamDiveSpeed = 19.5f;
 
         public bool IsGrounded { get; private set; }
+        public bool IsCombatMovementLocked { get; private set; }
         public bool IsDashing => _dashTimer > 0f;
         public bool IsSlamDiving { get; private set; }
         public int DashCharges { get; private set; } = 2;
@@ -43,6 +44,7 @@ namespace Luo2.Gameplay
         private int _dashDir = 1;
         private float _airHangTimer;
         private float _lungeOverrideTimer;
+        private bool _wasGroundedLastFrame = true;
         private float _stageMinX = -2f;
         private float _stageMaxX = 68f;
         private float _streetFloorY = -3.25f;
@@ -58,6 +60,8 @@ namespace Luo2.Gameplay
             _groundLayerMask = LayerMask.GetMask("Default");
         }
 
+        public void SetCombatMovementLock(bool locked) => IsCombatMovementLocked = locked;
+
         public void ConfigureBounds(float minX, float maxX, float floorY)
         {
             _stageMinX = minX;
@@ -69,6 +73,12 @@ namespace Luo2.Gameplay
         public void TickActiveHero(InputIntentSource input, float dt)
         {
             UpdateGroundCheck();
+            if (!_wasGroundedLastFrame && IsGrounded)
+            {
+                anim?.TriggerLandingSquash(0.10f);
+                GameFeelDirector.Instance?.EmitDustPuff(transform.position, 5);
+            }
+            _wasGroundedLastFrame = IsGrounded;
 
             if (DashCharges < MaxDashCharges)
             {
@@ -101,11 +111,12 @@ namespace Luo2.Gameplay
             else
                 _jumpBufferTimer -= dt;
 
-            // Dash Dodge
+            // Dash Dodge (cleanly cancels combat movement lock!)
             if (input != null && input.DashPressed && DashCharges > 0 && !IsDashing)
             {
                 DashCharges--;
                 _dashRechargeTimer = 0f;
+                IsCombatMovementLocked = false;
                 _dashDir = Mathf.Abs(input.MoveX) > 0.1f ? (input.MoveX > 0f ? 1 : -1) : Facing;
                 anim?.SetFacing(_dashDir);
                 _dashTimer = dashDuration;
@@ -114,6 +125,7 @@ namespace Luo2.Gameplay
                 _airHangTimer = 0f;
                 HeroPartyDirector.Instance?.GrantInvulnerability(0.24f);
                 AudioDirector.Instance?.Play(SfxId.Dash);
+                GameFeelDirector.Instance?.EmitDustPuff(transform.position, 4);
                 GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.7f, new Color(0.75f, 0.92f, 1f, 0.65f), 1.2f, 0.16f);
             }
 
@@ -141,7 +153,8 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            // Jump & Double Jump
+            // Jump & Double Jump (blocked during Startup/Recovery attack commitment!)
+            if (_jumpBufferTimer > 0f && !IsCombatMovementLocked)
             if (_jumpBufferTimer > 0f)
             {
                 if (_coyoteTimer > 0f)
@@ -164,7 +177,7 @@ namespace Luo2.Gameplay
             }
 
             float moveX = input != null ? input.MoveX : 0f;
-            if (_lungeOverrideTimer <= 0f && Mathf.Abs(moveX) > 0.08f)
+            if (!IsCombatMovementLocked && _lungeOverrideTimer <= 0f && Mathf.Abs(moveX) > 0.08f)
                 anim?.SetFacing(moveX > 0f ? 1 : -1);
 
             float newVx;
@@ -175,7 +188,8 @@ namespace Luo2.Gameplay
             }
             else
             {
-                float targetVx = moveX * moveSpeed;
+                float cap = IsCombatMovementLocked ? 0.15f : 1f;
+                float targetVx = moveX * moveSpeed * cap;
                 float accel = IsGrounded ? 58f : 36f;
                 newVx = Mathf.MoveTowards(_rb.linearVelocity.x, targetVx, accel * dt);
             }

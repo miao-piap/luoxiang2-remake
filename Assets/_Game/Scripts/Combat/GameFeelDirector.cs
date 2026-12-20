@@ -29,6 +29,11 @@ namespace Luo2.Gameplay
         private readonly Queue<GameObject> _puddleQueue = new Queue<GameObject>();
         private readonly List<TransientFx> _activeFx = new List<TransientFx>();
 
+        // Pooled 2D ParticleSystem emitters (per Unity craft-game-floors/references/vfx.md)
+        private ParticleSystem _hitSparkPs;
+        private ParticleSystem _dustPuffPs;
+        private ParticleSystem _pickupBurstPs;
+
         private struct TransientFx
         {
             public Transform tf;
@@ -47,6 +52,101 @@ namespace Luo2.Gameplay
         private void Awake()
         {
             Instance = this;
+            InitializePooledParticles();
+        }
+
+        private ParticleSystem CreatePooledEmitter(string psName, int order, float startSizeMin, float startSizeMax,
+            float lifeMin, float lifeMax, float speedMin, float speedMax, float gravityMod, int maxParticles)
+        {
+            var go = new GameObject(psName);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(lifeMin, lifeMax);
+            main.startSize = new ParticleSystem.MinMaxCurve(startSizeMin, startSizeMax);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speedMin, speedMax);
+            main.gravityModifier = gravityMod;
+            main.maxParticles = maxParticles;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.12f;
+
+            var sizeLife = ps.sizeOverLifetime;
+            sizeLife.enabled = true;
+            sizeLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 1f), new Keyframe(1f, 0f)));
+
+            var colLife = ps.colorOverLifetime;
+            colLife.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+            colLife.color = grad;
+
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            Shader sh = Shader.Find("Sprites/Default");
+            if (sh != null)
+            {
+                var mat = new Material(sh);
+                if (circleSprite != null) mat.mainTexture = circleSprite.texture;
+                rend.material = mat;
+            }
+            rend.sortingOrder = order;
+            return ps;
+        }
+
+        private void InitializePooledParticles()
+        {
+            _hitSparkPs = CreatePooledEmitter("Ps_HitSparks", SortingOrder.CombatVfx + 2, 0.09f, 0.18f, 0.18f, 0.30f, 4.2f, 8.2f, 0.8f, 160);
+            _dustPuffPs = CreatePooledEmitter("Ps_DustPuffs", SortingOrder.GroundDecals + 4, 0.14f, 0.26f, 0.24f, 0.38f, 0.9f, 2.2f, -0.15f, 80);
+            _pickupBurstPs = CreatePooledEmitter("Ps_PickupBurst", SortingOrder.CombatVfx + 3, 0.10f, 0.19f, 0.30f, 0.55f, 2.2f, 4.4f, 0.45f, 90);
+        }
+
+        public void EmitHitSparks(Vector3 pos, Color color, int count = 10)
+        {
+            if (_hitSparkPs == null) return;
+            var ep = new ParticleSystem.EmitParams
+            {
+                position = pos,
+                startColor = color,
+                applyShapeToPosition = true
+            };
+            _hitSparkPs.Emit(ep, Mathf.Clamp(count, 4, 24));
+        }
+
+        public void EmitDustPuff(Vector3 pos, int count = 5)
+        {
+            if (_dustPuffPs == null) return;
+            var ep = new ParticleSystem.EmitParams
+            {
+                position = pos + Vector3.up * 0.06f,
+                startColor = new Color(0.76f, 0.66f, 0.54f, 0.65f),
+                applyShapeToPosition = true
+            };
+            _dustPuffPs.Emit(ep, Mathf.Clamp(count, 3, 12));
+        }
+
+        public void EmitPickupBurst(Vector3 pos, Color color, int count = 12)
+        {
+            if (_pickupBurstPs == null) return;
+            var ep = new ParticleSystem.EmitParams
+            {
+                position = pos,
+                startColor = color,
+                applyShapeToPosition = true
+            };
+            _pickupBurstPs.Emit(ep, Mathf.Clamp(count, 6, 20));
         }
 
         public void SetMenuPause(bool paused)

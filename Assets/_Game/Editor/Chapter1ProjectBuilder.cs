@@ -104,14 +104,11 @@ namespace Luo2.Editor
                 SortingOrder.SkyFar, 5, 38.4f, 0.35f, envRoot.transform);
             var streetLayer = BuildTiledBackgroundStrip("StreetMain_Layer", "Assets/_Game/Art/Backgrounds/bg_street_main.png",
                 SortingOrder.StreetMain, 5, 38.4f, 0f, envRoot.transform);
-            var fgPolesLayer = BuildTiledBackgroundStrip("ForegroundPoles_Layer", "Assets/_Game/Art/Backgrounds/fg_lamp_pole.png",
-                SortingOrder.CombatVfx + 10, 6, 32.0f, 0f, envRoot.transform);
 
             camRig.layers = new[]
             {
                 new ParallaxCameraRig2D.ParallaxLayer { layerRoot = skyLayer, parallaxFactor = 0.62f, baseX = 0f },
-                new ParallaxCameraRig2D.ParallaxLayer { layerRoot = streetLayer, parallaxFactor = 0.0f, baseX = 0f },
-                new ParallaxCameraRig2D.ParallaxLayer { layerRoot = fgPolesLayer, parallaxFactor = -0.15f, baseX = 8.0f }
+                new ParallaxCameraRig2D.ParallaxLayer { layerRoot = streetLayer, parallaxFactor = 0.0f, baseX = 0f }
             };
 
             BuildPhysicsStage(envRoot.transform);
@@ -299,7 +296,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V5 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V6 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -371,7 +368,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "5.0.0";
+            PlayerSettings.bundleVersion = "6.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;

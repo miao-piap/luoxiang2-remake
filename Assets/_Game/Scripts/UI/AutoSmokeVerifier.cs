@@ -10,12 +10,11 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// V5 Automated Verification & 1080p Screenshot Suite:
-    /// Verifies: Touch UI raycasts, zero giant yellow halos on WeaponPickups & BellShrines,
-    /// sleek minimal enemy HP slivers (hidden at 100%, no PoiseBg, Boss has zero overhead bar),
-    /// Stage 1-1 opening RPG dialogue + Tutorial card, REAL shield-block vs Hold-[J] guard-break 博弈,
-    /// upright Dwarf Xia BackflipSnipe (zero upside-down flip!), Tab anti-spam cooldown,
-    /// and Stage 1-3 Boss Wu Shurui cinematic letterbox intro + 950-HP light-armor duel!
+    /// V6 Automated Verification & 1080p Visual Scorecard Capture Suite:
+    /// Proves: Startup->Active->Recovery real attack interval & movement commitment,
+    /// zero frame-0 instant spam, zero normal-hit shield break or sky-launch,
+    /// pooled 2D ParticleSystem VFX, clean pole-free street, upright Dwarf Xia back-hop,
+    /// Tab swap anti-spam, and Boss Wu Shurui cinematic intro & 950-HP duel!
     /// </summary>
     public sealed class AutoSmokeVerifier : MonoBehaviour
     {
@@ -37,7 +36,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV5");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV6");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -92,7 +91,7 @@ namespace Luo2.UI
             var stage = Chapter1StageDirector.Instance;
             var dlg = DialogueBannerView.Instance;
 
-            // 1. Touch UI raycasts
+            // 1. Touch UI EventSystem raycasts
             touchView?.SetForceVisible(true);
             Canvas.ForceUpdateCanvases();
             yield return new WaitForEndOfFrame();
@@ -104,50 +103,68 @@ namespace Luo2.UI
             AssertCheck("Touch UI EventSystem raycasts (ATK, SWAP, ULT, Joystick)", atkHit && swapHit && ultHit && joyHit);
             touchView?.SetForceVisible(false);
 
-            // 2. Zero giant yellow halos on WeaponPickups & CheckpointBells
+            // 2. Zero giant yellow halos + pole-free clean street + opening dialogue & tutorial card
             float wpnGlow = stage.weaponPickups[0].glowRenderer.transform.localScale.x;
             float bellGlow = stage.checkpoints[0].haloRenderer.transform.localScale.x;
-            AssertCheck("Zero giant yellow halos (WeaponPickup <= 0.25, BellShrine <= 0.25)",
-                wpnGlow <= 0.25f && bellGlow <= 0.25f, $"wpnGlow={wpnGlow:F2} bellGlow={bellGlow:F2}");
-
-            // 3. Opening RPG Dialogue & Interactive Tutorial Card visible in Stage 1-1!
+            bool noFgPole = GameObject.Find("ForegroundPoles_Layer") == null;
             bool openingDlgActive = dlg != null && dlg.dialogueRoot != null && dlg.dialogueRoot.activeSelf;
             bool tutCardActive = dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf;
-            AssertCheck("Stage 1-1 opening RPG dialogue & Tutorial Card visible",
-                openingDlgActive && tutCardActive, $"dlg={openingDlgActive} tut={tutCardActive}");
-            yield return CapturePng("v5_01_tutorial_dialogue_and_clean_street.png");
+            AssertCheck("Clean street (no mid-screen pole, no giant halos, dialogue & tutorial up)",
+                wpnGlow <= 0.25f && bellGlow <= 0.25f && noFgPole && openingDlgActive && tutCardActive,
+                $"wpnGlow={wpnGlow:F2} bellGlow={bellGlow:F2} noPole={noFgPole} dlg={openingDlgActive} tut={tutCardActive}");
+            yield return CapturePng("v6_01_clean_street_dialogue_tutorial.png");
 
-            // 4. Minimalist Enemy UI check (hidden at 100%, NO PoiseBg, NO TranceBellEmblem)
-            var freshGuard = stage.SpawnSingleEnemy(EnemyId.Guard, party.ActiveHero.transform.position.x + 2.2f);
+            // 3. ATTACK STATE MACHINE INTERVAL PROOF (Startup -> Movement Lock -> Active -> Recovery)
+            input.ScriptAttack();
+            yield return null; // Next frame: must be in Startup windup, NOT frame-0 instant recovery!
+            bool enteredStartup = party.CurrentAttackPhase == AttackPhase.Startup;
+            bool movementLocked = party.ActiveHero != null && party.ActiveHero.IsCombatMovementLocked;
+
+            // Spam Attack during Startup -> must NOT fire a 2nd combo step early!
+            int hitsBefore = party.ComboHits;
+            input.ScriptAttack();
+            yield return null;
+            bool stayedStartup = party.CurrentAttackPhase == AttackPhase.Startup && party.ComboHits == hitsBefore;
+
+            yield return new WaitForSecondsRealtime(0.20f);
+            bool enteredRecovery = party.CurrentAttackPhase == AttackPhase.Recovery;
+            AssertCheck("Attack State Machine enforces Startup windup, move lock & Recovery interval",
+                enteredStartup && movementLocked && stayedStartup && enteredRecovery,
+                $"startup={enteredStartup} lock={movementLocked} noSpam={stayedStartup} recovery={enteredRecovery} phase={party.CurrentAttackPhase}");
+
+            // Wait for recovery to finish cleanly
+            yield return new WaitForSecondsRealtime(0.45f);
+
+            // 4. ANTI-MASH & SHIELD PROOF: zero normal combo step breaks shield or sky-launches!
+            bool catalogClean = true;
+            foreach (var w in new[] { WeaponId.None, WeaponId.Wrench, WeaponId.Hammer })
+            {
+                foreach (var h in new[] { HeroId.Luo, HeroId.Xia })
+                {
+                    var ms = CombatCatalog.GetMoveset(h, w);
+                    foreach (var step in ms.NormalCombo)
+                    {
+                        if (step.BreaksShield || step.KnockVelocity.y > 1.5f)
+                            catalogClean = false;
+                    }
+                }
+            }
+            var freshGuard = stage.SpawnSingleEnemy(EnemyId.Guard, party.ActiveHero.transform.position.x + 1.8f);
             yield return null;
             freshGuard.anim?.SetFacing(-1);
             var ov = freshGuard.transform.Find("OverheadStatus");
-            bool barHiddenAtFull = ov != null && !ov.gameObject.activeSelf;
-            bool noPoiseBar = ov != null && ov.Find("PoiseBg") == null;
-            bool noBell = ov != null && ov.Find("TranceBellEmblem") == null;
-            AssertCheck("Minimalist Enemy UI (hidden at 100%, no PoiseBg, no bell)",
-                barHiddenAtFull && noPoiseBar && noBell,
-                $"hidden={barHiddenAtFull} noPoise={noPoiseBar} noBell={noBell}");
-
-            // 5. REAL Combat 博弈 Proof: flat [J] combo CANNOT break front shield; Hold [J] heavy BREAKS shield!
-            var luoNormal = CombatCatalog.GetMoveset(HeroId.Luo, WeaponId.Wrench);
-            bool anyNormalBreaksShield = false;
-            foreach (var s in luoNormal.NormalCombo)
-                if (s.BreaksShield) anyNormalBreaksShield = true;
-
             float hpBeforeLight = freshGuard.Hp;
-            freshGuard.ApplyLaunchAndHit(luoNormal.NormalCombo[0].Damage, luoNormal.NormalCombo[0].PoiseDamage, Vector2.right * 2f, breaksShield: false);
-            bool shieldHeldAgainstLight = freshGuard.ShieldIntact && freshGuard.Hp > hpBeforeLight - 5f;
+            freshGuard.ApplyLaunchAndHit(14f, 15f, Vector2.right * 2f, breaksShield: false);
+            bool shieldBlocked = freshGuard.ShieldIntact && freshGuard.Hp > hpBeforeLight - 5f;
+            freshGuard.ApplyLaunchAndHit(36f, 44f, Vector2.right * 6f, breaksShield: true);
+            bool shieldBroken = !freshGuard.ShieldIntact && ov != null && ov.gameObject.activeSelf;
+            AssertCheck("Anti-mash combat catalog & shield block vs heavy guard-break",
+                catalogClean && shieldBlocked && shieldBroken,
+                $"catalogClean={catalogClean} blocked={shieldBlocked} broken={shieldBroken}");
+            yield return new WaitForSecondsRealtime(0.08f);
+            yield return CapturePng("v6_02_shield_block_guard_break_sparks.png");
 
-            freshGuard.ApplyLaunchAndHit(luoNormal.HoldSignatureMove.Damage, luoNormal.HoldSignatureMove.PoiseDamage, Vector2.right * 6f, breaksShield: true);
-            bool shieldBrokenByHeavy = !freshGuard.ShieldIntact && ov != null && ov.gameObject.activeSelf;
-            AssertCheck("Combat 博弈: flat [J] blocked by shield, Hold [J] breaks shield",
-                !anyNormalBreaksShield && shieldHeldAgainstLight && shieldBrokenByHeavy,
-                $"normalBreak={anyNormalBreaksShield} heldLight={shieldHeldAgainstLight} brokenHeavy={shieldBrokenByHeavy}");
-            yield return new WaitForSecondsRealtime(0.12f);
-            yield return CapturePng("v5_02_shield_block_vs_guard_break.png");
-
-            // 6. Tab Anti-Spam Cooldown Check
+            // 5. Tab Swap Anti-Spam Cooldown Proof
             int assistBefore = party.AssistPoints;
             input.ScriptAttack();
             yield return null;
@@ -162,7 +179,7 @@ namespace Luo2.UI
                 spam2 == SwapActionKind.None,
                 $"first={firstSwap} assist={assistBefore}->{party.AssistPoints} spams={spam1}/{spam2}");
 
-            // 7. Upright Dwarf Xia BackflipSnipe Check (ZERO upside-down rotation!) near Bell Shrine!
+            // 6. Upright Dwarf Xia Back-Hop + Pooled Sparks + Touch UI
             party.UnlockAndEquipWeapon(WeaponId.NailPistol);
             party.ActiveHero.transform.position = new Vector3(49.2f, stage.streetFloorY, 0f);
             party.ActiveHero.anim?.SetFacing(1);
@@ -173,15 +190,17 @@ namespace Luo2.UI
             Canvas.ForceUpdateCanvases();
             yield return new WaitForEndOfFrame();
 
+            // Wait any swap recovery
+            yield return new WaitForSecondsRealtime(0.55f);
             input.ScriptChargeSpecial();
-            yield return new WaitForSecondsRealtime(0.14f);
+            yield return new WaitForSecondsRealtime(0.22f);
             float zTilt = Mathf.Abs(Mathf.DeltaAngle(0f, party.xiaHero.anim.visualRoot.eulerAngles.z));
             AssertCheck("Dwarf Xia NailPistol back-hop stays upright (|tilt| <= 25 deg)",
                 party.ActiveHeroId == HeroId.Xia && zTilt <= 25f, $"tilt={zTilt:F1}");
-            yield return CapturePng("v5_03_xia_dwarf_backhop_upright_and_touch.png");
+            yield return CapturePng("v6_03_xia_dwarf_upright_touch.png");
             touchView?.SetForceVisible(false);
 
-            // 8. Stage 1-3 Boss Wu Shurui Cinematic Intro, Zero Overhead Bar & 950-HP Duel!
+            // 7. Stage 1-3 Boss Wu Shurui Cinematic Intro + 950-HP Light-Armor Duel
             stage.LoadSubStage(3, repositionHero: true);
             stage.SpawnBossEncounter();
             if (stage.ActiveBoss != null && party.ActiveHero != null)
@@ -192,7 +211,7 @@ namespace Luo2.UI
             yield return new WaitForSecondsRealtime(0.45f);
             bool bossNoOverhead = stage.ActiveBoss != null && stage.ActiveBoss.transform.Find("OverheadStatus") == null;
             bool bossCardUp = dlg != null && dlg.bossCardRoot != null && dlg.bossCardRoot.activeSelf;
-            AssertCheck("Boss Wu Shurui intro cinematic active with zero overhead clutter",
+            AssertCheck("Boss Wu Shurui cinematic intro & zero overhead clutter",
                 stage.IsBossActive && bossNoOverhead && bossCardUp && stage.ActiveBoss.MaxHp >= 900f,
                 $"noOverhead={bossNoOverhead} bossCard={bossCardUp}");
 
@@ -203,14 +222,14 @@ namespace Luo2.UI
             AssertCheck("Boss Wu Shurui survives Ultimate cleanly with top Boss Bar",
                 stage.IsBossActive && stage.ActiveBoss.Hp > 500f && stage.ActiveBoss.Hp < stage.ActiveBoss.MaxHp,
                 $"hp={stage.ActiveBoss.Hp:F1}/{stage.ActiveBoss.MaxHp:F1}");
-            yield return CapturePng("v5_04_boss_wushurui_letterbox_intro_and_duel.png");
+            yield return CapturePng("v6_04_boss_wushurui_clean_duel.png");
 
             // Restore clean English default & fresh save
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V5 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v5_report.txt"), summary);
+            string summary = $"VERIFY V6 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v6_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

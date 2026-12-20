@@ -6,6 +6,14 @@ using Luo2.Core;
 
 namespace Luo2.Gameplay
 {
+    public enum AttackPhase
+    {
+        None = 0,
+        Startup = 1,
+        Active = 2,
+        Recovery = 3
+    }
+
     /// <summary>
     /// V3 Dual-Protagonist Combat, Unique Character Traits & Ultimate Director:
     /// - Luo Xiang Unique Trait: RED-HOT RAGE GAUGE -> Erupts into Shirtless Berserk Form (12s, Super-Armor,
@@ -104,7 +112,8 @@ namespace Luo2.Gameplay
         public int TotalXiaOverdrives { get; private set; }
         public int TotalProjectilesCleared { get; private set; }
 
-        public bool IsMidAttack => _midAttackWindowTimer > 0f;
+        public bool IsMidAttack => _midAttackWindowTimer > 0f || CurrentAttackPhase != AttackPhase.None;
+        public AttackPhase CurrentAttackPhase { get; private set; } = AttackPhase.None;
 
         public event Action<string, Color> OnCombatCallout;
         public event Action<WeaponId> OnWeaponUnlocked;
@@ -118,6 +127,14 @@ namespace Luo2.Gameplay
         private float _comboResetTimer;
         private float _comboCommitLock;
         private float _attackCooldown;
+        private float _phaseTimer;
+        private float _recoveryTotalDuration;
+        private float _bufferedAttackTimer;
+        private MoveStepSpec _pendingStep;
+        private Color _pendingSlashColor;
+        private bool _pendingIsSignature;
+        private bool _pendingIsFinisher;
+        private HeroId _pendingHeroId;
         private float _midAttackWindowTimer;
         private float _invulnTimer;
         private float _comboCounterDecay;
@@ -158,6 +175,7 @@ namespace Luo2.Gameplay
             SwapCooldownRemaining = 0f;
             DualRelayCooldownRemaining = 0f;
             ChainWindowRemaining = 0f;
+            CancelActiveAttack();
             ChainTarget = null;
             ComboHits = 0;
             StyleScore = 0f;
@@ -364,6 +382,96 @@ namespace Luo2.Gameplay
             return Loc.IsZh ? ms.StyleSummaryZh : ms.StyleSummaryEn;
         }
 
+        private void CancelActiveAttack()
+        {
+            CurrentAttackPhase = AttackPhase.None;
+            _phaseTimer = 0f;
+            _bufferedAttackTimer = 0f;
+            _comboCommitLock = 0f;
+            _attackCooldown = 0f;
+            ActiveHero?.SetCombatMovementLock(false);
+        }
+
+        private void BeginAttackStateMachine(HeroId heroId, MoveStepSpec step, Color slashColor, bool isSignature, bool isFinisher)
+        {
+            AutoSnapMeleeFacing();
+            _pendingHeroId = heroId;
+            _pendingStep = step;
+            _pendingSlashColor = slashColor;
+            _pendingIsSignature = isSignature;
+            _pendingIsFinisher = isFinisher;
+
+            float startup = isSignature ? 0.14f
+                : (heroId == HeroId.Luo ? (CurrentWeapon == WeaponId.Hammer ? 0.14f : 0.11f) : 0.08f);
+
+            CurrentAttackPhase = AttackPhase.Startup;
+            _phaseTimer = startup;
+            _midAttackWindowTimer = startup + step.Cooldown + 0.18f;
+            ActiveHero?.SetCombatMovementLock(true);
+            ActiveHero?.anim?.PlayAnticipationPose(startup, step.Style);
+            AudioDirector.Instance?.Play(heroId == HeroId.Luo || isSignature ? SfxId.SwingHeavy : SfxId.SwingLight, -0.06f);
+        }
+
+        private void TickAttackStateMachine(float dt)
+        {
+            if (_bufferedAttackTimer > 0f)
+                _bufferedAttackTimer -= dt;
+
+            if (CurrentAttackPhase == AttackPhase.None)
+                return;
+
+            _phaseTimer -= dt;
+            if (CurrentAttackPhase == AttackPhase.Startup)
+            {
+                if (_phaseTimer <= 0f)
+                {
+                    CurrentAttackPhase = AttackPhase.Active;
+                    // Fire active damage frame!
+                    if (_pendingIsSignature)
+                    {
+                        TotalSignatureMoves++;
+                        AddStylePoints(18f);
+                        GrantCombatEnergy(_pendingHeroId == HeroId.Luo ? 16f : 0f, _pendingHeroId == HeroId.Xia ? 16f : 0f, 12f);
+                        if (_pendingHeroId == HeroId.Xia && IsXiaOverdrive)
+                            FireDwarfShoulderCannonVolley(2);
+                        GameFeelDirector.Instance?.SpawnShockwaveRing(ActiveHero.transform.position + Vector3.up * 0.9f, _pendingSlashColor, 1.8f, 0.18f);
+                    }
+                    else
+                    {
+                        if (_pendingHeroId == HeroId.Xia && !ActiveHero.IsGrounded)
+                            ActiveHero.TriggerAirHang(0.28f);
+                        if (_pendingHeroId == HeroId.Xia && IsXiaOverdrive)
+                            FireDwarfShoulderCannonVolley(1);
+                    }
+
+                    ExecuteMoveHitbox(ActiveHero, _pendingHeroId, _pendingStep, _pendingSlashColor, isBonusRelay: false);
+
+                    float cdMul = (_pendingHeroId == HeroId.Xia && IsXiaOverdrive && !_pendingIsSignature) ? 0.78f : 1f;
+                    _recoveryTotalDuration = _pendingStep.Cooldown * cdMul + (_pendingIsFinisher ? 0.20f : 0f);
+                    _phaseTimer = _recoveryTotalDuration;
+                    _attackCooldown = _recoveryTotalDuration;
+                    CurrentAttackPhase = AttackPhase.Recovery;
+                }
+            }
+            else if (CurrentAttackPhase == AttackPhase.Recovery)
+            {
+                // Keep movement locked for the first 70% of recovery so swings feel committed & deliberate!
+                bool stillCommitted = _phaseTimer > _recoveryTotalDuration * 0.30f;
+                ActiveHero?.SetCombatMovementLock(stillCommitted);
+
+                if (_phaseTimer <= 0f)
+                {
+                    CurrentAttackPhase = AttackPhase.None;
+                    ActiveHero?.SetCombatMovementLock(false);
+                    if (_bufferedAttackTimer > 0f)
+                    {
+                        _bufferedAttackTimer = 0f;
+                        PerformNormalComboStep();
+                    }
+                }
+            }
+        }
+
         private void Update()
         {
             var input = InputIntentSource.Instance;
@@ -441,17 +549,29 @@ namespace Luo2.Gameplay
                 CycleUnlockedWeapon();
 
             if (input.SwapPressed)
-                TryExecuteSwap();
+            {
+                if (TryExecuteSwap() != SwapActionKind.None)
+                    CancelActiveAttack();
+            }
 
             if (input.DashPressed)
-                _comboCommitLock = 0f;
+                CancelActiveAttack();
+
+            TickAttackStateMachine(dt);
 
             if (!ActiveHero.IsSlamDiving)
             {
-                if (input.ChargeSpecialPressed && _comboCommitLock <= 0f)
+                if (input.ChargeSpecialPressed && CurrentAttackPhase == AttackPhase.None && _comboCommitLock <= 0f)
+                {
                     PerformHoldSignatureSkill();
-                else if (input.AttackPressed && _attackCooldown <= 0f && _comboCommitLock <= 0f)
-                    PerformNormalComboStep();
+                }
+                else if (input.AttackPressed)
+                {
+                    if (CurrentAttackPhase == AttackPhase.None && _attackCooldown <= 0f && _comboCommitLock <= 0f)
+                        PerformNormalComboStep();
+                    else if (CurrentAttackPhase == AttackPhase.Recovery && _phaseTimer <= 0.14f)
+                        _bufferedAttackTimer = 0.14f;
+                }
             }
         }
 
@@ -791,46 +911,21 @@ namespace Luo2.Gameplay
 
         private void PerformNormalComboStep()
         {
-            AutoSnapMeleeFacing();
             var ms = CombatCatalog.GetMoveset(ActiveHeroId, CurrentWeapon, ActiveHeroId == HeroId.Luo && IsLuoRedHot);
             int len = ms.NormalCombo.Length;
             var step = ms.NormalCombo[_comboStep % len];
-
-            float cdMul = (ActiveHeroId == HeroId.Xia && IsXiaOverdrive) ? 0.78f : 1f;
-            _attackCooldown = step.Cooldown * cdMul;
-            _midAttackWindowTimer = _attackCooldown + 0.22f;
+            bool isFinisher = (_comboStep % len) == len - 1;
             _comboResetTimer = 1.0f;
-            bool isComboFinisher = (_comboStep % len) == len - 1;
             _comboStep = (_comboStep + 1) % len;
-            if (isComboFinisher)
-                _comboCommitLock = _attackCooldown + 0.22f;
-
-            if (ActiveHeroId == HeroId.Xia && !ActiveHero.IsGrounded)
-                ActiveHero.TriggerAirHang(0.28f);
-            if (ActiveHeroId == HeroId.Xia && IsXiaOverdrive)
-                FireDwarfShoulderCannonVolley(1);
-
-            ExecuteMoveHitbox(ActiveHero, ActiveHeroId, step, ms.SlashColor, isBonusRelay: false);
+            BeginAttackStateMachine(ActiveHeroId, step, ms.SlashColor, isSignature: false, isFinisher: isFinisher);
         }
 
         public void PerformHoldSignatureSkill()
         {
-            AutoSnapMeleeFacing();
+            if (CurrentAttackPhase != AttackPhase.None) return;
             var ms = CombatCatalog.GetMoveset(ActiveHeroId, CurrentWeapon, ActiveHeroId == HeroId.Luo && IsLuoRedHot);
-            var step = ms.HoldSignatureMove;
-            TotalSignatureMoves++;
-            AddStylePoints(18f);
-            GrantCombatEnergy(ActiveHeroId == HeroId.Luo ? 16f : 0f, ActiveHeroId == HeroId.Xia ? 16f : 0f, 12f);
-
-            _attackCooldown = step.Cooldown;
-            _midAttackWindowTimer = step.Cooldown + 0.28f;
             _comboStep = 0;
-
-            if (ActiveHeroId == HeroId.Xia && IsXiaOverdrive)
-                FireDwarfShoulderCannonVolley(2);
-
-            GameFeelDirector.Instance?.SpawnShockwaveRing(ActiveHero.transform.position + Vector3.up * 0.9f, ms.SlashColor, 1.8f, 0.18f);
-            ExecuteMoveHitbox(ActiveHero, ActiveHeroId, step, ms.SlashColor, isBonusRelay: false);
+            BeginAttackStateMachine(ActiveHeroId, ms.HoldSignatureMove, ms.SlashColor, isSignature: true, isFinisher: false);
         }
 
         private void ExecuteMoveHitbox(HeroController2D actor, HeroId heroId, MoveStepSpec step, Color slashColor, bool isBonusRelay)

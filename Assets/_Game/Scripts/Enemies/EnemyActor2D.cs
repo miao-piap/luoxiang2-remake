@@ -76,6 +76,7 @@ namespace Luo2.Gameplay
         private bool _bossSummonedGuards;
         private int _bossComboFlurryRemaining;
         private int _consecutiveStaggers;
+        private int _airJuggleHits;
         private float _staggerResetTimer;
         private float _counterArmorTimer;
         private bool _awakenedFleeing;
@@ -224,6 +225,8 @@ namespace Luo2.Gameplay
                 _wallBouncedThisFlight = false;
                 _bowledVictimsThisFlight.Clear();
             }
+            if (!IsAirborne)
+                _airJuggleHits = 0;
 
             // Dazed Stun Window
             if (_dazeTimer > 0f)
@@ -428,8 +431,8 @@ namespace Luo2.Gameplay
             else
             {
                 _attackCooldown = IsMiniBoss
-                    ? UnityEngine.Random.Range(0.55f, 0.95f)
-                    : UnityEngine.Random.Range(0.75f, 1.35f);
+                    ? UnityEngine.Random.Range(0.50f, 0.85f)
+                    : UnityEngine.Random.Range(0.65f, 1.05f);
             }
 
             anim?.SetFacing(dir);
@@ -575,6 +578,7 @@ namespace Luo2.Gameplay
                     poiseDmg *= 1.35f;
                     AudioDirector.Instance?.Play(SfxId.ShieldBreak);
                     Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.22f, 0.25f);
+                    GameFeelDirector.Instance?.EmitHitSparks(transform.position + Vector3.up * 1.1f, new Color(1f, 0.86f, 0.24f, 1f), 16);
                     GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.95f), 2.2f, 0.24f);
                     GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.85f, Loc.Get("pop_shield_break"), new Color(1f, 0.88f, 0.24f), 32, 0.72f);
                     HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_shield_break"), new Color(0.45f, 0.95f, 1f));
@@ -588,6 +592,7 @@ namespace Luo2.Gameplay
                     launchVelocity = Vector2.zero;
                     _attackCooldown = Mathf.Min(_attackCooldown, 0.12f);
                     AudioDirector.Instance?.Play(SfxId.HitShield);
+                    GameFeelDirector.Instance?.EmitHitSparks(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 10);
                     anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
                     GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.78f, Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 24, 0.78f);
                     HeroPartyDirector.Instance?.NotifyGuardBlockedLightHit();
@@ -642,18 +647,36 @@ namespace Luo2.Gameplay
                 else
                 {
                     _hurtStaggerTimer = 0.28f;
-                    // Mid-air juggle hits pop the enemy cleanly back upward!
-                    if (IsAirborne && launchVelocity.y < 5.2f)
-                        launchVelocity.y = 5.6f;
-
-                    _rb.linearVelocity = launchVelocity;
-                    if (startBowling || Mathf.Abs(launchVelocity.x) >= 10.5f)
+                    // Air-Recovery Tech: prevent infinite air-juggle after 2 mid-air hits!
+                    if (IsAirborne && !IsMiniBoss)
                     {
-                        _bowlingTimer = 0.85f;
-                        _wallBouncedThisFlight = false;
-                        _bowledVictimsThisFlight.Clear();
+                        _airJuggleHits++;
+                        if (_airJuggleHits >= 2)
+                        {
+                            _airJuggleHits = 0;
+                            _counterArmorTimer = 1.8f;
+                            _attackCooldown = 0.12f;
+                            _rb.linearVelocity = new Vector2(-hitDir * 4.5f, -9.5f);
+                            anim?.TriggerFlash(new Color(1f, 0.94f, 0.65f, 1f), 0.18f);
+                        }
+                        else
+                        {
+                            if (launchVelocity.y < 4.5f) launchVelocity.y = 4.5f;
+                            _rb.linearVelocity = launchVelocity;
+                            anim?.PlayHurtPose(0.24f);
+                        }
                     }
-                    anim?.PlayHurtPose(0.24f);
+                    else
+                    {
+                        _rb.linearVelocity = launchVelocity;
+                        if (startBowling || Mathf.Abs(launchVelocity.x) >= 10.5f)
+                        {
+                            _bowlingTimer = 0.85f;
+                            _wallBouncedThisFlight = false;
+                            _bowledVictimsThisFlight.Clear();
+                        }
+                        anim?.PlayHurtPose(0.24f);
+                    }
                 }
             }
             else if (!blockedByShield)
@@ -661,6 +684,8 @@ namespace Luo2.Gameplay
                 anim?.TriggerFlash(new Color(1f, 0.78f, 0.62f, 1f), 0.08f);
             }
 
+            if (!blockedByShield)
+                GameFeelDirector.Instance?.EmitHitSparks(transform.position + Vector3.up * 1.05f, new Color(1f, 0.78f, 0.30f, 1f), breaksShield ? 14 : 8);
             GameFeelDirector.Instance?.SpawnBloodBurst(transform.position + Vector3.up * 0.95f, hitDir, 8, _groundY + 0.04f);
 
             if (Hp <= 0f)

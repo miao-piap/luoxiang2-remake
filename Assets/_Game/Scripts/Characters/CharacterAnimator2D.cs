@@ -68,6 +68,10 @@ namespace Luo2.Gameplay
         private float _swingDuration = 0.22f;
         private float _swingStartDeg;
         private float _swingEndDeg;
+        private float _anticipationTimer;
+        private float _anticipationDuration = 0.10f;
+        private float _landingSquashTimer;
+        private float _landingSquashDuration = 0.10f;
         private float _cannonRecoilTimer;
         private Vector3 _baseScale = Vector3.one;
         private float _groundY;
@@ -159,8 +163,26 @@ namespace Luo2.Gameplay
         }
         private Sprite ActiveIdleFinger => IsAlternateFormActive ? null : idleFingerSprite;
 
+        public void PlayAnticipationPose(float startupSeconds, AttackMotionStyle style)
+        {
+            _anticipationDuration = Mathf.Max(0.04f, startupSeconds);
+            _anticipationTimer = _anticipationDuration;
+            _activeStyle = style;
+            _swingTimer = -1f;
+            _poseLockTimer = Mathf.Max(_poseLockTimer, startupSeconds + 0.05f);
+            CurrentPose = PoseState.Idle;
+            ApplyFrame(ActiveIdle, ActiveIdleFinger, idleGrip);
+        }
+
+        public void TriggerLandingSquash(float duration = 0.10f)
+        {
+            _landingSquashDuration = Mathf.Max(0.05f, duration);
+            _landingSquashTimer = _landingSquashDuration;
+        }
+
         public void PlayAttackPose(float lockSeconds, bool useSecondaryPose, float startAngleDeg = 65f, float endAngleDeg = -35f, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
         {
+            _anticipationTimer = 0f;
             CurrentPose = useSecondaryPose ? PoseState.AttackB : PoseState.AttackA;
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
             _swingDuration = Mathf.Max(0.10f, lockSeconds);
@@ -237,7 +259,15 @@ namespace Luo2.Gameplay
                 Vector3 localPos = Vector3.zero;
                 float bodyTiltDeg = 0f;
 
-                if (_swingTimer >= 0f && (CurrentPose == PoseState.AttackA || CurrentPose == PoseState.AttackB))
+                if (_anticipationTimer > 0f)
+                {
+                    _anticipationTimer -= dt;
+                    float wt = 1f - Mathf.Clamp01(_anticipationTimer / _anticipationDuration);
+                    bodyTiltDeg = Mathf.Lerp(0f, -8f, Ease.OutCubic(wt)) * -Facing;
+                    sx *= Mathf.Lerp(1f, 0.94f, wt);
+                    sy *= Mathf.Lerp(1f, 1.05f, wt);
+                }
+                else if (_swingTimer >= 0f && (CurrentPose == PoseState.AttackA || CurrentPose == PoseState.AttackB))
                 {
                     float t = Mathf.Clamp01(_swingTimer / Mathf.Max(0.05f, _swingDuration));
                     switch (_activeStyle)
@@ -319,6 +349,15 @@ namespace Luo2.Gameplay
                         bodyTiltDeg = 2f * -Facing;
                 }
 
+                if (_landingSquashTimer > 0f)
+                {
+                    _landingSquashTimer -= dt;
+                    float lt = 1f - Mathf.Clamp01(_landingSquashTimer / _landingSquashDuration);
+                    float e = Ease.OutCubic(lt);
+                    sy *= Mathf.Lerp(0.85f, 1f, e);
+                    sx *= Mathf.Lerp(1.12f, 1f, e);
+                }
+
                 visualRoot.localPosition = localPos;
                 visualRoot.localRotation = Quaternion.Euler(0f, 0f, bodyTiltDeg);
                 visualRoot.localScale = new Vector3(sx * Facing, sy, 1f);
@@ -328,7 +367,14 @@ namespace Luo2.Gameplay
             if (weaponPivot != null)
             {
                 Vector2 gripPos = _currentActiveGrip + _weaponGripOffset;
-                if (_swingTimer >= 0f)
+                if (_anticipationTimer > 0f)
+                {
+                    float wt = 1f - Mathf.Clamp01(_anticipationTimer / _anticipationDuration);
+                    float cockAng = _activeStyle == AttackMotionStyle.UppercutLaunch ? -48f : (_restWeaponAngle + 34f);
+                    weaponPivot.localPosition = gripPos + new Vector2(-0.06f * wt, 0.04f * wt);
+                    weaponPivot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(_restWeaponAngle, cockAng, Ease.OutCubic(wt)));
+                }
+                else if (_swingTimer >= 0f)
                 {
                     _swingTimer += dt;
                     float t = Mathf.Clamp01(_swingTimer / Mathf.Max(0.05f, _swingDuration));

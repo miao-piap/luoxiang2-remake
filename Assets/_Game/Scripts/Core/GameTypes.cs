@@ -112,8 +112,8 @@ namespace Luo2.Core
         public const float RedBulletTimeDuration = 0.30f;
         public const float RedBulletTimeScale = 0.28f;
 
-        public const float YellowWindup = 0.68f;
-        public const float RedWindup = 0.78f;
+        public const float YellowWindup = 0.62f;
+        public const float RedWindup = 0.72f;
         public const float GoldParryWindow = 0.42f;
 
         public const int MaxAssistPoints = 4;

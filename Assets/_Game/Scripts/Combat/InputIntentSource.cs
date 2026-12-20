@@ -7,6 +7,7 @@ namespace Luo2.Gameplay
     /// <summary>
     /// Unified input intent aggregator supporting Tap Attack vs Hold Charge Signature Skill!
     /// </summary>
+    [DefaultExecutionOrder(-50)]
     public sealed class InputIntentSource : MonoBehaviour
     {
         public static InputIntentSource Instance { get; private set; }
