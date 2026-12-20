@@ -1,20 +1,20 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Luo2.Core;
 
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// Unified input intent aggregator. Merges Keyboard, Touch UI, and Automated Test inputs
-    /// cleanly so an idle touch joystick NEVER overwrites keyboard or scripted Down/Move state.
+    /// Unified input intent aggregator supporting Tap Attack vs Hold Charge Signature Skill!
     /// </summary>
     public sealed class InputIntentSource : MonoBehaviour
     {
         public static InputIntentSource Instance { get; private set; }
 
-        // Touch virtual state (set exclusively by TouchControlsView)
         private Vector2 _touchMove;
         private bool _touchActive;
         private bool _touchAttackQueued;
+        private bool _touchAttackHeld;
         private bool _touchJumpQueued;
         private bool _touchJumpHeld;
         private bool _touchDashQueued;
@@ -23,22 +23,26 @@ namespace Luo2.Gameplay
         private bool _touchInteractQueued;
         private bool _touchPauseQueued;
 
-        // Scripted test virtual state (set exclusively by AutoSmokeTest)
         private Vector2 _scriptMove;
         private bool _scriptActive;
         private bool _scriptAttackQueued;
+        private bool _scriptChargeAttackQueued;
         private bool _scriptJumpQueued;
         private bool _scriptDashQueued;
         private bool _scriptSwapQueued;
         private bool _scriptWeaponQueued;
         private bool _scriptInteractQueued;
 
-        // Frame-latched outputs
+        private float _attackHoldTimer;
+        private bool _chargeDispatchedForCurrentHold;
+
         public float MoveX { get; private set; }
         public bool DownHeld { get; private set; }
         public bool JumpHeld { get; private set; }
         public bool JumpPressed { get; private set; }
         public bool AttackPressed { get; private set; }
+        public bool ChargeSpecialPressed { get; private set; }
+        public float ChargeProgress01 => Mathf.Clamp01(_attackHoldTimer / CombatTuning.ChargeHoldThreshold);
         public bool DashPressed { get; private set; }
         public bool SwapPressed { get; private set; }
         public bool CycleWeaponPressed { get; private set; }
@@ -58,7 +62,8 @@ namespace Luo2.Gameplay
             bool kbDown = false;
             bool kbJumpHeld = false;
             bool kbJumpDown = false;
-            bool kbAtk = false;
+            bool kbAtkDown = false;
+            bool kbAtkHeld = false;
             bool kbDash = false;
             bool kbSwap = false;
             bool kbWpn = false;
@@ -73,7 +78,8 @@ namespace Luo2.Gameplay
                 kbDown = kb.sKey.isPressed || kb.downArrowKey.isPressed;
                 kbJumpHeld = kb.spaceKey.isPressed || kb.wKey.isPressed;
                 kbJumpDown = kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame;
-                kbAtk = kb.jKey.wasPressedThisFrame || kb.zKey.wasPressedThisFrame;
+                kbAtkDown = kb.jKey.wasPressedThisFrame || kb.zKey.wasPressedThisFrame;
+                kbAtkHeld = kb.jKey.isPressed || kb.zKey.isPressed;
                 kbDash = kb.kKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame;
                 kbSwap = kb.tabKey.wasPressedThisFrame || kb.lKey.wasPressedThisFrame;
                 kbWpn = kb.rKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame;
@@ -87,9 +93,10 @@ namespace Luo2.Gameplay
             if (!ControlsEnabled)
             {
                 MoveX = 0f;
-                DownHeld = false;
-                JumpHeld = false;
-                JumpPressed = AttackPressed = DashPressed = SwapPressed = CycleWeaponPressed = InteractPressed = false;
+                DownHeld = JumpHeld = false;
+                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = InteractPressed = false;
+                _attackHoldTimer = 0f;
+                _chargeDispatchedForCurrentHold = false;
                 ClearQueuedActions();
                 return;
             }
@@ -107,7 +114,26 @@ namespace Luo2.Gameplay
 
             JumpHeld = kbJumpHeld || _touchJumpHeld || (_scriptActive && _scriptMove.y > 0.5f);
             JumpPressed = kbJumpDown || _touchJumpQueued || _scriptJumpQueued;
-            AttackPressed = kbAtk || _touchAttackQueued || _scriptAttackQueued;
+
+            // Tap vs Hold Charge Signature Skill detection
+            bool anyAtkHeld = kbAtkHeld || _touchAttackHeld;
+            ChargeSpecialPressed = _scriptChargeAttackQueued;
+            if (anyAtkHeld)
+            {
+                _attackHoldTimer += Time.unscaledDeltaTime;
+                if (!_chargeDispatchedForCurrentHold && _attackHoldTimer >= CombatTuning.ChargeHoldThreshold)
+                {
+                    _chargeDispatchedForCurrentHold = true;
+                    ChargeSpecialPressed = true;
+                }
+            }
+            else
+            {
+                _attackHoldTimer = 0f;
+                _chargeDispatchedForCurrentHold = false;
+            }
+
+            AttackPressed = kbAtkDown || _touchAttackQueued || _scriptAttackQueued;
             DashPressed = kbDash || _touchDashQueued || _scriptDashQueued;
             SwapPressed = kbSwap || _touchSwapQueued || _scriptSwapQueued;
             CycleWeaponPressed = kbWpn || _touchWeaponQueued || _scriptWeaponQueued;
@@ -120,7 +146,7 @@ namespace Luo2.Gameplay
         {
             _touchAttackQueued = _touchJumpQueued = _touchDashQueued = false;
             _touchSwapQueued = _touchWeaponQueued = _touchInteractQueued = false;
-            _scriptAttackQueued = _scriptJumpQueued = _scriptDashQueued = false;
+            _scriptAttackQueued = _scriptChargeAttackQueued = _scriptJumpQueued = _scriptDashQueued = false;
             _scriptSwapQueued = _scriptWeaponQueued = _scriptInteractQueued = false;
         }
 
@@ -131,12 +157,18 @@ namespace Luo2.Gameplay
             _touchMove = active ? stick : Vector2.zero;
         }
 
-        public void TouchAttack() => _touchAttackQueued = true;
+        public void TouchAttack(bool down)
+        {
+            _touchAttackHeld = down;
+            if (down) _touchAttackQueued = true;
+        }
+
         public void TouchJump(bool down)
         {
             _touchJumpHeld = down;
             if (down) _touchJumpQueued = true;
         }
+
         public void TouchDash() => _touchDashQueued = true;
         public void TouchSwap() => _touchSwapQueued = true;
         public void TouchCycleWeapon() => _touchWeaponQueued = true;
@@ -151,6 +183,7 @@ namespace Luo2.Gameplay
         }
 
         public void ScriptAttack() => _scriptAttackQueued = true;
+        public void ScriptChargeSpecial() => _scriptChargeAttackQueued = true;
         public void ScriptJump() => _scriptJumpQueued = true;
         public void ScriptDash() => _scriptDashQueued = true;
         public void ScriptSwap() => _scriptSwapQueued = true;

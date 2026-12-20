@@ -6,8 +6,8 @@ namespace Luo2.Gameplay
 {
     /// <summary>
     /// Crisp 2D side-scroller hero locomotion & physics motor:
-    /// snappy accel/decel, coyote time, jump buffering, double jump, 2-charge dash with i-frames,
-    /// Xia air-attack low-gravity hang, and Luo air Down+Attack Meteor Slam Dive!
+    /// - Drives 4-phase distance-synced stride animation (zero sliding!).
+    /// - Supports Xia's air-combo hang, slide-charge impulses, backflip recoil, and Luo's Air Meteor Slam Dive!
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public sealed class HeroController2D : MonoBehaviour
@@ -17,9 +17,9 @@ namespace Luo2.Gameplay
 
         [Header("Movement Tuning")]
         public float moveSpeed = 5.8f;
-        public float jumpVelocity = 12.2f;
+        public float jumpVelocity = 12.4f;
         public float doubleJumpMultiplier = 0.88f;
-        public float dashSpeed = 14.5f;
+        public float dashSpeed = 14.8f;
         public float dashDuration = 0.20f;
         public float slamDiveSpeed = 19.5f;
 
@@ -42,9 +42,10 @@ namespace Luo2.Gameplay
         private float _dashRechargeTimer;
         private int _dashDir = 1;
         private float _airHangTimer;
+        private float _lungeOverrideTimer;
         private float _stageMinX = -2f;
         private float _stageMaxX = 68f;
-        private float _streetFloorY = -2.25f;
+        private float _streetFloorY = -3.25f;
         private int _groundLayerMask;
 
         private void Awake()
@@ -108,9 +109,10 @@ namespace Luo2.Gameplay
                 _dashDir = Mathf.Abs(input.MoveX) > 0.1f ? (input.MoveX > 0f ? 1 : -1) : Facing;
                 anim?.SetFacing(_dashDir);
                 _dashTimer = dashDuration;
+                _lungeOverrideTimer = 0f;
                 IsSlamDiving = false;
                 _airHangTimer = 0f;
-                HeroPartyDirector.Instance?.GrantInvulnerability(0.22f);
+                HeroPartyDirector.Instance?.GrantInvulnerability(0.24f);
                 AudioDirector.Instance?.Play(SfxId.Dash);
                 GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.7f, new Color(0.75f, 0.92f, 1f, 0.65f), 1.2f, 0.16f);
             }
@@ -126,16 +128,16 @@ namespace Luo2.Gameplay
                 _dashTimer -= dt;
                 _rb.linearVelocity = new Vector2(_dashDir * dashSpeed, 0f);
                 ClampX();
-                anim?.TickLocomotion(1f, IsGrounded, dt);
+                anim?.TickLocomotion(_rb.linearVelocity.x, moveSpeed, IsGrounded, dt);
                 return;
             }
 
             if (IsSlamDiving)
             {
-                _rb.linearVelocity = new Vector2(_rb.linearVelocity.x * 0.5f, -slamDiveSpeed);
+                _rb.linearVelocity = new Vector2(_rb.linearVelocity.x * 0.4f, -slamDiveSpeed);
                 ClampX();
-                anim?.PlayAttackPose(0.15f, 75f, -55f);
-                anim?.TickLocomotion(0f, false, dt);
+                anim?.PlayAttackPose(0.15f, useSecondaryPose: true, 85f, -55f);
+                anim?.TickLocomotion(0f, moveSpeed, false, dt);
                 return;
             }
 
@@ -146,6 +148,7 @@ namespace Luo2.Gameplay
                 {
                     _jumpBufferTimer = 0f;
                     _coyoteTimer = 0f;
+                    _lungeOverrideTimer = 0f;
                     _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, jumpVelocity);
                     AudioDirector.Instance?.Play(SfxId.Jump);
                 }
@@ -153,36 +156,44 @@ namespace Luo2.Gameplay
                 {
                     _jumpBufferTimer = 0f;
                     _airJumpsRemaining--;
+                    _lungeOverrideTimer = 0f;
                     _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, jumpVelocity * doubleJumpMultiplier);
                     AudioDirector.Instance?.Play(SfxId.Jump, 0.12f);
                     GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.15f, new Color(0.85f, 0.95f, 1f, 0.7f), 1.1f, 0.16f);
                 }
             }
 
-            // Horizontal movement
             float moveX = input != null ? input.MoveX : 0f;
-            if (Mathf.Abs(moveX) > 0.08f)
+            if (_lungeOverrideTimer <= 0f && Mathf.Abs(moveX) > 0.08f)
                 anim?.SetFacing(moveX > 0f ? 1 : -1);
 
-            float targetVx = moveX * moveSpeed;
-            float accel = IsGrounded ? 55f : 34f;
-            float newVx = Mathf.MoveTowards(_rb.linearVelocity.x, targetVx, accel * dt);
+            float newVx;
+            if (_lungeOverrideTimer > 0f)
+            {
+                _lungeOverrideTimer -= dt;
+                newVx = Mathf.MoveTowards(_rb.linearVelocity.x, 0f, 32f * dt);
+            }
+            else
+            {
+                float targetVx = moveX * moveSpeed;
+                float accel = IsGrounded ? 58f : 36f;
+                newVx = Mathf.MoveTowards(_rb.linearVelocity.x, targetVx, accel * dt);
+            }
 
             float newVy = _rb.linearVelocity.y;
             if (_airHangTimer > 0f)
             {
                 _airHangTimer -= dt;
-                newVy = Mathf.Max(newVy, -1.1f);
+                newVy = Mathf.Max(newVy, -0.85f);
             }
-            else if (newVy > 0f && input != null && !input.JumpHeld)
+            else if (newVy > 0f && input != null && !input.JumpHeld && _lungeOverrideTimer <= 0f)
             {
-                // Variable jump height cut when button released early
                 newVy -= 22f * dt;
             }
 
             _rb.linearVelocity = new Vector2(newVx, newVy);
             ClampX();
-            anim?.TickLocomotion(Mathf.Abs(newVx) / Mathf.Max(0.1f, moveSpeed), IsGrounded, dt);
+            anim?.TickLocomotion(newVx, moveSpeed, IsGrounded, dt);
         }
 
         public void StartMeteorSlamDive()
@@ -197,6 +208,15 @@ namespace Luo2.Gameplay
         {
             if (!IsGrounded)
                 _airHangTimer = Mathf.Max(_airHangTimer, duration);
+        }
+
+        public void ApplyCombatLunge(Vector2 velocity, float lockSeconds = 0.18f)
+        {
+            if (_rb != null)
+            {
+                _rb.linearVelocity = velocity;
+                _lungeOverrideTimer = Mathf.Max(_lungeOverrideTimer, lockSeconds);
+            }
         }
 
         public void ApplyImpulse(Vector2 velocity)
@@ -219,7 +239,6 @@ namespace Luo2.Gameplay
                 if (h == null || h == _col || h.isTrigger) continue;
                 if (h.GetComponent<EnemyActor2D>() != null || h.GetComponent<HeroController2D>() != null)
                     continue;
-                // Only count one-way platforms when descending or resting on top
                 if (_rb.linearVelocity.y <= 0.25f && b.min.y >= h.bounds.max.y - 0.22f)
                 {
                     IsGrounded = true;

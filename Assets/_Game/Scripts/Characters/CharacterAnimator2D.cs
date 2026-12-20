@@ -4,48 +4,62 @@ using Luo2.Core;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// Drives clean 2D multi-pose comic sprites (Idle, Run, Attack, Hurt) with juicy
-    /// squash-and-stretch, run-stride bounce, hit flash, dynamic ground contact shadow,
-    /// and a separate hand-mounted WeaponSocket renderer for unlocked weapons.
+    /// True multi-frame 2D character animator + Per-Frame Hand Grip Socket + Finger-Over-Handle Mask!
+    /// - Cycles 4 distinct stride frames [run0 -> run1 -> run2 -> run3] synced to horizontal distance covered (zero ice-skating!).
+    /// - Snaps weapon handle pivot to the exact per-frame palm coordinate AND renders the front fingers ON TOP of the handle!
     /// </summary>
     public sealed class CharacterAnimator2D : MonoBehaviour
     {
-        [Header("Pose Sprites (512x512 bottom-aligned)")]
+        [Header("8-Frame Pose Set (512x512 bottom-aligned)")]
         public Sprite idleSprite;
-        public Sprite runSprite;
+        public Sprite[] runFrames; // 4-phase alternating stride cycle!
         public Sprite attackSprite;
+        public Sprite attack2Sprite;
         public Sprite hurtSprite;
+
+        [Header("Finger-Over-Handle Overlays (Matches 8 Poses)")]
+        public Sprite idleFingerSprite;
+        public Sprite[] runFingerSprites;
+        public Sprite attackFingerSprite;
+        public Sprite attack2FingerSprite;
+        public Sprite hurtFingerSprite;
+
+        [Header("Exact Per-Frame Hand Grip Coordinates (Local Units from Foot Pivot)")]
+        public Vector2 idleGrip = new Vector2(0.35f, 1.35f);
+        public Vector2[] runGrips = new Vector2[4];
+        public Vector2 attackGrip = new Vector2(0.85f, 1.42f);
+        public Vector2 attack2Grip = new Vector2(0.75f, 1.25f);
+        public Vector2 hurtGrip = new Vector2(0.30f, 1.35f);
 
         [Header("Renderers")]
         public Transform visualRoot;
         public SpriteRenderer bodyRenderer;
+        public SpriteRenderer fingerOverlayRenderer; // Renders ABOVE weaponRenderer so fingers wrap over handle!
         public Transform weaponPivot;
         public SpriteRenderer weaponRenderer;
         public Transform shadowTransform;
 
-        [Header("Socket Offset (Facing Right)")]
-        public Vector2 handOffsetIdle = new Vector2(0.56f, 1.38f);
-        public Vector2 handOffsetAttack = new Vector2(0.98f, 1.44f);
-
         public int Facing { get; private set; } = 1;
         public PoseState CurrentPose { get; private set; } = PoseState.Idle;
 
-        private float _runCycle;
+        private float _stridePhase;
         private float _poseLockTimer;
         private float _flashTimer;
-        private Color _flashColor = Color.white;
         private float _swingTimer = -1f;
         private float _swingDuration = 0.22f;
         private float _swingStartDeg;
         private float _swingEndDeg;
+        private float _restWeaponAngle = 48f;
         private Vector3 _baseScale = Vector3.one;
         private float _groundY;
+        private Vector2 _currentActiveGrip;
 
         private void Awake()
         {
             if (visualRoot != null)
                 _baseScale = new Vector3(Mathf.Abs(visualRoot.localScale.x), visualRoot.localScale.y, 1f);
             _groundY = transform.position.y;
+            _currentActiveGrip = idleGrip;
         }
 
         public void SetGroundReferenceY(float groundY) => _groundY = groundY;
@@ -61,24 +75,31 @@ namespace Luo2.Gameplay
             }
         }
 
-        public void SetWeaponSprite(Sprite sprite, float scale = 0.62f)
+        public void SetWeaponSprite(Sprite sprite, float scale = 0.72f, float restAngleDeg = 48f)
         {
+            _restWeaponAngle = restAngleDeg;
             if (weaponRenderer == null) return;
             weaponRenderer.sprite = sprite;
             weaponRenderer.enabled = sprite != null;
+            if (fingerOverlayRenderer != null)
+                fingerOverlayRenderer.enabled = sprite != null;
             if (weaponPivot != null)
                 weaponPivot.localScale = Vector3.one * scale;
         }
 
-        public void PlayAttackPose(float lockSeconds, float startAngleDeg = 55f, float endAngleDeg = -35f)
+        public void PlayAttackPose(float lockSeconds, bool useSecondaryPose, float startAngleDeg = 65f, float endAngleDeg = -35f)
         {
-            CurrentPose = PoseState.Attack;
+            CurrentPose = useSecondaryPose ? PoseState.AttackB : PoseState.AttackA;
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
             _swingDuration = Mathf.Max(0.10f, lockSeconds);
             _swingTimer = 0f;
             _swingStartDeg = startAngleDeg;
             _swingEndDeg = endAngleDeg;
-            ApplySprite(attackSprite != null ? attackSprite : idleSprite);
+
+            if (useSecondaryPose && attack2Sprite != null)
+                ApplyFrame(attack2Sprite, attack2FingerSprite, attack2Grip);
+            else
+                ApplyFrame(attackSprite != null ? attackSprite : idleSprite, attackFingerSprite, attackGrip);
         }
 
         public void PlayHurtPose(float lockSeconds)
@@ -86,17 +107,16 @@ namespace Luo2.Gameplay
             CurrentPose = PoseState.Hurt;
             _poseLockTimer = lockSeconds;
             TriggerFlash(new Color(1f, 0.45f, 0.42f, 1f), 0.14f);
-            ApplySprite(hurtSprite != null ? hurtSprite : idleSprite);
+            ApplyFrame(hurtSprite != null ? hurtSprite : idleSprite, hurtFingerSprite, hurtGrip);
         }
 
         public void TriggerFlash(Color tint, float duration = 0.10f)
         {
-            _flashColor = tint;
             _flashTimer = duration;
             if (bodyRenderer != null) bodyRenderer.color = tint;
         }
 
-        public void TickLocomotion(float speed01, bool grounded, float dt)
+        public void TickLocomotion(float worldSpeedX, float maxMoveSpeed, bool grounded, float dt)
         {
             if (_flashTimer > 0f)
             {
@@ -104,6 +124,9 @@ namespace Luo2.Gameplay
                 if (_flashTimer <= 0f && bodyRenderer != null)
                     bodyRenderer.color = Color.white;
             }
+
+            float absSpeed = Mathf.Abs(worldSpeedX);
+            float speed01 = Mathf.Clamp01(absSpeed / Mathf.Max(0.1f, maxMoveSpeed));
 
             if (_poseLockTimer > 0f)
             {
@@ -114,77 +137,78 @@ namespace Luo2.Gameplay
                 if (!grounded)
                 {
                     CurrentPose = PoseState.Run;
-                    ApplySprite(runSprite != null ? runSprite : idleSprite);
+                    Sprite airSpr = (runFrames != null && runFrames.Length > 0 && runFrames[0] != null) ? runFrames[0] : idleSprite;
+                    Sprite airFng = (runFingerSprites != null && runFingerSprites.Length > 0) ? runFingerSprites[0] : idleFingerSprite;
+                    Vector2 airGrp = (runGrips != null && runGrips.Length > 0) ? runGrips[0] : idleGrip;
+                    ApplyFrame(airSpr, airFng, airGrp);
                 }
-                else if (speed01 > 0.12f)
+                else if (absSpeed > 0.35f && runFrames != null && runFrames.Length >= 4)
                 {
-                    _runCycle += dt * (7.5f + speed01 * 4.5f);
-                    // Alternate stride between Run and Idle for lively 2-beat comic run cadence
-                    bool strideFrame = Mathf.Sin(_runCycle) > -0.25f;
+                    // Advance stride strictly proportional to actual distance traveled so feet NEVER slide!
+                    _stridePhase += absSpeed * dt * 2.15f;
+                    int frameIdx = Mathf.FloorToInt(_stridePhase) % 4;
                     CurrentPose = PoseState.Run;
-                    ApplySprite(strideFrame && runSprite != null ? runSprite : idleSprite);
+                    Sprite rSpr = runFrames[frameIdx] != null ? runFrames[frameIdx] : idleSprite;
+                    Sprite rFng = (runFingerSprites != null && frameIdx < runFingerSprites.Length) ? runFingerSprites[frameIdx] : null;
+                    Vector2 rGrp = (runGrips != null && frameIdx < runGrips.Length) ? runGrips[frameIdx] : idleGrip;
+                    ApplyFrame(rSpr, rFng, rGrp);
                 }
                 else
                 {
                     CurrentPose = PoseState.Idle;
-                    ApplySprite(idleSprite);
+                    _stridePhase = 0f;
+                    ApplyFrame(idleSprite, idleFingerSprite, idleGrip);
                 }
             }
 
-            // Procedural squash/stretch & breathing bob
+            // Subtle weight squash & breathing without floating feet off the ground
             if (visualRoot != null)
             {
                 float sx = _baseScale.x;
                 float sy = _baseScale.y;
-                float bobY = 0f;
 
-                if (CurrentPose == PoseState.Attack)
+                if (CurrentPose == PoseState.AttackA || CurrentPose == PoseState.AttackB)
                 {
-                    sx *= 1.06f;
+                    sx *= 1.05f;
                     sy *= 0.96f;
                 }
                 else if (CurrentPose == PoseState.Hurt)
                 {
-                    sx *= 0.94f;
-                    sy *= 1.05f;
+                    sx *= 0.95f;
+                    sy *= 1.04f;
                 }
-                else if (CurrentPose == PoseState.Run && grounded)
+                else if (CurrentPose == PoseState.Idle)
                 {
-                    bobY = Mathf.Abs(Mathf.Sin(_runCycle)) * 0.07f;
-                    sy *= 1f + Mathf.Sin(_runCycle * 2f) * 0.025f;
-                }
-                else
-                {
-                    float breath = Mathf.Sin(Time.time * 3.2f) * 0.015f;
+                    float breath = Mathf.Sin(Time.time * 3.2f) * 0.012f;
                     sy *= 1f + breath;
                     sx *= 1f - breath * 0.5f;
                 }
 
-                visualRoot.localPosition = new Vector3(0f, bobY, 0f);
+                visualRoot.localPosition = Vector3.zero;
                 visualRoot.localScale = new Vector3(sx * Facing, sy, 1f);
             }
 
-            // Weapon hand socket placement & swing arc
+            // Exact Per-Frame Hand Grip Placement & Weapon Swing Rotation around Handle Pivot!
             if (weaponPivot != null)
             {
+                weaponPivot.localPosition = _currentActiveGrip;
                 if (_swingTimer >= 0f)
                 {
                     _swingTimer += dt;
                     float t = Mathf.Clamp01(_swingTimer / _swingDuration);
                     float eased = 1f - (1f - t) * (1f - t);
                     float ang = Mathf.Lerp(_swingStartDeg, _swingEndDeg, eased);
-                    weaponPivot.localPosition = Vector2.Lerp(handOffsetIdle, handOffsetAttack, Mathf.Sin(t * Mathf.PI));
                     weaponPivot.localRotation = Quaternion.Euler(0f, 0f, ang);
                     if (t >= 1f) _swingTimer = -1f;
                 }
                 else
                 {
-                    weaponPivot.localPosition = handOffsetIdle;
-                    weaponPivot.localRotation = Quaternion.Euler(0f, 0f, 18f);
+                    float runSway = CurrentPose == PoseState.Run ? Mathf.Sin(_stridePhase * Mathf.PI) * 10f : 0f;
+                    weaponPivot.localRotation = Quaternion.Euler(0f, 0f, _restWeaponAngle + runSway);
                 }
             }
 
-            // Contact shadow stays planted on ground below feet and shrinks gently when airborne
+            // Ground contact shadow
             if (shadowTransform != null)
             {
                 float heightAboveGround = Mathf.Max(0f, transform.position.y - _groundY);
@@ -194,10 +218,18 @@ namespace Luo2.Gameplay
             }
         }
 
-        private void ApplySprite(Sprite spr)
+        private void ApplyFrame(Sprite bodySpr, Sprite fingerSpr, Vector2 gripLocal)
         {
-            if (bodyRenderer != null && spr != null && bodyRenderer.sprite != spr)
-                bodyRenderer.sprite = spr;
+            if (bodyRenderer != null && bodySpr != null && bodyRenderer.sprite != bodySpr)
+                bodyRenderer.sprite = bodySpr;
+
+            if (fingerOverlayRenderer != null)
+            {
+                fingerOverlayRenderer.sprite = fingerSpr;
+                fingerOverlayRenderer.enabled = fingerSpr != null && weaponRenderer != null && weaponRenderer.enabled;
+            }
+
+            _currentActiveGrip = gripLocal;
         }
     }
 }

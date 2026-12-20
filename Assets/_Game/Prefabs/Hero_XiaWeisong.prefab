@@ -79,7 +79,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 30
+  m_SortingOrder: 27
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -190,7 +190,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1.025}
+  m_Offset: {x: 0, y: 0.89}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -200,7 +200,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.82, y: 2.05}
+  m_Size: {x: 0.76, y: 1.78}
   m_EdgeRadius: 0
 --- !u!114 &6411262781239794866
 MonoBehaviour:
@@ -215,16 +215,38 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Luo2.Gameplay::Luo2.Gameplay.CharacterAnimator2D
   idleSprite: {fileID: 21300000, guid: 6a3930eeab0463649a8ab7c702d059f9, type: 3}
-  runSprite: {fileID: 21300000, guid: e28aba113d0052c4b9e04e0b1ed4e908, type: 3}
+  runFrames:
+  - {fileID: 21300000, guid: 8c761527daa1abb43bc6594cbf6dbe58, type: 3}
+  - {fileID: 21300000, guid: bf1bf46fd8e11f646a58b5707b0605b7, type: 3}
+  - {fileID: 21300000, guid: 254ff5213846e344e8320e8c1d610bba, type: 3}
+  - {fileID: 21300000, guid: 659d007e930126c46a5f406467de382b, type: 3}
   attackSprite: {fileID: 21300000, guid: 3a9fb3c093aa19f45ade0a2364fe8494, type: 3}
+  attack2Sprite: {fileID: 21300000, guid: aed0f68babd29704f9d176e715cf9d5d, type: 3}
   hurtSprite: {fileID: 21300000, guid: ed79a7d6a48bf7e47b10a32f761bd1e7, type: 3}
+  idleFingerSprite: {fileID: 21300000, guid: 45bac2dcc1478b34bbd9d7a209d7bc86, type: 3}
+  runFingerSprites:
+  - {fileID: 21300000, guid: 64d016cf2457eea46ac80fe9ac357793, type: 3}
+  - {fileID: 21300000, guid: 81fc821c184923f4e8f7f52190bf918c, type: 3}
+  - {fileID: 21300000, guid: d06d4805c2616bb48bf22bd690283a51, type: 3}
+  - {fileID: 21300000, guid: 11f64c0f8b3b0f94fad824508d17f8c9, type: 3}
+  attackFingerSprite: {fileID: 21300000, guid: f5bc592b03679494cad2e723ea4d9a90, type: 3}
+  attack2FingerSprite: {fileID: 21300000, guid: 7917389f42c65f74ca013cb8612542e9, type: 3}
+  hurtFingerSprite: {fileID: 21300000, guid: ebcb78f4dbbe6da4295bbf0addb4a93d, type: 3}
+  idleGrip: {x: 0.5486, y: 1.32}
+  runGrips:
+  - {x: 0.6171, y: 1.2857}
+  - {x: 0.4571, y: 1}
+  - {x: 0.6286, y: 1.2229}
+  - {x: 0.6114, y: 1.3086}
+  attackGrip: {x: 0.8457, y: 1.3771}
+  attack2Grip: {x: 0.6, y: 0.6743}
+  hurtGrip: {x: 0.6171, y: 1.16}
   visualRoot: {fileID: 3052443628870488009}
   bodyRenderer: {fileID: 3182732660271234657}
+  fingerOverlayRenderer: {fileID: 5945797677814652197}
   weaponPivot: {fileID: 7246489505220065802}
   weaponRenderer: {fileID: 5971178895909560838}
   shadowTransform: {fileID: 759658875269292482}
-  handOffsetIdle: {x: 0.56, y: 1.38}
-  handOffsetAttack: {x: 0.98, y: 1.44}
 --- !u!114 &5046449349650472390
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -239,10 +261,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Luo2.Gameplay::Luo2.Gameplay.HeroController2D
   heroId: 1
   anim: {fileID: 6411262781239794866}
-  moveSpeed: 6.5
-  jumpVelocity: 13.6
+  moveSpeed: 6.8
+  jumpVelocity: 13.8
   doubleJumpMultiplier: 0.88
-  dashSpeed: 14.5
+  dashSpeed: 14.8
   dashDuration: 0.2
   slamDiveSpeed: 19.5
 --- !u!1 &3246100020054155610
@@ -364,10 +386,11 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.9, y: 0.9, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7246489505220065802}
+  - {fileID: 6512163332975710033}
   m_Father: {fileID: 6003413981543313482}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &3182732660271234657
@@ -428,5 +451,97 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
+--- !u!1 &5431226323894505816
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6512163332975710033}
+  - component: {fileID: 5945797677814652197}
+  m_Layer: 0
+  m_Name: FingerGripOverlay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6512163332975710033
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5431226323894505816}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3052443628870488009}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &5945797677814652197
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5431226323894505816}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 29
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []

@@ -3,26 +3,49 @@ using UnityEngine;
 
 namespace Luo2.Core
 {
-    public sealed class HeroWeaponProfile
+    public enum AttackMotionStyle
     {
-        public float[] ComboDamage;
-        public float[] ComboPoise;
-        public float[] ComboCooldown;
+        HorizontalStrike,   // Standard forward punch/slash
+        OverheadSmash,      // Luo heavy downward slam + ground quake
+        UppercutLaunch,     // Launches enemies high into the air for air-juggle!
+        Whirlwind360,       // Xia 360-degree spin hitting BOTH sides!
+        SlideCharge,        // Xia low high-speed forward slide dash through enemies
+        HookPull,           // Wrench hook pull that drags distant enemies inward!
+        ShotgunNailFan,     // Luo 3-nail close-range blast wave + heavy knockback
+        BackflipSnipe       // Xia piercing nail shot while back-hopping to kite!
+    }
+
+    public sealed class MoveStepSpec
+    {
+        public AttackMotionStyle Style;
+        public float Damage;
+        public float PoiseDamage;
+        public float Cooldown;
         public float Reach;
-        public bool BreaksShieldFast;
-        public bool IsRanged;
-        public float TagInDamage;
-        public float TagInPoise;
-        public float ChainDamage;
-        public float ChainPoise;
+        public float LungeSpeed;
+        public Vector2 KnockVelocity; // x = horizontal knockback, y = vertical launch!
+        public bool BreaksShield;
+        public bool CausesWallBowling; // Sends enemy flying like a bowling ball into others!
+        public float SwingStartDeg = 60f;
+        public float SwingEndDeg = -35f;
+    }
+
+    public sealed class HeroWeaponMoveset
+    {
+        public string StyleSummaryEn;
+        public string StyleSummaryZh;
+        public MoveStepSpec[] NormalCombo;
+        public MoveStepSpec HoldSignatureMove; // Triggered by holding [J]!
+        public MoveStepSpec TagInMove;
+        public MoveStepSpec ChainFinisherMove;
         public Color SlashColor;
     }
 
     public sealed class WeaponSpec
     {
         public WeaponId Id;
-        public HeroWeaponProfile Luo;
-        public HeroWeaponProfile Xia;
+        public HeroWeaponMoveset Luo;
+        public HeroWeaponMoveset Xia;
     }
 
     public sealed class EnemySpec
@@ -39,11 +62,13 @@ namespace Luo2.Core
         public TelegraphType PrimaryTelegraph;
         public bool HasFrontShield;
         public bool ThrowsProjectiles;
+        public bool IsMiniBoss;
     }
 
     /// <summary>
-    /// Single authoritative catalog for weapons (shared pool, distinct Luo vs Xia movesets)
-    /// and Chapter 1 enemies (distinct non-recolored archetypes).
+    /// Authoritative combat design table:
+    /// Luo Xiang (heavy powerhouse: overhead quakes, uppercut launchers, bowling knockbacks, shotgun nails)
+    /// vs Xia Weisong (agile dwarf technician: 360 whirlwinds, Momentum hammer slide, hook-gather, backflip piercing nails).
     /// </summary>
     public static class CombatCatalog
     {
@@ -53,103 +78,174 @@ namespace Luo2.Core
             [WeaponId.None] = new WeaponSpec
             {
                 Id = WeaponId.None,
-                Luo = new HeroWeaponProfile
+                Luo = new HeroWeaponMoveset
                 {
-                    ComboDamage = new[] { 14f, 16f, 24f },
-                    ComboPoise = new[] { 14f, 16f, 26f },
-                    ComboCooldown = new[] { 0.34f, 0.34f, 0.50f },
-                    Reach = 1.45f,
-                    TagInDamage = 22f, TagInPoise = 28f,
-                    ChainDamage = 36f, ChainPoise = 35f,
-                    SlashColor = new Color(1f, 0.78f, 0.32f)
+                    StyleSummaryEn = "Heavy Brawler: Jab -> Body Hook -> Launching Uppercut | Hold [J]: Bowling Shoulder Tackle",
+                    StyleSummaryZh = "重拳格斗：直拳 → 摆拳 → 浮空升龙拳 | 长按 [J]：铁山靠保龄冲撞",
+                    SlashColor = new Color(1f, 0.78f, 0.30f),
+                    NormalCombo = new[]
+                    {
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 14f, PoiseDamage = 15f, Cooldown = 0.28f, Reach = 1.50f, LungeSpeed = 3.0f, KnockVelocity = new Vector2(2.2f, 0.5f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 17f, PoiseDamage = 18f, Cooldown = 0.30f, Reach = 1.55f, LungeSpeed = 3.5f, KnockVelocity = new Vector2(2.8f, 0.8f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 25f, PoiseDamage = 28f, Cooldown = 0.44f, Reach = 1.65f, LungeSpeed = 4.2f, KnockVelocity = new Vector2(2.0f, 9.6f), BreaksShield = true }
+                    },
+                    HoldSignatureMove = new MoveStepSpec
+                    {
+                        Style = AttackMotionStyle.HorizontalStrike, Damage = 34f, PoiseDamage = 38f, Cooldown = 0.50f, Reach = 1.95f, LungeSpeed = 11.5f,
+                        KnockVelocity = new Vector2(13.5f, 3.2f), BreaksShield = true, CausesWallBowling = true
+                    },
+                    TagInMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 24f, PoiseDamage = 30f, Cooldown = 0.32f, Reach = 2.2f, KnockVelocity = new Vector2(5.5f, 4.5f), BreaksShield = true },
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 42f, PoiseDamage = 40f, Cooldown = 0.38f, Reach = 2.6f, KnockVelocity = new Vector2(12.5f, 4.8f), BreaksShield = true, CausesWallBowling = true }
                 },
-                Xia = new HeroWeaponProfile
+                Xia = new HeroWeaponMoveset
                 {
-                    ComboDamage = new[] { 9f, 10f, 12f, 17f },
-                    ComboPoise = new[] { 7f, 8f, 9f, 15f },
-                    ComboCooldown = new[] { 0.17f, 0.17f, 0.18f, 0.32f },
-                    Reach = 1.35f,
-                    TagInDamage = 18f, TagInPoise = 16f,
-                    ChainDamage = 32f, ChainPoise = 22f,
-                    SlashColor = new Color(0.35f, 0.88f, 1f)
+                    StyleSummaryEn = "Agile Mechanic: Rapid 4-Hit Blitz | Hold [J]: Rising Spinning Kick",
+                    StyleSummaryZh = "灵巧体术：疾风四连快拳 | 长按 [J]：旋风扫堂旋击",
+                    SlashColor = new Color(0.35f, 0.90f, 1f),
+                    NormalCombo = new[]
+                    {
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 9f,  PoiseDamage = 8f,  Cooldown = 0.15f, Reach = 1.40f, LungeSpeed = 3.6f, KnockVelocity = new Vector2(1.4f, 0.4f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 10f, PoiseDamage = 8f,  Cooldown = 0.15f, Reach = 1.42f, LungeSpeed = 3.8f, KnockVelocity = new Vector2(1.5f, 0.4f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 12f, PoiseDamage = 10f, Cooldown = 0.16f, Reach = 1.48f, LungeSpeed = 4.2f, KnockVelocity = new Vector2(1.8f, 1.2f) },
+                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,     Damage = 19f, PoiseDamage = 18f, Cooldown = 0.30f, Reach = 1.85f, LungeSpeed = 5.0f, KnockVelocity = new Vector2(5.5f, 5.2f) }
+                    },
+                    HoldSignatureMove = new MoveStepSpec
+                    {
+                        Style = AttackMotionStyle.SlideCharge, Damage = 24f, PoiseDamage = 22f, Cooldown = 0.38f, Reach = 2.0f, LungeSpeed = 14.0f,
+                        KnockVelocity = new Vector2(2.2f, 8.8f)
+                    },
+                    TagInMove = new MoveStepSpec { Style = AttackMotionStyle.SlideCharge, Damage = 20f, PoiseDamage = 18f, Cooldown = 0.26f, Reach = 2.3f, LungeSpeed = 12f, KnockVelocity = new Vector2(3.5f, 5.5f) },
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360, Damage = 36f, PoiseDamage = 28f, Cooldown = 0.32f, Reach = 2.6f, KnockVelocity = new Vector2(8.5f, 6.5f) }
                 }
             },
+
             [WeaponId.Wrench] = new WeaponSpec
             {
                 Id = WeaponId.Wrench,
-                Luo = new HeroWeaponProfile
+                Luo = new HeroWeaponMoveset
                 {
-                    ComboDamage = new[] { 22f, 25f, 36f },
-                    ComboPoise = new[] { 24f, 28f, 42f },
-                    ComboCooldown = new[] { 0.36f, 0.38f, 0.52f },
-                    Reach = 1.75f,
-                    BreaksShieldFast = true,
-                    TagInDamage = 30f, TagInPoise = 42f,
-                    ChainDamage = 48f, ChainPoise = 48f,
-                    SlashColor = new Color(1f, 0.55f, 0.22f)
+                    StyleSummaryEn = "LUO WRENCH: Crush Swing -> Uppercut Launch -> Overhead Quake | Hold [J]: Jaw Hook Pull-Gather!",
+                    StyleSummaryZh = "罗想·管钳：重砸 → 挑飞上勾 → 裂地重劈 | 长按 [J]：钳口钩拽聚怪！",
+                    SlashColor = new Color(1f, 0.56f, 0.20f),
+                    NormalCombo = new[]
+                    {
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 22f, PoiseDamage = 24f, Cooldown = 0.32f, Reach = 1.85f, LungeSpeed = 3.2f, KnockVelocity = new Vector2(3.2f, 0.6f), BreaksShield = true, SwingStartDeg = 65f, SwingEndDeg = -35f },
+                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 25f, PoiseDamage = 28f, Cooldown = 0.35f, Reach = 1.85f, LungeSpeed = 3.8f, KnockVelocity = new Vector2(1.8f, 10.0f), BreaksShield = true, SwingStartDeg = -55f, SwingEndDeg = 70f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 38f, PoiseDamage = 44f, Cooldown = 0.48f, Reach = 2.15f, LungeSpeed = 4.5f, KnockVelocity = new Vector2(11.5f, 4.2f), BreaksShield = true, CausesWallBowling = true, SwingStartDeg = 95f, SwingEndDeg = -55f }
+                    },
+                    HoldSignatureMove = new MoveStepSpec
+                    {
+                        Style = AttackMotionStyle.HookPull, Damage = 26f, PoiseDamage = 32f, Cooldown = 0.44f, Reach = 4.2f, LungeSpeed = 1.5f,
+                        KnockVelocity = new Vector2(-8.5f, 4.2f), BreaksShield = true, SwingStartDeg = 35f, SwingEndDeg = -25f
+                    },
+                    TagInMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 32f, PoiseDamage = 42f, Cooldown = 0.34f, Reach = 2.4f, KnockVelocity = new Vector2(7.0f, 5.5f), BreaksShield = true },
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 52f, PoiseDamage = 52f, Cooldown = 0.40f, Reach = 2.8f, KnockVelocity = new Vector2(14.0f, 5.0f), BreaksShield = true, CausesWallBowling = true }
                 },
-                Xia = new HeroWeaponProfile
+                Xia = new HeroWeaponMoveset
                 {
-                    ComboDamage = new[] { 13f, 14f, 16f, 24f },
-                    ComboPoise = new[] { 11f, 12f, 14f, 24f },
-                    ComboCooldown = new[] { 0.16f, 0.16f, 0.18f, 0.30f },
-                    Reach = 1.68f,
-                    BreaksShieldFast = false,
-                    TagInDamage = 24f, TagInPoise = 24f,
-                    ChainDamage = 42f, ChainPoise = 30f,
-                    SlashColor = new Color(0.42f, 0.95f, 0.85f)
+                    StyleSummaryEn = "XIA WRENCH: Nimble 4-Beat Mechanic Flurry -> 360 Tornado Spin | Hold [J]: Knee-Breaker Slide!",
+                    StyleSummaryZh = "夏威松·管钳：高速四连敲击 → 360°旋风回旋扫 | 长按 [J]：贴地滑铲挑飞！",
+                    SlashColor = new Color(0.32f, 0.96f, 0.84f),
+                    NormalCombo = new[]
+                    {
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 13f, PoiseDamage = 11f, Cooldown = 0.15f, Reach = 1.72f, LungeSpeed = 4.4f, KnockVelocity = new Vector2(1.8f, 0.5f), SwingStartDeg = 50f, SwingEndDeg = -30f },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 14f, PoiseDamage = 12f, Cooldown = 0.15f, Reach = 1.75f, LungeSpeed = 4.6f, KnockVelocity = new Vector2(1.8f, 0.8f), SwingStartDeg = -40f, SwingEndDeg = 45f },
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 16f, PoiseDamage = 15f, Cooldown = 0.17f, Reach = 1.80f, LungeSpeed = 5.2f, KnockVelocity = new Vector2(2.2f, 2.5f), SwingStartDeg = 60f, SwingEndDeg = -40f },
+                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,     Damage = 26f, PoiseDamage = 26f, Cooldown = 0.30f, Reach = 2.15f, LungeSpeed = 5.8f, KnockVelocity = new Vector2(6.8f, 6.2f), SwingStartDeg = 160f, SwingEndDeg = -160f }
+                    },
+                    HoldSignatureMove = new MoveStepSpec
+                    {
+                        Style = AttackMotionStyle.SlideCharge, Damage = 28f, PoiseDamage = 28f, Cooldown = 0.38f, Reach = 2.25f, LungeSpeed = 15.2f,
+                        KnockVelocity = new Vector2(2.5f, 9.5f), BreaksShield = true, SwingStartDeg = -20f, SwingEndDeg = 55f
+                    },
+                    TagInMove = new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360, Damage = 26f, PoiseDamage = 26f, Cooldown = 0.28f, Reach = 2.45f, LungeSpeed = 10f, KnockVelocity = new Vector2(5.5f, 5.8f) },
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360, Damage = 46f, PoiseDamage = 36f, Cooldown = 0.34f, Reach = 2.85f, KnockVelocity = new Vector2(9.5f, 7.2f), BreaksShield = true }
                 }
             },
+
             [WeaponId.Hammer] = new WeaponSpec
             {
                 Id = WeaponId.Hammer,
-                Luo = new HeroWeaponProfile
+                Luo = new HeroWeaponMoveset
                 {
-                    ComboDamage = new[] { 30f, 34f, 52f },
-                    ComboPoise = new[] { 34f, 38f, 60f },
-                    ComboCooldown = new[] { 0.46f, 0.48f, 0.65f },
-                    Reach = 2.05f,
-                    BreaksShieldFast = true,
-                    TagInDamage = 38f, TagInPoise = 54f,
-                    ChainDamage = 64f, ChainPoise = 65f,
-                    SlashColor = new Color(1f, 0.72f, 0.18f)
+                    StyleSummaryEn = "LUO SLEDGE: Heavy Cleave -> Sky-Launch Golf Swing -> Crater Quake | Hold [J]: Home-Run Bowling Blast!",
+                    StyleSummaryZh = "罗想·八角锤：霸体重挥 → 冲天高尔夫挑飞 → 陨石裂地砸 | 长按 [J]：全垒打保龄轰飞！",
+                    SlashColor = new Color(1f, 0.74f, 0.16f),
+                    NormalCombo = new[]
+                    {
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 32f, PoiseDamage = 36f, Cooldown = 0.42f, Reach = 2.15f, LungeSpeed = 3.0f, KnockVelocity = new Vector2(4.5f, 1.2f), BreaksShield = true, SwingStartDeg = 80f, SwingEndDeg = -45f },
+                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 36f, PoiseDamage = 42f, Cooldown = 0.44f, Reach = 2.20f, LungeSpeed = 3.6f, KnockVelocity = new Vector2(2.4f, 11.2f), BreaksShield = true, SwingStartDeg = -70f, SwingEndDeg = 85f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 56f, PoiseDamage = 65f, Cooldown = 0.58f, Reach = 2.60f, LungeSpeed = 4.8f, KnockVelocity = new Vector2(13.0f, 5.5f), BreaksShield = true, CausesWallBowling = true, SwingStartDeg = 110f, SwingEndDeg = -60f }
+                    },
+                    HoldSignatureMove = new MoveStepSpec
+                    {
+                        Style = AttackMotionStyle.HorizontalStrike, Damage = 64f, PoiseDamage = 75f, Cooldown = 0.60f, Reach = 2.70f, LungeSpeed = 8.5f,
+                        KnockVelocity = new Vector2(17.5f, 4.5f), BreaksShield = true, CausesWallBowling = true, SwingStartDeg = 105f, SwingEndDeg = -65f
+                    },
+                    TagInMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 42f, PoiseDamage = 56f, Cooldown = 0.38f, Reach = 2.65f, KnockVelocity = new Vector2(8.5f, 6.2f), BreaksShield = true },
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 72f, PoiseDamage = 75f, Cooldown = 0.45f, Reach = 3.1f, KnockVelocity = new Vector2(16.5f, 6.0f), BreaksShield = true, CausesWallBowling = true }
                 },
-                Xia = new HeroWeaponProfile
+                Xia = new HeroWeaponMoveset
                 {
-                    ComboDamage = new[] { 18f, 20f, 30f },
-                    ComboPoise = new[] { 16f, 18f, 28f },
-                    ComboCooldown = new[] { 0.26f, 0.26f, 0.40f },
-                    Reach = 1.90f,
-                    BreaksShieldFast = true,
-                    TagInDamage = 28f, TagInPoise = 30f,
-                    ChainDamage = 50f, ChainPoise = 38f,
-                    SlashColor = new Color(0.98f, 0.84f, 0.35f)
+                    StyleSummaryEn = "XIA SLEDGE: Momentum Drag-Slide -> Twin Gyro Spin -> Vaulting Slam | Hold [J]: Spinning Cyclone Rush!",
+                    StyleSummaryZh = "夏威松·八角锤：借力拖锤滑冲 → 陀螺回旋扫 → 翻身砸地 | 长按 [J]：大风车高速旋进！",
+                    SlashColor = new Color(0.98f, 0.88f, 0.34f),
+                    NormalCombo = new[]
+                    {
+                        new MoveStepSpec { Style = AttackMotionStyle.SlideCharge,   Damage = 20f, PoiseDamage = 22f, Cooldown = 0.24f, Reach = 2.05f, LungeSpeed = 11.5f, KnockVelocity = new Vector2(3.0f, 3.8f), BreaksShield = true, SwingStartDeg = -35f, SwingEndDeg = 45f },
+                        new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360,  Damage = 24f, PoiseDamage = 26f, Cooldown = 0.25f, Reach = 2.25f, LungeSpeed = 7.5f,  KnockVelocity = new Vector2(4.2f, 4.5f), BreaksShield = true, SwingStartDeg = 170f, SwingEndDeg = -170f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 36f, PoiseDamage = 38f, Cooldown = 0.38f, Reach = 2.35f, LungeSpeed = 6.5f,  KnockVelocity = new Vector2(9.5f, 6.8f), BreaksShield = true, CausesWallBowling = true, SwingStartDeg = 95f, SwingEndDeg = -55f }
+                    },
+                    HoldSignatureMove = new MoveStepSpec
+                    {
+                        Style = AttackMotionStyle.Whirlwind360, Damage = 44f, PoiseDamage = 46f, Cooldown = 0.44f, Reach = 2.55f, LungeSpeed = 13.5f,
+                        KnockVelocity = new Vector2(10.5f, 7.2f), BreaksShield = true, CausesWallBowling = true, SwingStartDeg = 180f, SwingEndDeg = -180f
+                    },
+                    TagInMove = new MoveStepSpec { Style = AttackMotionStyle.SlideCharge, Damage = 32f, PoiseDamage = 34f, Cooldown = 0.28f, Reach = 2.4f, LungeSpeed = 13.5f, KnockVelocity = new Vector2(5.0f, 6.5f), BreaksShield = true },
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360, Damage = 56f, PoiseDamage = 48f, Cooldown = 0.36f, Reach = 2.95f, KnockVelocity = new Vector2(12.0f, 7.5f), BreaksShield = true, CausesWallBowling = true }
                 }
             },
+
             [WeaponId.NailPistol] = new WeaponSpec
             {
                 Id = WeaponId.NailPistol,
-                Luo = new HeroWeaponProfile
+                Luo = new HeroWeaponMoveset
                 {
-                    ComboDamage = new[] { 22f, 22f, 32f },
-                    ComboPoise = new[] { 9f, 9f, 16f },
-                    ComboCooldown = new[] { 0.32f, 0.32f, 0.46f },
-                    Reach = 7.2f,
-                    IsRanged = true,
-                    TagInDamage = 28f, TagInPoise = 22f,
-                    ChainDamage = 46f, ChainPoise = 28f,
-                    SlashColor = new Color(1f, 0.88f, 0.35f)
+                    StyleSummaryEn = "LUO NAILGUN: Close-Range Shotgun Nail Spread + Pistol-Butt Bash | Hold [J]: 5-Nail Buckshot Blast!",
+                    StyleSummaryZh = "罗想·射钉枪：近距霰弹扇形排钉 + 枪托重砸 | 长按 [J]：五连爆破霰弹轰飞！",
+                    SlashColor = new Color(1f, 0.86f, 0.32f),
+                    NormalCombo = new[]
+                    {
+                        new MoveStepSpec { Style = AttackMotionStyle.ShotgunNailFan,   Damage = 18f, PoiseDamage = 12f, Cooldown = 0.30f, Reach = 5.5f, LungeSpeed = 1.0f, KnockVelocity = new Vector2(4.5f, 1.0f), SwingStartDeg = 10f, SwingEndDeg = 22f },
+                        new MoveStepSpec { Style = AttackMotionStyle.ShotgunNailFan,   Damage = 20f, PoiseDamage = 14f, Cooldown = 0.32f, Reach = 5.5f, LungeSpeed = 1.2f, KnockVelocity = new Vector2(5.2f, 1.5f), SwingStartDeg = 8f, SwingEndDeg = 26f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 32f, PoiseDamage = 36f, Cooldown = 0.44f, Reach = 1.95f, LungeSpeed = 5.5f, KnockVelocity = new Vector2(10.5f, 4.5f), BreaksShield = true, CausesWallBowling = true, SwingStartDeg = 75f, SwingEndDeg = -45f }
+                    },
+                    HoldSignatureMove = new MoveStepSpec
+                    {
+                        Style = AttackMotionStyle.ShotgunNailFan, Damage = 28f, PoiseDamage = 24f, Cooldown = 0.46f, Reach = 6.0f, LungeSpeed = -3.5f,
+                        KnockVelocity = new Vector2(11.0f, 3.8f), BreaksShield = true, SwingStartDeg = 5f, SwingEndDeg = 32f
+                    },
+                    TagInMove = new MoveStepSpec { Style = AttackMotionStyle.ShotgunNailFan, Damage = 26f, PoiseDamage = 22f, Cooldown = 0.30f, Reach = 5.8f, KnockVelocity = new Vector2(7.5f, 2.5f), BreaksShield = true },
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.ShotgunNailFan, Damage = 46f, PoiseDamage = 34f, Cooldown = 0.36f, Reach = 6.2f, KnockVelocity = new Vector2(12.0f, 4.5f), BreaksShield = true }
                 },
-                Xia = new HeroWeaponProfile
+                Xia = new HeroWeaponMoveset
                 {
-                    ComboDamage = new[] { 14f, 14f, 18f },
-                    ComboPoise = new[] { 6f, 6f, 10f },
-                    ComboCooldown = new[] { 0.18f, 0.18f, 0.26f },
-                    Reach = 8.0f,
-                    IsRanged = true,
-                    TagInDamage = 24f, TagInPoise = 18f,
-                    ChainDamage = 44f, ChainPoise = 24f,
-                    SlashColor = new Color(0.50f, 0.96f, 1f)
+                    StyleSummaryEn = "XIA NAILGUN: Rapid Piercing Long-Range Nails + Agile Evasive Backflip | Hold [J]: Backflip Triple Piercer!",
+                    StyleSummaryZh = "夏威松·射钉枪：远程穿透高速连钉 + 灵巧游走 | 长按 [J]：后空翻三连贯穿钉！",
+                    SlashColor = new Color(0.45f, 0.96f, 1f),
+                    NormalCombo = new[]
+                    {
+                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 14f, PoiseDamage = 8f,  Cooldown = 0.16f, Reach = 8.5f, LungeSpeed = 0f,    KnockVelocity = new Vector2(1.5f, 0.5f), SwingStartDeg = 4f, SwingEndDeg = 14f },
+                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 15f, PoiseDamage = 8f,  Cooldown = 0.16f, Reach = 8.5f, LungeSpeed = 0f,    KnockVelocity = new Vector2(1.5f, 0.5f), SwingStartDeg = 4f, SwingEndDeg = 16f },
+                        new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 20f, PoiseDamage = 14f, Cooldown = 0.26f, Reach = 9.0f, LungeSpeed = -6.5f, KnockVelocity = new Vector2(3.5f, 2.0f), SwingStartDeg = 2f, SwingEndDeg = 22f }
+                    },
+                    HoldSignatureMove = new MoveStepSpec
+                    {
+                        Style = AttackMotionStyle.BackflipSnipe, Damage = 26f, PoiseDamage = 20f, Cooldown = 0.36f, Reach = 9.5f, LungeSpeed = -9.5f,
+                        KnockVelocity = new Vector2(4.5f, 3.2f), SwingStartDeg = 0f, SwingEndDeg = 28f
+                    },
+                    TagInMove = new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 24f, PoiseDamage = 18f, Cooldown = 0.24f, Reach = 8.8f, LungeSpeed = -5.5f, KnockVelocity = new Vector2(3.5f, 2.5f) },
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.BackflipSnipe, Damage = 44f, PoiseDamage = 28f, Cooldown = 0.30f, Reach = 9.5f, LungeSpeed = -6.0f, KnockVelocity = new Vector2(6.5f, 4.0f) }
                 }
             }
         };
@@ -164,13 +260,11 @@ namespace Luo2.Core
                 NameZh = "广场舞阿姨",
                 MaxHp = 95f,
                 MaxPoise = 38f,
-                MoveSpeed = 2.3f,
+                MoveSpeed = 2.4f,
                 AttackRange = 1.65f,
                 PreferredRange = 1.45f,
                 Damage = 11f,
-                PrimaryTelegraph = TelegraphType.GoldParry,
-                HasFrontShield = false,
-                ThrowsProjectiles = false
+                PrimaryTelegraph = TelegraphType.GoldParry
             },
             [EnemyId.Guard] = new EnemySpec
             {
@@ -178,14 +272,13 @@ namespace Luo2.Core
                 NameEn = "Riot-Shield Guard",
                 NameZh = "持盾保安",
                 MaxHp = 155f,
-                MaxPoise = 72f,
-                MoveSpeed = 1.75f,
+                MaxPoise = 70f,
+                MoveSpeed = 1.85f,
                 AttackRange = 1.75f,
                 PreferredRange = 1.50f,
                 Damage = 15f,
                 PrimaryTelegraph = TelegraphType.GoldParry,
-                HasFrontShield = true,
-                ThrowsProjectiles = false
+                HasFrontShield = true
             },
             [EnemyId.Delivery] = new EnemySpec
             {
@@ -194,17 +287,31 @@ namespace Luo2.Core
                 NameZh = "狂飙外卖员",
                 MaxHp = 115f,
                 MaxPoise = 44f,
-                MoveSpeed = 2.85f,
+                MoveSpeed = 2.95f,
                 AttackRange = 5.4f,
-                PreferredRange = 4.2f,
+                PreferredRange = 4.1f,
                 Damage = 13f,
                 PrimaryTelegraph = TelegraphType.RedUnblockable,
-                HasFrontShield = false,
                 ThrowsProjectiles = true
+            },
+            [EnemyId.PatrolCaptainBoss] = new EnemySpec
+            {
+                Id = EnemyId.PatrolCaptainBoss,
+                NameEn = "Patrol Captain Zhao",
+                NameZh = "受控巡防队长",
+                MaxHp = 420f,
+                MaxPoise = 135f,
+                MoveSpeed = 2.55f,
+                AttackRange = 2.35f,
+                PreferredRange = 1.95f,
+                Damage = 20f,
+                PrimaryTelegraph = TelegraphType.GoldParry,
+                HasFrontShield = true,
+                IsMiniBoss = true
             }
         };
 
-        public static HeroWeaponProfile GetProfile(HeroId hero, WeaponId weapon)
+        public static HeroWeaponMoveset GetMoveset(HeroId hero, WeaponId weapon)
         {
             if (!Weapons.TryGetValue(weapon, out var spec))
                 spec = Weapons[WeaponId.None];

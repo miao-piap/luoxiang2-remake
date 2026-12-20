@@ -21,15 +21,17 @@ namespace Luo2.Core
     {
         Dancer = 0,
         Guard = 1,
-        Delivery = 2
+        Delivery = 2,
+        PatrolCaptainBoss = 3
     }
 
     public enum PoseState
     {
         Idle = 0,
         Run = 1,
-        Attack = 2,
-        Hurt = 3
+        AttackA = 2,
+        AttackB = 3,
+        Hurt = 4
     }
 
     public enum TelegraphType
@@ -43,9 +45,10 @@ namespace Luo2.Core
     {
         None = 0,
         NormalTag = 1,
-        GoldParryAssist = 2,
-        RedDodgeAssist = 3,
-        ChainFinisher = 4
+        AssistRelayTag = 2,
+        GoldParryAssist = 3,
+        RedDodgeAssist = 4,
+        ChainFinisher = 5
     }
 
     public enum SfxId
@@ -74,7 +77,8 @@ namespace Luo2.Core
     }
 
     /// <summary>
-    /// Central named sorting order table (replaces scattered magic numbers).
+    /// Central named sorting order table.
+    /// Notice FingerOverlay sits ABOVE HeldWeapon so the character's fingers visually wrap OVER the grip!
     /// </summary>
     public static class SortingOrder
     {
@@ -87,15 +91,27 @@ namespace Luo2.Core
         public const int Shadows = -5;
         public const int Pickups = 5;
         public const int Enemies = 15;
+        public const int AssistGhostHero = 20;
         public const int ActiveHero = 25;
-        public const int HeldWeapon = 30;
+        public const int HeldWeapon = 27;
+        public const int HeroFingerOverlay = 29;
         public const int Projectiles = 40;
         public const int CombatVfx = 50;
         public const int TelegraphBadges = 60;
     }
 
     /// <summary>
-    /// Locked core combat parameters from PLANNING-BOOK.md.
+    /// Per-sprite hand grip anchor (in local character units from foot pivot) + grip angle.
+    /// </summary>
+    [Serializable]
+    public struct SpriteHandAnchor
+    {
+        public Vector2 localGripPos;
+        public float restAngleDeg;
+    }
+
+    /// <summary>
+    /// Locked core combat parameters from PLANNING-BOOK.md + upgraded action depth tuning.
     /// </summary>
     public static class CombatTuning
     {
@@ -107,7 +123,7 @@ namespace Luo2.Core
 
         public const float YellowWindup = 0.80f;
         public const float RedWindup = 0.88f;
-        public const float GoldParryWindow = 0.40f;
+        public const float GoldParryWindow = 0.42f;
 
         public const int MaxAssistPoints = 6;
         public const int StartAssistPoints = 3;
@@ -125,5 +141,8 @@ namespace Luo2.Core
 
         public const int MaxBloodPuddles = 30;
         public const float MaxBloodAlpha = 0.72f;
+
+        public const float ChargeHoldThreshold = 0.28f;
+        public const int NailsForDetonation = 2;
     }
 }

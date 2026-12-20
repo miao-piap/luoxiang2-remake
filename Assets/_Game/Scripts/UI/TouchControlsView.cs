@@ -46,7 +46,7 @@ namespace Luo2.UI
         private void WireButtons()
         {
             if (attackPad != null)
-                attackPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchAttack(); };
+                attackPad.OnPressChanged = down => InputIntentSource.Instance?.TouchAttack(down);
             if (jumpPad != null)
                 jumpPad.OnPressChanged = down => InputIntentSource.Instance?.TouchJump(down);
             if (dashPad != null)

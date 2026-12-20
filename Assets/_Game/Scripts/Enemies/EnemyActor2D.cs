@@ -6,10 +6,12 @@ using Luo2.Core;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// Modular Chapter 1 enemy controller supporting 3 distinct non-recolored archetypes:
-    /// - Guard: Front riot shield blocks light frontal strikes until shattered; Gold-parryable baton swing.
-    /// - Dancer: Sweeping fan combo (Gold-parryable) + speed/attack cheer aura for nearby allies.
-    /// - Delivery: Agile kiting thrower (meal-box projectiles) + Red-flash hyper-armor rush!
+    /// Upgraded Chapter 1 Enemy & Mini-Boss Actor:
+    /// - 4-phase ground-synced stride animation (zero sliding!).
+    /// - Air Juggling, Wall-Bounce, and Bowling-Ball chain collisions (knocked enemies bowl through crowds!).
+    /// - Nail-Stack Cross-Weapon Synergy: Nails embed into the enemy; hitting a nailed enemy with heavy melee
+    ///   or swap strike triggers an explosive NAIL DETONATION that shatters poise & splashes neighbors!
+    /// - Patrol Captain Mini-Boss Phase 2 fury + Bronze Bell Shatter & Awakened Citizen flee animation!
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public sealed class EnemyActor2D : MonoBehaviour
@@ -21,6 +23,9 @@ namespace Luo2.Gameplay
         public Sprite mealBoxSprite;
         public Sprite ringSprite;
         public Sprite circleSprite;
+        public Sprite bellIntactSprite;
+        public Sprite bellShatterSprite;
+        public Sprite nailStuckSprite;
 
         public float Hp { get; private set; }
         public float MaxHp { get; private set; }
@@ -29,11 +34,16 @@ namespace Luo2.Gameplay
         public bool IsDead { get; private set; }
         public bool IsDazed => _dazeTimer > 0f;
         public bool IsPinned => _pinTimer > 0f;
+        public bool IsAirborne => transform.position.y > _groundY + 0.16f;
+        public bool IsMiniBoss => _spec != null && _spec.IsMiniBoss;
         public bool ShieldIntact { get; private set; }
+        public int EmbeddedNails { get; private set; }
         public TelegraphType ActiveTelegraph { get; private set; } = TelegraphType.None;
+
         public bool InGoldParryWindow =>
             ActiveTelegraph == TelegraphType.GoldParry && _windupRemaining > 0f &&
             _windupRemaining <= CombatTuning.GoldParryWindow;
+
         public bool InRedDodgeWindow =>
             ActiveTelegraph == TelegraphType.RedUnblockable && _windupRemaining > 0f &&
             _windupRemaining <= 0.45f;
@@ -41,28 +51,43 @@ namespace Luo2.Gameplay
         public event Action<EnemyActor2D> OnEnteredDaze;
         public event Action<EnemyActor2D> OnDefeated;
 
+        public static int TotalBowlingCrashes { get; private set; }
+        public static int TotalNailDetonations { get; private set; }
+        public static int TotalWallBounces { get; private set; }
+
         private EnemySpec _spec;
         private Rigidbody2D _rb;
+        private BoxCollider2D _col;
         private float _dazeTimer;
         private float _pinTimer;
         private float _hurtStaggerTimer;
+        private float _bowlingTimer;
+        private bool _wallBouncedThisFlight;
         private float _attackCooldown;
         private float _windupRemaining;
         private float _auraBuffTimer;
         private float _groundY;
+        private bool _bossEnraged;
+        private int _bossComboFlurryRemaining;
+        private bool _awakenedFleeing;
+        private float _fleeTimer;
+        private int _fleeDir = 1;
 
-        // World-space overhead mini status & telegraph indicator
         private Transform _hudRoot;
         private Transform _hpFill;
         private Transform _poiseFill;
         private SpriteRenderer _telegraphRing;
         private SpriteRenderer _dazeRing;
+        private SpriteRenderer _bellBadgeRenderer;
+        private readonly List<GameObject> _stuckNailVisuals = new List<GameObject>();
+        private readonly HashSet<EnemyActor2D> _bowledVictimsThisFlight = new HashSet<EnemyActor2D>();
 
         private void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();
+            _col = GetComponent<BoxCollider2D>();
             _rb.freezeRotation = true;
-            _rb.gravityScale = 3.2f;
+            _rb.gravityScale = 3.0f;
             _groundY = transform.position.y;
         }
 
@@ -85,7 +110,7 @@ namespace Luo2.Gameplay
             MaxPoise = _spec.MaxPoise;
             Poise = 0f;
             ShieldIntact = _spec.HasFrontShield;
-            _attackCooldown = UnityEngine.Random.Range(0.45f, 1.15f);
+            _attackCooldown = UnityEngine.Random.Range(0.45f, 1.05f);
             if (anim != null) anim.SetGroundReferenceY(_groundY);
             BuildOverheadBars();
         }
@@ -95,22 +120,37 @@ namespace Luo2.Gameplay
             if (circleSprite == null) return;
             _hudRoot = new GameObject("OverheadStatus").transform;
             _hudRoot.SetParent(transform, false);
-            _hudRoot.localPosition = new Vector3(0f, 2.58f, 0f);
+            float barY = IsMiniBoss ? 2.82f : 2.58f;
+            _hudRoot.localPosition = new Vector3(0f, barY, 0f);
 
-            MakeBarPart("HpBg", Vector3.zero, new Vector2(1.12f, 0.12f), new Color(0.10f, 0.09f, 0.13f, 0.88f), SortingOrder.TelegraphBadges);
-            _hpFill = MakeBarPart("HpFill", Vector3.zero, new Vector2(1.06f, 0.08f), new Color(0.92f, 0.24f, 0.24f, 0.96f), SortingOrder.TelegraphBadges + 1);
+            float w = IsMiniBoss ? 1.55f : 1.12f;
+            MakeBarPart("HpBg", Vector3.zero, new Vector2(w, 0.13f), new Color(0.10f, 0.09f, 0.13f, 0.88f), SortingOrder.TelegraphBadges);
+            _hpFill = MakeBarPart("HpFill", Vector3.zero, new Vector2(w - 0.06f, 0.09f),
+                IsMiniBoss ? new Color(1f, 0.36f, 0.18f, 0.98f) : new Color(0.92f, 0.24f, 0.24f, 0.96f),
+                SortingOrder.TelegraphBadges + 1);
 
-            MakeBarPart("PoiseBg", new Vector3(0f, -0.14f, 0f), new Vector2(1.12f, 0.08f), new Color(0.10f, 0.09f, 0.13f, 0.85f), SortingOrder.TelegraphBadges);
-            _poiseFill = MakeBarPart("PoiseFill", new Vector3(0f, -0.14f, 0f), new Vector2(0.01f, 0.05f), new Color(1f, 0.80f, 0.24f, 0.98f), SortingOrder.TelegraphBadges + 1);
+            MakeBarPart("PoiseBg", new Vector3(0f, -0.15f, 0f), new Vector2(w, 0.08f), new Color(0.10f, 0.09f, 0.13f, 0.85f), SortingOrder.TelegraphBadges);
+            _poiseFill = MakeBarPart("PoiseFill", new Vector3(0f, -0.15f, 0f), new Vector2(0.01f, 0.05f), new Color(1f, 0.80f, 0.24f, 0.98f), SortingOrder.TelegraphBadges + 1);
+
+            if (bellIntactSprite != null)
+            {
+                var bellGo = new GameObject("TranceBellEmblem");
+                bellGo.transform.SetParent(_hudRoot, false);
+                bellGo.transform.localPosition = new Vector3(0f, 0.34f, 0f);
+                bellGo.transform.localScale = Vector3.one * (IsMiniBoss ? 0.34f : 0.24f);
+                _bellBadgeRenderer = bellGo.AddComponent<SpriteRenderer>();
+                _bellBadgeRenderer.sprite = bellIntactSprite;
+                _bellBadgeRenderer.sortingOrder = SortingOrder.TelegraphBadges + 2;
+            }
 
             if (ringSprite != null)
             {
                 var tgGo = new GameObject("TelegraphFlash");
                 tgGo.transform.SetParent(transform, false);
-                tgGo.transform.localPosition = new Vector3(0f, 2.22f, 0f);
+                tgGo.transform.localPosition = new Vector3(0f, barY - 0.36f, 0f);
                 _telegraphRing = tgGo.AddComponent<SpriteRenderer>();
-                _telegraphRing.sprite = ringSprOrRing();
-                _telegraphRing.sortingOrder = SortingOrder.TelegraphBadges + 2;
+                _telegraphRing.sprite = ringSprite;
+                _telegraphRing.sortingOrder = SortingOrder.TelegraphBadges + 3;
                 _telegraphRing.enabled = false;
 
                 var dzGo = new GameObject("DazeHalo");
@@ -123,8 +163,6 @@ namespace Luo2.Gameplay
                 _dazeRing.enabled = false;
             }
         }
-
-        private Sprite ringSprOrRing() => ringSprite;
 
         private Transform MakeBarPart(string partName, Vector3 localPos, Vector2 size, Color col, int order)
         {
@@ -141,19 +179,56 @@ namespace Luo2.Gameplay
 
         private void Update()
         {
-            if (IsDead) return;
             float dt = Time.deltaTime;
+
+            // Awakened citizen fleeing off-stage after bronze bell trance shatters!
+            if (_awakenedFleeing)
+            {
+                _fleeTimer -= dt;
+                anim?.SetFacing(_fleeDir);
+                _rb.linearVelocity = new Vector2(_fleeDir * 6.8f, _rb.linearVelocity.y);
+                anim?.TickLocomotion(_rb.linearVelocity.x, 4.5f, !IsAirborne, dt);
+                if (anim != null && anim.bodyRenderer != null)
+                {
+                    Color c = anim.bodyRenderer.color;
+                    c.a = Mathf.Clamp01(_fleeTimer / 0.65f);
+                    anim.bodyRenderer.color = c;
+                }
+                if (_fleeTimer <= 0f)
+                    Destroy(gameObject);
+                return;
+            }
+
+            if (IsDead) return;
+
             _attackCooldown -= dt;
             _auraBuffTimer -= dt;
-
             if (_pinTimer > 0f) _pinTimer -= dt;
             if (_hurtStaggerTimer > 0f) _hurtStaggerTimer -= dt;
 
+            // Subtle floating sway on overhead trance bell emblem
+            if (_bellBadgeRenderer != null)
+                _bellBadgeRenderer.transform.localPosition = new Vector3(0f, 0.34f + Mathf.Sin(Time.time * 4.5f) * 0.05f, 0f);
+
+            // Bowling-ball collision & Camera/Stage Edge Wall-Bounce check while flying!
+            if (_bowlingTimer > 0f)
+            {
+                _bowlingTimer -= dt;
+                TickBowlingAndWallBounce();
+            }
+            else if (!IsAirborne)
+            {
+                _wallBouncedThisFlight = false;
+                _bowledVictimsThisFlight.Clear();
+            }
+
+            // Dazed Stun Window
             if (_dazeTimer > 0f)
             {
                 _dazeTimer -= dt;
                 CancelWindup();
-                _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
+                if (!IsAirborne)
+                    _rb.linearVelocity = new Vector2(_rb.linearVelocity.x * 0.85f, _rb.linearVelocity.y);
                 if (_dazeRing != null)
                 {
                     _dazeRing.enabled = true;
@@ -166,14 +241,24 @@ namespace Luo2.Gameplay
                     if (_dazeRing != null) _dazeRing.enabled = false;
                 }
                 UpdateOverheadBars();
-                anim?.TickLocomotion(0f, true, dt);
+                anim?.TickLocomotion(0f, _spec.MoveSpeed, !IsAirborne, dt);
                 return;
             }
 
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (hero == null)
             {
-                anim?.TickLocomotion(0f, true, dt);
+                anim?.TickLocomotion(0f, _spec.MoveSpeed, !IsAirborne, dt);
+                return;
+            }
+
+            // Airborne juggle physics: keep enemy suspended slightly longer when hit mid-air!
+            if (IsAirborne || _hurtStaggerTimer > 0f || IsPinned)
+            {
+                if (!IsAirborne)
+                    _rb.linearVelocity = new Vector2(_rb.linearVelocity.x * 0.86f, _rb.linearVelocity.y);
+                UpdateOverheadBars();
+                anim?.TickLocomotion(0f, _spec.MoveSpeed, !IsAirborne, dt);
                 return;
             }
 
@@ -181,7 +266,7 @@ namespace Luo2.Gameplay
             float dist = Mathf.Abs(dx);
             int dirToHero = dx >= 0f ? 1 : -1;
 
-            // Dancer cheer aura: speeds up nearby allies every few seconds
+            // Dancer cheer aura: rallies nearby tranced allies
             if (enemyId == EnemyId.Dancer && _auraBuffTimer <= 0f)
             {
                 _auraBuffTimer = 3.2f;
@@ -192,7 +277,7 @@ namespace Luo2.Gameplay
                 }
             }
 
-            // Active windup telegraph tick
+            // Active Telegraph Windup
             if (ActiveTelegraph != TelegraphType.None)
             {
                 _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
@@ -201,49 +286,91 @@ namespace Luo2.Gameplay
                 if (_windupRemaining <= 0f)
                     ExecuteAttack(hero, dirToHero);
                 UpdateOverheadBars();
-                anim?.TickLocomotion(0f, true, dt);
-                return;
-            }
-
-            if (_hurtStaggerTimer > 0f || IsPinned)
-            {
-                _rb.linearVelocity = new Vector2(_rb.linearVelocity.x * 0.85f, _rb.linearVelocity.y);
-                UpdateOverheadBars();
-                anim?.TickLocomotion(0f, true, dt);
+                anim?.TickLocomotion(0f, _spec.MoveSpeed, true, dt);
                 return;
             }
 
             anim?.SetFacing(dirToHero);
 
-            // Movement & positioning
+            float speedMul = _bossEnraged ? 1.25f : 1f;
             float vx = 0f;
-            if (dist > _spec.PreferredRange + 0.25f && dist < 13f)
-            {
-                vx = dirToHero * _spec.MoveSpeed;
-            }
+            if (dist > _spec.PreferredRange + 0.25f && dist < 15f)
+                vx = dirToHero * _spec.MoveSpeed * speedMul;
             else if (_spec.ThrowsProjectiles && dist < 2.3f)
-            {
-                // Delivery rider kites back slightly before throwing or charging
                 vx = -dirToHero * (_spec.MoveSpeed * 0.72f);
-            }
 
             _rb.linearVelocity = new Vector2(vx, _rb.linearVelocity.y);
 
-            // Attempt attack if within range and holding an attack token (<= 2 simultaneous attackers)
             if (dist <= _spec.AttackRange && _attackCooldown <= 0f && CombatTokenPool.TryAcquire(this))
-            {
                 BeginWindup(dist);
-            }
 
             UpdateOverheadBars();
-            anim?.TickLocomotion(Mathf.Abs(vx) / Mathf.Max(0.1f, _spec.MoveSpeed), true, dt);
+            anim?.TickLocomotion(vx, _spec.MoveSpeed, true, dt);
+        }
+
+        private void TickBowlingAndWallBounce()
+        {
+            float vx = _rb.linearVelocity.x;
+            if (Mathf.Abs(vx) < 3.5f) return;
+
+            // 1. Bowling crash into other standing enemies!
+            for (int i = ActiveEnemies.Count - 1; i >= 0; i--)
+            {
+                var other = ActiveEnemies[i];
+                if (other == null || other == this || other.IsDead || _bowledVictimsThisFlight.Contains(other))
+                    continue;
+
+                if (Mathf.Abs(other.transform.position.x - transform.position.x) <= 0.95f &&
+                    Mathf.Abs(other.transform.position.y - transform.position.y) <= 1.35f)
+                {
+                    _bowledVictimsThisFlight.Add(other);
+                    TotalBowlingCrashes++;
+                    int dir = vx >= 0f ? 1 : -1;
+                    other.ApplyLaunchAndHit(24f, 34f, new Vector2(dir * 8.5f, 5.8f), breaksShield: true);
+                    AudioDirector.Instance?.Play(SfxId.HitFleshHeavy);
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(other.transform.position + Vector3.up * 0.9f, new Color(1f, 0.78f, 0.25f, 0.9f), 1.8f, 0.20f);
+                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_bowling"), new Color(1f, 0.80f, 0.24f));
+                }
+            }
+
+            // 2. Camera / Arena Screen-Edge Wall Bounce back toward the player for extended combos!
+            if (!_wallBouncedThisFlight && Camera.main != null)
+            {
+                float camX = Camera.main.transform.position.x;
+                float halfW = Camera.main.orthographicSize * Camera.main.aspect - 0.85f;
+                float leftWall = camX - halfW;
+                float rightWall = camX + halfW;
+
+                if ((transform.position.x >= rightWall && vx > 4f) || (transform.position.x <= leftWall && vx < -4f))
+                {
+                    _wallBouncedThisFlight = true;
+                    TotalWallBounces++;
+                    _rb.linearVelocity = new Vector2(-vx * 0.62f, Mathf.Max(_rb.linearVelocity.y, 6.2f));
+                    TakeRawDamageOnly(14f, 18f);
+                    AudioDirector.Instance?.Play(SfxId.HitFleshHeavy);
+                    GameFeelDirector.Instance?.TriggerShake(0.18f, 0.14f);
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(1f, 0.90f, 0.40f, 0.95f), 2.0f, 0.22f);
+                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_wall_bounce"), new Color(1f, 0.88f, 0.32f));
+                }
+            }
         }
 
         private void BeginWindup(float distToHero)
         {
-            if (enemyId == EnemyId.Delivery && distToHero > 2.8f)
+            if (IsMiniBoss)
             {
-                // Ranged meal-box toss uses Gold telegraph; close shoulder-rush uses Red unblockable!
+                // Patrol Captain alternates fast Gold Parry halberd clashes with Red Shockwave Overhead Smashes!
+                if (_bossEnraged && _bossComboFlurryRemaining == 0 && UnityEngine.Random.value < 0.6f)
+                    _bossComboFlurryRemaining = 1; // 2-hit rapid parryable chain in Phase 2!
+
+                bool doRedOverhead = _bossComboFlurryRemaining == 0 && UnityEngine.Random.value < 0.35f;
+                ActiveTelegraph = doRedOverhead ? TelegraphType.RedUnblockable : TelegraphType.GoldParry;
+                _windupRemaining = (doRedOverhead ? CombatTuning.RedWindup : CombatTuning.YellowWindup) * (_bossEnraged ? 0.82f : 1f);
+                if (doRedOverhead)
+                    anim?.PlayAttackPose(_windupRemaining, useSecondaryPose: true, 25f, 45f);
+            }
+            else if (enemyId == EnemyId.Delivery && distToHero > 2.8f)
+            {
                 ActiveTelegraph = TelegraphType.GoldParry;
                 _windupRemaining = CombatTuning.YellowWindup;
             }
@@ -267,14 +394,13 @@ namespace Luo2.Gameplay
             }
             _telegraphRing.enabled = true;
             bool gold = ActiveTelegraph == TelegraphType.GoldParry;
-            Color col = gold
+            _telegraphRing.color = gold
                 ? new Color(1f, 0.84f, 0.18f, 0.96f)
                 : new Color(1f, 0.20f, 0.22f, 0.96f);
-            _telegraphRing.color = col;
 
             float total = gold ? CombatTuning.YellowWindup : CombatTuning.RedWindup;
             float frac = Mathf.Clamp01(_windupRemaining / total);
-            float sc = Mathf.Lerp(0.32f, 0.68f, frac);
+            float sc = Mathf.Lerp(0.32f, 0.72f, frac);
             _telegraphRing.transform.localScale = Vector3.one * sc;
         }
 
@@ -282,13 +408,24 @@ namespace Luo2.Gameplay
         {
             TelegraphType firedType = ActiveTelegraph;
             CancelWindup();
-            _attackCooldown = UnityEngine.Random.Range(1.65f, 2.35f);
+
+            if (IsMiniBoss && _bossComboFlurryRemaining > 0)
+            {
+                _bossComboFlurryRemaining--;
+                _attackCooldown = 0.25f; // Immediate 2nd swing in boss flurry!
+            }
+            else
+            {
+                _attackCooldown = IsMiniBoss
+                    ? UnityEngine.Random.Range(1.15f, 1.65f)
+                    : UnityEngine.Random.Range(1.60f, 2.30f);
+            }
+
             anim?.SetFacing(dir);
-            anim?.PlayAttackPose(0.30f);
+            anim?.PlayAttackPose(0.32f, useSecondaryPose: firedType == TelegraphType.RedUnblockable);
 
             if (enemyId == EnemyId.Delivery && Vector2.Distance(hero.transform.position, transform.position) > 2.4f && mealBoxSprite != null)
             {
-                // Throw arcing thermal takeout box!
                 var boxGo = new GameObject("MealBoxProjectile");
                 boxGo.transform.position = transform.position + new Vector3(dir * 0.55f, 1.15f, 0f);
                 boxGo.transform.localScale = Vector3.one * 0.85f;
@@ -304,18 +441,20 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            // Melee / rush strike
-            if (firedType == TelegraphType.RedUnblockable)
-                _rb.linearVelocity = new Vector2(dir * 7.2f, _rb.linearVelocity.y);
+            if (firedType == TelegraphType.RedUnblockable || IsMiniBoss)
+                _rb.linearVelocity = new Vector2(dir * (IsMiniBoss ? 8.8f : 7.2f), _rb.linearVelocity.y);
 
             Color arcCol = firedType == TelegraphType.RedUnblockable
-                ? new Color(1f, 0.24f, 0.22f, 0.9f)
-                : new Color(1f, 0.82f, 0.25f, 0.85f);
-            GameFeelDirector.Instance?.SpawnSlashArc(transform.position + new Vector3(dir * 0.85f, 1.0f, 0f), dir, arcCol, 1.25f);
+                ? new Color(1f, 0.24f, 0.22f, 0.92f)
+                : new Color(1f, 0.84f, 0.25f, 0.90f);
+            GameFeelDirector.Instance?.SpawnSlashArc(transform.position + new Vector3(dir * 1.0f, 1.05f, 0f), dir, arcCol, IsMiniBoss ? 1.85f : 1.30f);
+            if (IsMiniBoss && firedType == TelegraphType.RedUnblockable)
+                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + new Vector3(dir * 1.2f, 0.2f, 0f), new Color(0.4f, 0.9f, 1f, 0.9f), 2.8f, 0.26f);
+
             AudioDirector.Instance?.Play(SfxId.SwingHeavy);
 
-            if (Mathf.Abs(hero.transform.position.x - transform.position.x) <= _spec.AttackRange + 0.35f &&
-                Mathf.Abs(hero.transform.position.y - transform.position.y) <= 1.35f)
+            if (Mathf.Abs(hero.transform.position.x - transform.position.x) <= _spec.AttackRange + 0.45f &&
+                Mathf.Abs(hero.transform.position.y - transform.position.y) <= 1.45f)
             {
                 HeroPartyDirector.Instance?.ApplyHeroDamage(_spec.Damage, dir, firedType == TelegraphType.RedUnblockable);
             }
@@ -329,56 +468,108 @@ namespace Luo2.Gameplay
             CombatTokenPool.Release(this);
         }
 
-        /// <summary>
-        /// Called when incoming hero triggers a Gold Parry Assist against this enemy's windup!
-        /// </summary>
         public void OnParriedByHero(int heroDir)
         {
             CancelWindup();
-            _attackCooldown = 2.0f;
-            TakeHit(22f, MaxPoise * 0.65f, heroDir, breaksShield: true, pinBriefly: false);
+            _bossComboFlurryRemaining = 0;
+            _attackCooldown = 1.8f;
+            ApplyLaunchAndHit(26f, MaxPoise * 0.62f, new Vector2(heroDir * 4.5f, 2.5f), breaksShield: true);
+        }
+
+        /// <summary>
+        /// Embeds a pneumatic nail into this enemy. Stacking >=2 nails primes them for NAIL DETONATION!
+        /// </summary>
+        public void EmbedNail(int hitDir, Sprite nailSpr)
+        {
+            if (IsDead) return;
+            EmbeddedNails = Mathf.Min(5, EmbeddedNails + 1);
+            if (nailSpr != null)
+            {
+                var nGo = new GameObject("EmbeddedNail");
+                nGo.transform.SetParent(transform, false);
+                nGo.transform.localPosition = new Vector3(UnityEngine.Random.Range(-0.18f, 0.18f), UnityEngine.Random.Range(0.75f, 1.45f), 0f);
+                nGo.transform.localRotation = Quaternion.Euler(0f, 0f, hitDir >= 0 ? -12f : 192f);
+                nGo.transform.localScale = Vector3.one * 0.65f;
+                var sr = nGo.AddComponent<SpriteRenderer>();
+                sr.sprite = nailSpr;
+                sr.sortingOrder = SortingOrder.Enemies + 2;
+                _stuckNailVisuals.Add(nGo);
+            }
         }
 
         public void TakeHit(float damage, float poiseDmg, int hitDir, bool breaksShield, bool pinBriefly = false)
         {
-            if (IsDead) return;
+            ApplyLaunchAndHit(damage, poiseDmg, new Vector2(hitDir * 3.2f, IsAirborne ? 4.8f : 1.4f),
+                breaksShield, pinBriefly ? 1.15f : 0f, startBowling: false, canDetonateNails: !pinBriefly);
+        }
 
-            // Riot-Shield Guard frontal block logic
+        public void ApplyLaunchAndHit(float damage, float poiseDmg, Vector2 launchVelocity,
+            bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true)
+        {
+            if (IsDead || _awakenedFleeing) return;
+
+            int hitDir = launchVelocity.x >= 0f ? 1 : -1;
+
+            // 1. Cross-Weapon Synergy: NAIL DETONATION!
+            if (canDetonateNails && EmbeddedNails >= CombatTuning.NailsForDetonation && breaksShield)
+            {
+                TriggerNailDetonation(hitDir);
+                damage += 28f;
+                poiseDmg += 55f;
+            }
+
+            // 2. Front Riot-Shield logic
             bool hitFromFront = anim != null && hitDir == -anim.Facing;
-            if (ShieldIntact && hitFromFront && !IsDazed)
+            if (ShieldIntact && hitFromFront && !IsDazed && !IsAirborne)
             {
                 if (breaksShield)
                 {
                     ShieldIntact = false;
-                    Poise += poiseDmg * 1.35f;
+                    poiseDmg *= 1.35f;
                     AudioDirector.Instance?.Play(SfxId.ShieldBreak);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.95f), 2.1f, 0.24f);
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.95f), 2.2f, 0.24f);
                     HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_shield_break"), new Color(0.45f, 0.95f, 1f));
                 }
                 else
                 {
-                    damage *= 0.22f;
+                    damage *= 0.25f;
                     poiseDmg *= 0.35f;
+                    launchVelocity *= 0.25f;
                     AudioDirector.Instance?.Play(SfxId.HitShield);
                     anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.08f);
                 }
             }
 
             if (IsDazed) damage *= 1.35f;
+            if (IsAirborne) damage *= 1.15f; // Air-juggle bonus!
 
-            Hp = Mathf.Max(0f, Hp - damage);
-            Poise = Mathf.Min(MaxPoise, Poise + poiseDmg);
+            TakeRawDamageOnly(damage, poiseDmg);
 
-            if (pinBriefly) _pinTimer = Mathf.Max(_pinTimer, 1.15f);
+            if (pinDuration > 0f)
+                _pinTimer = Mathf.Max(_pinTimer, pinDuration);
 
-            // Red hyper-armor windup resists light flinch unless guard-broken or dazed
-            bool hyperArmor = ActiveTelegraph == TelegraphType.RedUnblockable && Poise < MaxPoise;
-            if (!hyperArmor)
+            // Mini-boss resists extreme sky-launch unless dazed or shield-broken, keeping boss fights grounded & intense
+            if (IsMiniBoss && !IsDazed)
+                launchVelocity *= 0.45f;
+
+            bool hyperArmor = (ActiveTelegraph == TelegraphType.RedUnblockable || (IsMiniBoss && _bossEnraged && ActiveTelegraph != TelegraphType.None))
+                              && Poise < MaxPoise;
+            if (!hyperArmor && Hp > 0f)
             {
                 CancelWindup();
-                _hurtStaggerTimer = 0.26f;
-                _rb.linearVelocity = new Vector2(hitDir * 3.2f, 1.4f);
-                anim?.PlayHurtPose(0.24f);
+                _hurtStaggerTimer = 0.32f;
+                // Mid-air juggle hits pop the enemy cleanly back upward!
+                if (IsAirborne && launchVelocity.y < 5.2f)
+                    launchVelocity.y = 5.6f;
+
+                _rb.linearVelocity = launchVelocity;
+                if (startBowling || Mathf.Abs(launchVelocity.x) >= 10.5f)
+                {
+                    _bowlingTimer = 0.85f;
+                    _wallBouncedThisFlight = false;
+                    _bowledVictimsThisFlight.Clear();
+                }
+                anim?.PlayHurtPose(0.26f);
             }
             else
             {
@@ -389,8 +580,15 @@ namespace Luo2.Gameplay
 
             if (Hp <= 0f)
             {
-                Die(hitDir);
+                BreakTranceAndDefeat(hitDir);
                 return;
+            }
+
+            // Boss Phase 2 Enrage at 55% HP!
+            if (IsMiniBoss && !_bossEnraged && Hp <= MaxHp * 0.55f)
+            {
+                _bossEnraged = true;
+                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.1f, new Color(1f, 0.35f, 0.20f, 0.95f), 3.4f, 0.30f);
             }
 
             if (!IsDazed && Poise >= MaxPoise)
@@ -398,48 +596,107 @@ namespace Luo2.Gameplay
                 _dazeTimer = CombatTuning.DazeDuration;
                 CancelWindup();
                 AudioDirector.Instance?.Play(SfxId.CheckpointBell, 0.12f);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(1f, 0.84f, 0.22f, 0.95f), 2.4f, 0.28f);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(1f, 0.84f, 0.22f, 0.95f), 2.5f, 0.28f);
                 OnEnteredDaze?.Invoke(this);
             }
 
             UpdateOverheadBars();
         }
 
+        private void TakeRawDamageOnly(float damage, float poiseDmg)
+        {
+            Hp = Mathf.Max(0f, Hp - damage);
+            Poise = Mathf.Min(MaxPoise, Poise + poiseDmg);
+        }
+
+        private void TriggerNailDetonation(int hitDir)
+        {
+            EmbeddedNails = 0;
+            TotalNailDetonations++;
+            foreach (var n in _stuckNailVisuals)
+                if (n != null) Destroy(n);
+            _stuckNailVisuals.Clear();
+
+            AudioDirector.Instance?.Play(SfxId.ShieldBreak, 0.10f);
+            GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
+            GameFeelDirector.Instance?.TriggerShake(0.28f, 0.24f);
+            GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(1f, 0.88f, 0.22f, 1f), 3.6f, 0.30f);
+            HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_nail_blast"), new Color(1f, 0.88f, 0.24f));
+
+            // Splash armor-shatter shockwave to nearby enemies!
+            for (int i = ActiveEnemies.Count - 1; i >= 0; i--)
+            {
+                var other = ActiveEnemies[i];
+                if (other == null || other == this || other.IsDead) continue;
+                if (Vector2.Distance(other.transform.position, transform.position) <= 3.3f)
+                    other.ApplyLaunchAndHit(26f, 45f, new Vector2(hitDir * 7.5f, 5.5f), breaksShield: true, canDetonateNails: false);
+            }
+        }
+
         private void UpdateOverheadBars()
         {
             if (_hudRoot == null) return;
+            float w = IsMiniBoss ? 1.49f : 1.06f;
             float hpFrac = MaxHp > 0f ? Mathf.Clamp01(Hp / MaxHp) : 0f;
             float pFrac = MaxPoise > 0f ? Mathf.Clamp01(Poise / MaxPoise) : 0f;
 
             if (_hpFill != null)
             {
-                _hpFill.localScale = new Vector3(1.06f * hpFrac, 0.08f, 1f);
-                _hpFill.localPosition = new Vector3(-0.53f * (1f - hpFrac), 0f, 0f);
+                _hpFill.localScale = new Vector3(w * hpFrac, 0.09f, 1f);
+                _hpFill.localPosition = new Vector3(-w * 0.5f * (1f - hpFrac), 0f, 0f);
             }
             if (_poiseFill != null)
             {
-                _poiseFill.localScale = new Vector3(Mathf.Max(0.01f, 1.06f * pFrac), 0.05f, 1f);
-                _poiseFill.localPosition = new Vector3(-0.53f * (1f - pFrac), -0.14f, 0f);
+                _poiseFill.localScale = new Vector3(Mathf.Max(0.01f, w * pFrac), 0.05f, 1f);
+                _poiseFill.localPosition = new Vector3(-w * 0.5f * (1f - pFrac), -0.15f, 0f);
             }
         }
 
-        private void Die(int hitDir)
+        private void BreakTranceAndDefeat(int hitDir)
         {
             IsDead = true;
+            ActiveEnemies.Remove(this);
             CancelWindup();
+
             if (_hudRoot != null) _hudRoot.gameObject.SetActive(false);
             if (_dazeRing != null) _dazeRing.enabled = false;
-            AudioDirector.Instance?.Play(SfxId.EnemyDown);
-            GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopHeavy);
-            GameFeelDirector.Instance?.SpawnBloodBurst(transform.position + Vector3.up * 0.9f, hitDir, 11, _groundY + 0.04f);
+            foreach (var n in _stuckNailVisuals)
+                if (n != null) Destroy(n);
+
+            // Spawn Shattered Bronze Bell burst above their head!
+            if (bellShatterSprite != null)
+            {
+                var shGo = new GameObject("Fx_BellShatter");
+                shGo.transform.position = transform.position + Vector3.up * 2.15f;
+                shGo.transform.localScale = Vector3.one * (IsMiniBoss ? 0.85f : 0.58f);
+                var sr = shGo.AddComponent<SpriteRenderer>();
+                sr.sprite = bellShatterSprite;
+                sr.sortingOrder = SortingOrder.CombatVfx + 3;
+                Destroy(shGo, 0.55f);
+            }
+
+            AudioDirector.Instance?.Play(IsMiniBoss ? SfxId.CheckpointBell : SfxId.EnemyDown);
+            GameFeelDirector.Instance?.TriggerHitstop(IsMiniBoss ? CombatTuning.HitstopFinisher : CombatTuning.HitstopHeavy);
+            GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.4f, new Color(1f, 0.88f, 0.30f, 0.96f), IsMiniBoss ? 4.0f : 2.2f, 0.30f);
+
+            if (IsMiniBoss)
+                HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_trance_broken"), new Color(1f, 0.90f, 0.32f));
+
             OnDefeated?.Invoke(this);
-            Destroy(gameObject, 0.12f);
+
+            // Citizens awaken from the bronze bell's trance and hurriedly flee off-screen!
+            if (_col != null) _col.enabled = false;
+            _rb.gravityScale = 0f;
+            _rb.linearVelocity = Vector2.zero;
+            transform.position = new Vector3(transform.position.x, _groundY, 0f);
+            _awakenedFleeing = true;
+            _fleeDir = hitDir >= 0 ? 1 : -1;
+            _fleeTimer = IsMiniBoss ? 1.1f : 0.75f;
+            if (IsMiniBoss)
+                anim?.PlayHurtPose(1.2f); // Captain drops to his knees holding his head as his trance shatters!
         }
     }
 
-    /// <summary>
-    /// Shared crisp 1x1 white sprite helper for world-space micro bars.
-    /// </summary>
     public static class Texture2DSpriteCache
     {
         private static Sprite _white;

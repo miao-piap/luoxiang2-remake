@@ -6,9 +6,9 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// Pure uGUI HUD (1920x1080 CanvasScaler + SafeAreaFitter, zero OnGUI).
-    /// Displays: Active Hero Portrait + HP & ghost trail + Dash charges, Standby Partner Portrait +
-    /// 6 Assist Point diamonds + Chain pulse ring, Single Weapon Slot + Nail Ammo, Combo & Callout banners.
+    /// Pure uGUI HUD (1920x1080 CanvasScaler + SafeAreaFitter):
+    /// Shows Active Hero + Standby Partner, Single Weapon Slot + per-hero live Moveset Style Tag,
+    /// Style Rank Badge (C -> SSS), Boss HP & Poise Banner at top-center, and contextual hints!
     /// </summary>
     public sealed class HudView : MonoBehaviour
     {
@@ -32,19 +32,27 @@ namespace Luo2.UI
         public Image chainPulseBorder;
         public Image[] assistPointImgs;
 
-        [Header("Top-Right Single Weapon Slot & Pause")]
+        [Header("Top-Right Single Weapon Slot & Hero Moveset Tag")]
         public Image weaponIconImg;
         public Text weaponNameText;
+        public Text movesetSummaryText;
         public GameObject weaponCycleBadge;
         public GameObject ammoBarRoot;
         public Text ammoCountText;
         public Button pauseButton;
 
-        [Header("Center Callouts & Hints")]
+        [Header("Top-Center Boss Bar & Counter")]
+        public GameObject bossBarRoot;
+        public Text bossNameText;
+        public Image bossHpFillImg;
+        public Image bossPoiseFillImg;
+        public Text enemiesLeftText;
+
+        [Header("Style Rank, Combo & Callouts")]
+        public Text styleRankText;
         public Text comboText;
         public Text calloutText;
         public Text hintText;
-        public Text enemiesLeftText;
 
         private float _ghostHpFrac = 1f;
         private float _calloutTimer;
@@ -56,14 +64,10 @@ namespace Luo2.UI
 
             if (pauseButton != null)
                 pauseButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchPause());
-
-            Loc.OnLanguageChanged += RefreshStaticText;
-            RefreshStaticText();
         }
 
         private void OnDestroy()
         {
-            Loc.OnLanguageChanged -= RefreshStaticText;
             if (HeroPartyDirector.Instance != null)
                 HeroPartyDirector.Instance.OnCombatCallout -= ShowCallout;
         }
@@ -74,12 +78,7 @@ namespace Luo2.UI
             calloutText.text = message;
             calloutText.color = color;
             calloutText.gameObject.SetActive(true);
-            _calloutTimer = 1.65f;
-        }
-
-        private void RefreshStaticText()
-        {
-            // Dynamic labels update every frame in LateUpdate
+            _calloutTimer = 1.75f;
         }
 
         private void LateUpdate()
@@ -149,10 +148,12 @@ namespace Luo2.UI
                 }
             }
 
-            // Single Weapon Slot
+            // Single Weapon Slot + Distinct Hero×Weapon Moveset Summary!
             WeaponId wpn = party.CurrentWeapon;
             if (weaponNameText != null)
                 weaponNameText.text = Loc.WeaponName(wpn);
+            if (movesetSummaryText != null)
+                movesetSummaryText.text = party.GetCurrentMovesetBanner();
 
             if (weaponIconImg != null)
             {
@@ -178,7 +179,21 @@ namespace Luo2.UI
                     ammoCountText.text = $"{party.NailAmmo} / {CombatTuning.NailPistolMaxAmmo}";
             }
 
-            // Combo & Callouts
+            // Style Rank + Combo Counter
+            string rank = party.StyleRank;
+            if (styleRankText != null)
+            {
+                bool hasRank = !string.IsNullOrEmpty(rank);
+                styleRankText.gameObject.SetActive(hasRank);
+                if (hasRank)
+                {
+                    styleRankText.text = rank;
+                    styleRankText.color = rank.StartsWith("S")
+                        ? new Color(1f, 0.82f, 0.18f)
+                        : new Color(0.42f, 0.92f, 1f);
+                }
+            }
+
             if (comboText != null)
             {
                 bool showCombo = party.ComboHits >= 2;
@@ -194,15 +209,32 @@ namespace Luo2.UI
                     calloutText.gameObject.SetActive(false);
             }
 
+            // Top-Center Boss Bar vs Patrol Counter
             var stage = Chapter1StageDirector.Instance;
             if (stage != null)
             {
                 if (hintText != null)
                     hintText.text = Loc.Get(stage.CurrentHintKey);
+
+                bool bossUp = stage.IsBossActive && stage.ActiveBoss != null;
+                if (bossBarRoot != null)
+                    bossBarRoot.SetActive(bossUp);
                 if (enemiesLeftText != null)
+                    enemiesLeftText.gameObject.SetActive(!bossUp);
+
+                if (bossUp)
+                {
+                    var b = stage.ActiveBoss;
+                    if (bossNameText != null) bossNameText.text = Loc.Get("boss_captain");
+                    if (bossHpFillImg != null) bossHpFillImg.fillAmount = Mathf.Clamp01(b.Hp / Mathf.Max(1f, b.MaxHp));
+                    if (bossPoiseFillImg != null) bossPoiseFillImg.fillAmount = Mathf.Clamp01(b.Poise / Mathf.Max(1f, b.MaxPoise));
+                }
+                else if (enemiesLeftText != null)
+                {
                     enemiesLeftText.text = Loc.IsZh
-                        ? $"剩余受控居民：{stage.TotalEnemiesRemaining}"
-                        : $"TRANCED FOES: {stage.TotalEnemiesRemaining}";
+                        ? $"街头受控巡逻：{stage.TotalEnemiesRemaining}"
+                        : $"TRANCED PATROLS: {stage.TotalEnemiesRemaining}";
+                }
             }
         }
     }

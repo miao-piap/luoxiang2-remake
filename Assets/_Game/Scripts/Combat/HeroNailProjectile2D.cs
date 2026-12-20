@@ -4,17 +4,22 @@ using Luo2.Core;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// Hero high-velocity nail projectile fired by the Modified Nail Pistol.
+    /// Hero high-velocity nail projectile fired by the Modified Nail Pistol:
+    /// - Xia fires piercing long-range nails that pass through up to 2 targets and embed nails for detonation!
+    /// - Luo fires high-impact buckshot nails in a close-range shotgun cone!
     /// </summary>
     public sealed class HeroNailProjectile2D : MonoBehaviour
     {
+        public Sprite nailSprite;
         public float damage = 16f;
         public float poiseDamage = 7f;
-        public int dir = 1;
-        public float speed = 19f;
+        public Vector2 velocity = new Vector2(19f, 0f);
         public bool pinsTarget = true;
+        public int pierceRemaining = 1;
 
-        private float _life = 0.65f;
+        private float _life = 0.62f;
+        private readonly System.Collections.Generic.HashSet<EnemyActor2D> _hitSet =
+            new System.Collections.Generic.HashSet<EnemyActor2D>();
 
         private void Update()
         {
@@ -26,19 +31,31 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            transform.position += Vector3.right * (dir * speed * dt);
+            transform.position += (Vector3)(velocity * dt);
+            int dir = velocity.x >= 0f ? 1 : -1;
 
-            foreach (var enemy in EnemyActor2D.ActiveEnemies)
+            // Also trigger street hazards with gunfire!
+            StreetHazard2D.TriggerHazardsNear(transform.position, 0.75f, dir);
+
+            for (int i = EnemyActor2D.ActiveEnemies.Count - 1; i >= 0; i--)
             {
-                if (enemy == null || enemy.IsDead) continue;
-                Vector3 ec = enemy.transform.position + Vector3.up * 0.95f;
-                if (Mathf.Abs(transform.position.x - ec.x) < 0.65f &&
-                    Mathf.Abs(transform.position.y - ec.y) < 1.05f)
+                var enemy = EnemyActor2D.ActiveEnemies[i];
+                if (enemy == null || enemy.IsDead || _hitSet.Contains(enemy)) continue;
+                Vector3 ec = enemy.transform.position + Vector3.up * 1.0f;
+                if (Mathf.Abs(transform.position.x - ec.x) < 0.72f &&
+                    Mathf.Abs(transform.position.y - ec.y) < 1.15f)
                 {
-                    enemy.TakeHit(damage, poiseDamage, dir, false, pinsTarget);
+                    _hitSet.Add(enemy);
+                    enemy.EmbedNail(dir, nailSprite);
+                    enemy.TakeHit(damage, poiseDamage, dir, breaksShield: false, pinBriefly: pinsTarget);
                     AudioDirector.Instance?.Play(pinsTarget ? SfxId.NailPin : SfxId.HitFleshLight);
-                    Destroy(gameObject);
-                    return;
+
+                    pierceRemaining--;
+                    if (pierceRemaining <= 0)
+                    {
+                        Destroy(gameObject);
+                        return;
+                    }
                 }
             }
         }

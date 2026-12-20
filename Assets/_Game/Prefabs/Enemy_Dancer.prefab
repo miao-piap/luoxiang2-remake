@@ -236,7 +236,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 3.2
+  m_GravityScale: 3
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -307,16 +307,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Luo2.Gameplay::Luo2.Gameplay.CharacterAnimator2D
   idleSprite: {fileID: 21300000, guid: 86e8bab9b9ee3fe46b211ff6b502724d, type: 3}
-  runSprite: {fileID: 21300000, guid: 20aeeb40877f34e4bafbfbf79ed4ad92, type: 3}
+  runFrames:
+  - {fileID: 21300000, guid: 61969f3f5302c97468b5ef4b0707db06, type: 3}
+  - {fileID: 21300000, guid: b35f60c575ca64e4d916fb97deb8e09a, type: 3}
+  - {fileID: 21300000, guid: 07041a495472331428e6dfa8f130faa7, type: 3}
+  - {fileID: 21300000, guid: e0238b4c7d9bd1b44b6b9e001b7e176c, type: 3}
   attackSprite: {fileID: 21300000, guid: bfc252268c580c84eb38b364e385f186, type: 3}
+  attack2Sprite: {fileID: 21300000, guid: 16dbd4b7315088a4bbf5b9428a5342a5, type: 3}
   hurtSprite: {fileID: 21300000, guid: 22e20b26c85ffc244b48ae6004bf1810, type: 3}
+  idleFingerSprite: {fileID: 0}
+  runFingerSprites: []
+  attackFingerSprite: {fileID: 0}
+  attack2FingerSprite: {fileID: 0}
+  hurtFingerSprite: {fileID: 0}
+  idleGrip: {x: 0.35, y: 1.35}
+  runGrips:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  attackGrip: {x: 0.85, y: 1.42}
+  attack2Grip: {x: 0.75, y: 1.25}
+  hurtGrip: {x: 0.3, y: 1.35}
   visualRoot: {fileID: 333539062688337324}
   bodyRenderer: {fileID: 3208885452929150069}
+  fingerOverlayRenderer: {fileID: 0}
   weaponPivot: {fileID: 0}
   weaponRenderer: {fileID: 0}
   shadowTransform: {fileID: 8514887738275174043}
-  handOffsetIdle: {x: 0.56, y: 1.38}
-  handOffsetAttack: {x: 0.98, y: 1.44}
 --- !u!114 &4335829135246208817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -334,3 +352,6 @@ MonoBehaviour:
   mealBoxSprite: {fileID: 21300000, guid: b4774d439ba07ac428ca82b0de2ec7f6, type: 3}
   ringSprite: {fileID: 21300000, guid: 820f033671a815a4487cc4abe0db828b, type: 3}
   circleSprite: {fileID: 21300000, guid: 34357043c4ec340498a43ea7aae766a9, type: 3}
+  bellIntactSprite: {fileID: 21300000, guid: e6978d2fb964d4848b3c3abd0ffda53c, type: 3}
+  bellShatterSprite: {fileID: 21300000, guid: eb10d707fd53a0142bf6c65994631439, type: 3}
+  nailStuckSprite: {fileID: 21300000, guid: b04c7c4f69aefe745a377914297d509b, type: 3}

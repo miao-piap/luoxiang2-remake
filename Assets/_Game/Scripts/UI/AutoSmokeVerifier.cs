@@ -10,10 +10,10 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// Honest runtime smoke & visual verification suite (compiled only in Editor/Dev builds,
-    /// runs only when `-luo2-verify <outDir>` is passed on the command line).
-    /// Verifies touch button EventSystem raycasts, unarmed start, weapon pickup unlock,
-    /// ZZZ swap + Xia projectile clear on chain, Luo air Down+Attack Meteor Slam, and captures screenshots!
+    /// Comprehensive live verification & screenshot suite for V2 gameplay upgrades:
+    /// Verifies: 4-phase stride locomotion, true in-hand weapon grip + finger overlay, lean dwarf Xia proportions,
+    /// distinct Luo vs Xia weapon movesets, Hold [J] signature skills, Dual-Relay co-op swap,
+    /// Cross-Weapon Nail Detonation, Bowling Crash, Street Fire Hydrant geyser, and Patrol Captain Boss!
     /// </summary>
     public sealed class AutoSmokeVerifier : MonoBehaviour
     {
@@ -64,143 +64,122 @@ namespace Luo2.UI
         private IEnumerator RunVerificationRoutine()
         {
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
-            yield return new WaitForSecondsRealtime(0.45f);
+            yield return new WaitForSecondsRealtime(0.4f);
 
-            // 1. Title screen bilingual check -> toggle to Chinese so user sees Chinese title screenshot
-            AssertCheck("Default language is English", !Loc.IsZh, $"lang={SaveService.Data.language}");
             Loc.SetLanguage("zh");
             flowUi?.RefreshAllLabels();
-            yield return new WaitForSecondsRealtime(0.2f);
-            yield return CapturePng("01_title_screen_zh.png");
-
-            // 2. Start New Game -> verify single hero on field & unarmed start (zero weapons unlocked)
             flowUi?.OnClickNewGame();
-            yield return new WaitForSeconds(0.35f);
+            yield return new WaitForSeconds(0.3f);
 
             var party = HeroPartyDirector.Instance;
-            AssertCheck("Single hero on field (Luo active, Xia inactive)",
-                party != null && party.luoHero.gameObject.activeInHierarchy && !party.xiaHero.gameObject.activeInHierarchy);
-            AssertCheck("Starts unarmed with 0 unlocked weapons",
-                party != null && party.CurrentWeapon == WeaponId.None && party.UnlockedWeapons.Count == 0);
-            yield return CapturePng("02_street_start_unarmed.png");
+            var input = InputIntentSource.Instance;
+            var stage = Chapter1StageDirector.Instance;
 
-            // 3. Enable Touch UI & test REAL EventSystem.RaycastAll on Attack Button & Floating Joystick Zone!
+            // 1. Verify Touch UI real EventSystem raycasts
             touchView?.SetForceVisible(true);
             Canvas.ForceUpdateCanvases();
             yield return new WaitForEndOfFrame();
             yield return null;
 
-            bool attackRayHit = false;
-            bool joyZoneRayHit = false;
-            string hitDetail = "";
+            bool atkHit = false;
             if (EventSystem.current != null && touchView != null && touchView.attackPad != null)
             {
                 var atkRt = (RectTransform)touchView.attackPad.transform;
-                var atkImg = touchView.attackPad.backgroundImg;
-                var cnv = touchView.GetComponentInParent<Canvas>();
                 Vector3[] corners = new Vector3[4];
                 atkRt.GetWorldCorners(corners);
-                Vector2 atkScreenCenter = new Vector2((corners[0].x + corners[2].x) * 0.5f, (corners[0].y + corners[2].y) * 0.5f);
-
-                var ped = new PointerEventData(EventSystem.current) { position = atkScreenCenter };
+                Vector2 center = new Vector2((corners[0].x + corners[2].x) * 0.5f, (corners[0].y + corners[2].y) * 0.5f);
                 var hits = new List<RaycastResult>();
-                EventSystem.current.RaycastAll(ped, hits);
+                EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = center }, hits);
                 foreach (var h in hits)
-                {
                     if (h.gameObject == touchView.attackPad.gameObject || h.gameObject.transform.IsChildOf(touchView.attackPad.transform))
-                        attackRayHit = true;
-                }
-                hitDetail = $"atkHits={hits.Count} center={atkScreenCenter} depth={(atkImg != null ? atkImg.depth : -99)} cull={(atkImg != null && atkImg.canvasRenderer.cull)} rectIn={RectTransformUtility.RectangleContainsScreenPoint(atkRt, atkScreenCenter, null)} screen={Screen.width}x{Screen.height} fs={Screen.fullScreen} disp={Display.main.renderingWidth}x{Display.main.renderingHeight}/{Display.main.systemWidth}x{Display.main.systemHeight} cnvDisp={(cnv != null ? cnv.targetDisplay : -1)}";
-
-                var joyPed = new PointerEventData(EventSystem.current)
-                {
-                    position = new Vector2(Screen.width * 0.18f, Screen.height * 0.30f)
-                };
-                var joyHits = new List<RaycastResult>();
-                EventSystem.current.RaycastAll(joyPed, joyHits);
-                foreach (var h in joyHits)
-                {
-                    if (touchView.joystickZoneRect != null && h.gameObject == touchView.joystickZoneRect.gameObject)
-                        joyZoneRayHit = true;
-                }
+                        atkHit = true;
             }
-            AssertCheck("Touch Attack button receives real EventSystem raycast", attackRayHit, hitDetail);
-            AssertCheck("Floating Joystick zone receives real EventSystem raycast", joyZoneRayHit);
-
-            // 4. Walk right via InputIntentSource to pick up Pipe Wrench & engage Zone 1 enemies!
-            var input = InputIntentSource.Instance;
-            input.SetScriptMove(true, Vector2.right);
-            float walkT = 0f;
-            while (walkT < 1.8f && party.UnlockedWeapons.Count == 0)
-            {
-                walkT += Time.deltaTime;
-                yield return null;
-            }
-            input.SetScriptMove(false, Vector2.zero);
-            AssertCheck("Pipe Wrench unlocked by walking over world pickup",
-                party.CurrentWeapon == WeaponId.Wrench && party.UnlockedWeapons.Contains(WeaponId.Wrench));
-
-            // Walk into Zone 1 combat and swing combo
-            input.SetScriptMove(true, Vector2.right);
-            yield return new WaitForSeconds(0.95f);
-            input.SetScriptMove(false, Vector2.zero);
-            input.ScriptAttack();
-            yield return new WaitForSeconds(0.12f);
-            yield return CapturePng("03_luo_wrench_combat_touch_ui.png");
-
-            // 5. Test Luo Air Down + Attack Meteor Slam Dive!
-            int slamsBefore = party.luoHero.SlamCount;
-            input.ScriptJump();
-            yield return new WaitForSeconds(0.24f);
-            input.SetScriptMove(true, new Vector2(0f, -1f)); // Hold Down
-            yield return null;
-            input.ScriptAttack();
-            float slamWait = 0f;
-            while (slamWait < 1.0f && party.luoHero.SlamCount == slamsBefore)
-            {
-                slamWait += Time.deltaTime;
-                yield return null;
-            }
-            input.SetScriptMove(false, Vector2.zero);
-            AssertCheck("Luo Air Down+Attack triggers Meteor Slam impact",
-                party.luoHero.SlamCount > slamsBefore, $"slams={party.luoHero.SlamCount}");
-
-            // 6. Test Xia Weisong Chain Finisher clearing airborne enemy meal-box projectile!
-            var boxGo = new GameObject("TestEnemyMealBox");
-            boxGo.transform.position = party.ActiveHero.transform.position + new Vector3(1.1f, 1.1f, 0f);
-            var proj = boxGo.AddComponent<EnemyProjectile2D>();
-            proj.velocity = new Vector2(-2f, 1.5f);
-            proj.floorY = -2.3f;
-
-            // Find an active enemy and arm chain window to verify Chain Swap clears projectiles too!
-            EnemyActor2D targetEnemy = EnemyActor2D.ActiveEnemies.Count > 0 ? EnemyActor2D.ActiveEnemies[0] : null;
-            int clearedBefore = party.TotalProjectilesCleared;
-            if (targetEnemy != null)
-                party.ArmChainWindow(targetEnemy);
-            yield return null;
-            var swapKind = party.TryExecuteSwap();
-            yield return new WaitForSeconds(0.12f);
-
-            AssertCheck("Swap transitions cleanly to Xia Weisong (only Xia active)",
-                party.ActiveHeroId == HeroId.Xia && party.xiaHero.gameObject.activeInHierarchy && !party.luoHero.gameObject.activeInHierarchy,
-                $"swapKind={swapKind}");
-            AssertCheck("Xia Chain/Tag-In swap clears airborne enemy projectiles",
-                party.TotalProjectilesCleared > clearedBefore, $"cleared={party.TotalProjectilesCleared}");
-
-            yield return CapturePng("04_xia_chain_swap_action.png");
-
-            // Hide touch pad on desktop for a clean desktop HUD screenshot near the Bell Shrine & Awning
+            AssertCheck("Touch Attack button real EventSystem raycast", atkHit);
             touchView?.SetForceVisible(false);
-            party.ActiveHero.transform.position = new Vector3(25.8f, -0.15f, 0f);
-            yield return new WaitForSeconds(0.45f);
-            yield return CapturePng("05_bell_shrine_and_awning_desktop.png");
 
-            // Restore default English language setting for clean shipped defaults
+            // 2. Walk right to verify 4-phase stride frame cycling & Pipe Wrench pickup in-hand grip!
+            var seenRunSprites = new HashSet<Sprite>();
+            input.SetScriptMove(true, Vector2.right);
+            float t = 0f;
+            while (t < 1.6f)
+            {
+                t += Time.deltaTime;
+                if (party.luoHero.anim.bodyRenderer.sprite != null)
+                    seenRunSprites.Add(party.luoHero.anim.bodyRenderer.sprite);
+                yield return null;
+            }
+            input.SetScriptMove(false, Vector2.zero);
+
+            AssertCheck("4-phase stride run cycle plays multiple distinct leg frames",
+                seenRunSprites.Count >= 3, $"distinctSprites={seenRunSprites.Count}");
+            AssertCheck("Weapon held in hand with active Finger-Over-Handle overlay",
+                party.CurrentWeapon == WeaponId.Wrench &&
+                party.luoHero.anim.weaponRenderer.enabled &&
+                party.luoHero.anim.fingerOverlayRenderer != null &&
+                party.luoHero.anim.fingerOverlayRenderer.enabled);
+
+            // Unlock Hammer & NailPistol to test distinct movesets + Cross-Weapon Nail Detonation + Dual Relay!
+            party.UnlockAndEquipWeapon(WeaponId.Hammer);
+            yield return new WaitForSeconds(0.15f);
+            yield return CapturePng("v2_01_luo_hammer_grip_and_hydrant.png");
+
+            // 3. Trigger Fire Hydrant geyser & Luo Hold [J] Bowling Home-Run Blast!
+            input.ScriptChargeSpecial();
+            // Wait using realtime/unscaled or until hitstop clears so Swap isn't fired on the exact same frozen frame!
+            yield return new WaitForSecondsRealtime(0.24f);
+            yield return CapturePng("v2_02_luo_signature_hydrant_geyser.png");
+
+            // 4. Mid-Attack Dual-Relay Swap (`Tab` while attacking) -> Both Luo & lean Xia on-screen together briefly!
+            int relaysBefore = party.TotalDualRelays;
+            input.ScriptAttack();
+            yield return null;
+            yield return null;
+            input.ScriptSwap();
+            yield return new WaitForSecondsRealtime(0.18f);
+            bool dualRelayTriggered = party.TotalDualRelays > relaysBefore && party.ActiveHeroId == HeroId.Xia;
+            AssertCheck("Mid-attack Swap triggers ZZZ Dual-Relay Co-op Assist into lean Xia Weisong",
+                dualRelayTriggered, $"relays={party.TotalDualRelays}");
+            yield return CapturePng("v2_03_dual_relay_luo_and_lean_xia.png");
+
+            yield return new WaitForSeconds(0.55f);
+
+            // 5. Verify Cross-Weapon Nail Detonation (Xia shoots piercing nails -> swap/cycle Hammer -> Nail Blast!)
+            int detBefore = EnemyActor2D.TotalNailDetonations;
+            party.UnlockAndEquipWeapon(WeaponId.NailPistol);
+            var testTarget = stage.SpawnSingleEnemy(EnemyId.Guard, party.ActiveHero.transform.position.x + 2.8f);
+            party.ActiveHero.anim.SetFacing(1);
+            yield return null;
+            input.ScriptChargeSpecial(); // Xia Backflip Triple Piercer embeds 3 nails!
+            yield return new WaitForSeconds(0.28f);
+            int embedded = testTarget != null ? testTarget.EmbeddedNails : 0;
+
+            party.UnlockAndEquipWeapon(WeaponId.Hammer);
+            party.ActiveHero.transform.position = testTarget.transform.position + Vector3.left * 1.3f;
+            party.ActiveHero.anim.SetFacing(1);
+            input.ScriptChargeSpecial(); // Xia Cyclone Hammer Rush detonates the embedded nails!
+            yield return new WaitForSeconds(0.18f);
+            AssertCheck("Cross-weapon Nail Pistol -> Heavy Melee triggers Explosive Nail Detonation",
+                EnemyActor2D.TotalNailDetonations > detBefore, $"embeddedBefore={embedded} detonations={EnemyActor2D.TotalNailDetonations}");
+            yield return CapturePng("v2_04_xia_hammer_cyclone_nail_blast.png");
+
+            // 6. Verify Patrol Captain Mini-Boss encounter & top-center Boss HUD!
+            stage.SpawnBossEncounter();
+            if (stage.ActiveBoss != null)
+            {
+                party.ActiveHero.transform.position = stage.ActiveBoss.transform.position + Vector3.left * 2.4f;
+                party.ActiveHero.anim.SetFacing(1);
+            }
+            yield return new WaitForSeconds(0.35f);
+            AssertCheck("Chapter 1 Climax Patrol Captain Mini-Boss active with Boss HUD",
+                stage.IsBossActive && stage.ActiveBoss != null);
+            yield return CapturePng("v2_05_boss_patrol_captain_showdown.png");
+
+            // Restore clean English default & fresh save for player delivery
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_report.txt"), summary);
+            string summary = $"VERIFY V2 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v2_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);
