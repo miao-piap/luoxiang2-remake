@@ -73,11 +73,27 @@ namespace Luo2.Core
         NailFire,
         NailPin,
         NailReload,
-        CrateBreak
+        CrateBreak,
+        WrenchHit,
+        HammerHit,
+        PistolFire
     }
 
     /// <summary>
-    /// Central named sorting order table.
+    /// 2.5D XY Belt-Scroller walkable street depth & stage bounds.
+    /// </summary>
+    public static class StreetBounds
+    {
+        public const float LaneMinY = -4.25f;
+        public const float LaneMaxY = -2.25f;
+        public const float DefaultLaneY = -3.25f;
+        public const float LaneDepthHitTolerance = 0.78f;
+        public const float LaneWideHitTolerance = 1.18f;
+        public const float WorldLength = 220f;
+    }
+
+    /// <summary>
+    /// Central named sorting order table (2.5D Y-sorted actors occupy orders 12..260).
     /// </summary>
     public static class SortingOrder
     {
@@ -95,9 +111,9 @@ namespace Luo2.Core
         public const int HeldWeapon = 27;
         public const int HeroFingerOverlay = 29;
         public const int DwarfShoulderCannon = 31;
-        public const int Projectiles = 40;
-        public const int CombatVfx = 50;
-        public const int TelegraphBadges = 60;
+        public const int Projectiles = 280;
+        public const int CombatVfx = 300;
+        public const int TelegraphBadges = 320;
     }
 
     /// <summary>
@@ -137,11 +153,19 @@ namespace Luo2.Core
         public const float ChargeHoldThreshold = 0.28f;
         public const int NailsForDetonation = 2;
 
-        // Hero Unique Trait & Ultimate Parameters (Chapter 1 Unlock)
+        // Hero Unique Trait & Ultimate Parameters (V11: ~3.5x slower purposeful pacing!)
         public const float MaxTraitGauge = 100f;
         public const float LuoRedHotDuration = 12.0f;
         public const float LuoRedHotDamageMultiplier = 1.55f;
         public const float XiaOverdriveDuration = 12.0f;
         public const float MaxUltimateGauge = 100f;
+        public const float TraitPerNormalHit = 2.5f;
+        public const float TraitPerHeavyHit = 4.5f;
+        public const float UltPerNormalHit = 1.8f;
+        public const float UltPerHeavyHit = 3.0f;
+        public const float TraitPerParry = 10f;
+        public const float UltPerParry = 8f;
+        public const float TraitPerHurt = 8f;
+        public const float UltPerHurt = 2f;
     }
 }

@@ -33,10 +33,13 @@ namespace Luo2.UI
         public Image ultFillImg;
         public Text ultLabelText;
 
+        public GameObject standbyPartnerRoot;
         public Image standbyPortraitImg;
         public Image swapCooldownOverlay;
         public Image chainPulseBorder;
         public Image[] assistPointImgs;
+        public GameObject traitBarRoot;
+        public GameObject ultBarRoot;
 
         [Header("Top-Right Single Weapon Slot & Hero Moveset Tag")]
         public Image weaponIconImg;
@@ -83,10 +86,13 @@ namespace Luo2.UI
         public void ShowCallout(string message, Color color)
         {
             if (calloutText == null) return;
+            // Presentation Mutex: never overlap transient callout on top of Boss Title Card!
+            if (DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsBossCardVisible)
+                return;
             calloutText.text = message;
             calloutText.color = color;
             calloutText.gameObject.SetActive(true);
-            _calloutTimer = 1.75f;
+            _calloutTimer = 1.65f;
         }
 
         private void LateUpdate()
@@ -132,6 +138,11 @@ namespace Luo2.UI
                         : new Color(0.22f, 0.25f, 0.32f, 0.65f);
                 }
             }
+
+            // Ubisoft-Style Progressive HUD Visibility: only show widgets once unlocked!
+            if (traitBarRoot != null) traitBarRoot.SetActive(party.TraitGaugeUnlocked);
+            if (ultBarRoot != null) ultBarRoot.SetActive(party.UltimateUnlocked);
+            if (standbyPartnerRoot != null) standbyPartnerRoot.SetActive(party.PartnerSwapUnlocked);
 
             // Unique Hero Trait Gauge (Luo Red-Hot Rage / Xia Dwarven Forge)
             if (traitFillImg != null)
@@ -205,6 +216,7 @@ namespace Luo2.UI
                 for (int i = 0; i < assistPointImgs.Length; i++)
                 {
                     if (assistPointImgs[i] == null) continue;
+                    assistPointImgs[i].gameObject.SetActive(party.PartnerSwapUnlocked);
                     assistPointImgs[i].color = i < party.AssistPoints
                         ? new Color(1f, 0.82f, 0.24f, 1f)
                         : new Color(0.24f, 0.22f, 0.30f, 0.65f);
@@ -253,27 +265,16 @@ namespace Luo2.UI
                     ammoCountText.text = $"{party.NailAmmo} / {CombatTuning.NailPistolMaxAmmo}";
             }
 
-            // Style Rank + Combo Counter
-            string rank = party.StyleRank;
+            // Top-right Style Rank Letters permanently removed per client specification!
             if (styleRankText != null)
-            {
-                bool hasRank = !string.IsNullOrEmpty(rank);
-                styleRankText.gameObject.SetActive(hasRank);
-                if (hasRank)
-                {
-                    styleRankText.text = rank;
-                    styleRankText.color = rank.StartsWith("S")
-                        ? new Color(1f, 0.82f, 0.18f)
-                        : new Color(0.42f, 0.92f, 1f);
-                }
-            }
+                styleRankText.gameObject.SetActive(false);
 
             if (comboText != null)
             {
-                bool showCombo = party.ComboHits >= 2;
+                bool showCombo = party.ComboHits >= 3;
                 comboText.gameObject.SetActive(showCombo);
                 if (showCombo)
-                    comboText.text = $"{party.ComboHits} HITS!";
+                    comboText.text = $"{party.ComboHits} HITS";
             }
 
             if (_calloutTimer > 0f)
@@ -300,10 +301,12 @@ namespace Luo2.UI
                 bool bossUp = stage.IsBossActive && stage.ActiveBoss != null;
                 if (bossBarRoot != null)
                     bossBarRoot.SetActive(bossUp);
+                if (subStageText != null)
+                    subStageText.gameObject.SetActive(!bossUp);
                 if (patrolCounterRoot != null)
-                    patrolCounterRoot.SetActive(!bossUp);
+                    patrolCounterRoot.SetActive(false);
                 if (enemiesLeftText != null)
-                    enemiesLeftText.gameObject.SetActive(!bossUp);
+                    enemiesLeftText.gameObject.SetActive(false);
 
                 if (bossUp)
                 {
@@ -311,12 +314,6 @@ namespace Luo2.UI
                     if (bossNameText != null) bossNameText.text = Loc.Get("boss_wushurui");
                     if (bossHpFillImg != null) bossHpFillImg.fillAmount = Mathf.Clamp01(b.Hp / Mathf.Max(1f, b.MaxHp));
                     if (bossPoiseFillImg != null) bossPoiseFillImg.fillAmount = Mathf.Clamp01(b.Poise / Mathf.Max(1f, b.MaxPoise));
-                }
-                else if (enemiesLeftText != null)
-                {
-                    enemiesLeftText.text = Loc.IsZh
-                        ? $"街头受控巡逻：{stage.TotalEnemiesRemaining}"
-                        : $"TRANCED PATROLS: {stage.TotalEnemiesRemaining}";
                 }
             }
         }

@@ -42,9 +42,9 @@ namespace Luo2.Gameplay
             {
                 var enemy = EnemyActor2D.ActiveEnemies[i];
                 if (enemy == null || enemy.IsDead || _hitSet.Contains(enemy)) continue;
-                Vector3 ec = enemy.transform.position + Vector3.up * 1.0f;
+                Vector3 ec = enemy.transform.position + Vector3.up * (enemy.Altitude + 1.0f);
                 if (Mathf.Abs(transform.position.x - ec.x) < 0.72f &&
-                    Mathf.Abs(transform.position.y - ec.y) < 1.15f)
+                    Mathf.Abs(transform.position.y - ec.y) < 0.95f)
                 {
                     _hitSet.Add(enemy);
                     if (!_energyGranted)

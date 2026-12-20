@@ -36,7 +36,8 @@ namespace Luo2.Gameplay
             {
                 var p = AllProps[i];
                 if (p == null || p._broken || !p.gameObject.activeInHierarchy) continue;
-                if (Vector2.Distance(center, p.transform.position + Vector3.up * 0.5f) <= radius)
+                if (Mathf.Abs(center.x - p.transform.position.x) <= radius &&
+                    Mathf.Abs(center.y - p.transform.position.y) <= StreetBounds.LaneWideHitTolerance)
                     p.Smash();
             }
         }

@@ -59,7 +59,9 @@ namespace Luo2.Gameplay
             }
 
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
-            if (hero != null && Vector2.Distance(hero.transform.position + Vector3.up * 0.8f, transform.position) <= 1.25f)
+            if (hero != null &&
+                Mathf.Abs(hero.transform.position.x - transform.position.x) <= 1.25f &&
+                Mathf.Abs(hero.transform.position.y - transform.position.y) <= 0.90f)
             {
                 _collected = true;
                 GameFeelDirector.Instance?.EmitPickupBurst(transform.position, new Color(1f, 0.88f, 0.34f, 1f), 14);

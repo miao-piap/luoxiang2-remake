@@ -103,6 +103,10 @@ namespace Luo2.UI
                 bool rageLocked = party.ActiveHeroId == HeroId.Luo && party.IsLuoRedHot;
                 if (weaponPad != null)
                     weaponPad.gameObject.SetActive(party.UnlockedWeapons.Count >= 2 && !rageLocked);
+                if (swapPad != null)
+                    swapPad.gameObject.SetActive(party.PartnerSwapUnlocked);
+                if (ultPad != null)
+                    ultPad.gameObject.SetActive(party.UltimateUnlocked);
 
                 bool parryReady = party.IsGoldParryAvailableNearHero;
                 bool chainReady = party.IsChainReady;

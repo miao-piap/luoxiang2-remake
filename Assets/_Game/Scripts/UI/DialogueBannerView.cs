@@ -42,6 +42,8 @@ namespace Luo2.UI
         public Text parryPromptTitleText;
         public Text parryPromptBodyText;
 
+        public bool IsBossCardVisible => bossCardRoot != null && bossCardRoot.activeSelf;
+
         private float _dialogueTimer;
         private float _parryFreezeTimeout;
         private bool _parryFreezeActive;
@@ -123,42 +125,49 @@ namespace Luo2.UI
 
         private IEnumerator BossIntroRoutine(string bossTitle, string subtitle, string tauntLine)
         {
+            // Presentation Mutex: clear dialogue & callouts before Boss Title Card so nothing stacks!
             ClearInteractiveParryFreeze();
+            DismissDialogue();
+            var hud = UnityEngine.Object.FindAnyObjectByType<HudView>();
+            if (hud != null && hud.calloutText != null) hud.calloutText.gameObject.SetActive(false);
+
             if (bossCardRoot != null) bossCardRoot.SetActive(true);
             if (bossCardTitleText != null) bossCardTitleText.text = bossTitle;
             if (bossCardSubText != null) bossCardSubText.text = subtitle;
-            ShowDialogue(null, bossTitle, tauntLine, 2.8f);
 
             float t = 0f;
-            while (t < 0.25f)
+            while (t < 0.22f)
             {
                 t += Time.unscaledDeltaTime;
-                float h = Mathf.Lerp(0f, 92f, t / 0.25f);
+                float h = Mathf.Lerp(0f, 80f, t / 0.22f);
                 if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, h);
                 if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, h);
                 yield return null;
             }
 
-            yield return new WaitForSecondsRealtime(1.65f);
+            yield return new WaitForSecondsRealtime(1.35f);
 
             if (bossCardRoot != null) bossCardRoot.SetActive(false);
             t = 0f;
-            while (t < 0.28f)
+            while (t < 0.24f)
             {
                 t += Time.unscaledDeltaTime;
-                float h = Mathf.Lerp(92f, 0f, t / 0.28f);
+                float h = Mathf.Lerp(80f, 0f, t / 0.24f);
                 if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, h);
                 if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, h);
                 yield return null;
             }
             if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, 0f);
             if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, 0f);
+
+            // THEN show Boss taunt line cleanly after Title Card clears!
+            ShowDialogue(null, bossTitle, tauntLine, 2.8f);
             _bossIntroRoutine = null;
         }
 
         public void TriggerInteractiveParryFreeze()
         {
-            if (_parryFreezeActive) return;
+            if (_parryFreezeActive || IsBossCardVisible) return;
             _parryFreezeActive = true;
             _parryFreezeTimeout = 3.5f;
             if (parryPromptRoot != null) parryPromptRoot.SetActive(true);
@@ -179,6 +188,8 @@ namespace Luo2.UI
         {
             float udt = Time.unscaledDeltaTime;
             var input = InputIntentSource.Instance;
+            if (IsBossCardVisible && _parryFreezeActive)
+                ClearInteractiveParryFreeze();
 
             if (dialogueRoot != null && dialogueRoot.activeSelf)
             {

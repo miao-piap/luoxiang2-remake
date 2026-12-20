@@ -144,7 +144,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 3.1
+  m_GravityScale: 0
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -186,7 +186,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -298,11 +298,13 @@ MonoBehaviour:
   heroId: 0
   anim: {fileID: 5147149895613475859}
   moveSpeed: 5.6
+  verticalLaneRatio: 0.68
   jumpVelocity: 13
   doubleJumpMultiplier: 0.88
-  dashSpeed: 14.8
+  gravity25D: 34
+  dashSpeed: 14.5
   dashDuration: 0.2
-  slamDiveSpeed: 19.5
+  slamDiveSpeed: 20.5
 --- !u!1 &664323816479824535
 GameObject:
   m_ObjectHideFlags: 0

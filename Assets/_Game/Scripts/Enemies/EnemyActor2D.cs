@@ -34,10 +34,11 @@ namespace Luo2.Gameplay
         public float MaxHp { get; private set; }
         public float Poise { get; private set; }
         public float MaxPoise { get; private set; }
+        public float Altitude { get; private set; }
         public bool IsDead { get; private set; }
         public bool IsDazed => _dazeTimer > 0f;
         public bool IsPinned => _pinTimer > 0f;
-        public bool IsAirborne => transform.position.y > _groundY + 0.16f;
+        public bool IsAirborne => Altitude > 0.14f;
         public bool IsMiniBoss => _spec != null && _spec.IsMiniBoss;
         public bool ShieldIntact { get; private set; }
         public bool ChainConsumed { get; private set; }
@@ -72,7 +73,14 @@ namespace Luo2.Gameplay
         private float _attackCooldown;
         private float _windupRemaining;
         private float _auraBuffTimer;
+        private float _hasteBuffTimer;
+        private float _shieldChargeTimer;
+        private int _shieldChargeDir = 1;
+        private float _bossRuneTimer = 4.5f;
+        private float _verticalVel;
+        private float _knockVelX;
         private float _groundY;
+        private float _laneFlankOffset;
         private bool _bossEnraged;
         private bool _bossSummonedGuards;
         private int _bossComboFlurryRemaining;
@@ -98,9 +106,12 @@ namespace Luo2.Gameplay
             _rb = GetComponent<Rigidbody2D>();
             _col = GetComponent<BoxCollider2D>();
             _rb.freezeRotation = true;
-            _rb.gravityScale = 3.0f;
+            _rb.gravityScale = 0f;
             _rb.interpolation = RigidbodyInterpolation2D.Interpolate;
-            _groundY = transform.position.y;
+            if (_col != null) _col.isTrigger = true;
+            _groundY = Mathf.Clamp(transform.position.y, StreetBounds.LaneMinY, StreetBounds.LaneMaxY);
+            transform.position = new Vector3(transform.position.x, _groundY, 0f);
+            _laneFlankOffset = UnityEngine.Random.Range(-0.42f, 0.42f);
         }
 
         private void OnEnable()
@@ -207,8 +218,31 @@ namespace Luo2.Gameplay
 
             if (IsDead) return;
 
-            _attackCooldown -= dt;
+            // Integrate 2.5D knockup / air-juggle altitude cleanly on visualRoot (ground Y stays on street lane!)
+            if (Altitude > 0f || _verticalVel > 0f)
+            {
+                _verticalVel -= 32.0f * dt;
+                Altitude += _verticalVel * dt;
+                if (Altitude <= 0f)
+                {
+                    Altitude = 0f;
+                    _verticalVel = 0f;
+                }
+            }
+            anim?.SetAltitude(Altitude);
+
+            // Keep Y strictly inside the 2.5D walkable street lane!
+            float cy = Mathf.Clamp(transform.position.y, StreetBounds.LaneMinY, StreetBounds.LaneMaxY);
+            if (!Mathf.Approximately(cy, transform.position.y))
+                _rb.position = new Vector2(_rb.position.x, cy);
+            _groundY = cy;
+
+            float hasteMul = _hasteBuffTimer > 0f ? 1.35f : 1.0f;
+            if (_hasteBuffTimer > 0f) _hasteBuffTimer -= dt;
+
+            _attackCooldown -= dt * hasteMul;
             _auraBuffTimer -= dt;
+            if (_bossEnraged) _bossRuneTimer -= dt;
             if (_pinTimer > 0f) _pinTimer -= dt;
             if (_hurtStaggerTimer > 0f) _hurtStaggerTimer -= dt;
             if (_counterArmorTimer > 0f) _counterArmorTimer -= dt;
@@ -216,6 +250,23 @@ namespace Luo2.Gameplay
             {
                 _staggerResetTimer -= dt;
                 if (_staggerResetTimer <= 0f) _consecutiveStaggers = 0;
+            }
+
+            // Guard Straight Shield-Charge (player dodges up/down on Y-axis to flank behind!)
+            if (_shieldChargeTimer > 0f)
+            {
+                _shieldChargeTimer -= dt;
+                _rb.linearVelocity = new Vector2(_shieldChargeDir * 11.2f, 0f);
+                var h = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
+                if (h != null && Mathf.Abs(h.transform.position.x - transform.position.x) <= 0.95f &&
+                    Mathf.Abs(h.transform.position.y - transform.position.y) <= 0.58f && h.Altitude <= 0.9f)
+                {
+                    HeroPartyDirector.Instance?.ApplyHeroDamage(_spec.Damage, _shieldChargeDir, unblockable: true);
+                    _shieldChargeTimer = 0f;
+                }
+                UpdateOverheadBars();
+                anim?.TickLocomotion(_rb.linearVelocity.x, _spec.MoveSpeed, !IsAirborne, dt);
+                return;
             }
 
             // Bowling-ball collision & Camera/Stage Edge Wall-Bounce check while flying!
@@ -266,32 +317,69 @@ namespace Luo2.Gameplay
             // Airborne juggle physics: keep enemy suspended slightly longer when hit mid-air!
             if (IsAirborne || _hurtStaggerTimer > 0f || IsPinned)
             {
-                if (!IsAirborne)
-                    _rb.linearVelocity = new Vector2(_rb.linearVelocity.x * 0.86f, _rb.linearVelocity.y);
+                _knockVelX = Mathf.MoveTowards(_knockVelX, 0f, (IsAirborne ? 4f : 18f) * dt);
+                _rb.linearVelocity = new Vector2(_knockVelX, 0f);
                 UpdateOverheadBars();
                 anim?.TickLocomotion(0f, _spec.MoveSpeed, !IsAirborne, dt);
                 return;
             }
 
             float dx = hero.transform.position.x - transform.position.x;
+            float dy = (hero.transform.position.y + (enemyId == EnemyId.Dancer ? _laneFlankOffset : 0f)) - transform.position.y;
             float dist = Mathf.Abs(dx);
+            float distY = Mathf.Abs(hero.transform.position.y - transform.position.y);
             int dirToHero = dx >= 0f ? 1 : -1;
 
-            // Dancer cheer aura: rallies nearby tranced allies
-            if (enemyId == EnemyId.Dancer && _auraBuffTimer <= 0f)
+            // Dancer Rhythm Rally Dance: visually pulses purple wave & grants nearby allies +35% speed/attack haste!
+            if (enemyId == EnemyId.Dancer && _auraBuffTimer <= 0f && dist < 10f)
             {
-                _auraBuffTimer = 3.2f;
+                _auraBuffTimer = 5.5f;
+                if (GameFeelDirector.Instance != null && GameFeelDirector.Instance.rhythmAuraSprite != null)
+                {
+                    StreetGroundHazard2D.Spawn(
+                        GroundZoneKind.RhythmAuraPulse,
+                        transform.position,
+                        GameFeelDirector.Instance.rhythmAuraSprite,
+                        duration: 0.72f,
+                        radiusX: 4.5f,
+                        radiusY: 1.8f,
+                        damage: 0f,
+                        color: new Color(0.88f, 0.45f, 1f, 0.90f),
+                        mat: GameFeelDirector.Instance.additiveVfxMaterial);
+                }
                 foreach (var ally in ActiveEnemies)
                 {
-                    if (ally != null && !ally.IsDead && Vector2.Distance(ally.transform.position, transform.position) < 4.5f)
+                    if (ally != null && !ally.IsDead && Vector2.Distance(ally.transform.position, transform.position) < 5.5f)
+                    {
+                        ally._hasteBuffTimer = 4.0f;
                         ally._attackCooldown = Mathf.Min(ally._attackCooldown, 0.35f);
+                    }
                 }
+            }
+
+            // Wu Shurui Boss Phase 2: cast 2 delayed Hellfire Rune Circles directly under hero's XY lane!
+            if (IsMiniBoss && _bossEnraged && _bossRuneTimer <= 0f && GameFeelDirector.Instance != null && GameFeelDirector.Instance.bossRuneCircleSprite != null)
+            {
+                _bossRuneTimer = 4.8f;
+                Vector3 hp = hero.transform.position;
+                StreetGroundHazard2D.Spawn(
+                    GroundZoneKind.BossHellfireCircle, hp,
+                    GameFeelDirector.Instance.bossRuneCircleSprite,
+                    duration: 1.05f, radiusX: 1.35f, radiusY: 0.65f, damage: 26f,
+                    color: new Color(1f, 0.40f, 0.58f, 0.90f),
+                    mat: GameFeelDirector.Instance.additiveVfxMaterial);
+                StreetGroundHazard2D.Spawn(
+                    GroundZoneKind.BossHellfireCircle, hp + new Vector3(dirToHero * 2.2f, UnityEngine.Random.Range(-0.85f, 0.85f), 0f),
+                    GameFeelDirector.Instance.bossRuneCircleSprite,
+                    duration: 1.15f, radiusX: 1.35f, radiusY: 0.65f, damage: 26f,
+                    color: new Color(1f, 0.40f, 0.58f, 0.90f),
+                    mat: GameFeelDirector.Instance.additiveVfxMaterial);
             }
 
             // Active Telegraph Windup
             if (ActiveTelegraph != TelegraphType.None)
             {
-                _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
+                _rb.linearVelocity = Vector2.zero;
                 _windupRemaining -= dt;
                 UpdateTelegraphVisual();
                 if (_windupRemaining <= 0f)
@@ -303,20 +391,29 @@ namespace Luo2.Gameplay
 
             anim?.SetFacing(dirToHero);
 
-            float speedMul = _bossEnraged ? 1.25f : 1f;
+            float speedMul = (_bossEnraged ? 1.25f : 1f) * hasteMul;
             float vx = 0f;
-            if (dist > _spec.PreferredRange + 0.25f && dist < 15f)
+            float vy = 0f;
+            if (dist > _spec.PreferredRange + 0.25f && dist < 16f)
                 vx = dirToHero * _spec.MoveSpeed * speedMul;
-            else if (_spec.ThrowsProjectiles && dist < 2.3f)
-                vx = -dirToHero * (_spec.MoveSpeed * 0.72f);
+            else if (_spec.ThrowsProjectiles && dist < 3.6f)
+                vx = -dirToHero * (_spec.MoveSpeed * 0.85f); // Delivery actively kites away!
 
-            _rb.linearVelocity = new Vector2(vx, _rb.linearVelocity.y);
+            if (Mathf.Abs(dy) > 0.16f && dist < 14f)
+                vy = Mathf.Sign(dy) * _spec.MoveSpeed * 0.62f * speedMul;
 
-            if (dist <= _spec.AttackRange && _attackCooldown <= 0f && CombatTokenPool.TryAcquire(this))
+            // Keep Delivery slightly strafing vertically so shots sweep lanes!
+            if (enemyId == EnemyId.Delivery && dist >= 3.6f && dist <= 6.2f)
+                vy = Mathf.Sin(Time.time * 1.9f + _laneFlankOffset * 8f) * 1.65f;
+
+            _rb.linearVelocity = new Vector2(vx, vy);
+
+            bool alignedForAttack = _spec.ThrowsProjectiles || distY <= 0.85f;
+            if (alignedForAttack && dist <= _spec.AttackRange && _attackCooldown <= 0f && CombatTokenPool.TryAcquire(this))
                 BeginWindup(dist);
 
             UpdateOverheadBars();
-            anim?.TickLocomotion(vx, _spec.MoveSpeed, true, dt);
+            anim?.TickLocomotion(Mathf.Sqrt(vx * vx + vy * vy), _spec.MoveSpeed, true, dt);
         }
 
         private void TickBowlingAndWallBounce()
@@ -379,6 +476,12 @@ namespace Luo2.Gameplay
                 _windupRemaining = (doRedInfernal ? CombatTuning.RedWindup : CombatTuning.YellowWindup) * (_bossEnraged ? 0.84f : 1f);
                 if (doRedInfernal)
                     anim?.PlayAttackPose(_windupRemaining, useSecondaryPose: true, 25f, 45f);
+            }
+            else if (enemyId == EnemyId.Guard && UnityEngine.Random.value < 0.45f)
+            {
+                // Riot Guard alternates Gold baton swing with Red Unblockable straight shield-charge!
+                ActiveTelegraph = TelegraphType.RedUnblockable;
+                _windupRemaining = CombatTuning.RedWindup;
             }
             else if (enemyId == EnemyId.Delivery && distToHero > 2.8f)
             {
@@ -460,9 +563,10 @@ namespace Luo2.Gameplay
                         sr.sortingOrder = SortingOrder.Projectiles;
                         var proj = orbGo.AddComponent<EnemyProjectile2D>();
                         proj.damage = _spec.Damage * 0.65f;
-                        proj.gravity = 1.2f; // Flat fast arcane trajectory!
-                        proj.floorY = _groundY + 0.05f;
-                        proj.velocity = new Vector2(dir * 8.6f, 0.8f + i * 1.65f);
+                        proj.gravity = 0f;
+                        proj.isArcLob = false;
+                        proj.laneY = transform.position.y;
+                        proj.velocity = new Vector2(dir * 8.6f, i * 1.35f); // Fans across 3 XY street lanes!
                     }
                     GameFeelDirector.Instance?.EmitFlameEmbers(transform.position + new Vector3(dir * 0.8f, 1.3f, 0f),
                         new Color(0.95f, 0.22f, 0.62f, 0.90f), 8);
@@ -473,13 +577,26 @@ namespace Luo2.Gameplay
                 }
                 else if (dHero > 2.1f)
                 {
-                    // Sinister Shadow-Step blink right in front of the hero!
+                    // Sinister Shadow-Step blink onto hero's Y lane!
                     GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f,
                         new Color(0.75f, 0.20f, 0.85f, 0.85f), 1.8f, 0.18f);
-                    transform.position = new Vector3(hero.transform.position.x - dir * 1.45f, _groundY, 0f);
+                    float ny = Mathf.Clamp(hero.transform.position.y, StreetBounds.LaneMinY, StreetBounds.LaneMaxY);
+                    _rb.position = new Vector2(hero.transform.position.x - dir * 1.45f, ny);
+                    transform.position = new Vector3(_rb.position.x, _rb.position.y, 0f);
                 }
             }
 
+            // Riot Guard straight Shield-Charge (dodge up/down with W/S!)
+            if (enemyId == EnemyId.Guard && firedType == TelegraphType.RedUnblockable)
+            {
+                _shieldChargeTimer = 0.46f;
+                _shieldChargeDir = dir;
+                AudioDirector.Instance?.Play(SfxId.Dash, -0.15f);
+                GameFeelDirector.Instance?.EmitDustPuff(transform.position, 5);
+                return;
+            }
+
+            // Express Rider lobbed meal box -> lands at target XY lane & leaves 4s Chili Oil Puddle!
             if (enemyId == EnemyId.Delivery && Vector2.Distance(hero.transform.position, transform.position) > 2.4f && mealBoxSprite != null)
             {
                 var boxGo = new GameObject("MealBoxProjectile");
@@ -490,15 +607,22 @@ namespace Luo2.Gameplay
                 sr.sortingOrder = SortingOrder.Projectiles;
                 var proj = boxGo.AddComponent<EnemyProjectile2D>();
                 proj.damage = _spec.Damage;
-                proj.floorY = _groundY + 0.08f;
+                proj.isArcLob = true;
+                proj.spawnOilOnLand = true;
+                proj.laneY = hero.transform.position.y;
+                proj.altitude = 1.15f;
+                proj.gravity = 12.5f;
                 float dx = hero.transform.position.x - transform.position.x;
-                proj.velocity = new Vector2(Mathf.Clamp(dx * 1.35f, -7.5f, 7.5f), 4.2f);
+                proj.velocity = new Vector2(Mathf.Clamp(dx * 1.35f, -7.8f, 7.8f), 4.6f);
                 AudioDirector.Instance?.Play(SfxId.SwingLight);
                 return;
             }
 
-            if (firedType == TelegraphType.RedUnblockable || IsMiniBoss)
-                _rb.linearVelocity = new Vector2(dir * (IsMiniBoss ? 8.8f : 7.2f), _rb.linearVelocity.y);
+            // Dancer forward Fan-Gust Dash knockback
+            if (enemyId == EnemyId.Dancer)
+                _knockVelX = dir * 9.0f;
+            else if (firedType == TelegraphType.RedUnblockable || IsMiniBoss)
+                _knockVelX = dir * (IsMiniBoss ? 8.8f : 7.2f);
 
             Color arcCol = firedType == TelegraphType.RedUnblockable
                 ? new Color(1f, 0.24f, 0.22f, 0.90f)
@@ -513,7 +637,7 @@ namespace Luo2.Gameplay
             AudioDirector.Instance?.Play(SfxId.SwingHeavy);
 
             if (Mathf.Abs(hero.transform.position.x - transform.position.x) <= _spec.AttackRange + 0.45f &&
-                Mathf.Abs(hero.transform.position.y - transform.position.y) <= 1.45f)
+                Mathf.Abs(hero.transform.position.y - transform.position.y) <= StreetBounds.LaneDepthHitTolerance)
             {
                 HeroPartyDirector.Instance?.ApplyHeroDamage(_spec.Damage, dir, firedType == TelegraphType.RedUnblockable);
             }
@@ -682,19 +806,26 @@ namespace Luo2.Gameplay
                             _airJuggleHits = 0;
                             _counterArmorTimer = 1.8f;
                             _attackCooldown = 0.12f;
-                            _rb.linearVelocity = new Vector2(-hitDir * 4.5f, -9.5f);
+                            _knockVelX = -hitDir * 4.5f;
+                            _verticalVel = -9.5f;
                             anim?.TriggerFlash(new Color(1f, 0.94f, 0.65f, 1f), 0.18f);
                         }
                         else
                         {
-                            if (launchVelocity.y < 4.5f) launchVelocity.y = 4.5f;
-                            _rb.linearVelocity = launchVelocity;
+                            _knockVelX = launchVelocity.x;
+                            _verticalVel = Mathf.Max(4.5f, launchVelocity.y);
+                            Altitude = Mathf.Max(Altitude, 0.05f);
                             anim?.PlayHurtPose(0.24f);
                         }
                     }
                     else
                     {
-                        _rb.linearVelocity = launchVelocity;
+                        _knockVelX = launchVelocity.x;
+                        if (launchVelocity.y > 1.8f)
+                        {
+                            _verticalVel = launchVelocity.y;
+                            Altitude = Mathf.Max(Altitude, 0.05f);
+                        }
                         if (startBowling || Mathf.Abs(launchVelocity.x) >= 10.5f)
                         {
                             _bowlingTimer = 0.85f;

@@ -40,6 +40,9 @@ namespace Luo2.Gameplay
         public Sprite slashSpinSprite;
         public Sprite impactBurstSprite;
         public Sprite dustRingSprite;
+        public Sprite oilPuddleSprite;
+        public Sprite bossRuneCircleSprite;
+        public Sprite rhythmAuraSprite;
 
         public bool IsPaused { get; private set; }
         public float ShakeOffsetX { get; private set; }
@@ -242,8 +245,8 @@ namespace Luo2.Gameplay
                     position = pos + new Vector3(UnityEngine.Random.Range(-0.10f, 0.10f), UnityEngine.Random.Range(-0.12f, 0.12f), 0f),
                     velocity = new Vector3(Mathf.Cos(ang) * spd * dir, Mathf.Sin(ang) * spd + 1.2f, 0f),
                     startColor = color,
-                    startSize = UnityEngine.Random.Range(0.11f, 0.21f),
-                    startLifetime = UnityEngine.Random.Range(0.13f, 0.26f)
+                    startSize = UnityEngine.Random.Range(0.08f, 0.15f),
+                    startLifetime = UnityEngine.Random.Range(0.11f, 0.22f)
                 };
                 _hitSparkPs.Emit(ep, 1);
             }
@@ -497,15 +500,15 @@ namespace Luo2.Gameplay
             if (spr == null) return;
 
             int dir = facing >= 0 ? 1 : -1;
-            var sr = RentFxRenderer("Fx_Slash", spr, additive: true, SortingOrder.CombatVfx + 1);
+            // Inked cel-shaded comic slashes use Sprites/Default so dark outlines & hot core pop crisply!
+            var sr = RentFxRenderer("Fx_Slash", spr, additive: false, SortingOrder.CombatVfx + 1);
             sr.transform.position = pos;
             float baseAng = tiltDeg * dir;
             float startAng = baseAng + 16f * dir;
             float endAng = baseAng - 16f * dir;
             sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
 
-            // Restrained alpha so Additive slashes glow crisp without blowing out the screen
-            color.a = Mathf.Clamp01(color.a * 0.88f);
+            color.a = Mathf.Clamp01(color.a * 0.94f);
             sr.color = color;
 
             float baseSc = isSpin ? scale * 0.44f : (isHeavy ? scale * 0.46f : scale * 0.42f);
@@ -532,33 +535,34 @@ namespace Luo2.Gameplay
             Sprite burst = impactBurstSprite != null ? impactBurstSprite : impactStarSprite;
             if (burst != null)
             {
-                var sr = RentFxRenderer("Fx_ImpactBurst", burst, additive: true, SortingOrder.CombatVfx + 2);
+                // Inked 6-point kinetic burst uses Sprites/Default for razor-sharp manga readability!
+                var sr = RentFxRenderer("Fx_ImpactBurst", burst, additive: false, SortingOrder.CombatVfx + 2);
                 sr.transform.position = pos;
                 float rot = UnityEngine.Random.Range(0f, 360f);
                 sr.transform.rotation = Quaternion.Euler(0f, 0f, rot);
-                Color c = isCrit ? new Color(1f, 0.90f, 0.38f, 0.95f) : new Color(color.r, color.g, color.b, isHeavy ? 0.90f : 0.76f);
+                Color c = isCrit ? new Color(1f, 0.88f, 0.34f, 0.98f) : new Color(color.r, color.g, color.b, isHeavy ? 0.95f : 0.88f);
                 sr.color = c;
 
-                float s = isCrit ? 0.37f : (isHeavy ? 0.30f : 0.22f);
-                Vector3 s0 = Vector3.one * (s * 0.45f);
-                Vector3 s1 = Vector3.one * (s * 1.25f);
+                float s = isCrit ? 0.34f : (isHeavy ? 0.28f : 0.21f);
+                Vector3 s0 = Vector3.one * (s * 0.48f);
+                Vector3 s1 = Vector3.one * (s * 1.18f);
                 sr.transform.localScale = s0;
 
                 _activeFx.Add(new TransientFx
                 {
                     tf = sr.transform,
                     sr = sr,
-                    duration = isCrit ? 0.11f : 0.09f,
+                    duration = isCrit ? 0.11f : 0.085f,
                     startScale = s0,
                     endScale = s1,
                     startRotZ = rot,
-                    endRotZ = rot + 18f,
+                    endRotZ = rot + 14f,
                     baseColor = c,
                     easeOutQuad = true
                 });
             }
 
-            EmitDirectionalSparks(pos, hitDir, isCrit ? new Color(1f, 0.88f, 0.26f, 1f) : color, isCrit ? 16 : (isHeavy ? 12 : 7));
+            EmitDirectionalSparks(pos, hitDir, isCrit ? new Color(1f, 0.88f, 0.26f, 1f) : color, isCrit ? 11 : (isHeavy ? 9 : 5));
         }
 
         public void SpawnMuzzleFlash(Vector3 pos, int dir, Color color)

@@ -71,6 +71,7 @@ namespace Luo2.Gameplay
         public int Facing { get; private set; } = 1;
         public PoseState CurrentPose { get; private set; } = PoseState.Idle;
         public bool IsAlternateFormActive { get; private set; }
+        public float CurrentAltitude { get; private set; }
         public float ActiveArmRestDeg { get; private set; }
         public float ActiveWristRestDeg { get; private set; }
         public bool IsUsingModularArm =>
@@ -116,6 +117,22 @@ namespace Luo2.Gameplay
         }
 
         public void SetGroundReferenceY(float groundY) => _groundY = groundY;
+        public void SetAltitude(float altitude) => CurrentAltitude = Mathf.Max(0f, altitude);
+
+        /// <summary>
+        /// 2.5D Belt-Scroller depth sorting: actors lower on screen (more negative Y) render in front.
+        /// </summary>
+        public void UpdateDepthSorting(float groundY, bool isGhost = false)
+        {
+            int baseOrder = 20 + Mathf.Clamp(Mathf.RoundToInt((-groundY - 2.0f) * 20f), 0, 56) * 4;
+            if (isGhost) baseOrder = Mathf.Max(12, baseOrder - 2);
+            if (bodyRenderer != null) bodyRenderer.sortingOrder = baseOrder;
+            if (weaponArmRenderer != null) weaponArmRenderer.sortingOrder = baseOrder - 3;
+            if (weaponRenderer != null) weaponRenderer.sortingOrder = baseOrder - 2;
+            if (weaponArmFingersRenderer != null) weaponArmFingersRenderer.sortingOrder = baseOrder - 1;
+            if (fingerOverlayRenderer != null) fingerOverlayRenderer.sortingOrder = baseOrder + 2;
+            if (shoulderCannonRenderer != null) shoulderCannonRenderer.sortingOrder = baseOrder + 1;
+        }
 
         public void SetFacing(int dir)
         {
@@ -479,10 +496,12 @@ namespace Luo2.Gameplay
                     sx *= Mathf.Lerp(1.12f, 1f, e);
                 }
 
+                localPos.y += CurrentAltitude;
                 visualRoot.localPosition = localPos;
                 visualRoot.localRotation = Quaternion.Euler(0f, 0f, bodyTiltDeg);
                 visualRoot.localScale = new Vector3(sx * Facing, sy, 1f);
             }
+            UpdateDepthSorting(transform.position.y);
 
             // 2-Joint Modular Weapon-Arm Kinematics (Shoulder weaponArmPivot + Wrist weaponPivot)!
             if (IsUsingModularArm)
@@ -642,9 +661,9 @@ namespace Luo2.Gameplay
 
             if (shadowTransform != null)
             {
-                float heightAboveGround = Mathf.Max(0f, transform.position.y - _groundY);
-                float shrink = Mathf.Clamp(1f - heightAboveGround * 0.16f, 0.42f, 1f);
-                shadowTransform.position = new Vector3(transform.position.x, _groundY + 0.04f, 0f);
+                float heightAboveGround = Mathf.Max(0f, CurrentAltitude);
+                float shrink = Mathf.Clamp(1f - heightAboveGround * 0.14f, 0.42f, 1f);
+                shadowTransform.position = new Vector3(transform.position.x, transform.position.y + 0.04f, 0f);
                 shadowTransform.localScale = new Vector3(1.15f * shrink, 0.85f * shrink, 1f);
             }
         }

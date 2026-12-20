@@ -76,6 +76,9 @@ namespace Luo2.Editor
             Sprite impactBurstSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_impact_burst.png");
             Sprite dustRingSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_dust_ring.png");
             Sprite pickupGlintSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_pickup_glint.png");
+            Sprite oilPuddleSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_oil_puddle.png");
+            Sprite bossRuneSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_boss_rune_circle.png");
+            Sprite rhythmAuraSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_rhythm_aura.png");
 
             Material additiveVfxMat = CreateOrLoadAdditiveVfxMaterial();
 
@@ -119,6 +122,9 @@ namespace Luo2.Editor
             feel.slashSpinSprite = slashSpinSpr;
             feel.impactBurstSprite = impactBurstSpr;
             feel.dustRingSprite = dustRingSpr;
+            feel.oilPuddleSprite = oilPuddleSpr;
+            feel.bossRuneCircleSprite = bossRuneSpr;
+            feel.rhythmAuraSprite = rhythmAuraSpr;
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);
@@ -133,15 +139,15 @@ namespace Luo2.Editor
             var camRig = camGo.AddComponent<ParallaxCameraRig2D>();
             camRig.targetCamera = cam;
             camRig.minWorldX = 0f;
-            camRig.maxWorldX = 160.0f;
+            camRig.maxWorldX = StreetBounds.WorldLength;
             camRig.fixedCameraY = 0f;
             camRig.baseOrthoSize = 5.4f;
 
             var envRoot = new GameObject("Environment_2DParallax");
             var skyLayer = BuildTiledBackgroundStrip("SkyFar_Layer", "Assets/_Game/Art/Backgrounds/bg_sky_far.png",
-                SortingOrder.SkyFar, 5, 38.4f, 0.35f, envRoot.transform);
+                SortingOrder.SkyFar, 7, 38.4f, 0.35f, envRoot.transform, zoneTint: true);
             var streetLayer = BuildTiledBackgroundStrip("StreetMain_Layer", "Assets/_Game/Art/Backgrounds/bg_street_main.png",
-                SortingOrder.StreetMain, 5, 38.4f, 0f, envRoot.transform);
+                SortingOrder.StreetMain, 7, 38.4f, 0f, envRoot.transform, zoneTint: true);
 
             camRig.layers = new[]
             {
@@ -152,9 +158,9 @@ namespace Luo2.Editor
             BuildPhysicsStage(envRoot.transform);
 
             var luoInst = (GameObject)PrefabUtility.InstantiatePrefab(luoPrefab);
-            luoInst.transform.position = new Vector3(3.0f, FloorY, 0f);
+            luoInst.transform.position = new Vector3(3.5f, StreetBounds.DefaultLaneY, 0f);
             var xiaInst = (GameObject)PrefabUtility.InstantiatePrefab(xiaPrefab);
-            xiaInst.transform.position = new Vector3(3.0f, FloorY, 0f);
+            xiaInst.transform.position = new Vector3(3.5f, StreetBounds.DefaultLaneY, 0f);
             xiaInst.SetActive(false);
 
             var party = systemsGo.AddComponent<HeroPartyDirector>();
@@ -168,158 +174,96 @@ namespace Luo2.Editor
 
             var interactablesRoot = new GameObject("StageInteractables").transform;
             var pickupWrench = CreateWeaponPickup("Pickup_PipeWrench", WeaponId.Wrench, party.wrenchSprite, pickupGlintSpr, additiveVfxMat,
-                new Vector3(7.5f, FloorY + 0.68f, 0f), interactablesRoot);
+                new Vector3(8.5f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
             var pickupHammer = CreateWeaponPickup("Pickup_OctagonHammer", WeaponId.Hammer, party.hammerSprite, pickupGlintSpr, additiveVfxMat,
-                new Vector3(60.5f, -0.45f + 0.72f, 0f), interactablesRoot);
+                new Vector3(78.0f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
             var pickupPistol = CreateWeaponPickup("Pickup_NailPistol", WeaponId.NailPistol, party.pistolSprite, pickupGlintSpr, additiveVfxMat,
-                new Vector3(84.5f, FloorY + 0.68f, 0f), interactablesRoot);
+                new Vector3(112.0f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
 
             var bellSpr = LoadSprite("Assets/_Game/Art/Props/prop_bell_shrine.png");
             var bellCp1 = CreateCheckpointShrine("BellShrine_Checkpoint1", 1, bellSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(50.0f, FloorY, 0f), interactablesRoot);
+                new Vector3(68.0f, -3.15f, 0f), interactablesRoot);
             var bellCp2 = CreateCheckpointShrine("BellShrine_Checkpoint2", 2, bellSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(104.0f, FloorY, 0f), interactablesRoot);
-            var bellCp3 = CreateCheckpointShrine("BellShrine_Checkpoint3", 3, bellSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(132.0f, FloorY, 0f), interactablesRoot);
+                new Vector3(142.0f, -3.15f, 0f), interactablesRoot);
 
             var crateSpr = LoadSprite("Assets/_Game/Art/Props/prop_crate.png");
             var crates = new[]
             {
-                CreateBreakableCrate("Crate_01", crateSpr, new Vector3(16.5f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_02", crateSpr, new Vector3(36.0f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_03", crateSpr, new Vector3(56.0f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_04", crateSpr, new Vector3(74.0f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_05", crateSpr, new Vector3(96.0f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_06", crateSpr, new Vector3(116.0f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_07", crateSpr, new Vector3(134.0f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_08", crateSpr, new Vector3(140.0f, FloorY, 0f), interactablesRoot)
+                CreateBreakableCrate("Crate_01", crateSpr, new Vector3(30.0f, -3.10f, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_02", crateSpr, new Vector3(96.0f, -3.10f, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_03", crateSpr, new Vector3(132.0f, -3.10f, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_04", crateSpr, new Vector3(178.0f, -3.10f, 0f), interactablesRoot)
             };
 
-            // Interactive Street Hazards (keep Boss Arena x >= 140 clear of parked scooters!)
-            Sprite hydrantSpr = LoadSprite("Assets/_Game/Art/Props/hazard_hydrant.png");
-            Sprite geyserSpr = LoadSprite("Assets/_Game/Art/Props/vfx_water_geyser.png");
-            Sprite powerboxSpr = LoadSprite("Assets/_Game/Art/Props/hazard_powerbox.png");
-            Sprite scooterSpr = LoadSprite("Assets/_Game/Art/Props/hazard_scooter.png");
-
-            var hazards = new[]
-            {
-                CreateStreetHazard("Hazard_FireHydrant_1", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(14.0f, FloorY, 0f), 0.56f, interactablesRoot),
-                CreateStreetHazard("Hazard_ParkedScooter_1", StreetHazardKind.ParkedScooter, scooterSpr, null, ringSpr, new Vector3(28.5f, FloorY, 0f), 0.72f, interactablesRoot),
-                CreateStreetHazard("Hazard_PowerBox_1", StreetHazardKind.ElectricPowerBox, powerboxSpr, null, ringSpr, new Vector3(44.0f, FloorY, 0f), 0.65f, interactablesRoot),
-                CreateStreetHazard("Hazard_FireHydrant_2", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(64.5f, FloorY, 0f), 0.56f, interactablesRoot),
-                CreateStreetHazard("Hazard_PowerBox_2", StreetHazardKind.ElectricPowerBox, powerboxSpr, null, ringSpr, new Vector3(79.5f, FloorY, 0f), 0.65f, interactablesRoot),
-                CreateStreetHazard("Hazard_ParkedScooter_2", StreetHazardKind.ParkedScooter, scooterSpr, null, ringSpr, new Vector3(88.0f, FloorY, 0f), 0.72f, interactablesRoot),
-                CreateStreetHazard("Hazard_FireHydrant_3", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(98.5f, FloorY, 0f), 0.56f, interactablesRoot),
-                CreateStreetHazard("Hazard_PowerBox_3", StreetHazardKind.ElectricPowerBox, powerboxSpr, null, ringSpr, new Vector3(118.0f, FloorY, 0f), 0.65f, interactablesRoot),
-                CreateStreetHazard("Hazard_ParkedScooter_3", StreetHazardKind.ParkedScooter, scooterSpr, null, ringSpr, new Vector3(126.5f, FloorY, 0f), 0.72f, interactablesRoot),
-                CreateStreetHazard("Hazard_FireHydrant_4", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(139.0f, FloorY, 0f), 0.56f, interactablesRoot)
-            };
-
+            // V11 Clean Street: ALL 10 street hazards (fire hydrants, power boxes, scooters) REMOVED per client spec!
             var stage = systemsGo.AddComponent<Chapter1StageDirector>();
             stage.cameraRig = camRig;
             stage.fullStageMinX = 0f;
-            stage.fullStageMaxX = 160.0f;
-            stage.streetFloorY = FloorY;
+            stage.fullStageMaxX = StreetBounds.WorldLength;
+            stage.streetFloorY = StreetBounds.DefaultLaneY;
             stage.enemyPrefabs = new[] { dancerPrefab, guardPrefab, deliveryPrefab, wuShuruiPrefab };
             stage.weaponPickups = new[] { pickupWrench, pickupHammer, pickupPistol };
-            stage.checkpoints = new[] { bellCp1, bellCp2, bellCp3 };
+            stage.checkpoints = new[] { bellCp1, bellCp2 };
             stage.breakables = crates;
-            stage.streetHazards = hazards;
-            stage.bossTriggerX = 145.0f;
-            stage.bossSpawnX = 152.0f;
+            stage.streetHazards = new StreetHazard2D[0];
+            stage.bossTriggerX = 192.0f;
+            stage.bossSpawnX = 204.0f;
             stage.waveZones = new[]
             {
+                // Zone 1-1: Dusk Street (0..74)
                 new WaveZoneSpec
                 {
-                    subStage = 1, triggerX = 6f, lockMinX = 0f, lockMaxX = 22f,
+                    subStage = 1, triggerX = 12f, lockMinX = 4f, lockMaxX = 32f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 11.5f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 15.5f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 18.5f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 21.0f, worldY = -2.85f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 25.5f, worldY = -3.60f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 29.0f, worldY = -3.15f, subStage = 1 }
                     }
                 },
                 new WaveZoneSpec
                 {
-                    subStage = 1, triggerX = 26f, lockMinX = 18f, lockMaxX = 40f,
+                    subStage = 1, triggerX = 42f, lockMinX = 34f, lockMaxX = 64f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 29.5f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 32.5f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 35.5f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 37.5f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 50.0f, worldY = -3.10f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 54.5f, worldY = -2.65f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 58.0f, worldY = -3.85f, subStage = 1 }
+                    }
+                },
+                // Zone 1-2: Neon Night Market (74..148)
+                new WaveZoneSpec
+                {
+                    subStage = 2, triggerX = 84f, lockMinX = 76f, lockMaxX = 108f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 95.0f,  worldY = -2.75f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 98.5f,  worldY = -3.65f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 102.0f, worldY = -3.05f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 105.0f, worldY = -3.95f, subStage = 2 }
                     }
                 },
                 new WaveZoneSpec
                 {
-                    subStage = 1, triggerX = 42f, lockMinX = 32f, lockMaxX = 54f,
+                    subStage = 2, triggerX = 118f, lockMinX = 110f, lockMaxX = 142f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 44.5f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 47.5f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 49.5f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 51.0f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 52.0f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 128.0f, worldY = -2.85f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 132.5f, worldY = -3.80f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 136.0f, worldY = -2.60f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 139.0f, worldY = -3.45f, subStage = 2 }
                     }
                 },
+                // Zone 1-3: Hegang Plaza Elite Wave (148..220)
                 new WaveZoneSpec
                 {
-                    subStage = 2, triggerX = 58f, lockMinX = 50f, lockMaxX = 74f,
+                    subStage = 3, triggerX = 160f, lockMinX = 152f, lockMaxX = 184f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 63.0f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 66.0f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 68.5f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 71.0f, subStage = 2 }
-                    }
-                },
-                new WaveZoneSpec
-                {
-                    subStage = 2, triggerX = 78f, lockMinX = 70f, lockMaxX = 94f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 82.5f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 85.0f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 87.5f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 90.0f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 91.5f, subStage = 2 }
-                    }
-                },
-                new WaveZoneSpec
-                {
-                    subStage = 2, triggerX = 94f, lockMinX = 86f, lockMaxX = 108f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 98.0f,  subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 100.5f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 102.5f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 104.0f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 105.5f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 106.5f, subStage = 2 }
-                    }
-                },
-                new WaveZoneSpec
-                {
-                    subStage = 3, triggerX = 114f, lockMinX = 106f, lockMaxX = 130f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 118.5f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 121.0f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 123.5f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 125.5f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 127.5f, subStage = 3 }
-                    }
-                },
-                new WaveZoneSpec
-                {
-                    subStage = 3, triggerX = 132f, lockMinX = 124f, lockMaxX = 148f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 136.5f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 139.5f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 142.0f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 144.5f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 146.0f, subStage = 3 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 170.0f, worldY = -2.75f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 174.0f, worldY = -3.90f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 177.5f, worldY = -3.20f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 180.5f, worldY = -3.55f, subStage = 3 }
                     }
                 }
             };
@@ -334,7 +278,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V10 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V11 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -406,7 +350,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "10.0.0";
+            PlayerSettings.bundleVersion = "11.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -562,13 +506,14 @@ namespace Luo2.Editor
         {
             var root = new GameObject(prefabName);
             var rb = root.AddComponent<Rigidbody2D>();
-            rb.gravityScale = 3.1f;
+            rb.gravityScale = 0f;
             rb.freezeRotation = true;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             var col = root.AddComponent<BoxCollider2D>();
             col.size = id == HeroId.Xia ? new Vector2(0.76f, 1.78f) : new Vector2(0.84f, 2.08f);
             col.offset = new Vector2(0f, col.size.y * 0.5f);
+            col.isTrigger = true;
 
             var shadowGo = new GameObject("Shadow");
             shadowGo.transform.SetParent(root.transform, false);
@@ -749,13 +694,14 @@ namespace Luo2.Editor
         {
             var root = new GameObject(prefabName);
             var rb = root.AddComponent<Rigidbody2D>();
-            rb.gravityScale = 3.0f;
+            rb.gravityScale = 0f;
             rb.freezeRotation = true;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             var col = root.AddComponent<BoxCollider2D>();
             col.size = id == EnemyId.WuShuruiTieflingBoss ? new Vector2(0.98f, 2.35f) : new Vector2(0.84f, 2.05f);
             col.offset = new Vector2(0f, col.size.y * 0.5f);
+            col.isTrigger = true;
 
             var shadowGo = new GameObject("Shadow");
             shadowGo.transform.SetParent(root.transform, false);
@@ -848,64 +794,35 @@ namespace Luo2.Editor
         }
 
         private static Transform BuildTiledBackgroundStrip(string name, string spritePath, int order,
-            int count, float tileWidthUnits, float worldY, Transform parent)
+            int count, float tileWidthUnits, float worldY, Transform parent, bool zoneTint = false)
         {
             var root = new GameObject(name).transform;
             root.SetParent(parent, false);
             Sprite spr = LoadSprite(spritePath);
             for (int i = 0; i < count; i++)
             {
+                float worldX = (i - 0.5f) * tileWidthUnits + 19.2f;
                 var tile = new GameObject($"Tile_{i}");
                 tile.transform.SetParent(root, false);
-                tile.transform.localPosition = new Vector3((i - 0.5f) * tileWidthUnits + 19.2f, worldY, 0f);
+                tile.transform.localPosition = new Vector3(worldX, worldY, 0f);
                 var sr = tile.AddComponent<SpriteRenderer>();
                 sr.sprite = spr;
                 sr.sortingOrder = order;
+                // V11 3-Zone atmospheric color grading until bespoke AI backdrops are generated post-quota!
+                if (zoneTint)
+                {
+                    if (worldX < 74f) sr.color = new Color(1.0f, 0.94f, 0.86f, 1f);        // Zone 1-1: Warm Dusk
+                    else if (worldX < 148f) sr.color = new Color(0.76f, 0.84f, 1.0f, 1f);  // Zone 1-2: Neon Night Market
+                    else sr.color = new Color(0.94f, 0.72f, 0.78f, 1f);                    // Zone 1-3: Crimson Boss Plaza
+                }
             }
             return root;
         }
 
         private static void BuildPhysicsStage(Transform parent)
         {
-            var floorGo = new GameObject("Sidewalk_GroundCollider");
-            floorGo.transform.SetParent(parent, false);
-            floorGo.transform.position = new Vector3(80f, FloorY - 1.0f, 0f);
-            var floorCol = floorGo.AddComponent<BoxCollider2D>();
-            floorCol.size = new Vector2(180f, 2.0f);
-
-            Sprite awningSpr = LoadSprite("Assets/_Game/Art/Props/prop_awning_platform.png");
-            Vector2[] platformPositions =
-            {
-                new Vector2(12.5f, -1.05f),
-                new Vector2(24.5f, -0.45f),
-                new Vector2(40.0f, -1.05f),
-                new Vector2(60.5f, -0.45f),
-                new Vector2(76.0f, -1.05f),
-                new Vector2(92.0f, -0.45f),
-                new Vector2(112.0f, -1.05f),
-                new Vector2(128.0f, -0.45f),
-                new Vector2(142.0f, -1.05f),
-                new Vector2(154.0f, -0.45f)
-            };
-
-            for (int i = 0; i < platformPositions.Length; i++)
-            {
-                var pGo = new GameObject($"AwningPlatform_{i + 1}");
-                pGo.transform.SetParent(parent, false);
-                pGo.transform.position = new Vector3(platformPositions[i].x, platformPositions[i].y, 0f);
-                pGo.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
-                var sr = pGo.AddComponent<SpriteRenderer>();
-                sr.sprite = awningSpr;
-                sr.sortingOrder = SortingOrder.Platforms;
-
-                var pCol = pGo.AddComponent<BoxCollider2D>();
-                pCol.size = new Vector2(4.2f, 0.28f);
-                pCol.offset = new Vector2(0f, 0.42f);
-                pCol.usedByEffector = true;
-                var eff = pGo.AddComponent<PlatformEffector2D>();
-                eff.useOneWay = true;
-                eff.surfaceArc = 165f;
-            }
+            // V11 2.5D XY Belt-Scroller: NO rigid sidewalk floor collider or floating awning platforms!
+            // Keep actors smoothly grounded on StreetBounds [LaneMinY..LaneMaxY].
         }
 
         private static WeaponPickup2D CreateWeaponPickup(string name, WeaponId id, Sprite iconSpr, Sprite glowSpr, Material additiveMat,
@@ -1016,7 +933,10 @@ namespace Luo2.Editor
                 MakeEntry(SfxId.CheckpointBell, 0.95f, "sfx_bell_shatter_wake_01.wav"),
                 MakeEntry(SfxId.NailFire, 0.80f, "Weapons/sfx_nailgun_fire_01.wav", "Weapons/sfx_nailgun_fire_02.wav"),
                 MakeEntry(SfxId.NailPin, 0.85f, "Weapons/sfx_nailgun_pin_01.wav"),
-                MakeEntry(SfxId.CrateBreak, 0.85f, "BreakablesCollectibles/sfx_break_cardboard_break_01.wav")
+                MakeEntry(SfxId.CrateBreak, 0.85f, "BreakablesCollectibles/sfx_break_cardboard_break_01.wav"),
+                MakeEntry(SfxId.WrenchHit, 0.92f, "Weapons/sfx_pipe_hit_01.wav", "Weapons/sfx_pipe_hit_02.wav", "Weapons/sfx_pipe_hit_03.wav"),
+                MakeEntry(SfxId.HammerHit, 0.96f, "Weapons/sfx_roadsign_slam_01.wav", "Weapons/sfx_roadsign_slam_02.wav", "Weapons/sfx_roadsign_slam_03.wav"),
+                MakeEntry(SfxId.PistolFire, 0.88f, "Weapons/sfx_pistol_fire_01.wav", "Weapons/sfx_pistol_fire_02.wav")
             };
         }
 
@@ -1109,9 +1029,16 @@ namespace Luo2.Editor
             hud.hpFillImg.type = Image.Type.Filled;
             hud.hpFillImg.fillMethod = Image.FillMethod.Horizontal;
 
-            hud.hpNumberText = CreateUiText("HpNumbers", hpBg, font, 16, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(268f, 22f));
-            hud.hpNumberText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            var hpNumRt = CreateUiRect("HpNumbers", hpBg, Vector2.zero, Vector2.one, new Vector2(0f, -2f), Vector2.zero);
+            hud.hpNumberText = hpNumRt.gameObject.AddComponent<Text>();
+            hud.hpNumberText.font = font;
+            hud.hpNumberText.fontSize = 15;
+            hud.hpNumberText.alignment = TextAnchor.MiddleCenter;
+            hud.hpNumberText.color = Color.white;
+            hud.hpNumberText.raycastTarget = false;
+            var hpOl = hpNumRt.gameObject.AddComponent<Outline>();
+            hpOl.effectColor = new Color(0.04f, 0.03f, 0.06f, 0.92f);
+            hpOl.effectDistance = new Vector2(1.5f, -1.5f);
 
             // Sleek Dash charge pips
             hud.dashChargeImgs = new Image[2];
@@ -1132,9 +1059,17 @@ namespace Luo2.Editor
             hud.traitFillImg.sprite = barFillSpr;
             hud.traitFillImg.type = Image.Type.Filled;
             hud.traitFillImg.fillMethod = Image.FillMethod.Horizontal;
-            hud.traitLabelText = CreateUiText("TraitLabel", traitBg, font, 14, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(236f, 18f));
-            hud.traitLabelText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            hud.traitBarRoot = traitBg.gameObject;
+            var tLblRt = CreateUiRect("TraitLabel", traitBg, Vector2.zero, Vector2.one, new Vector2(0f, -2f), Vector2.zero);
+            hud.traitLabelText = tLblRt.gameObject.AddComponent<Text>();
+            hud.traitLabelText.font = font;
+            hud.traitLabelText.fontSize = 13;
+            hud.traitLabelText.alignment = TextAnchor.MiddleCenter;
+            hud.traitLabelText.color = Color.white;
+            hud.traitLabelText.raycastTarget = false;
+            var tOl = tLblRt.gameObject.AddComponent<Outline>();
+            tOl.effectColor = new Color(0.04f, 0.03f, 0.06f, 0.92f);
+            tOl.effectDistance = new Vector2(1.5f, -1.5f);
 
             // Shared Ultimate Gauge
             var ultBg = CreateBeveledPanel("UltBarBg", topLeft, barBgSpr, Color.white,
@@ -1146,13 +1081,22 @@ namespace Luo2.Editor
             hud.ultFillImg.sprite = barFillSpr;
             hud.ultFillImg.type = Image.Type.Filled;
             hud.ultFillImg.fillMethod = Image.FillMethod.Horizontal;
-            hud.ultLabelText = CreateUiText("UltLabel", ultBg, font, 14, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(236f, 18f));
-            hud.ultLabelText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            hud.ultBarRoot = ultBg.gameObject;
+            var uLblRt = CreateUiRect("UltLabel", ultBg, Vector2.zero, Vector2.one, new Vector2(0f, -2f), Vector2.zero);
+            hud.ultLabelText = uLblRt.gameObject.AddComponent<Text>();
+            hud.ultLabelText.font = font;
+            hud.ultLabelText.fontSize = 13;
+            hud.ultLabelText.alignment = TextAnchor.MiddleCenter;
+            hud.ultLabelText.color = Color.white;
+            hud.ultLabelText.raycastTarget = false;
+            var uOl = uLblRt.gameObject.AddComponent<Outline>();
+            uOl.effectColor = new Color(0.04f, 0.03f, 0.06f, 0.92f);
+            uOl.effectDistance = new Vector2(1.5f, -1.5f);
 
             // Standby Partner framed socket + diamond Assist pips
             var buddyRoot = CreateUiRect("StandbyPartner", topLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(424f, -12f), new Vector2(76f, 76f));
             buddyRoot.pivot = new Vector2(0f, 1f);
+            hud.standbyPartnerRoot = buddyRoot.gameObject;
 
             var chainRingRt = CreateUiRect("ChainPulseRing", buddyRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f));
             hud.chainPulseBorder = chainRingRt.gameObject.AddComponent<Image>();
@@ -1206,17 +1150,27 @@ namespace Luo2.Editor
             hud.enemiesLeftText = CreateUiText("EnemiesRemaining", patrolPill, font, 20, TextAnchor.MiddleCenter, new Color(0.98f, 0.95f, 0.86f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(236f, 32f));
             hud.enemiesLeftText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            patrolPill.gameObject.SetActive(false);
 
             var bossRoot = CreateBeveledPanel("BossHudRoot", hudGo, framePanelSpr, Color.white,
-                new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(560f, 88f), sliced: true);
+                new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(560f, 104f), sliced: true);
             bossRoot.pivot = new Vector2(0.5f, 1f);
             hud.bossBarRoot = bossRoot.gameObject;
-            hud.bossNameText = CreateUiText("BossName", bossRoot, font, 20, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.34f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(510f, 24f));
-            hud.bossNameText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            var bossNameRt = CreateUiRect("BossName", bossRoot, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-48f, 26f));
+            bossNameRt.pivot = new Vector2(0.5f, 1f);
+            bossNameRt.anchoredPosition = new Vector2(0f, -18f);
+            hud.bossNameText = bossNameRt.gameObject.AddComponent<Text>();
+            hud.bossNameText.font = font;
+            hud.bossNameText.fontSize = 18;
+            hud.bossNameText.alignment = TextAnchor.MiddleCenter;
+            hud.bossNameText.color = new Color(1f, 0.86f, 0.34f);
+            hud.bossNameText.raycastTarget = false;
+            var bnOl = bossNameRt.gameObject.AddComponent<Outline>();
+            bnOl.effectColor = new Color(0.04f, 0.03f, 0.06f, 0.92f);
+            bnOl.effectDistance = new Vector2(1.5f, -1.5f);
 
             var bHpBg = CreateBeveledPanel("BossHpBg", bossRoot, barBgSpr, Color.white,
-                new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(516f, 22f), sliced: true);
+                new Vector2(0.5f, 1f), new Vector2(0f, -48f), new Vector2(516f, 22f), sliced: true);
             bHpBg.pivot = new Vector2(0.5f, 1f);
             var bHpRt = CreateUiPanel("BossHpFill", bHpBg, new Color(0.94f, 0.24f, 0.20f, 1f),
                 new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(504f, 14f));
@@ -1227,7 +1181,7 @@ namespace Luo2.Editor
             hud.bossHpFillImg.fillMethod = Image.FillMethod.Horizontal;
 
             var bPoiseBg = CreateBeveledPanel("BossPoiseBg", bossRoot, barBgSpr, Color.white,
-                new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(516f, 13f), sliced: true);
+                new Vector2(0.5f, 1f), new Vector2(0f, -74f), new Vector2(516f, 14f), sliced: true);
             bPoiseBg.pivot = new Vector2(0.5f, 1f);
             var bPoiseRt = CreateUiPanel("BossPoiseFill", bPoiseBg, new Color(1f, 0.82f, 0.22f, 1f),
                 new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(504f, 7f));

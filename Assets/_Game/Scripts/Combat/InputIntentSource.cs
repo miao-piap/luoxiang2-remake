@@ -40,6 +40,7 @@ namespace Luo2.Gameplay
         private bool _chargeDispatchedForCurrentHold;
 
         public float MoveX { get; private set; }
+        public float MoveY { get; private set; }
         public bool DownHeld { get; private set; }
         public bool JumpHeld { get; private set; }
         public bool JumpPressed { get; private set; }
@@ -63,7 +64,7 @@ namespace Luo2.Gameplay
         private void Update()
         {
             float kbX = 0f;
-            bool kbDown = false;
+            float kbY = 0f;
             bool kbJumpHeld = false;
             bool kbJumpDown = false;
             bool kbAtkDown = false;
@@ -80,9 +81,11 @@ namespace Luo2.Gameplay
             {
                 if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) kbX -= 1f;
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) kbX += 1f;
-                kbDown = kb.sKey.isPressed || kb.downArrowKey.isPressed;
-                kbJumpHeld = kb.spaceKey.isPressed || kb.wKey.isPressed;
-                kbJumpDown = kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame;
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) kbY += 1f;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) kbY -= 1f;
+                // Jump is strictly Space (W/S & Up/Down walk the 2.5D street lane!)
+                kbJumpHeld = kb.spaceKey.isPressed;
+                kbJumpDown = kb.spaceKey.wasPressedThisFrame;
                 kbAtkDown = kb.jKey.wasPressedThisFrame || kb.zKey.wasPressedThisFrame;
                 kbAtkHeld = kb.jKey.isPressed || kb.zKey.isPressed;
                 kbDash = kb.kKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame;
@@ -98,7 +101,7 @@ namespace Luo2.Gameplay
 
             if (!ControlsEnabled)
             {
-                MoveX = 0f;
+                MoveX = MoveY = 0f;
                 DownHeld = JumpHeld = false;
                 JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = UltimatePressed = InteractPressed = false;
                 _attackHoldTimer = 0f;
@@ -108,17 +111,23 @@ namespace Luo2.Gameplay
             }
 
             if (_scriptActive)
+            {
                 MoveX = Mathf.Clamp(_scriptMove.x, -1f, 1f);
+                MoveY = Mathf.Clamp(_scriptMove.y, -1f, 1f);
+            }
             else if (_touchActive)
+            {
                 MoveX = Mathf.Clamp(_touchMove.x, -1f, 1f);
+                MoveY = Mathf.Clamp(_touchMove.y, -1f, 1f);
+            }
             else
+            {
                 MoveX = kbX;
+                MoveY = kbY;
+            }
 
-            DownHeld = kbDown
-                       || (_touchActive && _touchMove.y < -0.42f)
-                       || (_scriptActive && _scriptMove.y < -0.42f);
-
-            JumpHeld = kbJumpHeld || _touchJumpHeld || (_scriptActive && _scriptMove.y > 0.5f);
+            DownHeld = MoveY < -0.45f;
+            JumpHeld = kbJumpHeld || _touchJumpHeld;
             JumpPressed = kbJumpDown || _touchJumpQueued || _scriptJumpQueued;
 
             // Tap vs Hold Charge Signature Skill detection
