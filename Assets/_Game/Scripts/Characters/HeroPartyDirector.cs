@@ -627,38 +627,32 @@ namespace Luo2.Gameplay
                 _ => null
             };
 
-            // Verified against v7_weapon_grip_proof.png (hero PPU=175 vs weapon PPU=100)
+            // Verified against v9_modular_arm_closeups.png & v9_weapon_postures_fullbody.png (2-joint shoulder + wrist rig!)
             float luoScale = CurrentWeapon == WeaponId.Hammer ? 0.56f : (CurrentWeapon == WeaponId.NailPistol ? 0.38f : 0.46f);
             float xiaScale = CurrentWeapon == WeaponId.Hammer ? 0.48f : (CurrentWeapon == WeaponId.NailPistol ? 0.34f : 0.40f);
 
-            float luoRestDeg = 0f;
-            float xiaRestDeg = 0f;
-            Vector2 luoOffset = Vector2.zero;
-            Vector2 xiaOffset = Vector2.zero;
+            float luoArmDeg = 0f, luoWristDeg = 0f;
+            float xiaArmDeg = 0f, xiaWristDeg = 0f;
 
             switch (CurrentWeapon)
             {
                 case WeaponId.Wrench:
-                    luoRestDeg = 28f;
-                    xiaRestDeg = 22f;
+                    luoArmDeg = -34f; luoWristDeg = 38f;   // Low menacing brawler carry
+                    xiaArmDeg = -18f; xiaWristDeg = 42f;   // Nimble mid-forward guard
                     break;
                 case WeaponId.Hammer:
-                    luoRestDeg = 44f;
-                    luoOffset = new Vector2(-0.02f, 0.01f);
-                    xiaRestDeg = 36f;
-                    xiaOffset = new Vector2(-0.01f, 0.01f);
+                    luoArmDeg = 14f;  luoWristDeg = 32f;   // Heroic shoulder-ready hoist (clear of face!)
+                    xiaArmDeg = -46f; xiaWristDeg = 14f;   // Low heavy dwarf drag-carry
                     break;
                 case WeaponId.NailPistol:
-                    luoRestDeg = 0f;
-                    xiaRestDeg = 0f;
-                    luoOffset = new Vector2(0.03f, 0f);
-                    xiaOffset = new Vector2(0.03f, 0f);
+                    luoArmDeg = -2f;  luoWristDeg = 2f;    // Level straight-arm aim
+                    xiaArmDeg = -2f;  xiaWristDeg = 2f;    // Level sharpshooter aim
                     break;
             }
 
-            // CharacterAnimator2D automatically hides weaponRenderer when Luo's Alternate Shirtless Form is active!
-            luoHero?.anim?.SetWeaponContext(HeroId.Luo, CurrentWeapon, spr, luoScale, luoRestDeg, luoOffset);
-            xiaHero?.anim?.SetWeaponContext(HeroId.Xia, CurrentWeapon, spr, xiaScale, xiaRestDeg, xiaOffset);
+            // CharacterAnimator2D automatically hides modular arm & weapon when Unarmed or Luo's Red-Hot Rage is active!
+            luoHero?.anim?.SetWeaponContext(HeroId.Luo, CurrentWeapon, spr, luoScale, luoArmDeg, luoWristDeg, Vector2.zero);
+            xiaHero?.anim?.SetWeaponContext(HeroId.Xia, CurrentWeapon, spr, xiaScale, xiaArmDeg, xiaWristDeg, Vector2.zero);
         }
 
         private void ActivateSingleHero(HeroId nextId, Vector3 pos, int facing, bool cancelRelayGhost)

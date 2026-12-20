@@ -10,10 +10,9 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// V8 Automated Verification & 1080p Visual Capture Suite:
-    /// Proves: Rigidbody2D.Interpolate enabled on ALL heroes & enemies (zero physics/render ghosting),
-    /// crisp mid-run stride cycling (<= 10 FPS, zero dash strobe), clean 9-slice V7/V8 UI,
-    /// calibrated weapon grips, upright Dwarf Xia glass touch UI, and Boss Wu Shurui duel!
+    /// V9 Automated Verification & Modular Weapon-Arm Proof Capture Suite:
+    /// Proves: Unarmed hides modular arm & uses original sprite; Wrench/Hammer/NailPistol enable modular arm +
+    /// 4-finger wrap overlay + armed body variants with 3 distinct arm posture angles; plus all V8/V7/V6 checks!
     /// </summary>
     public sealed class AutoSmokeVerifier : MonoBehaviour
     {
@@ -35,7 +34,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV8");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV9");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -116,23 +115,24 @@ namespace Luo2.UI
             bool tutCardActive = dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf;
             AssertCheck("V7 pro 9-slice UI & clean street (no Hint/Moveset clutter, fists icon, sliced frames)",
                 wpnGlow <= 0.25f && bellGlow <= 0.25f && noFgPole && noHintBanner && noMovesetBanner && fistsShown && nineSliceActive && openingDlgActive && tutCardActive,
-                $"noHint={noHintBanner} noMoveset={noMovesetBanner} fists={fistsShown} sliced={nineSliceActive} wpnGlow={wpnGlow:F2}");
+                $"noHint={noHintBanner} noMoveset={noMovesetBanner} fists={fistsShown} sliced={nineSliceActive} wpnGlow={wpnGlow:F2} bellGlow={bellGlow:F2} noPole={noFgPole} dlg={openingDlgActive} tut={tutCardActive}");
             yield return CapturePng("v8_02_pro_ui_and_clean_street.png");
             // Flush slow PNG write frame so Startup dt check runs on a normal 16ms frame
             yield return null;
             yield return null;
 
-            // 2b. V8 ANTI-GHOSTING & NATURAL STRIDE CHECK
+            // 2b. V8 ANTI-GHOSTING & NATURAL STRIDE CHECK (stay x < 5.0 to avoid x=6 wave & x=7.5 Wrench pickup!)
+            party.ActiveHero.transform.position = new Vector3(1.5f, stage.streetFloorY, 0f);
             bool luoInterp = party.luoHero != null && party.luoHero.GetComponent<Rigidbody2D>().interpolation == RigidbodyInterpolation2D.Interpolate;
             bool xiaInterp = party.xiaHero != null && party.xiaHero.GetComponent<Rigidbody2D>().interpolation == RigidbodyInterpolation2D.Interpolate;
-            var testEnemy = stage.SpawnSingleEnemy(EnemyId.Guard, party.ActiveHero.transform.position.x + 8.5f);
+            var testEnemy = stage.SpawnSingleEnemy(EnemyId.Guard, 12.0f);
             bool enemyInterp = testEnemy != null && testEnemy.GetComponent<Rigidbody2D>().interpolation == RigidbodyInterpolation2D.Interpolate;
             int spriteChangesDuringRun = 0;
             Sprite lastSpr = party.luoHero.anim.bodyRenderer.sprite;
             float runElapsed = 0f;
             input.SetTouchStick(true, new Vector2(1f, 0f));
             bool capturedMidRun = false;
-            while (runElapsed < 0.45f)
+            while (runElapsed < 0.42f)
             {
                 yield return null;
                 runElapsed += Time.deltaTime;
@@ -146,9 +146,11 @@ namespace Luo2.UI
             }
             bool enteredRun = party.luoHero.anim.CurrentPose == PoseState.Run;
             input.SetTouchStick(false, Vector2.zero);
-            yield return null;
+            yield return new WaitForSecondsRealtime(0.20f);
 
-            // Verify Dash holds ONE crisp pose (zero 30 FPS strobe!)
+            // Verify Dash holds ONE crisp pose (dash left toward x=1.5 to stay clear of pickups & enemies!)
+            input.SetTouchStick(true, new Vector2(-1f, 0f));
+            yield return null;
             input.ScriptDash();
             int dashChanges = 0;
             Sprite dashStartSpr = null;
@@ -161,11 +163,49 @@ namespace Luo2.UI
                 if (dashStartSpr == null) dashStartSpr = cur;
                 else if (cur != dashStartSpr) dashChanges++;
             }
+            input.SetTouchStick(false, Vector2.zero);
             AssertCheck("V8 anti-ghosting interpolation, smooth stride (<=10 FPS) & zero dash strobe",
                 luoInterp && xiaInterp && enemyInterp && enteredRun && spriteChangesDuringRun >= 1 && spriteChangesDuringRun <= 6 && dashChanges == 0,
                 $"interp={luoInterp}/{xiaInterp}/{enemyInterp} runPose={enteredRun} runSwaps={spriteChangesDuringRun} dashSwaps={dashChanges}");
             if (testEnemy != null) Destroy(testEnemy.gameObject);
             yield return new WaitForSecondsRealtime(0.25f);
+
+            // 2c. V9 MODULAR WEAPON-ARM RIG POSTURE PROOF (3 distinct weapon arm angles + unarmed toggle!)
+            dlg?.ClearInteractiveParryFreeze();
+            party.ResetForNewRun(new Vector3(3.0f, stage.streetFloorY, 0f));
+            party.ActiveHero.anim.SetFacing(1);
+            yield return new WaitForSecondsRealtime(0.15f);
+            var luoAnim = party.luoHero.anim;
+            bool unarmedOk = luoAnim != null && !luoAnim.weaponArmRenderer.enabled && luoAnim.bodyRenderer.sprite == luoAnim.idleSprite;
+            party.UnlockAndEquipWeapon(WeaponId.Wrench);
+            yield return new WaitForSecondsRealtime(0.10f);
+            float wrenchArmDeg = luoAnim.ActiveArmRestDeg;
+            bool wrenchOk = luoAnim.weaponArmRenderer.enabled && luoAnim.weaponArmFingersRenderer.enabled && luoAnim.bodyRenderer.sprite == luoAnim.armedIdleSprite;
+            yield return CapturePng("v9_01_luo_wrench_carry.png");
+
+            party.UnlockAndEquipWeapon(WeaponId.Hammer);
+            yield return new WaitForSecondsRealtime(0.10f);
+            float hammerArmDeg = luoAnim.ActiveArmRestDeg;
+            bool hammerOk = luoAnim.weaponArmRenderer.enabled && luoAnim.weaponArmFingersRenderer.enabled;
+            yield return CapturePng("v9_02_luo_hammer_hoist.png");
+
+            party.UnlockAndEquipWeapon(WeaponId.NailPistol);
+            yield return new WaitForSecondsRealtime(0.10f);
+            float pistolArmDeg = luoAnim.ActiveArmRestDeg;
+            bool pistolOk = luoAnim.weaponArmRenderer.enabled && luoAnim.weaponArmFingersRenderer.enabled;
+            yield return CapturePng("v9_03_luo_pistol_aim.png");
+
+            bool distinctAngles = Mathf.Abs(wrenchArmDeg - hammerArmDeg) >= 30f && Mathf.Abs(hammerArmDeg - pistolArmDeg) >= 12f;
+            AssertCheck("V9 Modular Weapon-Arm Rig (unarmed toggle, armed bodies, 3 distinct postures)",
+                unarmedOk && wrenchOk && hammerOk && pistolOk && distinctAngles,
+                $"unarmed={unarmedOk} wrench={wrenchArmDeg:F0} hammer={hammerArmDeg:F0} pistol={pistolArmDeg:F0}");
+
+            // Return to clean unarmed & clear any stray wave enemies before combat state-machine tests!
+            dlg?.ClearInteractiveParryFreeze();
+            SaveService.ResetRunProgress(saveToDisk: false);
+            party.ResetForNewRun(new Vector3(3.0f, stage.streetFloorY, 0f));
+            yield return null;
+            yield return null;
 
             // 3. ATTACK STATE MACHINE INTERVAL PROOF (Startup -> Movement Lock -> Active -> Recovery)
             input.ScriptAttack();
@@ -252,7 +292,7 @@ namespace Luo2.UI
             float zTilt = Mathf.Abs(Mathf.DeltaAngle(0f, party.xiaHero.anim.visualRoot.eulerAngles.z));
             AssertCheck("Dwarf Xia NailPistol back-hop stays upright (|tilt| <= 25 deg)",
                 party.ActiveHeroId == HeroId.Xia && zTilt <= 25f, $"tilt={zTilt:F1}");
-            yield return CapturePng("v8_04_xia_dwarf_glass_touch_ui.png");
+            yield return CapturePng("v9_04_xia_modular_weapons.png");
             touchView?.SetForceVisible(false);
 
             // 7. Stage 1-3 Boss Wu Shurui Cinematic Intro + 950-HP Light-Armor Duel
@@ -277,14 +317,14 @@ namespace Luo2.UI
             AssertCheck("Boss Wu Shurui survives Ultimate cleanly with top Boss Bar",
                 stage.IsBossActive && stage.ActiveBoss.Hp > 500f && stage.ActiveBoss.Hp < stage.ActiveBoss.MaxHp,
                 $"hp={stage.ActiveBoss.Hp:F1}/{stage.ActiveBoss.MaxHp:F1}");
-            yield return CapturePng("v8_05_boss_wushurui_new_ui_duel.png");
+            yield return CapturePng("v9_05_boss_duel.png");
 
             // Restore clean English default & fresh save
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V8 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v8_report.txt"), summary);
+            string summary = $"VERIFY V9 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v9_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

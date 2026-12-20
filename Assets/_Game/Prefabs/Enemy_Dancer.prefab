@@ -315,6 +315,11 @@ MonoBehaviour:
   attackSprite: {fileID: 21300000, guid: bfc252268c580c84eb38b364e385f186, type: 3}
   attack2Sprite: {fileID: 21300000, guid: 16dbd4b7315088a4bbf5b9428a5342a5, type: 3}
   hurtSprite: {fileID: 21300000, guid: 22e20b26c85ffc244b48ae6004bf1810, type: 3}
+  armedIdleSprite: {fileID: 0}
+  armedRunFrames: []
+  armedAttackSprite: {fileID: 0}
+  armedAttack2Sprite: {fileID: 0}
+  armedHurtSprite: {fileID: 0}
   altIdleSprite: {fileID: 0}
   altRunFrames: []
   altAttackSprite: {fileID: 0}
@@ -334,9 +339,22 @@ MonoBehaviour:
   attackGrip: {x: 0.85, y: 1.42}
   attack2Grip: {x: 0.75, y: 1.25}
   hurtGrip: {x: 0.3, y: 1.35}
+  idleShoulder: {x: 0.27, y: 1.82}
+  runShoulders:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  attackShoulder: {x: 0.33, y: 1.75}
+  attack2Shoulder: {x: 0.32, y: 1.61}
+  hurtShoulder: {x: 0.26, y: 1.62}
+  armHandLocalOffset: {x: 0.75, y: -0.07}
   visualRoot: {fileID: 333539062688337324}
   bodyRenderer: {fileID: 3208885452929150069}
   fingerOverlayRenderer: {fileID: 0}
+  weaponArmPivot: {fileID: 0}
+  weaponArmRenderer: {fileID: 0}
+  weaponArmFingersRenderer: {fileID: 0}
   weaponPivot: {fileID: 0}
   weaponRenderer: {fileID: 0}
   shoulderCannonPivot: {fileID: 0}

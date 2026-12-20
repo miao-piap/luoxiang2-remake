@@ -29,9 +29,13 @@ namespace Luo2.Editor
 
         private static readonly Dictionary<string, Vector2> WeaponPivots = new Dictionary<string, Vector2>
         {
-            ["wpn_hammer.png"] = new Vector2(0.2995f, 0.5039f),
-            ["wpn_wrench.png"] = new Vector2(0.2634f, 0.5072f),
-            ["wpn_pistol.png"] = new Vector2(0.2673f, 0.4172f)
+            ["wpn_hammer.png"] = new Vector2(0.300f, 0.628f),
+            ["wpn_wrench.png"] = new Vector2(0.255f, 0.465f),
+            ["wpn_pistol.png"] = new Vector2(0.195f, 0.465f),
+            ["luo_arm_weapon.png"] = new Vector2(0.16f, 0.52f),
+            ["luo_arm_weapon_fingers.png"] = new Vector2(0.16f, 0.52f),
+            ["xia_arm_weapon.png"] = new Vector2(0.16f, 0.52f),
+            ["xia_arm_weapon_fingers.png"] = new Vector2(0.16f, 0.52f)
         };
 
         [MenuItem("LuoXiang2/1. Import Art & Rebuild Chapter 1 Scene")]
@@ -296,7 +300,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V8 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V9 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -368,7 +372,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "8.0.0";
+            PlayerSettings.bundleVersion = "9.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -461,6 +465,34 @@ namespace Luo2.Editor
                 float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
         }
 
+        private static Vector2 ParseAnchorInSection(string json, string section, string heroFolder, string poseKey, Vector2 fallback)
+        {
+            if (string.IsNullOrEmpty(json)) return fallback;
+            int sIdx = json.IndexOf($"\"{section}\"", StringComparison.Ordinal);
+            if (sIdx < 0) return fallback;
+            int hIdx = json.IndexOf($"\"{heroFolder}\"", sIdx, StringComparison.Ordinal);
+            if (hIdx < 0) return fallback;
+            string sub = json.Substring(hIdx);
+            var m = Regex.Match(sub, $"\"{poseKey}\"\\s*:\\s*\\{{\\s*\"x\"\\s*:\\s*([-0-9.]+)\\s*,\\s*\"y\"\\s*:\\s*([-0-9.]+)");
+            if (!m.Success) return fallback;
+            return new Vector2(
+                float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
+                float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        private static Vector2 ParseArmHandOffset(string json, string heroFolder, Vector2 fallback)
+        {
+            if (string.IsNullOrEmpty(json)) return fallback;
+            int sIdx = json.IndexOf("\"armHandOffsets\"", StringComparison.Ordinal);
+            if (sIdx < 0) return fallback;
+            string sub = json.Substring(sIdx);
+            var m = Regex.Match(sub, $"\"{heroFolder}\"\\s*:\\s*\\[\\s*([-0-9.]+)\\s*,\\s*([-0-9.]+)\\s*\\]");
+            if (!m.Success) return fallback;
+            return new Vector2(
+                float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
+                float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         private static GameObject CreateHeroPrefab(string prefabName, HeroId id, string folder,
             float speed, float jumpVel, Sprite shadowSpr, string anchorJson)
         {
@@ -482,24 +514,45 @@ namespace Luo2.Editor
 
             var visGo = new GameObject("Visual");
             visGo.transform.SetParent(root.transform, false);
-            // Xia's lean compact dwarf stature is already baked cleanly at 79% pixel height on the 512 canvas!
             visGo.transform.localScale = Vector3.one;
 
             var bodySr = visGo.AddComponent<SpriteRenderer>();
             bodySr.sortingOrder = SortingOrder.ActiveHero;
 
-            var wpnPivot = new GameObject("WeaponSocket");
-            wpnPivot.transform.SetParent(visGo.transform, false);
-            var wpnSr = wpnPivot.AddComponent<SpriteRenderer>();
-            wpnSr.sortingOrder = SortingOrder.HeldWeapon;
+            string prefix = $"Assets/_Game/Art/Characters/{folder}/{folder.ToLower()}";
 
-            // Finger-Over-Handle overlay sits directly on Visual at identical pivot/scale, rendering ABOVE weapon!
+            // V9 2D Modular Weapon-Arm Rig (tucked naturally behind torso):
+            // WeaponArmBack (-3) -> WeaponSocket (-2) -> WeaponArmFingers (-1) -> Body (0)!
+            var armPivotGo = new GameObject("WeaponArmPivot");
+            armPivotGo.transform.SetParent(visGo.transform, false);
+
+            var armBackGo = new GameObject("WeaponArmBack");
+            armBackGo.transform.SetParent(armPivotGo.transform, false);
+            var armBackSr = armBackGo.AddComponent<SpriteRenderer>();
+            armBackSr.sprite = LoadSprite($"{prefix}_arm_weapon.png");
+            armBackSr.sortingOrder = SortingOrder.ActiveHero - 3;
+            armBackSr.enabled = false;
+
+            var wpnPivot = new GameObject("WeaponSocket");
+            wpnPivot.transform.SetParent(armPivotGo.transform, false);
+            var wpnSr = wpnPivot.AddComponent<SpriteRenderer>();
+            wpnSr.sortingOrder = SortingOrder.ActiveHero - 2;
+            wpnSr.enabled = false;
+
+            var armFngGo = new GameObject("WeaponArmFingers");
+            armFngGo.transform.SetParent(armPivotGo.transform, false);
+            var armFngSr = armFngGo.AddComponent<SpriteRenderer>();
+            armFngSr.sprite = LoadSprite($"{prefix}_arm_weapon_fingers.png");
+            armFngSr.sortingOrder = SortingOrder.ActiveHero - 1;
+            armFngSr.enabled = false;
+
+            // Legacy finger overlay kept inactive when modular arm rig is active
             var fingerGo = new GameObject("FingerGripOverlay");
             fingerGo.transform.SetParent(visGo.transform, false);
             var fingerSr = fingerGo.AddComponent<SpriteRenderer>();
             fingerSr.sortingOrder = SortingOrder.HeroFingerOverlay;
+            fingerSr.enabled = false;
 
-            string prefix = $"Assets/_Game/Art/Characters/{folder}/{folder.ToLower()}";
             var anim = root.AddComponent<CharacterAnimator2D>();
             anim.idleSprite = LoadSprite($"{prefix}_idle.png");
             anim.runFrames = new[]
@@ -512,6 +565,18 @@ namespace Luo2.Editor
             anim.attackSprite = LoadSprite($"{prefix}_attack.png");
             anim.attack2Sprite = LoadSprite($"{prefix}_attack2.png");
             anim.hurtSprite = LoadSprite($"{prefix}_hurt.png");
+
+            anim.armedIdleSprite = LoadSprite($"{prefix}_idle_armed.png");
+            anim.armedRunFrames = new[]
+            {
+                LoadSprite($"{prefix}_run0_armed.png"),
+                LoadSprite($"{prefix}_run1_armed.png"),
+                LoadSprite($"{prefix}_run2_armed.png"),
+                LoadSprite($"{prefix}_run3_armed.png")
+            };
+            anim.armedAttackSprite = LoadSprite($"{prefix}_attack_armed.png");
+            anim.armedAttack2Sprite = LoadSprite($"{prefix}_attack2_armed.png");
+            anim.armedHurtSprite = LoadSprite($"{prefix}_hurt_armed.png");
 
             if (id == HeroId.Luo)
             {
@@ -566,9 +631,25 @@ namespace Luo2.Editor
             anim.attack2Grip = ParseGripAnchor(anchorJson, folder, "attack2", anim.attackGrip);
             anim.hurtGrip = ParseGripAnchor(anchorJson, folder, "hurt", anim.idleGrip);
 
+            anim.idleShoulder = ParseAnchorInSection(anchorJson, "shoulders", folder, "idle", new Vector2(0.27f, 1.80f));
+            anim.runShoulders = new[]
+            {
+                ParseAnchorInSection(anchorJson, "shoulders", folder, "run0", anim.idleShoulder),
+                ParseAnchorInSection(anchorJson, "shoulders", folder, "run1", anim.idleShoulder),
+                ParseAnchorInSection(anchorJson, "shoulders", folder, "run2", anim.idleShoulder),
+                ParseAnchorInSection(anchorJson, "shoulders", folder, "run3", anim.idleShoulder)
+            };
+            anim.attackShoulder = ParseAnchorInSection(anchorJson, "shoulders", folder, "attack", anim.idleShoulder);
+            anim.attack2Shoulder = ParseAnchorInSection(anchorJson, "shoulders", folder, "attack2", anim.idleShoulder);
+            anim.hurtShoulder = ParseAnchorInSection(anchorJson, "shoulders", folder, "hurt", anim.idleShoulder);
+            anim.armHandLocalOffset = ParseArmHandOffset(anchorJson, folder, new Vector2(0.75f, -0.07f));
+
             anim.visualRoot = visGo.transform;
             anim.bodyRenderer = bodySr;
             anim.fingerOverlayRenderer = fingerSr;
+            anim.weaponArmPivot = armPivotGo.transform;
+            anim.weaponArmRenderer = armBackSr;
+            anim.weaponArmFingersRenderer = armFngSr;
             anim.weaponPivot = wpnPivot.transform;
             anim.weaponRenderer = wpnSr;
             anim.shadowTransform = shadowGo.transform;
