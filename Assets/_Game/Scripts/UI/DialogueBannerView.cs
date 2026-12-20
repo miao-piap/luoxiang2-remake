@@ -1,0 +1,191 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+using Luo2.Core;
+using Luo2.Gameplay;
+
+namespace Luo2.UI
+{
+    /// <summary>
+    /// RPG Immersion, Cinematic Letterbox, Interactive Tutorial Objective Card & Freeze-Frame Parry Prompt!
+    /// Keeps storytelling sharp and unobtrusive during gameplay.
+    /// </summary>
+    public sealed class DialogueBannerView : MonoBehaviour
+    {
+        public static DialogueBannerView Instance { get; private set; }
+
+        [Header("Dialogue Banner")]
+        public GameObject dialogueRoot;
+        public Image speakerPortraitImg;
+        public Text speakerNameText;
+        public Text dialogueBodyText;
+        public Text dialogueSkipText;
+        public Sprite luoPortrait;
+        public Sprite luoRagePortrait;
+        public Sprite xiaPortrait;
+
+        [Header("Cinematic Letterbox & Boss Title Card")]
+        public RectTransform topLetterboxBar;
+        public RectTransform bottomLetterboxBar;
+        public GameObject bossCardRoot;
+        public Text bossCardTitleText;
+        public Text bossCardSubText;
+
+        [Header("Interactive Tutorial Objective Card")]
+        public GameObject tutorialCardRoot;
+        public Text tutorialTitleText;
+        public Text tutorialBodyText;
+
+        [Header("Freeze-Frame Interactive Parry Prompt")]
+        public GameObject parryPromptRoot;
+        public Text parryPromptTitleText;
+        public Text parryPromptBodyText;
+
+        private float _dialogueTimer;
+        private float _parryFreezeTimeout;
+        private bool _parryFreezeActive;
+        private Coroutine _bossIntroRoutine;
+
+        private void Awake()
+        {
+            Instance = this;
+            HideAllInstant();
+            GameplayUiEvents.OnShowDialogue += ShowDialogue;
+            GameplayUiEvents.OnShowBossIntro += ShowBossIntroCinematic;
+            GameplayUiEvents.OnSetTutorialCard += SetTutorialCard;
+            GameplayUiEvents.OnTriggerParryFreeze += TriggerInteractiveParryFreeze;
+        }
+
+        private void OnDestroy()
+        {
+            GameplayUiEvents.OnShowDialogue -= ShowDialogue;
+            GameplayUiEvents.OnShowBossIntro -= ShowBossIntroCinematic;
+            GameplayUiEvents.OnSetTutorialCard -= SetTutorialCard;
+            GameplayUiEvents.OnTriggerParryFreeze -= TriggerInteractiveParryFreeze;
+        }
+
+        public void HideAllInstant()
+        {
+            if (dialogueRoot != null) dialogueRoot.SetActive(false);
+            if (bossCardRoot != null) bossCardRoot.SetActive(false);
+            if (parryPromptRoot != null) parryPromptRoot.SetActive(false);
+            if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, 0f);
+            if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, 0f);
+            _parryFreezeActive = false;
+            _dialogueTimer = 0f;
+        }
+
+        public void SetTutorialCard(bool visible, string title, string body)
+        {
+            if (tutorialCardRoot == null) return;
+            tutorialCardRoot.SetActive(visible);
+            if (visible)
+            {
+                if (tutorialTitleText != null) tutorialTitleText.text = title;
+                if (tutorialBodyText != null) tutorialBodyText.text = body;
+            }
+        }
+
+        public void ShowDialogue(HeroId? speakerHero, string speakerName, string body, float autoSeconds = 3.8f)
+        {
+            if (dialogueRoot == null) return;
+            dialogueRoot.SetActive(true);
+            _dialogueTimer = autoSeconds;
+            if (speakerNameText != null) speakerNameText.text = speakerName;
+            if (dialogueBodyText != null) dialogueBodyText.text = body;
+            if (dialogueSkipText != null) dialogueSkipText.text = Loc.Get("dlg_skip");
+            if (speakerPortraitImg != null)
+            {
+                Sprite sp = speakerHero == HeroId.Xia ? xiaPortrait
+                    : (speakerHero == HeroId.Luo ? luoPortrait : null);
+                speakerPortraitImg.sprite = sp;
+                speakerPortraitImg.enabled = sp != null;
+            }
+        }
+
+        public void DismissDialogue()
+        {
+            _dialogueTimer = 0f;
+            if (dialogueRoot != null) dialogueRoot.SetActive(false);
+        }
+
+        public void ShowBossIntroCinematic(string bossTitle, string subtitle, string tauntLine)
+        {
+            if (_bossIntroRoutine != null) StopCoroutine(_bossIntroRoutine);
+            _bossIntroRoutine = StartCoroutine(BossIntroRoutine(bossTitle, subtitle, tauntLine));
+        }
+
+        private IEnumerator BossIntroRoutine(string bossTitle, string subtitle, string tauntLine)
+        {
+            if (bossCardRoot != null) bossCardRoot.SetActive(true);
+            if (bossCardTitleText != null) bossCardTitleText.text = bossTitle;
+            if (bossCardSubText != null) bossCardSubText.text = subtitle;
+            ShowDialogue(null, bossTitle, tauntLine, 2.8f);
+
+            float t = 0f;
+            while (t < 0.25f)
+            {
+                t += Time.unscaledDeltaTime;
+                float h = Mathf.Lerp(0f, 92f, t / 0.25f);
+                if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, h);
+                if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, h);
+                yield return null;
+            }
+
+            yield return new WaitForSecondsRealtime(1.65f);
+
+            if (bossCardRoot != null) bossCardRoot.SetActive(false);
+            t = 0f;
+            while (t < 0.28f)
+            {
+                t += Time.unscaledDeltaTime;
+                float h = Mathf.Lerp(92f, 0f, t / 0.28f);
+                if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, h);
+                if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, h);
+                yield return null;
+            }
+            if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, 0f);
+            if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, 0f);
+            _bossIntroRoutine = null;
+        }
+
+        public void TriggerInteractiveParryFreeze()
+        {
+            if (_parryFreezeActive) return;
+            _parryFreezeActive = true;
+            _parryFreezeTimeout = 3.5f;
+            if (parryPromptRoot != null) parryPromptRoot.SetActive(true);
+            if (parryPromptTitleText != null) parryPromptTitleText.text = Loc.Get("dlg_parry_freeze_title");
+            if (parryPromptBodyText != null) parryPromptBodyText.text = Loc.Get("dlg_parry_freeze_body");
+            GameFeelDirector.Instance?.TriggerGuidedTutorialSlowMo(3.5f);
+        }
+
+        public void ClearInteractiveParryFreeze()
+        {
+            if (!_parryFreezeActive) return;
+            _parryFreezeActive = false;
+            if (parryPromptRoot != null) parryPromptRoot.SetActive(false);
+            GameFeelDirector.Instance?.ClearGuidedTutorialSlowMo();
+        }
+
+        private void Update()
+        {
+            float udt = Time.unscaledDeltaTime;
+            var input = InputIntentSource.Instance;
+
+            if (dialogueRoot != null && dialogueRoot.activeSelf)
+            {
+                _dialogueTimer -= udt;
+                if (_dialogueTimer <= 0f || (input != null && input.JumpPressed && _dialogueTimer < 3.4f))
+                    DismissDialogue();
+            }
+
+            if (_parryFreezeActive)
+            {
+                _parryFreezeTimeout -= udt;
+                if (_parryFreezeTimeout <= 0f || (input != null && (input.SwapPressed || input.DashPressed)))
+                    ClearInteractiveParryFreeze();
+            }
+        }
+    }
+}

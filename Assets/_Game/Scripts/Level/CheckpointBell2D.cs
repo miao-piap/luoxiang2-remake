@@ -47,12 +47,12 @@ namespace Luo2.Gameplay
             if (haloRenderer == null) return;
             if (IsActivated)
             {
-                float a = 0.38f + 0.14f * Mathf.Sin(Time.time * 3.5f);
-                haloRenderer.color = new Color(1f, 0.86f, 0.32f, a);
+                float a = 0.22f + 0.10f * (0.5f + 0.5f * Mathf.Sin(Time.time * 3.5f));
+                haloRenderer.color = new Color(1f, 0.86f, 0.34f, a);
             }
             else
             {
-                haloRenderer.color = new Color(0.55f, 0.72f, 0.95f, 0.15f);
+                haloRenderer.color = new Color(1f, 0.86f, 0.34f, 0f);
             }
         }
     }

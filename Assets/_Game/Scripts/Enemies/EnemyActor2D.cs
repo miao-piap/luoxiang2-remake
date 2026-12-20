@@ -127,25 +127,26 @@ namespace Luo2.Gameplay
         private void BuildOverheadBars()
         {
             if (circleSprite == null) return;
-            _hudRoot = new GameObject("OverheadStatus").transform;
-            _hudRoot.SetParent(transform, false);
-            float barY = IsMiniBoss ? 2.82f : 2.58f;
-            _hudRoot.localPosition = new Vector3(0f, barY, 0f);
 
-            float w = IsMiniBoss ? 1.55f : 1.12f;
-            MakeBarPart("HpBg", Vector3.zero, new Vector2(w, 0.13f), new Color(0.10f, 0.09f, 0.13f, 0.88f), SortingOrder.TelegraphBadges);
-            _hpFill = MakeBarPart("HpFill", Vector3.zero, new Vector2(w - 0.06f, 0.09f),
-                IsMiniBoss ? new Color(1f, 0.36f, 0.18f, 0.98f) : new Color(0.92f, 0.24f, 0.24f, 0.96f),
-                SortingOrder.TelegraphBadges + 1);
+            // Boss already has the top-center cinematic Boss Bar -> NO overhead clutter!
+            if (!IsMiniBoss)
+            {
+                _hudRoot = new GameObject("OverheadStatus").transform;
+                _hudRoot.SetParent(transform, false);
+                _hudRoot.localPosition = new Vector3(0f, 2.38f, 0f);
 
-            MakeBarPart("PoiseBg", new Vector3(0f, -0.15f, 0f), new Vector2(w, 0.08f), new Color(0.10f, 0.09f, 0.13f, 0.85f), SortingOrder.TelegraphBadges);
-            _poiseFill = MakeBarPart("PoiseFill", new Vector3(0f, -0.15f, 0f), new Vector2(0.01f, 0.05f), new Color(1f, 0.80f, 0.24f, 0.98f), SortingOrder.TelegraphBadges + 1);
+                float w = 0.80f;
+                MakeBarPart("HpBg", Vector3.zero, new Vector2(w + 0.04f, 0.08f), new Color(0.06f, 0.05f, 0.08f, 0.78f), SortingOrder.TelegraphBadges);
+                _hpFill = MakeBarPart("HpFill", Vector3.zero, new Vector2(w, 0.055f),
+                    new Color(0.90f, 0.22f, 0.22f, 0.94f), SortingOrder.TelegraphBadges + 1);
+                _hudRoot.gameObject.SetActive(false); // Hidden cleanly until damaged!
+            }
 
             if (parryGlintSprite != null)
             {
                 var tgGo = new GameObject("TelegraphFlash");
                 tgGo.transform.SetParent(transform, false);
-                tgGo.transform.localPosition = new Vector3(0f, 1.35f, 0f);
+                tgGo.transform.localPosition = new Vector3(0.15f, 1.18f, 0f);
                 _telegraphRing = tgGo.AddComponent<SpriteRenderer>();
                 _telegraphRing.sprite = parryGlintSprite;
                 _telegraphRing.sortingOrder = SortingOrder.TelegraphBadges + 3;
@@ -155,11 +156,11 @@ namespace Luo2.Gameplay
             {
                 var dzGo = new GameObject("DazeHalo");
                 dzGo.transform.SetParent(transform, false);
-                dzGo.transform.localPosition = new Vector3(0f, barY - 0.18f, 0f);
+                dzGo.transform.localPosition = new Vector3(0f, 2.28f, 0f);
                 _dazeRing = dzGo.AddComponent<SpriteRenderer>();
                 _dazeRing.sprite = ringSprite;
                 _dazeRing.sortingOrder = SortingOrder.TelegraphBadges - 1;
-                _dazeRing.color = new Color(1f, 0.86f, 0.34f, 0.55f);
+                _dazeRing.color = new Color(1f, 0.86f, 0.34f, 0.50f);
                 _dazeRing.enabled = false;
             }
         }
@@ -385,6 +386,10 @@ namespace Luo2.Gameplay
                     : CombatTuning.YellowWindup;
             }
             UpdateTelegraphVisual();
+            if (ActiveTelegraph == TelegraphType.GoldParry)
+                AudioDirector.Instance?.Play(SfxId.ParryClang, 0.28f);
+            else if (ActiveTelegraph == TelegraphType.RedUnblockable)
+                AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.22f);
             Chapter1StageDirector.Instance?.NotifyEnemyWindupStarted(this);
         }
 
@@ -404,9 +409,10 @@ namespace Luo2.Gameplay
 
             float total = gold ? CombatTuning.YellowWindup : CombatTuning.RedWindup;
             float frac = Mathf.Clamp01(_windupRemaining / total);
-            float sc = Mathf.Lerp(0.75f, 0.35f, frac);
+            float sc = Mathf.Lerp(0.52f, 0.28f, frac);
             _telegraphRing.transform.localScale = Vector3.one * sc;
             _telegraphRing.transform.localRotation = Quaternion.Euler(0f, 0f, (1f - frac) * 90f);
+            anim?.TriggerFlash(gold ? new Color(1f, 0.90f, 0.48f, 1f) : new Color(1f, 0.42f, 0.42f, 1f), 0.06f);
         }
 
         private void ExecuteAttack(HeroController2D hero, int dir)
@@ -568,18 +574,24 @@ namespace Luo2.Gameplay
                     ShieldIntact = false;
                     poiseDmg *= 1.35f;
                     AudioDirector.Instance?.Play(SfxId.ShieldBreak);
+                    Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.22f, 0.25f);
                     GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.95f), 2.2f, 0.24f);
+                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.85f, Loc.Get("pop_shield_break"), new Color(1f, 0.88f, 0.24f), 32, 0.72f);
                     HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_shield_break"), new Color(0.45f, 0.95f, 1f));
+                    Chapter1StageDirector.Instance?.NotifyShieldBroken();
                 }
                 else
                 {
                     blockedByShield = true;
-                    damage *= 0.15f;
-                    poiseDmg *= 0.15f;
+                    damage *= 0.10f;
+                    poiseDmg *= 0.10f;
                     launchVelocity = Vector2.zero;
-                    _attackCooldown = Mathf.Min(_attackCooldown, 0.22f);
+                    _attackCooldown = Mathf.Min(_attackCooldown, 0.12f);
                     AudioDirector.Instance?.Play(SfxId.HitShield);
-                    anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.10f);
+                    anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
+                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.78f, Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 24, 0.78f);
+                    HeroPartyDirector.Instance?.NotifyGuardBlockedLightHit();
+                    Chapter1StageDirector.Instance?.NotifyShieldBlockedHero();
                 }
             }
 
@@ -587,6 +599,14 @@ namespace Luo2.Gameplay
             if (IsAirborne) damage *= 1.15f; // Air-juggle bonus!
 
             TakeRawDamageOnly(damage, poiseDmg);
+            if (!blockedByShield && damage >= 1f)
+            {
+                GameplayUiEvents.EmitFloatingText(
+                    transform.position + Vector3.up * 1.55f,
+                    Mathf.RoundToInt(damage).ToString(),
+                    breaksShield ? new Color(1f, 0.86f, 0.28f) : Color.white,
+                    breaksShield ? 28 : 22, 0.55f);
+            }
 
             if (pinDuration > 0f && !blockedByShield)
                 _pinTimer = Mathf.Max(_pinTimer, pinDuration);
@@ -611,11 +631,11 @@ namespace Luo2.Gameplay
                 CancelWindup();
                 _staggerResetTimer = 1.6f;
                 _consecutiveStaggers++;
-                int staggerLimit = enemyId == EnemyId.Guard ? 2 : 3;
+                int staggerLimit = 2;
                 if (!IsMiniBoss && !IsDazed && _consecutiveStaggers >= staggerLimit)
                 {
                     _consecutiveStaggers = 0;
-                    _counterArmorTimer = 1.8f;
+                    _counterArmorTimer = 2.0f;
                     _attackCooldown = 0.08f;
                     anim?.TriggerFlash(new Color(1f, 0.94f, 0.65f, 1f), 0.18f);
                 }
@@ -706,20 +726,18 @@ namespace Luo2.Gameplay
 
         private void UpdateOverheadBars()
         {
-            if (_hudRoot == null) return;
-            float w = IsMiniBoss ? 1.49f : 1.06f;
+            if (_hudRoot == null || IsMiniBoss) return;
             float hpFrac = MaxHp > 0f ? Mathf.Clamp01(Hp / MaxHp) : 0f;
-            float pFrac = MaxPoise > 0f ? Mathf.Clamp01(Poise / MaxPoise) : 0f;
+            bool shouldShow = hpFrac < 0.999f && !IsDead;
+            if (_hudRoot.gameObject.activeSelf != shouldShow)
+                _hudRoot.gameObject.SetActive(shouldShow);
+            if (!shouldShow) return;
 
+            float w = 0.80f;
             if (_hpFill != null)
             {
-                _hpFill.localScale = new Vector3(w * hpFrac, 0.09f, 1f);
+                _hpFill.localScale = new Vector3(w * hpFrac, 0.055f, 1f);
                 _hpFill.localPosition = new Vector3(-w * 0.5f * (1f - hpFrac), 0f, 0f);
-            }
-            if (_poiseFill != null)
-            {
-                _poiseFill.localScale = new Vector3(Mathf.Max(0.01f, w * pFrac), 0.05f, 1f);
-                _poiseFill.localPosition = new Vector3(-w * 0.5f * (1f - pFrac), -0.15f, 0f);
             }
         }
 

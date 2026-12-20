@@ -108,11 +108,15 @@ namespace Luo2.Gameplay
 
         public event Action<string, Color> OnCombatCallout;
         public event Action<WeaponId> OnWeaponUnlocked;
+        public event Action OnGuardBlockedLightHit;
         public event Action OnBothHeroesDown;
+
+        public void NotifyGuardBlockedLightHit() => OnGuardBlockedLightHit?.Invoke();
 
         private int _comboStep;
         private int _hitsTowardAssist;
         private float _comboResetTimer;
+        private float _comboCommitLock;
         private float _attackCooldown;
         private float _midAttackWindowTimer;
         private float _invulnTimer;
@@ -300,6 +304,7 @@ namespace Luo2.Gameplay
             NotifyCallout(Loc.Get("call_luo_ult"), new Color(1f, 0.35f, 0.16f));
             AudioDirector.Instance?.Play(SfxId.ShieldBreak, -0.12f);
             GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
+            Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.42f, 0.65f);
             ActiveHero.anim?.PlayAttackPose(0.65f, useSecondaryPose: true, 110f, -65f, AttackMotionStyle.OverheadSmash);
             GrantCombatEnergy(luoRage: 45f, xiaForge: 0f, ultimate: 0f);
 
@@ -321,6 +326,7 @@ namespace Luo2.Gameplay
             NotifyCallout(Loc.Get("call_xia_ult"), new Color(0.42f, 0.95f, 1f));
             AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.05f);
             GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
+            Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.38f, 0.60f);
             GrantCombatEnergy(luoRage: 0f, xiaForge: 45f, ultimate: 0f);
 
             int dir = ActiveHero.Facing;
@@ -367,6 +373,7 @@ namespace Luo2.Gameplay
             if (DualRelayCooldownRemaining > 0f) DualRelayCooldownRemaining = Mathf.Max(0f, DualRelayCooldownRemaining - dt);
             if (ChainWindowRemaining > 0f) ChainWindowRemaining = Mathf.Max(0f, ChainWindowRemaining - dt);
             if (_attackCooldown > 0f) _attackCooldown -= dt;
+            if (_comboCommitLock > 0f) _comboCommitLock -= dt;
             if (_midAttackWindowTimer > 0f) _midAttackWindowTimer -= dt;
             if (_invulnTimer > 0f) _invulnTimer -= dt;
 
@@ -436,11 +443,14 @@ namespace Luo2.Gameplay
             if (input.SwapPressed)
                 TryExecuteSwap();
 
+            if (input.DashPressed)
+                _comboCommitLock = 0f;
+
             if (!ActiveHero.IsSlamDiving)
             {
-                if (input.ChargeSpecialPressed)
+                if (input.ChargeSpecialPressed && _comboCommitLock <= 0f)
                     PerformHoldSignatureSkill();
-                else if (input.AttackPressed && _attackCooldown <= 0f)
+                else if (input.AttackPressed && _attackCooldown <= 0f && _comboCommitLock <= 0f)
                     PerformNormalComboStep();
             }
         }
@@ -654,7 +664,9 @@ namespace Luo2.Gameplay
                 AudioDirector.Instance?.Play(SfxId.ParryClang, 0.03f);
                 GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
                 GameFeelDirector.Instance?.TriggerShake(0.30f, 0.24f);
+                Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.28f, 0.30f);
                 GameFeelDirector.Instance?.SpawnShockwaveRing(clashPos + Vector3.up * 1.0f, new Color(1f, 0.86f, 0.20f, 1f), 2.8f, 0.26f);
+                GameplayUiEvents.EmitFloatingText(clashPos + Vector3.up * 1.85f, Loc.Get("pop_parry"), new Color(1f, 0.88f, 0.22f), 32, 0.72f);
                 ExecuteSwapEntryMove(standbyId, isChain: false);
                 NotifyCallout(Loc.Get("call_parry"), new Color(1f, 0.88f, 0.24f));
                 return SwapActionKind.GoldParryAssist;
@@ -788,7 +800,10 @@ namespace Luo2.Gameplay
             _attackCooldown = step.Cooldown * cdMul;
             _midAttackWindowTimer = _attackCooldown + 0.22f;
             _comboResetTimer = 1.0f;
+            bool isComboFinisher = (_comboStep % len) == len - 1;
             _comboStep = (_comboStep + 1) % len;
+            if (isComboFinisher)
+                _comboCommitLock = _attackCooldown + 0.22f;
 
             if (ActiveHeroId == HeroId.Xia && !ActiveHero.IsGrounded)
                 ActiveHero.TriggerAirHang(0.28f);

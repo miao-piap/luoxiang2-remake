@@ -246,16 +246,16 @@ namespace Luo2.Gameplay
                             if (t < 0.32f)
                             {
                                 float w = t / 0.32f;
-                                bodyTiltDeg = Mathf.Lerp(0f, -12f, w) * -Facing;
+                                bodyTiltDeg = Mathf.Lerp(0f, -10f, w) * -Facing;
                                 sx *= 0.96f;
-                                sy *= 1.06f;
+                                sy *= 1.05f;
                             }
                             else
                             {
                                 float s = (t - 0.32f) / 0.68f;
-                                bodyTiltDeg = Mathf.Lerp(-12f, 16f, s) * -Facing;
-                                sx *= Mathf.Lerp(1.06f, 1.10f, s);
-                                sy *= Mathf.Lerp(0.96f, 0.88f, s);
+                                bodyTiltDeg = Mathf.Lerp(-10f, 12f, s) * -Facing;
+                                sx *= Mathf.Lerp(1.05f, 1.09f, s);
+                                sy *= Mathf.Lerp(0.96f, 0.90f, s);
                             }
                             break;
 
@@ -272,10 +272,10 @@ namespace Luo2.Gameplay
                             break;
 
                         case AttackMotionStyle.SlideCharge:
-                            localPos.y = -0.22f;
-                            bodyTiltDeg = -24f * -Facing;
-                            sx *= 1.08f;
-                            sy *= 0.88f;
+                            localPos.y = -0.06f;
+                            bodyTiltDeg = -14f * -Facing;
+                            sx *= 1.06f;
+                            sy *= 0.92f;
                             break;
 
                         case AttackMotionStyle.HookPull:
@@ -291,7 +291,10 @@ namespace Luo2.Gameplay
                             break;
 
                         case AttackMotionStyle.BackflipSnipe:
-                            bodyTiltDeg = Mathf.Lerp(0f, 360f, t) * Facing;
+                            // Grounded acrobatic back-hop lean (NEVER flips upside down around feet pivot!)
+                            float hopArc = Mathf.Sin(t * Mathf.PI);
+                            bodyTiltDeg = hopArc * 14f * Facing;
+                            localPos.y = hopArc * 0.24f;
                             break;
 
                         default:

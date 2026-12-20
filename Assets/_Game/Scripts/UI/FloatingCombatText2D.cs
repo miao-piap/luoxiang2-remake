@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Luo2.UI
+{
+    /// <summary>
+    /// Crisp screen-space Canvas pooled floating combat text ("格挡!", "破盾!", "弹反!", damage pops).
+    /// Renders directly on AdaptiveGameCanvas with SmileySans-Oblique.ttf so text is razor-sharp at 1080p/2400x1080.
+    /// </summary>
+    public sealed class FloatingCombatText2D : MonoBehaviour
+    {
+        public static FloatingCombatText2D Instance { get; private set; }
+
+        public RectTransform containerRect;
+        public Font font;
+
+        private sealed class ActivePop
+        {
+            public Text text;
+            public RectTransform rt;
+            public Vector3 worldPos;
+            public float elapsed;
+            public float duration;
+            public float riseSpeed;
+            public Color baseColor;
+        }
+
+        private readonly List<ActivePop> _active = new List<ActivePop>();
+        private readonly Queue<Text> _pool = new Queue<Text>();
+        private Canvas _canvas;
+
+        private void Awake()
+        {
+            Instance = this;
+            _canvas = GetComponentInParent<Canvas>();
+            if (containerRect == null) containerRect = GetComponent<RectTransform>();
+            Luo2.Core.GameplayUiEvents.OnFloatingText += SpawnInternal;
+        }
+
+        private void OnDestroy()
+        {
+            Luo2.Core.GameplayUiEvents.OnFloatingText -= SpawnInternal;
+        }
+
+        public static void Spawn(Vector3 worldPos, string label, Color color, int fontSize = 26, float duration = 0.65f)
+        {
+            if (Instance != null)
+                Instance.SpawnInternal(worldPos, label, color, fontSize, duration);
+        }
+
+        private void SpawnInternal(Vector3 worldPos, string label, Color color, int fontSize, float duration)
+        {
+            if (containerRect == null || Camera.main == null) return;
+
+            Text txt = _pool.Count > 0 ? _pool.Dequeue() : CreateLabel();
+            txt.text = label;
+            txt.fontSize = fontSize;
+            txt.color = color;
+            txt.gameObject.SetActive(true);
+
+            Vector3 jitter = new Vector3(Random.Range(-0.28f, 0.28f), Random.Range(0f, 0.18f), 0f);
+            var pop = new ActivePop
+            {
+                text = txt,
+                rt = txt.rectTransform,
+                worldPos = worldPos + jitter,
+                elapsed = 0f,
+                duration = duration,
+                riseSpeed = fontSize >= 30 ? 1.55f : 1.15f,
+                baseColor = color
+            };
+            PositionPop(pop);
+            _active.Add(pop);
+        }
+
+        private Text CreateLabel()
+        {
+            var go = new GameObject("CombatPop", typeof(RectTransform));
+            go.transform.SetParent(containerRect, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(360f, 52f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+
+            var txt = go.AddComponent<Text>();
+            txt.font = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.raycastTarget = false;
+
+            var outline = go.AddComponent<Outline>();
+            outline.effectColor = new Color(0.04f, 0.03f, 0.06f, 0.95f);
+            outline.effectDistance = new Vector2(2f, -2f);
+            return txt;
+        }
+
+        private void PositionPop(ActivePop pop)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            Vector3 screen = cam.WorldToScreenPoint(pop.worldPos);
+            Camera uiCam = (_canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay) ? _canvas.worldCamera : null;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(containerRect, screen, uiCam, out Vector2 localPt))
+                pop.rt.anchoredPosition = localPt;
+        }
+
+        private void LateUpdate()
+        {
+            float dt = Time.unscaledDeltaTime;
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                var p = _active[i];
+                p.elapsed += dt;
+                float t = Mathf.Clamp01(p.elapsed / Mathf.Max(0.05f, p.duration));
+                p.worldPos += Vector3.up * (p.riseSpeed * dt);
+                PositionPop(p);
+
+                float scale = t < 0.16f ? Mathf.Lerp(1.32f, 1.0f, t / 0.16f) : 1.0f;
+                p.rt.localScale = new Vector3(scale, scale, 1f);
+                Color c = p.baseColor;
+                c.a = p.baseColor.a * (1f - t * t);
+                p.text.color = c;
+
+                if (p.elapsed >= p.duration)
+                {
+                    p.text.gameObject.SetActive(false);
+                    _pool.Enqueue(p.text);
+                    _active.RemoveAt(i);
+                }
+            }
+        }
+    }
+}

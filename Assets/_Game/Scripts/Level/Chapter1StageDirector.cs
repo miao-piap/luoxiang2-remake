@@ -51,6 +51,7 @@ namespace Luo2.Gameplay
         public StreetHazard2D[] streetHazards;
 
         public int CurrentSubStage { get; private set; } = 1; // 1, 2, or 3
+        public int TutorialStep { get; private set; } // 0 pickup, 1 auntie, 2 break shield, 3 parry freeze, 4 done
         public int ActiveWaveIndex { get; private set; } = -1;
         public int ClearedWaveCount { get; private set; }
         public bool IsPlaying { get; private set; }
@@ -66,6 +67,8 @@ namespace Luo2.Gameplay
         private readonly HashSet<int> _triggeredWaves = new HashSet<int>();
         private bool _bossSpawnedThisStage;
         private bool _guidedParrySlowMoShown;
+        private bool _shieldWarnDialogueShown;
+        private bool _shieldBrokenInTutorial;
         private bool _arenaLocked;
         private float _unlockedMaxX = 160.0f;
         private float _currentMinX = 0f;
@@ -81,8 +84,11 @@ namespace Luo2.Gameplay
             IsChapterCleared = false;
             IsPlaying = true;
             _guidedParrySlowMoShown = false;
+            _shieldWarnDialogueShown = false;
+            _shieldBrokenInTutorial = false;
             _bossSpawnedThisStage = false;
             _arenaLocked = false;
+            TutorialStep = 0;
             _triggeredWaves.Clear();
             ActiveWaveIndex = -1;
             ClearedWaveCount = 0;
@@ -103,6 +109,7 @@ namespace Luo2.Gameplay
             cameraRig?.SnapToHero();
 
             HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("stage_1_1"), new Color(1f, 0.88f, 0.30f));
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_open_luo"), 4.2f);
 
             GameFeelDirector.Instance?.SetMenuPause(false);
             if (InputIntentSource.Instance != null)
@@ -265,7 +272,11 @@ namespace Luo2.Gameplay
             {
                 AudioDirector.Instance?.Play(SfxId.CheckpointBell, 0.05f);
                 GameFeelDirector.Instance?.TriggerShake(0.26f, 0.28f);
-                HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("boss_taunt_1"), new Color(0.95f, 0.55f, 1f));
+                cameraRig?.TriggerFocusZoom(-0.55f, 1.4f);
+                GameplayUiEvents.EmitBossIntro(
+                    Loc.Get("boss_intro_title"),
+                    Loc.Get("boss_intro_sub"),
+                    Loc.Get("boss_taunt_1"));
             }
         }
 
@@ -279,9 +290,23 @@ namespace Luo2.Gameplay
             HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_boss_summon"), new Color(1f, 0.52f, 0.68f));
         }
 
+        public void NotifyShieldBlockedHero()
+        {
+            if (_shieldWarnDialogueShown) return;
+            _shieldWarnDialogueShown = true;
+            GameplayUiEvents.EmitDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_shield_warn"), 4.2f);
+        }
+
+        public void NotifyShieldBroken()
+        {
+            _shieldBrokenInTutorial = true;
+            if (TutorialStep == 2) TutorialStep = 3;
+        }
+
         public void NotifyEnemyWindupStarted(EnemyActor2D attacker)
         {
-            if (_guidedParrySlowMoShown || CurrentSubStage != 2 || attacker == null) return;
+            if (_guidedParrySlowMoShown || attacker == null) return;
+            if (CurrentSubStage != 1 && CurrentSubStage != 2) return;
             if (attacker.ActiveTelegraph != TelegraphType.GoldParry) return;
 
             var party = HeroPartyDirector.Instance;
@@ -304,8 +329,7 @@ namespace Luo2.Gameplay
             }
             if (attacker != null && !attacker.IsDead && attacker.InGoldParryWindow)
             {
-                GameFeelDirector.Instance?.TriggerGuidedTutorialSlowMo(1.05f);
-                HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_parry_guide"), new Color(1f, 0.90f, 0.22f));
+                GameplayUiEvents.EmitParryFreeze();
             }
         }
 
@@ -333,7 +357,7 @@ namespace Luo2.Gameplay
                 {
                     _arenaLocked = false;
                     ClearedWaveCount++;
-                    HeroPartyDirector.Instance?.HealBothHeroes(25f);
+                    // Real action-RPG tension: NO free auto-heal after every wave! (Crates & Bell Shrines heal.)
 
                     int nextIdx = FindNextPendingWaveIndex();
                     if (nextIdx >= 0 && waveZones != null)
@@ -390,19 +414,47 @@ namespace Luo2.Gameplay
             if (CurrentSubStage == 1)
             {
                 if (party.UnlockedWeapons.Count == 0)
+                {
+                    TutorialStep = 0;
                     CurrentHintKey = "tut_1_move_pickup";
-                else if (party.TotalSignatureMoves == 0)
+                }
+                else if (ClearedWaveCount == 0 && !_shieldBrokenInTutorial)
+                {
+                    TutorialStep = party.ComboHits >= 3 ? 2 : 1;
                     CurrentHintKey = "tut_1_hold_skill";
-                else
+                }
+                else if (party.TotalParries == 0 && ClearedWaveCount < 2)
+                {
+                    TutorialStep = 3;
                     CurrentHintKey = "tut_1_swap_relay";
+                }
+                else
+                {
+                    TutorialStep = 4;
+                    CurrentHintKey = "tut_1_swap_relay";
+                }
             }
             else if (CurrentSubStage == 2)
             {
+                TutorialStep = 4;
                 CurrentHintKey = party.TotalParries == 0 ? "tut_2_parry" : "tut_2_hazard";
             }
             else
             {
+                TutorialStep = 4;
                 CurrentHintKey = "tut_3_trait_ult";
+            }
+
+            bool showTutCard = CurrentSubStage == 1 && TutorialStep <= 3 && !IsBossActive;
+            if (showTutCard)
+            {
+                GameplayUiEvents.EmitTutorialCard(true,
+                    Loc.Get($"tut_card_{TutorialStep}_t"),
+                    Loc.Get($"tut_card_{TutorialStep}_b"));
+            }
+            else
+            {
+                GameplayUiEvents.EmitTutorialCard(false, "", "");
             }
         }
     }

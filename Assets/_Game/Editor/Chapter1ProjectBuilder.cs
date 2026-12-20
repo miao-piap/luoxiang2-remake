@@ -104,11 +104,14 @@ namespace Luo2.Editor
                 SortingOrder.SkyFar, 5, 38.4f, 0.35f, envRoot.transform);
             var streetLayer = BuildTiledBackgroundStrip("StreetMain_Layer", "Assets/_Game/Art/Backgrounds/bg_street_main.png",
                 SortingOrder.StreetMain, 5, 38.4f, 0f, envRoot.transform);
+            var fgPolesLayer = BuildTiledBackgroundStrip("ForegroundPoles_Layer", "Assets/_Game/Art/Backgrounds/fg_lamp_pole.png",
+                SortingOrder.CombatVfx + 10, 6, 32.0f, 0f, envRoot.transform);
 
             camRig.layers = new[]
             {
                 new ParallaxCameraRig2D.ParallaxLayer { layerRoot = skyLayer, parallaxFactor = 0.62f, baseX = 0f },
-                new ParallaxCameraRig2D.ParallaxLayer { layerRoot = streetLayer, parallaxFactor = 0.0f, baseX = 0f }
+                new ParallaxCameraRig2D.ParallaxLayer { layerRoot = streetLayer, parallaxFactor = 0.0f, baseX = 0f },
+                new ParallaxCameraRig2D.ParallaxLayer { layerRoot = fgPolesLayer, parallaxFactor = -0.15f, baseX = 8.0f }
             };
 
             BuildPhysicsStage(envRoot.transform);
@@ -296,7 +299,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V4 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V5 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -368,7 +371,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "4.0.0";
+            PlayerSettings.bundleVersion = "5.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -759,9 +762,10 @@ namespace Luo2.Editor
             var haloGo = new GameObject("BellHalo");
             haloGo.transform.SetParent(go.transform, false);
             haloGo.transform.localPosition = new Vector3(0f, 1.55f, 0f);
-            haloGo.transform.localScale = Vector3.one * 1.45f;
+            haloGo.transform.localScale = Vector3.one * 0.14f;
             var haloSr = haloGo.AddComponent<SpriteRenderer>();
             haloSr.sprite = glowSpr;
+            haloSr.color = new Color(1f, 0.86f, 0.34f, 0f);
             haloSr.sortingOrder = SortingOrder.StageProps - 1;
 
             var cp = go.AddComponent<CheckpointBell2D>();
@@ -1044,6 +1048,102 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(1060f, 64f));
             hud.calloutText.rectTransform.pivot = new Vector2(0.5f, 1f);
             hud.calloutText.gameObject.SetActive(false);
+
+            // Dusk Screen Vignette Overlay (behind HUD, non-blocking)
+            Sprite vignetteSpr = LoadSprite("Assets/_Game/Art/UI/ui_vignette.png");
+            var vigRt = CreateUiRect("DuskVignette", canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            vigRt.SetAsFirstSibling();
+            var vigImg = vigRt.gameObject.AddComponent<Image>();
+            vigImg.sprite = vignetteSpr;
+            vigImg.color = new Color(1f, 1f, 1f, 0.65f);
+            vigImg.raycastTarget = false;
+
+            var atm = systemsGo.AddComponent<ImmersionAtmosphereDirector>();
+            atm.vignetteOverlay = vigImg;
+            atm.moteSprite = circleSpr;
+            atm.moteCount = 28;
+
+            // Pooled Crisp Screen-Space Floating Combat Text ("格挡!", "破盾!", damage pops)
+            var popRoot = CreateUiRect("FloatingCombatTextRoot", hudGo, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var popMgr = popRoot.gameObject.AddComponent<FloatingCombatText2D>();
+            popMgr.containerRect = popRoot;
+            popMgr.font = font;
+
+            // Cinematic Letterbox, RPG Dialogue Banner, Tutorial Card & Parry Freeze Prompt
+            var dlgRt = CreateUiRect("DialogueImmersionLayer", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var dlgView = dlgRt.gameObject.AddComponent<DialogueBannerView>();
+            dlgView.luoPortrait = luoPort;
+            dlgView.luoRagePortrait = luoRagePort;
+            dlgView.xiaPortrait = xiaPort;
+
+            var topBar = CreateUiPanel("LetterboxTop", canvasGo.transform, new Color(0.02f, 0.02f, 0.04f, 0.96f),
+                new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
+            topBar.anchorMin = new Vector2(0f, 1f);
+            topBar.anchorMax = new Vector2(1f, 1f);
+            topBar.pivot = new Vector2(0.5f, 1f);
+            topBar.sizeDelta = new Vector2(0f, 0f);
+            topBar.SetSiblingIndex(1); // Keep letterbox framing behind HUD text & Boss bar!
+            dlgView.topLetterboxBar = topBar;
+
+            var botBar = CreateUiPanel("LetterboxBottom", canvasGo.transform, new Color(0.02f, 0.02f, 0.04f, 0.96f),
+                new Vector2(0.5f, 0f), Vector2.zero, Vector2.zero);
+            botBar.anchorMin = new Vector2(0f, 0f);
+            botBar.anchorMax = new Vector2(1f, 0f);
+            botBar.pivot = new Vector2(0.5f, 0f);
+            botBar.sizeDelta = new Vector2(0f, 0f);
+            botBar.SetSiblingIndex(2);
+            dlgView.bottomLetterboxBar = botBar;
+
+            var bossCard = CreateUiPanel("BossIntroCard", dlgRt, new Color(0.08f, 0.04f, 0.10f, 0.88f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(880f, 136f));
+            bossCard.pivot = new Vector2(0.5f, 0.5f);
+            dlgView.bossCardRoot = bossCard.gameObject;
+            dlgView.bossCardTitleText = CreateUiText("BossCardTitle", bossCard, font, 52, TextAnchor.MiddleCenter, new Color(1f, 0.84f, 0.30f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(840f, 64f));
+            dlgView.bossCardTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            dlgView.bossCardSubText = CreateUiText("BossCardSub", bossCard, font, 24, TextAnchor.MiddleCenter, new Color(0.95f, 0.65f, 0.78f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -34f), new Vector2(820f, 40f));
+            dlgView.bossCardSubText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            bossCard.gameObject.SetActive(false);
+
+            var tutCard = CreateUiPanel("TutorialObjectiveCard", dlgRt, new Color(0.09f, 0.08f, 0.14f, 0.88f),
+                new Vector2(0f, 1f), new Vector2(12f, -198f), new Vector2(440f, 92f));
+            tutCard.pivot = new Vector2(0f, 1f);
+            dlgView.tutorialCardRoot = tutCard.gameObject;
+            dlgView.tutorialTitleText = CreateUiText("TutTitle", tutCard, font, 21, TextAnchor.UpperLeft, new Color(1f, 0.86f, 0.28f),
+                new Vector2(0f, 1f), new Vector2(14f, -10f), new Vector2(412f, 28f));
+            dlgView.tutorialBodyText = CreateUiText("TutBody", tutCard, font, 17, TextAnchor.UpperLeft, new Color(0.94f, 0.94f, 0.90f),
+                new Vector2(0f, 1f), new Vector2(14f, -40f), new Vector2(412f, 48f));
+            tutCard.gameObject.SetActive(false);
+
+            var dlgBox = CreateUiPanel("RpgDialogueBanner", dlgRt, new Color(0.07f, 0.06f, 0.11f, 0.92f),
+                new Vector2(0.5f, 0f), new Vector2(0f, 74f), new Vector2(980f, 118f));
+            dlgBox.pivot = new Vector2(0.5f, 0f);
+            dlgView.dialogueRoot = dlgBox.gameObject;
+            var spkRt = CreateUiRect("SpeakerPortrait", dlgBox, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 0f), new Vector2(92f, 92f));
+            spkRt.pivot = new Vector2(0.5f, 0.5f);
+            dlgView.speakerPortraitImg = spkRt.gameObject.AddComponent<Image>();
+            dlgView.speakerPortraitImg.sprite = luoPort;
+            dlgView.speakerPortraitImg.raycastTarget = false;
+            dlgView.speakerNameText = CreateUiText("SpeakerName", dlgBox, font, 24, TextAnchor.MiddleLeft, new Color(1f, 0.86f, 0.30f),
+                new Vector2(0f, 1f), new Vector2(122f, -10f), new Vector2(640f, 30f));
+            dlgView.dialogueBodyText = CreateUiText("DialogueBody", dlgBox, font, 21, TextAnchor.UpperLeft, Color.white,
+                new Vector2(0f, 1f), new Vector2(122f, -44f), new Vector2(820f, 64f));
+            dlgView.dialogueSkipText = CreateUiText("DialogueSkip", dlgBox, font, 16, TextAnchor.LowerRight, new Color(0.75f, 0.82f, 0.90f),
+                new Vector2(1f, 0f), new Vector2(-14f, 8f), new Vector2(180f, 24f));
+            dlgBox.gameObject.SetActive(false);
+
+            var parryCard = CreateUiPanel("InteractiveParryPrompt", dlgRt, new Color(0.18f, 0.11f, 0.03f, 0.94f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(720f, 108f));
+            parryCard.pivot = new Vector2(0.5f, 0.5f);
+            dlgView.parryPromptRoot = parryCard.gameObject;
+            dlgView.parryPromptTitleText = CreateUiText("ParryPromptTitle", parryCard, font, 32, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.22f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(690f, 40f));
+            dlgView.parryPromptTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            dlgView.parryPromptBodyText = CreateUiText("ParryPromptBody", parryCard, font, 20, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(690f, 38f));
+            dlgView.parryPromptBodyText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            parryCard.gameObject.SetActive(false);
 
             var hintPill = CreateUiPanel("HintBanner", hudGo, new Color(0.08f, 0.08f, 0.12f, 0.80f),
                 new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(1040f, 44f));

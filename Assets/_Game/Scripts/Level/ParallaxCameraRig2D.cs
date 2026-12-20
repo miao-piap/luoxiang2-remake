@@ -25,6 +25,16 @@ namespace Luo2.Gameplay
         public ParallaxLayer[] layers;
 
         private float _currentX;
+        private float _focusZoomDelta;
+        private float _focusZoomTimer;
+        private float _focusZoomDuration = 0.5f;
+
+        public void TriggerFocusZoom(float zoomDelta, float duration)
+        {
+            _focusZoomDelta = zoomDelta;
+            _focusZoomDuration = Mathf.Max(0.1f, duration);
+            _focusZoomTimer = _focusZoomDuration;
+        }
 
         private void Awake()
         {
@@ -48,6 +58,12 @@ namespace Luo2.Gameplay
             // while keeping vertical floor & awning visibility full and heroes large & readable on mobile!
             float aspect = targetCamera.aspect;
             float size = aspect > 1.95f ? 5.05f : baseOrthoSize;
+            if (_focusZoomTimer > 0f)
+            {
+                _focusZoomTimer = Mathf.Max(0f, _focusZoomTimer - Time.unscaledDeltaTime);
+                float t = _focusZoomTimer / _focusZoomDuration;
+                size += _focusZoomDelta * Mathf.Sin(t * Mathf.PI * 0.5f);
+            }
             targetCamera.orthographicSize = size;
         }
 
