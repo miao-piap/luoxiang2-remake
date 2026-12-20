@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Luo2.Core;
@@ -5,34 +6,67 @@ using Luo2.Core;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// Centralizes hitstop, bullet-time slow motion, camera shake, slash crescents,
-    /// shockwave rings, and pooled blood droplets/puddles (strictly capped per spec).
+    /// V10 Arcade VFX & Game-Feel Director:
+    /// - Trauma-squared sine camera shake (game-feel Pattern 1) — zero harsh random buzzing!
+    /// - Realtime-deadline hit-stop (game-feel Pattern 2) — survives overlapping hits cleanly!
+    /// - Built-in 2D Additive shader material + Kenney CC0 & 2x-supersampled comic ink VFX sprites.
+    /// - Pooled ParticleSystem emitters & pooled transient SpriteRenderers (zero per-hit Instantiate/Destroy churn).
     /// </summary>
     public sealed class GameFeelDirector : MonoBehaviour
     {
         public static GameFeelDirector Instance { get; private set; }
 
+        [Header("Legacy / Fallback Sprites")]
         public Sprite circleSprite;
         public Sprite ringSprite;
         public Sprite slashSprite;
+
+        [Header("V10 Additive Shader Material")]
+        public Material additiveVfxMaterial;
+
+        [Header("V10 Kenney CC0 & Comic VFX Sprites")]
+        public Sprite softGlowSprite;
+        public Sprite sparkStreakSprite;
+        public Sprite impactStarSprite;
+        public Sprite shockWaveSprite;
+        public Sprite smokePuffSprite;
+        public Sprite flameWispSprite;
+        public Sprite muzzleFlashSprite;
+        public Sprite electricArcSprite;
+        public Sprite scorchCrackSprite;
+        public Sprite bloodSplatSprite;
+        public Sprite slashLightSprite;
+        public Sprite slashHeavySprite;
+        public Sprite slashSpinSprite;
+        public Sprite impactBurstSprite;
+        public Sprite dustRingSprite;
 
         public bool IsPaused { get; private set; }
         public float ShakeOffsetX { get; private set; }
         public float ShakeOffsetY { get; private set; }
 
-        private float _hitstopRemaining;
+        private double _hitstopUntilRealtime;
         private float _bulletTimeRemaining;
         private float _guidedSlowMoRemaining;
-        private float _shakeAmplitude;
-        private float _shakeRemaining;
+        private float _trauma;
+        private float _shakeClock;
 
         private readonly Queue<GameObject> _puddleQueue = new Queue<GameObject>();
+        private readonly Queue<GameObject> _craterQueue = new Queue<GameObject>();
+        private readonly Queue<SpriteRenderer> _fxPool = new Queue<SpriteRenderer>();
         private readonly List<TransientFx> _activeFx = new List<TransientFx>();
 
-        // Pooled 2D ParticleSystem emitters (per Unity craft-game-floors/references/vfx.md)
+        private Material _defaultSpriteMat;
+        private Material _cachedAdditiveBase;
+        private Transform _fxPoolRoot;
+
+        // Pooled 2D ParticleSystem emitters (zero plain dots!)
         private ParticleSystem _hitSparkPs;
         private ParticleSystem _dustPuffPs;
         private ParticleSystem _pickupBurstPs;
+        private ParticleSystem _emberSteamPs;
+        private ParticleSystem _electricSparkPs;
+        private ParticleSystem _woodDebrisPs;
 
         private struct TransientFx
         {
@@ -46,17 +80,57 @@ namespace Luo2.Gameplay
             public float duration;
             public Vector3 startScale;
             public Vector3 endScale;
+            public float startRotZ;
+            public float endRotZ;
             public Color baseColor;
+            public bool easeOutQuad;
         }
 
         private void Awake()
         {
             Instance = this;
+            _fxPoolRoot = new GameObject("PooledTransientVfx").transform;
+            _fxPoolRoot.SetParent(transform, false);
+
+            Shader defSh = Shader.Find("Sprites/Default");
+            if (defSh != null) _defaultSpriteMat = new Material(defSh);
+            _cachedAdditiveBase = additiveVfxMaterial != null ? additiveVfxMaterial : _defaultSpriteMat;
+
             InitializePooledParticles();
         }
 
-        private ParticleSystem CreatePooledEmitter(string psName, int order, float startSizeMin, float startSizeMax,
-            float lifeMin, float lifeMax, float speedMin, float speedMax, float gravityMod, int maxParticles)
+        private void OnDisable()
+        {
+            _hitstopUntilRealtime = 0;
+            _bulletTimeRemaining = 0f;
+            _guidedSlowMoRemaining = 0f;
+            _trauma = 0f;
+            ShakeOffsetX = ShakeOffsetY = 0f;
+            if (!IsPaused) Time.timeScale = 1f;
+        }
+
+        private Material BuildParticleMaterial(Sprite spr, bool additive)
+        {
+            Material mat;
+            if (additive && additiveVfxMaterial != null)
+            {
+                mat = new Material(additiveVfxMaterial);
+            }
+            else
+            {
+                Shader sh = Shader.Find("Sprites/Default");
+                mat = sh != null ? new Material(sh) : null;
+            }
+            if (mat != null && spr != null)
+                mat.mainTexture = spr.texture;
+            return mat;
+        }
+
+        private ParticleSystem CreatePooledEmitter(string psName, Sprite spr, bool additive, int order,
+            float startSizeMin, float startSizeMax, float lifeMin, float lifeMax,
+            float speedMin, float speedMax, float gravityMod, int maxParticles,
+            bool stretched = false, float stretchVelScale = 0.055f, float stretchLenScale = 2.0f,
+            bool randomRotation = false, bool spinOverLife = false, float endAlpha = 0f)
         {
             var go = new GameObject(psName);
             go.transform.SetParent(transform, false);
@@ -72,6 +146,8 @@ namespace Luo2.Gameplay
             main.startSpeed = new ParticleSystem.MinMaxCurve(speedMin, speedMax);
             main.gravityModifier = gravityMod;
             main.maxParticles = maxParticles;
+            if (randomRotation)
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
 
             var emission = ps.emission;
             emission.enabled = false;
@@ -79,74 +155,193 @@ namespace Luo2.Gameplay
             var shape = ps.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = 0.12f;
+            shape.radius = 0.14f;
 
             var sizeLife = ps.sizeOverLifetime;
             sizeLife.enabled = true;
             sizeLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-                new Keyframe(0f, 1f), new Keyframe(1f, 0f)));
+                new Keyframe(0f, 0.85f), new Keyframe(0.18f, 1.0f), new Keyframe(1f, 0.0f)));
 
             var colLife = ps.colorOverLifetime;
             colLife.enabled = true;
             var grad = new Gradient();
             grad.SetKeys(
                 new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.35f), new GradientAlphaKey(endAlpha, 1f) });
             colLife.color = grad;
 
-            var rend = go.GetComponent<ParticleSystemRenderer>();
-            Shader sh = Shader.Find("Sprites/Default");
-            if (sh != null)
+            if (spinOverLife)
             {
-                var mat = new Material(sh);
-                if (circleSprite != null) mat.mainTexture = circleSprite.texture;
-                rend.material = mat;
+                var rotLife = ps.rotationOverLifetime;
+                rotLife.enabled = true;
+                rotLife.z = new ParticleSystem.MinMaxCurve(-2.5f, 2.5f);
             }
+
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            if (stretched)
+            {
+                rend.renderMode = ParticleSystemRenderMode.Stretch;
+                rend.velocityScale = stretchVelScale;
+                rend.lengthScale = stretchLenScale;
+            }
+            else
+            {
+                rend.renderMode = ParticleSystemRenderMode.Billboard;
+            }
+            var mat = BuildParticleMaterial(spr != null ? spr : circleSprite, additive);
+            if (mat != null) rend.material = mat;
             rend.sortingOrder = order;
             return ps;
         }
 
         private void InitializePooledParticles()
         {
-            _hitSparkPs = CreatePooledEmitter("Ps_HitSparks", SortingOrder.CombatVfx + 2, 0.09f, 0.18f, 0.18f, 0.30f, 4.2f, 8.2f, 0.8f, 160);
-            _dustPuffPs = CreatePooledEmitter("Ps_DustPuffs", SortingOrder.GroundDecals + 4, 0.14f, 0.26f, 0.24f, 0.38f, 0.9f, 2.2f, -0.15f, 80);
-            _pickupBurstPs = CreatePooledEmitter("Ps_PickupBurst", SortingOrder.CombatVfx + 3, 0.10f, 0.19f, 0.30f, 0.55f, 2.2f, 4.4f, 0.45f, 90);
+            _hitSparkPs = CreatePooledEmitter("Ps_HitSparks", sparkStreakSprite, additive: true,
+                SortingOrder.CombatVfx + 3, 0.10f, 0.20f, 0.14f, 0.26f, 5.5f, 10.5f, 0.65f, 180,
+                stretched: true, stretchVelScale: 0.055f, stretchLenScale: 2.0f);
+
+            _dustPuffPs = CreatePooledEmitter("Ps_DustPuffs", smokePuffSprite, additive: false,
+                SortingOrder.GroundDecals + 4, 0.35f, 0.68f, 0.32f, 0.56f, 0.8f, 2.4f, -0.18f, 90,
+                randomRotation: true, spinOverLife: true);
+
+            _pickupBurstPs = CreatePooledEmitter("Ps_PickupBurst", impactStarSprite, additive: true,
+                SortingOrder.CombatVfx + 4, 0.16f, 0.32f, 0.34f, 0.62f, 1.4f, 3.8f, -0.12f, 90,
+                randomRotation: true, spinOverLife: true);
+
+            _emberSteamPs = CreatePooledEmitter("Ps_EmberSteam", flameWispSprite, additive: true,
+                SortingOrder.CombatVfx + 1, 0.34f, 0.64f, 0.28f, 0.54f, 0.8f, 2.6f, -0.55f, 120,
+                randomRotation: true, spinOverLife: true);
+
+            _electricSparkPs = CreatePooledEmitter("Ps_ElectricArcs", electricArcSprite, additive: true,
+                SortingOrder.CombatVfx + 4, 0.32f, 0.62f, 0.10f, 0.20f, 0.6f, 2.2f, 0f, 90,
+                randomRotation: true);
+
+            _woodDebrisPs = CreatePooledEmitter("Ps_WoodDebris", bloodSplatSprite, additive: false,
+                SortingOrder.CombatVfx + 1, 0.22f, 0.42f, 0.35f, 0.60f, 2.6f, 5.8f, 2.2f, 80,
+                randomRotation: true, spinOverLife: true);
         }
 
         public void EmitHitSparks(Vector3 pos, Color color, int count = 10)
         {
-            if (_hitSparkPs == null) return;
-            var ep = new ParticleSystem.EmitParams
-            {
-                position = pos,
-                startColor = color,
-                applyShapeToPosition = true
-            };
-            _hitSparkPs.Emit(ep, Mathf.Clamp(count, 4, 24));
+            EmitDirectionalSparks(pos, 1, color, count);
         }
 
-        public void EmitDustPuff(Vector3 pos, int count = 5)
+        public void EmitDirectionalSparks(Vector3 pos, int hitDir, Color color, int count = 10)
+        {
+            if (_hitSparkPs == null) return;
+            int n = Mathf.Clamp(count, 4, 24);
+            int dir = hitDir >= 0 ? 1 : -1;
+            for (int i = 0; i < n; i++)
+            {
+                float ang = UnityEngine.Random.Range(-55f, 55f) * Mathf.Deg2Rad;
+                if (UnityEngine.Random.value < 0.22f)
+                    ang = UnityEngine.Random.Range(125f, 235f) * Mathf.Deg2Rad; // slight back-spray
+                float spd = UnityEngine.Random.Range(5.2f, 11.5f);
+                var ep = new ParticleSystem.EmitParams
+                {
+                    position = pos + new Vector3(UnityEngine.Random.Range(-0.10f, 0.10f), UnityEngine.Random.Range(-0.12f, 0.12f), 0f),
+                    velocity = new Vector3(Mathf.Cos(ang) * spd * dir, Mathf.Sin(ang) * spd + 1.2f, 0f),
+                    startColor = color,
+                    startSize = UnityEngine.Random.Range(0.11f, 0.21f),
+                    startLifetime = UnityEngine.Random.Range(0.13f, 0.26f)
+                };
+                _hitSparkPs.Emit(ep, 1);
+            }
+        }
+
+        public void EmitDustPuff(Vector3 pos, int count = 5, Color? tint = null)
         {
             if (_dustPuffPs == null) return;
-            var ep = new ParticleSystem.EmitParams
+            Color col = tint ?? new Color(0.80f, 0.70f, 0.56f, 0.52f);
+            int n = Mathf.Clamp(count, 2, 14);
+            for (int i = 0; i < n; i++)
             {
-                position = pos + Vector3.up * 0.06f,
-                startColor = new Color(0.76f, 0.66f, 0.54f, 0.65f),
-                applyShapeToPosition = true
-            };
-            _dustPuffPs.Emit(ep, Mathf.Clamp(count, 3, 12));
+                var ep = new ParticleSystem.EmitParams
+                {
+                    position = pos + new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f), UnityEngine.Random.Range(0.02f, 0.16f), 0f),
+                    velocity = new Vector3(UnityEngine.Random.Range(-1.8f, 1.8f), UnityEngine.Random.Range(0.45f, 1.6f), 0f),
+                    startColor = col,
+                    startSize = UnityEngine.Random.Range(0.38f, 0.76f)
+                };
+                _dustPuffPs.Emit(ep, 1);
+            }
         }
 
         public void EmitPickupBurst(Vector3 pos, Color color, int count = 12)
         {
             if (_pickupBurstPs == null) return;
-            var ep = new ParticleSystem.EmitParams
+            int n = Mathf.Clamp(count, 1, 20);
+            for (int i = 0; i < n; i++)
             {
-                position = pos,
-                startColor = color,
-                applyShapeToPosition = true
-            };
-            _pickupBurstPs.Emit(ep, Mathf.Clamp(count, 6, 20));
+                float spd = n == 1 ? UnityEngine.Random.Range(0.5f, 1.1f) : UnityEngine.Random.Range(1.6f, 4.0f);
+                float ang = n == 1 ? UnityEngine.Random.Range(60f, 120f) * Mathf.Deg2Rad : UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                var ep = new ParticleSystem.EmitParams
+                {
+                    position = pos + new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), UnityEngine.Random.Range(-0.18f, 0.22f), 0f),
+                    velocity = new Vector3(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd, 0f),
+                    startColor = color,
+                    startSize = n == 1 ? UnityEngine.Random.Range(0.18f, 0.28f) : UnityEngine.Random.Range(0.16f, 0.32f)
+                };
+                _pickupBurstPs.Emit(ep, 1);
+            }
+        }
+
+        public void EmitFlameEmbers(Vector3 pos, Color color, int count = 4)
+        {
+            if (_emberSteamPs == null) return;
+            int n = Mathf.Clamp(count, 1, 16);
+            for (int i = 0; i < n; i++)
+            {
+                var ep = new ParticleSystem.EmitParams
+                {
+                    position = pos + new Vector3(UnityEngine.Random.Range(-0.34f, 0.34f), UnityEngine.Random.Range(-0.28f, 0.42f), 0f),
+                    velocity = new Vector3(UnityEngine.Random.Range(-0.9f, 0.9f), UnityEngine.Random.Range(1.2f, 3.0f), 0f),
+                    startColor = color,
+                    startSize = UnityEngine.Random.Range(0.32f, 0.62f),
+                    startLifetime = UnityEngine.Random.Range(0.26f, 0.50f)
+                };
+                _emberSteamPs.Emit(ep, 1);
+            }
+        }
+
+        public void EmitElectricBurst(Vector3 pos, Color color, int count = 8)
+        {
+            if (_electricSparkPs == null) return;
+            int n = Mathf.Clamp(count, 2, 22);
+            for (int i = 0; i < n; i++)
+            {
+                float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                float spd = UnityEngine.Random.Range(0.8f, 2.8f);
+                var ep = new ParticleSystem.EmitParams
+                {
+                    position = pos + new Vector3(UnityEngine.Random.Range(-0.25f, 0.25f), UnityEngine.Random.Range(-0.25f, 0.25f), 0f),
+                    velocity = new Vector3(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd, 0f),
+                    startColor = color,
+                    startSize = UnityEngine.Random.Range(0.38f, 0.72f),
+                    startLifetime = UnityEngine.Random.Range(0.09f, 0.19f)
+                };
+                _electricSparkPs.Emit(ep, 1);
+            }
+        }
+
+        public void EmitCrateSmash(Vector3 pos)
+        {
+            if (_woodDebrisPs != null)
+            {
+                Color wood = new Color(0.66f, 0.44f, 0.22f, 0.92f);
+                for (int i = 0; i < 6; i++)
+                {
+                    var ep = new ParticleSystem.EmitParams
+                    {
+                        position = pos + new Vector3(UnityEngine.Random.Range(-0.25f, 0.25f), UnityEngine.Random.Range(-0.15f, 0.25f), 0f),
+                        velocity = new Vector3(UnityEngine.Random.Range(-3.8f, 3.8f), UnityEngine.Random.Range(2.4f, 6.2f), 0f),
+                        startColor = wood,
+                        startSize = UnityEngine.Random.Range(0.28f, 0.48f)
+                    };
+                    _woodDebrisPs.Emit(ep, 1);
+                }
+            }
+            EmitDustPuff(pos, 7, new Color(0.84f, 0.72f, 0.52f, 0.62f));
         }
 
         public void SetMenuPause(bool paused)
@@ -157,7 +352,8 @@ namespace Luo2.Gameplay
 
         public void TriggerHitstop(float seconds)
         {
-            _hitstopRemaining = Mathf.Max(_hitstopRemaining, seconds);
+            if (seconds <= 0f) return;
+            _hitstopUntilRealtime = Math.Max(_hitstopUntilRealtime, Time.realtimeSinceStartupAsDouble + seconds);
             ApplyTimeScale();
         }
 
@@ -181,8 +377,14 @@ namespace Luo2.Gameplay
 
         public void TriggerShake(float amplitude, float duration)
         {
-            _shakeAmplitude = Mathf.Max(_shakeAmplitude, amplitude);
-            _shakeRemaining = Mathf.Max(_shakeRemaining, duration);
+            // Map legacy amplitude into decaying trauma [0..1]
+            float add = Mathf.Clamp(amplitude * 2.2f, 0.12f, 0.85f);
+            _trauma = Mathf.Clamp01(_trauma + add);
+        }
+
+        public void AddTrauma(float amount)
+        {
+            _trauma = Mathf.Clamp01(_trauma + Mathf.Max(0f, amount));
         }
 
         private void ApplyTimeScale()
@@ -192,7 +394,7 @@ namespace Luo2.Gameplay
                 Time.timeScale = 0f;
                 return;
             }
-            if (_hitstopRemaining > 0f)
+            if (_hitstopUntilRealtime > Time.realtimeSinceStartupAsDouble)
             {
                 Time.timeScale = 0.03f;
                 return;
@@ -212,117 +414,272 @@ namespace Luo2.Gameplay
 
         private void Update()
         {
-            float unscaled = Time.unscaledDeltaTime;
+            float unscaled = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             if (!IsPaused)
             {
                 bool changed = false;
-                if (_hitstopRemaining > 0f)
+                if (_hitstopUntilRealtime > 0 && Time.realtimeSinceStartupAsDouble >= _hitstopUntilRealtime)
                 {
-                    _hitstopRemaining -= unscaled;
-                    if (_hitstopRemaining <= 0f) changed = true;
+                    _hitstopUntilRealtime = 0;
+                    changed = true;
                 }
-                else if (_guidedSlowMoRemaining > 0f)
+                else if (_hitstopUntilRealtime <= 0 && _guidedSlowMoRemaining > 0f)
                 {
                     _guidedSlowMoRemaining -= unscaled;
                     if (_guidedSlowMoRemaining <= 0f) changed = true;
                 }
-                else if (_bulletTimeRemaining > 0f)
+                else if (_hitstopUntilRealtime <= 0 && _bulletTimeRemaining > 0f)
                 {
                     _bulletTimeRemaining -= unscaled;
                     if (_bulletTimeRemaining <= 0f) changed = true;
                 }
                 if (changed) ApplyTimeScale();
 
-                if (_shakeRemaining > 0f)
+                if (_trauma > 0f)
                 {
-                    _shakeRemaining -= unscaled;
-                    float damp = Mathf.Clamp01(_shakeRemaining / 0.2f);
-                    ShakeOffsetX = Random.Range(-1f, 1f) * _shakeAmplitude * damp;
-                    ShakeOffsetY = Random.Range(-1f, 1f) * _shakeAmplitude * damp;
+                    _trauma = Mathf.Max(0f, _trauma - 2.4f * unscaled);
+                    _shakeClock += unscaled;
+                    float shake = _trauma * _trauma * 0.42f;
+                    ShakeOffsetX = (0.6f * Mathf.Sin(_shakeClock * 22.0f) + 0.4f * Mathf.Sin(_shakeClock * 37.0f + 1.3f)) * shake;
+                    ShakeOffsetY = (0.6f * Mathf.Sin(_shakeClock * 25.0f + 0.7f) + 0.4f * Mathf.Sin(_shakeClock * 41.0f + 2.1f)) * shake * 0.75f;
                 }
                 else
                 {
                     ShakeOffsetX = ShakeOffsetY = 0f;
-                    _shakeAmplitude = 0f;
                 }
             }
 
             TickTransientFx(Time.deltaTime);
         }
 
-        public void SpawnSlashArc(Vector3 pos, int facing, Color color, float scale = 1.45f, float tiltDeg = 0f)
+        private SpriteRenderer RentFxRenderer(string objName, Sprite spr, bool additive, int order)
         {
-            if (slashSprite == null) return;
-            var go = new GameObject("Fx_Slash");
-            go.transform.position = pos;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, tiltDeg * facing);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = slashSprite;
-            sr.sortingOrder = SortingOrder.CombatVfx;
+            SpriteRenderer sr = null;
+            while (_fxPool.Count > 0 && sr == null)
+                sr = _fxPool.Dequeue();
+
+            if (sr == null)
+            {
+                var go = new GameObject(objName);
+                go.transform.SetParent(_fxPoolRoot, true);
+                sr = go.AddComponent<SpriteRenderer>();
+            }
+            else
+            {
+                sr.gameObject.name = objName;
+                sr.gameObject.SetActive(true);
+            }
+
+            sr.sprite = spr;
+            sr.sortingOrder = order;
+            sr.sharedMaterial = additive && _cachedAdditiveBase != null ? _cachedAdditiveBase : _defaultSpriteMat;
+            return sr;
+        }
+
+        private void ReturnFxRenderer(SpriteRenderer sr)
+        {
+            if (sr == null) return;
+            sr.gameObject.SetActive(false);
+            sr.sprite = null;
+            if (_fxPool.Count < 64)
+                _fxPool.Enqueue(sr);
+            else
+                Destroy(sr.gameObject);
+        }
+
+        public void SpawnSlashArc(Vector3 pos, int facing, Color color, float scale = 1.45f, float tiltDeg = 0f, bool isHeavy = false, bool isSpin = false)
+        {
+            Sprite spr = isSpin
+                ? (slashSpinSprite != null ? slashSpinSprite : slashSprite)
+                : isHeavy
+                    ? (slashHeavySprite != null ? slashHeavySprite : slashSprite)
+                    : (slashLightSprite != null ? slashLightSprite : slashSprite);
+            if (spr == null) return;
+
+            int dir = facing >= 0 ? 1 : -1;
+            var sr = RentFxRenderer("Fx_Slash", spr, additive: true, SortingOrder.CombatVfx + 1);
+            sr.transform.position = pos;
+            float baseAng = tiltDeg * dir;
+            float startAng = baseAng + 16f * dir;
+            float endAng = baseAng - 16f * dir;
+            sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
+
+            // Restrained alpha so Additive slashes glow crisp without blowing out the screen
+            color.a = Mathf.Clamp01(color.a * 0.88f);
             sr.color = color;
 
-            Vector3 s0 = new Vector3(facing * scale * 0.75f, scale * 0.75f, 1f);
-            Vector3 s1 = new Vector3(facing * scale * 1.25f, scale * 1.15f, 1f);
-            go.transform.localScale = s0;
+            float baseSc = isSpin ? scale * 0.44f : (isHeavy ? scale * 0.46f : scale * 0.42f);
+            Vector3 s0 = new Vector3(dir * baseSc * 0.72f, baseSc * 0.72f, 1f);
+            Vector3 s1 = new Vector3(dir * baseSc * 1.18f, baseSc * 1.12f, 1f);
+            sr.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx
             {
-                tf = go.transform, sr = sr, duration = 0.16f,
-                startScale = s0, endScale = s1, baseColor = color
+                tf = sr.transform,
+                sr = sr,
+                duration = isSpin ? 0.18f : 0.13f,
+                startScale = s0,
+                endScale = s1,
+                startRotZ = startAng,
+                endRotZ = endAng,
+                baseColor = color,
+                easeOutQuad = true
             });
         }
 
-        public void SpawnShockwaveRing(Vector3 pos, Color color, float endScale = 2.6f, float duration = 0.26f, bool flatGround = false)
+        public void SpawnHitImpact(Vector3 pos, int hitDir, Color color, bool isHeavy = false, bool isCrit = false)
         {
-            if (ringSprite == null) return;
-            var go = new GameObject("Fx_Ring");
-            go.transform.position = pos;
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ringSprite;
-            sr.sortingOrder = flatGround ? SortingOrder.GroundDecals + 2 : SortingOrder.CombatVfx;
-            color.a *= 0.55f;
-            sr.color = color;
-
-            Vector3 s0 = (flatGround ? new Vector3(0.45f, 0.16f, 1f) : new Vector3(0.35f, 0.35f, 1f)) * 0.36f;
-            Vector3 s1 = (flatGround ? new Vector3(endScale, endScale * 0.34f, 1f) : new Vector3(endScale * 0.62f, endScale * 0.62f, 1f)) * 0.36f;
-            go.transform.localScale = s0;
-
-            _activeFx.Add(new TransientFx
+            Sprite burst = impactBurstSprite != null ? impactBurstSprite : impactStarSprite;
+            if (burst != null)
             {
-                tf = go.transform, sr = sr, duration = duration,
-                startScale = s0, endScale = s1, baseColor = color
-            });
-        }
+                var sr = RentFxRenderer("Fx_ImpactBurst", burst, additive: true, SortingOrder.CombatVfx + 2);
+                sr.transform.position = pos;
+                float rot = UnityEngine.Random.Range(0f, 360f);
+                sr.transform.rotation = Quaternion.Euler(0f, 0f, rot);
+                Color c = isCrit ? new Color(1f, 0.90f, 0.38f, 0.95f) : new Color(color.r, color.g, color.b, isHeavy ? 0.90f : 0.76f);
+                sr.color = c;
 
-        public void SpawnBloodBurst(Vector3 hitPos, int dir, int droplets = 8, float groundY = -2.25f)
-        {
-            if (circleSprite == null) return;
-            Color brickRed = new Color(0.54f, 0.09f, 0.10f, CombatTuning.MaxBloodAlpha);
-            int count = Mathf.Clamp(droplets, 6, 12);
-            for (int i = 0; i < count; i++)
-            {
-                var go = new GameObject("Fx_BloodDrop");
-                go.transform.position = hitPos + new Vector3(Random.Range(-0.15f, 0.15f), Random.Range(-0.15f, 0.2f), 0f);
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = circleSprite;
-                sr.sortingOrder = SortingOrder.CombatVfx - 2;
-                sr.color = brickRed;
-                float sz = Random.Range(0.08f, 0.16f);
-                Vector3 sc = new Vector3(sz, sz, 1f);
-                go.transform.localScale = sc;
-
-                Vector2 vel = new Vector2(
-                    dir * Random.Range(1.8f, 5.2f) + Random.Range(-0.8f, 0.8f),
-                    Random.Range(2.2f, 5.8f));
+                float s = isCrit ? 0.37f : (isHeavy ? 0.30f : 0.22f);
+                Vector3 s0 = Vector3.one * (s * 0.45f);
+                Vector3 s1 = Vector3.one * (s * 1.25f);
+                sr.transform.localScale = s0;
 
                 _activeFx.Add(new TransientFx
                 {
-                    tf = go.transform, sr = sr,
-                    velocity = vel, gravity = 16f,
-                    groundY = groundY + Random.Range(-0.18f, 0.12f),
-                    spawnPuddle = i < 2,
-                    duration = 0.55f,
-                    startScale = sc, endScale = sc * 0.6f,
+                    tf = sr.transform,
+                    sr = sr,
+                    duration = isCrit ? 0.11f : 0.09f,
+                    startScale = s0,
+                    endScale = s1,
+                    startRotZ = rot,
+                    endRotZ = rot + 18f,
+                    baseColor = c,
+                    easeOutQuad = true
+                });
+            }
+
+            EmitDirectionalSparks(pos, hitDir, isCrit ? new Color(1f, 0.88f, 0.26f, 1f) : color, isCrit ? 16 : (isHeavy ? 12 : 7));
+        }
+
+        public void SpawnMuzzleFlash(Vector3 pos, int dir, Color color)
+        {
+            Sprite mSpr = muzzleFlashSprite != null ? muzzleFlashSprite : impactStarSprite;
+            if (mSpr == null) return;
+            int f = dir >= 0 ? 1 : -1;
+            var sr = RentFxRenderer("Fx_MuzzleFlash", mSpr, additive: true, SortingOrder.CombatVfx + 3);
+            sr.transform.position = pos;
+            sr.transform.rotation = Quaternion.identity;
+            sr.color = new Color(color.r, color.g, color.b, 0.95f);
+
+            Vector3 s0 = new Vector3(f * 0.24f, 0.20f, 1f);
+            Vector3 s1 = new Vector3(f * 0.40f, 0.30f, 1f);
+            sr.transform.localScale = s0;
+
+            _activeFx.Add(new TransientFx
+            {
+                tf = sr.transform,
+                sr = sr,
+                duration = 0.07f,
+                startScale = s0,
+                endScale = s1,
+                baseColor = sr.color,
+                easeOutQuad = true
+            });
+        }
+
+        public void SpawnShockwaveRing(Vector3 pos, Color color, float endScale = 2.6f, float duration = 0.24f, bool flatGround = false)
+        {
+            Sprite spr = flatGround
+                ? (dustRingSprite != null ? dustRingSprite : shockWaveSprite)
+                : (shockWaveSprite != null ? shockWaveSprite : ringSprite);
+            if (spr == null) return;
+
+            if (flatGround) EmitDustPuff(pos, 6);
+
+            var sr = RentFxRenderer("Fx_Shockwave", spr, additive: true, flatGround ? SortingOrder.GroundDecals + 2 : SortingOrder.CombatVfx);
+            sr.transform.position = pos;
+            sr.transform.rotation = Quaternion.identity;
+            // Restrained alpha so rings never look like opaque yellow donuts!
+            color.a = Mathf.Clamp(color.a * (flatGround ? 0.52f : 0.48f), 0.12f, 0.52f);
+            sr.color = color;
+
+            float norm = flatGround ? 0.36f : 0.24f;
+            Vector3 s0 = (flatGround ? new Vector3(endScale * 0.35f, endScale * 0.35f, 1f) : Vector3.one * (endScale * 0.25f)) * norm;
+            Vector3 s1 = (flatGround ? new Vector3(endScale, endScale, 1f) : Vector3.one * endScale) * norm;
+            sr.transform.localScale = s0;
+
+            _activeFx.Add(new TransientFx
+            {
+                tf = sr.transform,
+                sr = sr,
+                duration = duration,
+                startScale = s0,
+                endScale = s1,
+                baseColor = color,
+                easeOutQuad = true
+            });
+        }
+
+        public void SpawnGroundCrater(Vector3 pos, float scale = 1.2f)
+        {
+            if (scorchCrackSprite == null) return;
+            GameObject go;
+            if (_craterQueue.Count >= 14)
+            {
+                go = _craterQueue.Dequeue();
+                if (go == null) go = new GameObject("GroundCrater");
+            }
+            else
+            {
+                go = new GameObject("GroundCrater");
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = scorchCrackSprite;
+                sr.sortingOrder = SortingOrder.GroundDecals + 1;
+            }
+            go.transform.SetParent(transform, true);
+            go.transform.position = pos + Vector3.up * 0.03f;
+            go.transform.localScale = new Vector3(scale * 0.42f, scale * 0.14f, 1f);
+            var rend = go.GetComponent<SpriteRenderer>();
+            rend.sprite = scorchCrackSprite;
+            rend.color = new Color(0.10f, 0.08f, 0.07f, 0.62f);
+            _craterQueue.Enqueue(go);
+        }
+
+        public void SpawnBloodBurst(Vector3 hitPos, int dir, int droplets = 6, float groundY = -2.25f)
+        {
+            Sprite splat = bloodSplatSprite != null ? bloodSplatSprite : circleSprite;
+            if (splat == null) return;
+
+            Color brickRed = new Color(0.56f, 0.08f, 0.09f, 0.52f);
+            int count = Mathf.Clamp(droplets, 2, 5);
+            for (int i = 0; i < count; i++)
+            {
+                var sr = RentFxRenderer("Fx_BloodSplat", splat, additive: false, SortingOrder.CombatVfx - 2);
+                sr.transform.position = hitPos + new Vector3(UnityEngine.Random.Range(-0.18f, 0.18f), UnityEngine.Random.Range(-0.18f, 0.22f), 0f);
+                float rot = UnityEngine.Random.Range(0f, 360f);
+                sr.transform.rotation = Quaternion.Euler(0f, 0f, rot);
+                sr.color = brickRed;
+                float sz = UnityEngine.Random.Range(0.10f, 0.20f);
+                Vector3 sc = new Vector3(sz, sz, 1f);
+                sr.transform.localScale = sc;
+
+                Vector2 vel = new Vector2(
+                    dir * UnityEngine.Random.Range(1.8f, 4.8f) + UnityEngine.Random.Range(-0.7f, 0.7f),
+                    UnityEngine.Random.Range(1.8f, 4.8f));
+
+                _activeFx.Add(new TransientFx
+                {
+                    tf = sr.transform,
+                    sr = sr,
+                    velocity = vel,
+                    gravity = 15f,
+                    groundY = groundY + UnityEngine.Random.Range(-0.12f, 0.10f),
+                    spawnPuddle = i == 0,
+                    duration = 0.42f,
+                    startScale = sc,
+                    endScale = sc * 1.15f,
+                    startRotZ = rot,
+                    endRotZ = rot + UnityEngine.Random.Range(-40f, 40f),
                     baseColor = brickRed
                 });
             }
@@ -330,7 +687,8 @@ namespace Luo2.Gameplay
 
         private void SpawnGroundPuddle(Vector3 pos)
         {
-            if (circleSprite == null) return;
+            Sprite splat = bloodSplatSprite != null ? bloodSplatSprite : circleSprite;
+            if (splat == null) return;
             GameObject go;
             if (_puddleQueue.Count >= CombatTuning.MaxBloodPuddles)
             {
@@ -341,16 +699,17 @@ namespace Luo2.Gameplay
             {
                 go = new GameObject("BloodPuddle");
                 var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = circleSprite;
+                sr.sprite = splat;
                 sr.sortingOrder = SortingOrder.GroundDecals;
             }
 
             go.transform.SetParent(transform, true);
             go.transform.position = pos;
-            float w = Random.Range(0.32f, 0.62f);
-            go.transform.localScale = new Vector3(w, w * 0.28f, 1f);
+            float w = UnityEngine.Random.Range(0.18f, 0.30f);
+            go.transform.localScale = new Vector3(w, w * 0.32f, 1f);
             var rend = go.GetComponent<SpriteRenderer>();
-            rend.color = new Color(0.42f, 0.07f, 0.08f, Random.Range(0.48f, CombatTuning.MaxBloodAlpha));
+            rend.sprite = splat;
+            rend.color = new Color(0.42f, 0.06f, 0.07f, UnityEngine.Random.Range(0.32f, 0.48f));
             _puddleQueue.Enqueue(go);
         }
 
@@ -359,7 +718,7 @@ namespace Luo2.Gameplay
             for (int i = _activeFx.Count - 1; i >= 0; i--)
             {
                 var fx = _activeFx[i];
-                if (fx.tf == null)
+                if (fx.sr == null || fx.tf == null)
                 {
                     _activeFx.RemoveAt(i);
                     continue;
@@ -367,6 +726,7 @@ namespace Luo2.Gameplay
 
                 fx.elapsed += dt;
                 float t = Mathf.Clamp01(fx.elapsed / Mathf.Max(0.01f, fx.duration));
+                float et = fx.easeOutQuad ? (1f - (1f - t) * (1f - t)) : t;
 
                 if (fx.gravity > 0f)
                 {
@@ -376,20 +736,23 @@ namespace Luo2.Gameplay
                     {
                         if (fx.spawnPuddle)
                             SpawnGroundPuddle(new Vector3(fx.tf.position.x, fx.groundY, 0f));
-                        Destroy(fx.tf.gameObject);
+                        ReturnFxRenderer(fx.sr);
                         _activeFx.RemoveAt(i);
                         continue;
                     }
                 }
 
-                fx.tf.localScale = Vector3.Lerp(fx.startScale, fx.endScale, t);
+                fx.tf.localScale = Vector3.Lerp(fx.startScale, fx.endScale, et);
+                if (Mathf.Abs(fx.endRotZ - fx.startRotZ) > 0.01f)
+                    fx.tf.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(fx.startRotZ, fx.endRotZ, et));
+
                 Color c = fx.baseColor;
                 c.a = fx.baseColor.a * (1f - t * t);
                 fx.sr.color = c;
 
                 if (fx.elapsed >= fx.duration)
                 {
-                    Destroy(fx.tf.gameObject);
+                    ReturnFxRenderer(fx.sr);
                     _activeFx.RemoveAt(i);
                 }
                 else

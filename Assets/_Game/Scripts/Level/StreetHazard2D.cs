@@ -106,7 +106,8 @@ namespace Luo2.Gameplay
                     AudioDirector.Instance?.Play(SfxId.ParryClang);
                     GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopHeavy);
                     GameFeelDirector.Instance?.TriggerShake(0.24f, 0.22f);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.35f, 0.92f, 1f, 0.98f), 4.2f, 0.32f);
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.35f, 0.92f, 1f, 0.88f), 3.6f, 0.28f);
+                    GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.0f, new Color(0.38f, 0.94f, 1f, 1f), 18);
                     HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_powerbox"), new Color(0.45f, 0.95f, 1f));
 
                     // Shock & stun all nearby enemies immediately!
@@ -146,7 +147,8 @@ namespace Luo2.Gameplay
                 if (_tickTimer <= 0f)
                 {
                     _tickTimer = 0.42f;
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.4f, new Color(0.45f, 0.88f, 1f, 0.75f), 2.0f, 0.20f);
+                    GameFeelDirector.Instance?.EmitDustPuff(transform.position + Vector3.up * 0.65f, 5, new Color(0.70f, 0.92f, 1f, 0.62f));
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.2f, new Color(0.45f, 0.88f, 1f, 0.60f), 1.9f, 0.20f, flatGround: true);
                     for (int i = EnemyActor2D.ActiveEnemies.Count - 1; i >= 0; i--)
                     {
                         var e = EnemyActor2D.ActiveEnemies[i];
@@ -174,6 +176,7 @@ namespace Luo2.Gameplay
                         if (_scooterVictims.Contains(e)) continue;
                         _scooterVictims.Add(e);
                         e.ApplyLaunchAndHit(42f, 48f, new Vector2(_scooterDir * 12.5f, 6.8f), breaksShield: true, startBowling: true);
+                        GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + Vector3.up * 0.65f, _scooterDir, new Color(1f, 0.82f, 0.28f, 1f), 12);
                         GameFeelDirector.Instance?.TriggerShake(0.18f, 0.14f);
                     }
                 }

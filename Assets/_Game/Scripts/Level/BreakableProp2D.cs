@@ -11,7 +11,7 @@ namespace Luo2.Gameplay
     {
         private static readonly List<BreakableProp2D> AllProps = new List<BreakableProp2D>();
 
-        public float healOnBreak = 25f;
+        public float healOnBreak = 35f;
         private bool _broken;
 
         private void OnEnable()
@@ -45,7 +45,8 @@ namespace Luo2.Gameplay
         {
             _broken = true;
             AudioDirector.Instance?.Play(SfxId.CrateBreak);
-            GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.45f, new Color(0.95f, 0.78f, 0.38f, 0.9f), 1.6f, 0.20f);
+            GameFeelDirector.Instance?.EmitCrateSmash(transform.position + Vector3.up * 0.45f);
+            GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.15f, $"+{Mathf.RoundToInt(healOnBreak)} HP", new Color(0.45f, 1f, 0.56f), 26, 0.85f);
             HeroPartyDirector.Instance?.HealBothHeroes(healOnBreak);
             gameObject.SetActive(false);
         }

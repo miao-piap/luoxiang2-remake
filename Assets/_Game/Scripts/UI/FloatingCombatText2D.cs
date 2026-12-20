@@ -23,6 +23,7 @@ namespace Luo2.UI
             public float elapsed;
             public float duration;
             public float riseSpeed;
+            public float driftX;
             public Color baseColor;
         }
 
@@ -67,7 +68,8 @@ namespace Luo2.UI
                 worldPos = worldPos + jitter,
                 elapsed = 0f,
                 duration = duration,
-                riseSpeed = fontSize >= 30 ? 1.55f : 1.15f,
+                riseSpeed = fontSize >= 32 ? 1.85f : (fontSize >= 28 ? 1.45f : 1.15f),
+                driftX = Random.Range(-0.55f, 0.55f),
                 baseColor = color
             };
             PositionPop(pop);
@@ -113,10 +115,12 @@ namespace Luo2.UI
                 var p = _active[i];
                 p.elapsed += dt;
                 float t = Mathf.Clamp01(p.elapsed / Mathf.Max(0.05f, p.duration));
-                p.worldPos += Vector3.up * (p.riseSpeed * dt);
+                p.worldPos += new Vector3(p.driftX * (1f - t) * dt, p.riseSpeed * (1f - 0.35f * t) * dt, 0f);
                 PositionPop(p);
 
-                float scale = t < 0.16f ? Mathf.Lerp(1.32f, 1.0f, t / 0.16f) : 1.0f;
+                float scale = t < 0.22f
+                    ? Mathf.LerpUnclamped(0.55f, 1.15f, Luo2.Core.Ease.OutBack(t / 0.22f))
+                    : Mathf.Lerp(1.15f, 1.0f, (t - 0.22f) / 0.25f);
                 p.rt.localScale = new Vector3(scale, scale, 1f);
                 Color c = p.baseColor;
                 c.a = p.baseColor.a * (1f - t * t);

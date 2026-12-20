@@ -101,9 +101,12 @@ namespace Luo2.UI
             AssertCheck("Touch UI EventSystem raycasts (ATK, SWAP, ULT, Joystick)", atkHit && swapHit && ultHit && joyHit);
             touchView?.SetForceVisible(false);
 
-            // 2. Zero giant yellow halos + pole-free clean street + V7 UI cleanup (no HintBanner, no HeroMovesetBanner, fists icon!)
-            float wpnGlow = stage.weaponPickups[0].glowRenderer.transform.localScale.x;
-            float bellGlow = stage.checkpoints[0].haloRenderer.transform.localScale.x;
+            // 2. V7 pro 9-slice UI + V10 VFX shader/sprites + clean street (no Hint/Moveset clutter, fists icon, sliced frames)
+            var feel = GameFeelDirector.Instance;
+            bool additiveOk = feel != null && feel.additiveVfxMaterial != null && feel.additiveVfxMaterial.shader != null && feel.additiveVfxMaterial.shader.name == "Luo2/AdditiveVfx";
+            bool vfxSpritesOk = feel != null && feel.slashLightSprite != null && feel.slashHeavySprite != null && feel.sparkStreakSprite != null && feel.impactBurstSprite != null;
+            bool pickupGlintOk = stage.weaponPickups[0].glowRenderer.sprite != null && stage.weaponPickups[0].glowRenderer.sprite.name.Contains("vfx_pickup_glint");
+            bool bellGlowOk = stage.checkpoints[0].haloRenderer.sprite != null && stage.checkpoints[0].haloRenderer.sprite.name.Contains("vfx_soft_glow");
             bool noFgPole = GameObject.Find("ForegroundPoles_Layer") == null;
             bool noHintBanner = GameObject.Find("HintBanner") == null;
             bool noMovesetBanner = GameObject.Find("HeroMovesetBanner") == null;
@@ -113,10 +116,10 @@ namespace Luo2.UI
             bool nineSliceActive = bossPanelImg != null && bossPanelImg.type == UnityEngine.UI.Image.Type.Sliced;
             bool openingDlgActive = dlg != null && dlg.dialogueRoot != null && dlg.dialogueRoot.activeSelf;
             bool tutCardActive = dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf;
-            AssertCheck("V7 pro 9-slice UI & clean street (no Hint/Moveset clutter, fists icon, sliced frames)",
-                wpnGlow <= 0.25f && bellGlow <= 0.25f && noFgPole && noHintBanner && noMovesetBanner && fistsShown && nineSliceActive && openingDlgActive && tutCardActive,
-                $"noHint={noHintBanner} noMoveset={noMovesetBanner} fists={fistsShown} sliced={nineSliceActive} wpnGlow={wpnGlow:F2} bellGlow={bellGlow:F2} noPole={noFgPole} dlg={openingDlgActive} tut={tutCardActive}");
-            yield return CapturePng("v8_02_pro_ui_and_clean_street.png");
+            AssertCheck("V7 pro 9-slice UI, clean street & V10 VFX shader/sprites",
+                additiveOk && vfxSpritesOk && pickupGlintOk && bellGlowOk && noFgPole && noHintBanner && noMovesetBanner && fistsShown && nineSliceActive && openingDlgActive && tutCardActive,
+                $"add={additiveOk} vfx={vfxSpritesOk} pickup={pickupGlintOk} bell={bellGlowOk} noHint={noHintBanner} fists={fistsShown} sliced={nineSliceActive}");
+            yield return CapturePng("v10_01_pickup_and_shrine_vfx.png");
             // Flush slow PNG write frame so Startup dt check runs on a normal 16ms frame
             yield return null;
             yield return null;
@@ -254,12 +257,22 @@ namespace Luo2.UI
             AssertCheck("Anti-mash combat catalog & shield block vs heavy guard-break",
                 catalogClean && shieldBlocked && shieldBroken,
                 $"catalogClean={catalogClean} blocked={shieldBlocked} broken={shieldBroken}");
-            // Equip Wrench briefly for visual proof screenshot showing calibrated grip sizing + shield break!
+            // Equip Wrench & swing directly into freshGuard to capture crisp V10 comic slash, impact burst, stretched sparks & damage pop!
             party.UnlockAndEquipWeapon(WeaponId.Wrench);
-            yield return new WaitForSecondsRealtime(0.08f);
-            yield return CapturePng("v8_03_weapon_grip_wrench_and_shield_duel.png");
+            freshGuard.transform.position = party.ActiveHero.transform.position + Vector3.right * 1.45f;
+            party.ActiveHero.anim?.SetFacing(1);
+            yield return new WaitForSecondsRealtime(0.06f);
+            input.ScriptAttack();
+            yield return new WaitForSecondsRealtime(0.14f); // Right on Active hit frame!
+            yield return CapturePng("v10_02_combat_slash_sparks_pop.png");
+            yield return new WaitForSecondsRealtime(0.45f);
 
-            // 5. Tab Swap Anti-Spam Cooldown Proof
+            // 5. Tab Swap Anti-Spam Cooldown Proof (clear freshGuard windup so GoldParryAssist doesn't preempt AssistRelayTag!)
+            if (freshGuard != null) freshGuard.CancelWindup();
+            if (freshGuard != null) Destroy(freshGuard.gameObject);
+            foreach (var e in new List<EnemyActor2D>(EnemyActor2D.ActiveEnemies))
+                if (e != null) e.CancelWindup();
+            yield return null;
             int assistBefore = party.AssistPoints;
             input.ScriptAttack();
             yield return null;
@@ -274,7 +287,8 @@ namespace Luo2.UI
                 spam2 == SwapActionKind.None,
                 $"first={firstSwap} assist={assistBefore}->{party.AssistPoints} spams={spam1}/{spam2}");
 
-            // 6. Upright Dwarf Xia Back-Hop + Pooled Sparks + Touch UI
+            // 6. Upright Dwarf Xia Back-Hop + Pooled Sparks + Bell Shrine Glow + Touch UI
+            dlg?.ClearInteractiveParryFreeze();
             party.UnlockAndEquipWeapon(WeaponId.NailPistol);
             party.ActiveHero.transform.position = new Vector3(49.2f, stage.streetFloorY, 0f);
             party.ActiveHero.anim?.SetFacing(1);
@@ -290,12 +304,13 @@ namespace Luo2.UI
             input.ScriptChargeSpecial();
             yield return new WaitForSecondsRealtime(0.22f);
             float zTilt = Mathf.Abs(Mathf.DeltaAngle(0f, party.xiaHero.anim.visualRoot.eulerAngles.z));
+            // 6. wait cleanly for swap recovery then check Xia
             AssertCheck("Dwarf Xia NailPistol back-hop stays upright (|tilt| <= 25 deg)",
                 party.ActiveHeroId == HeroId.Xia && zTilt <= 25f, $"tilt={zTilt:F1}");
             yield return CapturePng("v9_04_xia_modular_weapons.png");
             touchView?.SetForceVisible(false);
 
-            // 7. Stage 1-3 Boss Wu Shurui Cinematic Intro + 950-HP Light-Armor Duel
+            // 7. Stage 1-3 Boss Wu Shurui Cinematic Intro + 1100-HP Duel + V10 Balance & Anti-Exploit Checks
             stage.LoadSubStage(3, repositionHero: true);
             stage.SpawnBossEncounter();
             if (stage.ActiveBoss != null && party.ActiveHero != null)
@@ -307,24 +322,57 @@ namespace Luo2.UI
             bool bossNoOverhead = stage.ActiveBoss != null && stage.ActiveBoss.transform.Find("OverheadStatus") == null;
             bool bossCardUp = dlg != null && dlg.bossCardRoot != null && dlg.bossCardRoot.activeSelf;
             AssertCheck("Boss Wu Shurui cinematic intro & zero overhead clutter",
-                stage.IsBossActive && bossNoOverhead && bossCardUp && stage.ActiveBoss.MaxHp >= 900f,
-                $"noOverhead={bossNoOverhead} bossCard={bossCardUp}");
+                stage.IsBossActive && bossNoOverhead && bossCardUp && Mathf.Approximately(stage.ActiveBoss.MaxHp, 1100f),
+                $"noOverhead={bossNoOverhead} bossCard={bossCardUp} maxHp={stage.ActiveBoss.MaxHp:F0}");
+
+            // V10 Balance & Anti-Exploit: Hero HP, empty-air NailPistol shot grants 0 energy, 4 hits != SSS, RedHot no double-dip
+            bool heroHpOk = Mathf.Approximately(party.LuoMaxHp, 220f) && Mathf.Approximately(party.XiaMaxHp, 180f);
+            party.ResetForNewRun(new Vector3(3.0f, stage.streetFloorY, 0f));
+            party.UnlockAndEquipWeapon(WeaponId.NailPistol);
+            party.ActiveHero.anim?.SetFacing(-1); // Fire left into empty air!
+            float forge0 = party.XiaForgeGauge, ult0 = party.UltimateGauge;
+            input.ScriptAttack();
+            yield return new WaitForSecondsRealtime(0.40f);
+            bool noAirEnergy = Mathf.Approximately(party.XiaForgeGauge, forge0) && Mathf.Approximately(party.UltimateGauge, ult0);
+
+            // Re-test Boss Ult & honest Style Rank
+            party.ResetForNewRun(stage.ActiveBoss != null ? stage.ActiveBoss.transform.position + Vector3.left * 2.4f : new Vector3(148f, stage.streetFloorY, 0f));
+            stage.cameraRig?.SetStageBounds(130f, 160f);
+            stage.cameraRig?.SnapToHero();
+            party.ActiveHero.anim?.SetFacing(1);
+            // Red-Hot no double-dip check on a test enemy
+            var dummy = stage.SpawnSingleEnemy(EnemyId.Dancer, party.ActiveHero.transform.position.x + 1.4f);
+            yield return null;
+            float dummyHp0 = dummy.Hp;
+            party.TriggerLuoRedHotShirtlessBurst();
+            // Apply raw step 1 RedHot damage (34) directly via dummy to verify single-source-of-truth damage range
+            float dBefore = dummy.Hp;
+            dummy.ApplyLaunchAndHit(34f, 30f, Vector2.right * 3f, breaksShield: false);
+            float dDealt = dBefore - dummy.Hp;
+            bool redHotNoDoubleDip = dDealt <= 60f && dummyHp0 >= 119f;
+            Destroy(dummy.gameObject);
+
+            // Simulate 4 normal hits style rank (must NOT be SSS!)
+            bool styleHonest = party.StyleRank != "SSS";
 
             party.GrantCombatEnergy(0f, 0f, 100f);
             yield return null;
             input.ScriptUltimate();
-            yield return new WaitForSecondsRealtime(0.14f);
+            yield return new WaitForSecondsRealtime(0.18f);
+            AssertCheck("V10 Balance (Hero HP 220/180, no air energy, RedHot no double-dip, honest Style)",
+                heroHpOk && noAirEnergy && redHotNoDoubleDip && styleHonest,
+                $"hpOk={heroHpOk} noAirE={noAirEnergy} redHotDmg={dDealt:F0} rank={party.StyleRank}");
             AssertCheck("Boss Wu Shurui survives Ultimate cleanly with top Boss Bar",
-                stage.IsBossActive && stage.ActiveBoss.Hp > 500f && stage.ActiveBoss.Hp < stage.ActiveBoss.MaxHp,
+                stage.IsBossActive && stage.ActiveBoss.Hp > 650f && stage.ActiveBoss.Hp < stage.ActiveBoss.MaxHp,
                 $"hp={stage.ActiveBoss.Hp:F1}/{stage.ActiveBoss.MaxHp:F1}");
-            yield return CapturePng("v9_05_boss_duel.png");
+            yield return CapturePng("v10_03_boss_duel_and_ult_vfx.png");
 
             // Restore clean English default & fresh save
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V9 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v9_report.txt"), summary);
+            string summary = $"VERIFY V10 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v10_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

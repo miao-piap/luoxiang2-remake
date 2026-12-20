@@ -18,6 +18,7 @@ namespace Luo2.Gameplay
         public int pierceRemaining = 1;
 
         private float _life = 0.62f;
+        private bool _energyGranted;
         private readonly System.Collections.Generic.HashSet<EnemyActor2D> _hitSet =
             new System.Collections.Generic.HashSet<EnemyActor2D>();
 
@@ -46,6 +47,11 @@ namespace Luo2.Gameplay
                     Mathf.Abs(transform.position.y - ec.y) < 1.15f)
                 {
                     _hitSet.Add(enemy);
+                    if (!_energyGranted)
+                    {
+                        _energyGranted = true;
+                        HeroPartyDirector.Instance?.GrantCombatEnergy(0f, 5f, 4f);
+                    }
                     enemy.EmbedNail(dir, nailSprite);
                     enemy.TakeHit(damage, poiseDamage, dir, breaksShield: false, pinBriefly: pinsTarget);
                     AudioDirector.Instance?.Play(pinsTarget ? SfxId.NailPin : SfxId.HitFleshLight);

@@ -14,6 +14,7 @@ namespace Luo2.Gameplay
 
         private Vector3 _baseLocalPos;
         private bool _collected;
+        private float _glintTimer;
 
         private void Start()
         {
@@ -46,16 +47,23 @@ namespace Luo2.Gameplay
 
             if (glowRenderer != null)
             {
-                float pulse = 0.18f + 0.14f * (0.5f + 0.5f * Mathf.Sin(Time.time * 4.5f));
-                glowRenderer.color = new Color(1f, 0.88f, 0.36f, pulse);
+                float pulse = 0.34f + 0.14f * (0.5f + 0.5f * Mathf.Sin(Time.time * 3.8f));
+                glowRenderer.color = new Color(1f, 0.86f, 0.36f, pulse);
+            }
+
+            _glintTimer -= Time.deltaTime;
+            if (_glintTimer <= 0f)
+            {
+                _glintTimer = 0.90f;
+                GameFeelDirector.Instance?.EmitPickupBurst(transform.position + Vector3.up * 0.1f, new Color(1f, 0.90f, 0.42f, 0.9f), 1);
             }
 
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (hero != null && Vector2.Distance(hero.transform.position + Vector3.up * 0.8f, transform.position) <= 1.25f)
             {
                 _collected = true;
-                GameFeelDirector.Instance?.EmitPickupBurst(transform.position, new Color(1f, 0.86f, 0.30f, 1f), 14);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(1f, 0.86f, 0.25f, 0.90f), 1.8f, 0.22f);
+                GameFeelDirector.Instance?.EmitPickupBurst(transform.position, new Color(1f, 0.88f, 0.34f, 1f), 14);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(1f, 0.88f, 0.34f, 0.72f), 1.6f, 0.22f);
                 HeroPartyDirector.Instance.UnlockAndEquipWeapon(weaponId);
                 gameObject.SetActive(false);
             }

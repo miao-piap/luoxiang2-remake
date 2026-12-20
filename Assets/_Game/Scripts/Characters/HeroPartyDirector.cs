@@ -41,10 +41,10 @@ namespace Luo2.Gameplay
         public HeroController2D ActiveHero => ActiveHeroId == HeroId.Luo ? luoHero : xiaHero;
         public HeroController2D StandbyHero => ActiveHeroId == HeroId.Luo ? xiaHero : luoHero;
 
-        public float LuoHp { get; private set; } = 160f;
-        public float LuoMaxHp => 160f;
-        public float XiaHp { get; private set; } = 130f;
-        public float XiaMaxHp => 130f;
+        public float LuoHp { get; private set; } = 220f;
+        public float LuoMaxHp => 220f;
+        public float XiaHp { get; private set; } = 180f;
+        public float XiaMaxHp => 180f;
 
         public float ActiveHp => ActiveHeroId == HeroId.Luo ? LuoHp : XiaHp;
         public float ActiveMaxHp => ActiveHeroId == HeroId.Luo ? LuoMaxHp : XiaMaxHp;
@@ -96,12 +96,12 @@ namespace Luo2.Gameplay
         public int ComboHits { get; private set; }
         public float StyleScore { get; private set; }
         public string StyleRank =>
-            StyleScore >= 160f ? "SSS" :
-            StyleScore >= 115f ? "SS" :
-            StyleScore >= 80f  ? "S" :
-            StyleScore >= 50f  ? "A" :
-            StyleScore >= 25f  ? "B" :
-            StyleScore >= 10f  ? "C" : "";
+            StyleScore >= 275f ? "SSS" :
+            StyleScore >= 205f ? "SS" :
+            StyleScore >= 145f ? "S" :
+            StyleScore >= 95f  ? "A" :
+            StyleScore >= 55f  ? "B" :
+            StyleScore >= 25f  ? "C" : "";
 
         public int TotalParries { get; private set; }
         public int TotalChains { get; private set; }
@@ -123,6 +123,7 @@ namespace Luo2.Gameplay
         public void NotifyGuardBlockedLightHit() => OnGuardBlockedLightHit?.Invoke();
 
         private int _comboStep;
+        private int _consecutiveNormalStyleHits;
         private int _hitsTowardAssist;
         private float _comboResetTimer;
         private float _comboCommitLock;
@@ -181,6 +182,7 @@ namespace Luo2.Gameplay
             ChainTarget = null;
             ComboHits = 0;
             StyleScore = 0f;
+            _consecutiveNormalStyleHits = 0;
             LuoRageGauge = 0f;
             XiaForgeGauge = 0f;
             UltimateGauge = 0f;
@@ -227,7 +229,8 @@ namespace Luo2.Gameplay
             LuoRageGauge = 0f;
             _luoRedHotRemaining = CombatTuning.LuoRedHotDuration;
             TotalLuoRedHotBursts++;
-            AddStylePoints(35f);
+            _consecutiveNormalStyleHits = 0;
+            AddStylePoints(24f);
 
             luoHero?.anim?.SetAlternateForm(true);
             RefreshHeldWeaponVisuals();
@@ -258,7 +261,8 @@ namespace Luo2.Gameplay
             XiaForgeGauge = 0f;
             _xiaOverdriveRemaining = CombatTuning.XiaOverdriveDuration;
             TotalXiaOverdrives++;
-            AddStylePoints(35f);
+            _consecutiveNormalStyleHits = 0;
+            AddStylePoints(24f);
 
             xiaHero?.anim?.SetShoulderCannonActive(true);
             if (xiaHero != null && xiaHero.gameObject.activeInHierarchy)
@@ -266,7 +270,8 @@ namespace Luo2.Gameplay
                 Vector3 p = xiaHero.transform.position;
                 AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.08f);
                 GameFeelDirector.Instance?.TriggerShake(0.22f, 0.20f);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(p + Vector3.up * 1.0f, new Color(0.35f, 0.92f, 1f, 1f), 3.2f, 0.28f);
+                GameFeelDirector.Instance?.EmitElectricBurst(p + Vector3.up * 1.15f, new Color(0.35f, 0.92f, 1f, 1f), 14);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(p + Vector3.up * 1.0f, new Color(0.35f, 0.92f, 1f, 0.80f), 2.8f, 0.26f);
                 FireDwarfShoulderCannonVolley(2);
             }
             NotifyCallout(Loc.Get("call_xia_burst"), new Color(0.38f, 0.94f, 1f));
@@ -284,14 +289,17 @@ namespace Luo2.Gameplay
             xiaHero.anim?.TriggerShoulderCannonRecoil();
             int dir = xiaHero.Facing;
             Vector3 muzzle = xiaHero.transform.position + new Vector3(dir * 0.45f, 1.55f, 0f);
+            GameFeelDirector.Instance?.SpawnMuzzleFlash(muzzle, dir, new Color(0.40f, 0.94f, 1f, 1f));
 
             for (int i = 0; i < count; i++)
             {
                 var go = new GameObject("DwarfRuneBolt");
                 go.transform.position = muzzle + new Vector3(0f, i * 0.16f, 0f);
-                go.transform.localScale = Vector3.one * 0.82f;
+                go.transform.localScale = Vector3.one * 0.65f;
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = runeBoltSprite != null ? runeBoltSprite : Texture2DSpriteCache.WhiteSquare;
+                if (GameFeelDirector.Instance != null && GameFeelDirector.Instance.additiveVfxMaterial != null)
+                    sr.sharedMaterial = GameFeelDirector.Instance.additiveVfxMaterial;
                 sr.sortingOrder = SortingOrder.Projectiles + 1;
                 var bolt = go.AddComponent<DwarfRuneBolt2D>();
                 float spreadY = (i - (count - 1) * 0.5f) * 3.5f;
@@ -305,7 +313,8 @@ namespace Luo2.Gameplay
             if (!IsUltimateReady || ActiveHero == null) return false;
             UltimateGauge = 0f;
             TotalUltimatesUsed++;
-            AddStylePoints(55f);
+            _consecutiveNormalStyleHits = 0;
+            AddStylePoints(24f);
             GrantInvulnerability(1.1f);
 
             if (ActiveHeroId == HeroId.Luo)
@@ -330,15 +339,42 @@ namespace Luo2.Gameplay
 
             int dir = ActiveHero.Facing;
             Vector3 origin = ActiveHero.transform.position;
+            var hitCounts = new Dictionary<EnemyActor2D, int>();
             for (int wave = 0; wave < 3; wave++)
             {
-                Vector3 blastCenter = origin + new Vector3(dir * (1.5f + wave * 2.4f), 0.3f, 0f);
+                Vector3 blastCenter = origin + new Vector3(dir * (1.5f + wave * 2.4f), 0.15f, 0f);
                 GameFeelDirector.Instance?.TriggerShake(0.32f, 0.22f);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(blastCenter, new Color(1f, 0.38f, 0.14f, 0.98f), 3.4f + wave * 0.5f, 0.30f, flatGround: true);
-                GameFeelDirector.Instance?.SpawnSlashArc(blastCenter + Vector3.up * 0.9f, dir, new Color(1f, 0.78f, 0.22f), 2.3f, 35f);
-                DealRadial360Area(blastCenter + Vector3.up * 0.8f, 2.8f, 44f, 52f, new Vector2(dir * 13.5f, 9.5f), breaksShield: true, causesBowling: true);
+                GameFeelDirector.Instance?.SpawnGroundCrater(blastCenter, 1.35f + wave * 0.25f);
+                GameFeelDirector.Instance?.EmitFlameEmbers(blastCenter + Vector3.up * 0.55f, new Color(1f, 0.36f, 0.14f, 0.95f), 10);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(blastCenter, new Color(1f, 0.42f, 0.16f, 0.85f), 3.1f + wave * 0.45f, 0.28f, flatGround: true);
+                GameFeelDirector.Instance?.SpawnSlashArc(blastCenter + Vector3.up * 0.9f, dir, new Color(1f, 0.72f, 0.22f, 0.90f), 2.1f, 32f, isHeavy: true);
+                DealUltimateWaveArea(blastCenter + Vector3.up * 0.8f, 2.8f, 62f, 55f, new Vector2(dir * 13.5f, 9.5f), hitCounts);
                 yield return new WaitForSeconds(0.11f);
             }
+        }
+
+        private void DealUltimateWaveArea(Vector3 center, float radius, float baseDmg, float poise, Vector2 knockSpeed, Dictionary<EnemyActor2D, int> hitCounts)
+        {
+            BreakableProp2D.HitPropsNear(center, radius + 0.3f);
+            StreetHazard2D.TriggerHazardsNear(center, radius + 0.35f, ActiveHero != null ? ActiveHero.Facing : 1);
+            int hits = 0;
+            for (int i = EnemyActor2D.ActiveEnemies.Count - 1; i >= 0; i--)
+            {
+                var enemy = EnemyActor2D.ActiveEnemies[i];
+                if (enemy == null || enemy.IsDead) continue;
+                Vector3 ec = enemy.transform.position + Vector3.up * 0.95f;
+                if (Vector2.Distance(center, ec) <= radius)
+                {
+                    hitCounts.TryGetValue(enemy, out int c);
+                    hitCounts[enemy] = c + 1;
+                    float mult = c == 0 ? 1f : 0.85f;
+                    int outDir = enemy.transform.position.x >= center.x ? 1 : -1;
+                    enemy.ApplyLaunchAndHit(baseDmg * mult, poise, new Vector2(outDir * Mathf.Abs(knockSpeed.x), knockSpeed.y),
+                        breaksShield: true, startBowling: true);
+                    hits++;
+                }
+            }
+            RegisterLandedHits(hits, heavyFeel: true);
         }
 
         private IEnumerator XiaTenThousandNailsUltimateRoutine()
@@ -352,16 +388,18 @@ namespace Luo2.Gameplay
             int dir = ActiveHero.Facing;
             Vector3 origin = ActiveHero.transform.position;
             // Opening dwarven shock-mine launch!
-            GameFeelDirector.Instance?.SpawnShockwaveRing(origin + Vector3.up * 0.8f, new Color(1f, 0.86f, 0.24f, 0.98f), 3.6f, 0.26f);
-            DealRadial360Area(origin + Vector3.up * 0.9f, 3.2f, 28f, 36f, new Vector2(4.0f, 9.2f), breaksShield: true, causesBowling: false);
+            GameFeelDirector.Instance?.EmitElectricBurst(origin + Vector3.up * 0.8f, new Color(0.42f, 0.95f, 1f, 1f), 14);
+            GameFeelDirector.Instance?.SpawnShockwaveRing(origin + Vector3.up * 0.8f, new Color(1f, 0.86f, 0.24f, 0.85f), 3.2f, 0.24f);
+            DealRadial360Area(origin + Vector3.up * 0.9f, 3.2f, 38f, 36f, new Vector2(4.0f, 9.2f), breaksShield: true, causesBowling: false);
 
-            // Rapid 10-volley golden piercing rune-nail & homing bolt storm!
+            // Rapid 6-volley x 2 golden piercing rune-nail storm (13 dmg each -> ~170-194 max on Boss)!
             for (int i = 0; i < 6; i++)
             {
                 if (ActiveHero == null) break;
                 ActiveHero.anim?.PlayAttackPose(0.15f, useSecondaryPose: false, 5f, 20f, AttackMotionStyle.ShotgunNailFan);
-                SpawnNailProjectile(ActiveHero, dir, (i - 2.5f) * 5.0f, 25f, 18f, 16f, pins: true, pierce: 3);
-                SpawnNailProjectile(ActiveHero, dir, -(i - 2.5f) * 3.5f, 24f, 16f, 14f, pins: true, pierce: 3);
+                GameFeelDirector.Instance?.SpawnMuzzleFlash(ActiveHero.transform.position + new Vector3(dir * 0.86f, 1.15f, 0f), dir, new Color(1f, 0.90f, 0.35f, 1f));
+                SpawnNailProjectile(ActiveHero, dir, (i - 2.5f) * 5.0f, 25f, 13f, 14f, pins: true, pierce: 3);
+                SpawnNailProjectile(ActiveHero, dir, -(i - 2.5f) * 3.5f, 24f, 13f, 12f, pins: true, pierce: 3);
                 if (IsXiaOverdrive) FireDwarfShoulderCannonVolley(1);
                 yield return new WaitForSeconds(0.06f);
             }
@@ -433,7 +471,8 @@ namespace Luo2.Gameplay
                     if (_pendingIsSignature)
                     {
                         TotalSignatureMoves++;
-                        AddStylePoints(18f);
+                        _consecutiveNormalStyleHits = 0;
+                        AddStylePoints(16f);
                         GrantCombatEnergy(_pendingHeroId == HeroId.Luo ? 16f : 0f, _pendingHeroId == HeroId.Xia ? 16f : 0f, 12f);
                         if (_pendingHeroId == HeroId.Xia && IsXiaOverdrive)
                             FireDwarfShoulderCannonVolley(2);
@@ -490,16 +529,16 @@ namespace Luo2.Gameplay
             if (_midAttackWindowTimer > 0f) _midAttackWindowTimer -= dt;
             if (_invulnTimer > 0f) _invulnTimer -= dt;
 
-            // Tick Luo Red-Hot Shirtless Berserk Timer & Crimson Steam VFX!
+            // Tick Luo Red-Hot Shirtless Berserk Timer & Crimson Flame Embers VFX!
             if (_luoRedHotRemaining > 0f)
             {
                 _luoRedHotRemaining -= dt;
                 _luoSteamVfxTimer -= dt;
                 if (_luoSteamVfxTimer <= 0f && luoHero != null && luoHero.gameObject.activeInHierarchy)
                 {
-                    _luoSteamVfxTimer = 0.35f;
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(luoHero.transform.position + Vector3.up * 0.12f,
-                        new Color(1f, 0.26f, 0.12f, 0.55f), 1.85f, 0.28f, flatGround: true);
+                    _luoSteamVfxTimer = 0.18f;
+                    GameFeelDirector.Instance?.EmitFlameEmbers(luoHero.transform.position + Vector3.up * 0.85f,
+                        new Color(1f, 0.34f, 0.14f, 0.85f), 3);
                 }
                 if (_luoRedHotRemaining <= 0f)
                     EndLuoRedHot();
@@ -764,7 +803,8 @@ namespace Luo2.Gameplay
             if (goldAttacker != null && AssistPoints > 0)
             {
                 TotalParries++;
-                AddStylePoints(35f);
+                _consecutiveNormalStyleHits = 0;
+                AddStylePoints(26f);
                 GrantCombatEnergy(luoRage: 28f, xiaForge: 25f, ultimate: 26f);
                 SwapCooldownRemaining = 1.20f;
                 int dir = goldAttacker.transform.position.x >= pos.x ? 1 : -1;
@@ -795,7 +835,8 @@ namespace Luo2.Gameplay
             EnemyActor2D redAttacker = FindNearestEnemyInWindow(pos, 4.2f, goldParry: false);
             if (redAttacker != null)
             {
-                AddStylePoints(30f);
+                _consecutiveNormalStyleHits = 0;
+                AddStylePoints(22f);
                 GrantCombatEnergy(luoRage: 20f, xiaForge: 24f, ultimate: 22f);
                 SwapCooldownRemaining = 1.50f;
                 int dir = redAttacker.transform.position.x >= pos.x ? 1 : -1;
@@ -817,7 +858,8 @@ namespace Luo2.Gameplay
                 ChainTarget = null;
                 AssistPoints--;
                 TotalChains++;
-                AddStylePoints(40f);
+                _consecutiveNormalStyleHits = 0;
+                AddStylePoints(28f);
                 GrantCombatEnergy(luoRage: 24f, xiaForge: 24f, ultimate: 28f);
                 SwapCooldownRemaining = CombatTuning.SwapCooldown;
 
@@ -846,7 +888,8 @@ namespace Luo2.Gameplay
             {
                 AssistPoints--;
                 DualRelayCooldownRemaining = CombatTuning.DualRelayCooldown;
-                AddStylePoints(22f);
+                _consecutiveNormalStyleHits = 0;
+                AddStylePoints(18f);
                 GrantCombatEnergy(luoRage: 12f, xiaForge: 12f, ultimate: 12f);
                 ActivateSingleHero(standbyId, pos + Vector3.right * (facing * 0.55f), facing, cancelRelayGhost: false);
                 StartDualRelayGhost(outgoingHero, outgoingId, facing);
@@ -931,9 +974,9 @@ namespace Luo2.Gameplay
         {
             if (actor == null) return;
             int dir = actor.Facing;
-            float dmgMul = (heroId == HeroId.Luo && IsLuoRedHot) ? CombatTuning.LuoRedHotDamageMultiplier : 1f;
-            float finalDmg = step.Damage * dmgMul;
-            float finalPoise = step.PoiseDamage * (heroId == HeroId.Luo && IsLuoRedHot ? 1.4f : 1f);
+            // CombatCatalog.LuoRedHotBerserkMoveset is the single source of truth (no double multiplier!)
+            float finalDmg = step.Damage;
+            float finalPoise = step.PoiseDamage;
 
             bool secondaryPose = step.Style == AttackMotionStyle.OverheadSmash
                                  || step.Style == AttackMotionStyle.SlideCharge
@@ -953,26 +996,32 @@ namespace Luo2.Gameplay
                 {
                     NailAmmo--;
                     AudioDirector.Instance?.Play(SfxId.NailFire);
-                    GameFeelDirector.Instance?.SpawnSlashArc(actor.transform.position + new Vector3(dir * 0.98f, 1.15f, 0f), dir, new Color(1f, 0.90f, 0.35f), 0.72f, 0f);
+                    Vector3 muzzlePos = actor.transform.position + new Vector3(dir * 0.88f, 1.15f, 0f);
+                    GameFeelDirector.Instance?.SpawnMuzzleFlash(muzzlePos, dir, new Color(1f, 0.90f, 0.35f, 1f));
                     if (step.Style == AttackMotionStyle.ShotgunNailFan)
                     {
-                        int pellets = step.Damage >= 26f ? 5 : 3;
+                        bool heavyFan = step.Damage >= 45f;
+                        int pellets = heavyFan ? 5 : 3;
+                        float pelletDmg = finalDmg / pellets;
                         for (int i = 0; i < pellets; i++)
                         {
                             float ang = (i - (pellets - 1) * 0.5f) * 8.5f;
-                            SpawnNailProjectile(actor, dir, ang, 17f, finalDmg * 0.55f, finalPoise * 0.45f, pins: true, pierce: 1);
+                            SpawnNailProjectile(actor, dir, ang, 17f, pelletDmg, finalPoise * 0.40f, pins: true, pierce: 1);
                         }
-                        GameFeelDirector.Instance?.SpawnShockwaveRing(actor.transform.position + new Vector3(dir * 1.1f, 1.0f, 0f), slashColor, 1.9f, 0.16f);
-                        DealMeleeArea(actor.transform.position + new Vector3(dir * 1.2f, 1.0f, 0f), 1.45f, finalDmg * 0.5f, finalPoise,
-                            new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false);
+                        if (!heavyFan)
+                        {
+                            GameFeelDirector.Instance?.SpawnShockwaveRing(actor.transform.position + new Vector3(dir * 1.1f, 1.0f, 0f), slashColor, 1.6f, 0.15f);
+                            DealMeleeArea(actor.transform.position + new Vector3(dir * 1.2f, 1.0f, 0f), 1.45f, finalDmg * 0.25f, finalPoise * 0.6f,
+                                new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false);
+                        }
                     }
                     else
                     {
-                        int burst = step.Damage >= 24f ? 3 : 1;
+                        int burst = step.Damage >= 40f ? 3 : 1;
                         for (int b = 0; b < burst; b++)
                         {
-                            SpawnNailProjectile(actor, dir, (b - (burst - 1) * 0.5f) * 3.5f, 24f, finalDmg * (burst > 1 ? 0.65f : 1f),
-                                finalPoise * 0.55f, pins: true, pierce: 2);
+                            SpawnNailProjectile(actor, dir, (b - (burst - 1) * 0.5f) * 3.5f, 24f, finalDmg / burst,
+                                finalPoise * 0.65f, pins: true, pierce: 2);
                         }
                     }
                     return;
@@ -985,33 +1034,33 @@ namespace Luo2.Gameplay
             switch (step.Style)
             {
                 case AttackMotionStyle.Whirlwind360:
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + Vector3.up * 0.9f, slashColor, step.Reach * 1.35f, 0.22f);
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.9f, 1.0f, 0f), dir, slashColor, 1.65f);
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(-dir * 0.9f, 1.0f, 0f), -dir, slashColor, 1.65f);
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + Vector3.up * 0.9f, slashColor, step.Reach * 1.20f, 0.20f);
+                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + Vector3.up * 0.95f, dir, slashColor, 1.75f, 0f, isHeavy: true, isSpin: true);
                     DealRadial360Area(heroPos + Vector3.up * 0.95f, step.Reach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, step.CausesWallBowling);
                     break;
 
                 case AttackMotionStyle.HookPull:
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 2.2f, 1.0f, 0f), -dir, slashColor, 2.0f);
+                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 2.1f, 1.0f, 0f), -dir, slashColor, 1.85f, 0f, isHeavy: true);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 0.95f, 0f), step.Reach * 0.62f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false);
                     break;
 
                 case AttackMotionStyle.OverheadSmash:
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 1.1f, 1.15f, 0f), dir, slashColor, 1.95f, -32f);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + new Vector3(dir * 1.25f, 0.15f, 0f), slashColor, step.Reach * 1.2f, 0.26f, flatGround: true);
+                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 1.1f, 1.15f, 0f), dir, slashColor, 1.90f, -32f, isHeavy: true);
+                    GameFeelDirector.Instance?.SpawnGroundCrater(heroPos + new Vector3(dir * 1.25f, 0.04f, 0f), 1.05f);
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), slashColor, step.Reach * 1.15f, 0.24f, flatGround: true);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 0.85f, 0f), step.Reach * 0.78f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, step.CausesWallBowling);
                     break;
 
                 case AttackMotionStyle.UppercutLaunch:
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.75f, 45f);
+                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.65f, 45f, isHeavy: step.BreaksShield);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 1.05f, 0f), step.Reach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false);
                     break;
 
                 default:
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), dir, slashColor, 1.50f);
+                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.CausesWallBowling);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), step.Reach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, step.CausesWallBowling);
                     break;
@@ -1036,7 +1085,6 @@ namespace Luo2.Gameplay
             nail.poiseDamage = poise;
             nail.pinsTarget = pins;
             nail.pierceRemaining = pierce;
-            GrantCombatEnergy(0f, 7f, 5f);
         }
 
         private void HandleMeteorSlamImpact(HeroController2D hero, Vector3 impactPos)
@@ -1044,7 +1092,8 @@ namespace Luo2.Gameplay
             AudioDirector.Instance?.Play(SfxId.HitFleshHeavy);
             GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopHeavy);
             GameFeelDirector.Instance?.TriggerShake(0.28f, 0.24f);
-            GameFeelDirector.Instance?.SpawnShockwaveRing(impactPos + Vector3.up * 0.15f, new Color(1f, 0.74f, 0.20f, 0.96f), 3.4f, 0.28f, flatGround: true);
+            GameFeelDirector.Instance?.SpawnGroundCrater(impactPos + Vector3.up * 0.04f, 1.45f);
+            GameFeelDirector.Instance?.SpawnShockwaveRing(impactPos + Vector3.up * 0.12f, new Color(1f, 0.74f, 0.20f, 0.85f), 3.1f, 0.26f, flatGround: true);
             DealRadial360Area(impactPos + Vector3.up * 0.7f, 2.75f, 40f, 52f, new Vector2(7.5f, 8.8f), breaksShield: true, causesBowling: true);
             NotifyCallout(Loc.Get("call_slam"), new Color(1f, 0.76f, 0.22f));
         }
@@ -1103,16 +1152,28 @@ namespace Luo2.Gameplay
                 if (AssistPoints < CombatTuning.MaxAssistPoints)
                     AssistPoints++;
             }
-            AddStylePoints(hits * (heavyFeel ? 11f : 7f));
+            if (heavyFeel)
+            {
+                _consecutiveNormalStyleHits = 0;
+                AddStylePoints(hits * 9f);
+            }
+            else
+            {
+                _consecutiveNormalStyleHits += hits;
+                float perHit = _consecutiveNormalStyleHits <= 6 ? 6f : 3f;
+                AddStylePoints(hits * perHit);
+            }
             _comboCounterDecay = 3.5f;
             if (NailAmmo < CombatTuning.NailPistolMaxAmmo)
                 NailAmmo = Mathf.Min(CombatTuning.NailPistolMaxAmmo, NailAmmo + 1);
 
-            // Feed active hero's unique gauge + shared ultimate gauge!
+            // Cap multi-hit energy scaling so hitting a crowd doesn't grant instant full Ult!
+            int capped = Mathf.Min(hits, 2);
+            float traitGain = capped * (heavyFeel ? 9f : 6f);
             if (ActiveHeroId == HeroId.Luo)
-                GrantCombatEnergy(luoRage: hits * (heavyFeel ? 14f : 9f), xiaForge: 0f, ultimate: hits * 8f);
+                GrantCombatEnergy(luoRage: traitGain, xiaForge: 0f, ultimate: capped * 5f);
             else
-                GrantCombatEnergy(luoRage: 0f, xiaForge: hits * 11f, ultimate: hits * 8f);
+                GrantCombatEnergy(luoRage: 0f, xiaForge: traitGain, ultimate: capped * 5f);
 
             AudioDirector.Instance?.Play(heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight);
             float hitstop = _pendingIsFinisher ? 0.095f : (heavyFeel ? CombatTuning.HitstopHeavy : CombatTuning.HitstopLight);
@@ -1122,7 +1183,7 @@ namespace Luo2.Gameplay
 
         private void AddStylePoints(float pts)
         {
-            StyleScore = Mathf.Min(220f, StyleScore + pts);
+            StyleScore = Mathf.Min(320f, StyleScore + pts);
             _comboCounterDecay = 3.8f;
         }
 
@@ -1154,7 +1215,7 @@ namespace Luo2.Gameplay
             if (luoSuperArmor)
                 amount *= 0.65f; // Red-hot shirtless Luo shrugs off pain with super-armor!
             else
-                StyleScore = Mathf.Max(0f, StyleScore - 20f);
+                StyleScore = Mathf.Max(0f, StyleScore - 35f);
 
             if (ActiveHeroId == HeroId.Luo)
             {

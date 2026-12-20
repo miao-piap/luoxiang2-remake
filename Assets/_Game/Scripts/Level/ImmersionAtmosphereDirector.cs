@@ -13,6 +13,7 @@ namespace Luo2.Gameplay
     {
         public Image vignetteOverlay;
         public Sprite moteSprite;
+        public Material moteMaterial;
         public int moteCount = 28;
 
         private struct Mote
@@ -40,10 +41,11 @@ namespace Luo2.Gameplay
                 go.transform.SetParent(root, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = moteSprite;
+                if (moteMaterial != null) sr.sharedMaterial = moteMaterial;
                 sr.sortingOrder = SortingOrder.CombatVfx + 6;
-                float sz = Random.Range(0.03f, 0.08f);
+                float sz = Random.Range(0.08f, 0.16f);
                 go.transform.localScale = new Vector3(sz, sz, 1f);
-                float a = Random.Range(0.16f, 0.42f);
+                float a = Random.Range(0.14f, 0.32f);
                 sr.color = i % 3 == 0
                     ? new Color(1f, 0.72f, 0.34f, a)
                     : new Color(1f, 0.90f, 0.68f, a);

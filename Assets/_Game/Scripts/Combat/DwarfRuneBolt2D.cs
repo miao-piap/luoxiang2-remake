@@ -9,8 +9,8 @@ namespace Luo2.Gameplay
     /// </summary>
     public sealed class DwarfRuneBolt2D : MonoBehaviour
     {
-        public float damage = 14f;
-        public float poiseDamage = 12f;
+        public float damage = 10f;
+        public float poiseDamage = 8f;
         public float speed = 17.5f;
         public Vector2 velocity;
 
@@ -62,7 +62,8 @@ namespace Luo2.Gameplay
                 if (Vector2.Distance(transform.position, ec) <= 0.78f)
                 {
                     enemy.TakeHit(damage, poiseDamage, dir, breaksShield: true, pinBriefly: false);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(0.38f, 0.92f, 1f, 0.9f), 1.15f, 0.16f);
+                    GameFeelDirector.Instance?.EmitElectricBurst(transform.position, new Color(0.38f, 0.94f, 1f, 1f), 6);
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(0.38f, 0.92f, 1f, 0.72f), 1.05f, 0.14f);
                     AudioDirector.Instance?.Play(SfxId.HitFleshLight, 0.12f);
                     Destroy(gameObject);
                     return;
