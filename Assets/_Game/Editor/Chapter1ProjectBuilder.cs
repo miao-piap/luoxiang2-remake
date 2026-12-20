@@ -55,12 +55,13 @@ namespace Luo2.Editor
             Sprite hellfireOrbSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_hellfire_orb.png");
             Sprite bellIntactSpr = LoadSprite("Assets/_Game/Art/Props/icon_bell_intact.png");
             Sprite bellShatterSpr = LoadSprite("Assets/_Game/Art/Props/vfx_bell_shatter.png");
+            Sprite parryGlintSpr = LoadSprite("Assets/_Game/Art/UI/vfx_parry_glint.png");
 
             // 1. Save 4-phase stride Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
-            GameObject dancerPrefab = CreateEnemyPrefab("Enemy_Dancer", EnemyId.Dancer, "Dancer", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, null);
-            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, null);
-            GameObject deliveryPrefab = CreateEnemyPrefab("Enemy_Delivery", EnemyId.Delivery, "Delivery", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, null);
-            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, hellfireOrbSpr);
+            GameObject dancerPrefab = CreateEnemyPrefab("Enemy_Dancer", EnemyId.Dancer, "Dancer", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null);
+            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null);
+            GameObject deliveryPrefab = CreateEnemyPrefab("Enemy_Delivery", EnemyId.Delivery, "Delivery", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null);
+            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, ringSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, hellfireOrbSpr);
 
             // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
             GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, 13.0f, shadowSpr, anchorJson);
@@ -94,15 +95,15 @@ namespace Luo2.Editor
             var camRig = camGo.AddComponent<ParallaxCameraRig2D>();
             camRig.targetCamera = cam;
             camRig.minWorldX = 0f;
-            camRig.maxWorldX = 57.6f;
+            camRig.maxWorldX = 160.0f;
             camRig.fixedCameraY = 0f;
             camRig.baseOrthoSize = 5.4f;
 
             var envRoot = new GameObject("Environment_2DParallax");
             var skyLayer = BuildTiledBackgroundStrip("SkyFar_Layer", "Assets/_Game/Art/Backgrounds/bg_sky_far.png",
-                SortingOrder.SkyFar, 3, 38.4f, 0.35f, envRoot.transform);
+                SortingOrder.SkyFar, 5, 38.4f, 0.35f, envRoot.transform);
             var streetLayer = BuildTiledBackgroundStrip("StreetMain_Layer", "Assets/_Game/Art/Backgrounds/bg_street_main.png",
-                SortingOrder.StreetMain, 3, 38.4f, 0f, envRoot.transform);
+                SortingOrder.StreetMain, 5, 38.4f, 0f, envRoot.transform);
 
             camRig.layers = new[]
             {
@@ -129,25 +130,34 @@ namespace Luo2.Editor
 
             var interactablesRoot = new GameObject("StageInteractables").transform;
             var pickupWrench = CreateWeaponPickup("Pickup_PipeWrench", WeaponId.Wrench, party.wrenchSprite, circleSpr,
-                new Vector3(6.6f, FloorY + 0.68f, 0f), interactablesRoot);
+                new Vector3(7.5f, FloorY + 0.68f, 0f), interactablesRoot);
             var pickupHammer = CreateWeaponPickup("Pickup_OctagonHammer", WeaponId.Hammer, party.hammerSprite, circleSpr,
-                new Vector3(19.5f, -0.35f + 0.72f, 0f), interactablesRoot);
+                new Vector3(60.5f, -0.45f + 0.72f, 0f), interactablesRoot);
             var pickupPistol = CreateWeaponPickup("Pickup_NailPistol", WeaponId.NailPistol, party.pistolSprite, circleSpr,
-                new Vector3(29.8f, FloorY + 0.68f, 0f), interactablesRoot);
+                new Vector3(84.5f, FloorY + 0.68f, 0f), interactablesRoot);
 
             var bellSpr = LoadSprite("Assets/_Game/Art/Props/prop_bell_shrine.png");
-            var bellCp = CreateCheckpointShrine("BellShrine_Checkpoint1", 1, bellSpr, circleSpr,
-                new Vector3(27.2f, FloorY, 0f), interactablesRoot);
+            var bellCp1 = CreateCheckpointShrine("BellShrine_Checkpoint1", 1, bellSpr, circleSpr,
+                new Vector3(50.0f, FloorY, 0f), interactablesRoot);
+            var bellCp2 = CreateCheckpointShrine("BellShrine_Checkpoint2", 2, bellSpr, circleSpr,
+                new Vector3(104.0f, FloorY, 0f), interactablesRoot);
+            var bellCp3 = CreateCheckpointShrine("BellShrine_Checkpoint3", 3, bellSpr, circleSpr,
+                new Vector3(132.0f, FloorY, 0f), interactablesRoot);
 
             var crateSpr = LoadSprite("Assets/_Game/Art/Props/prop_crate.png");
             var crates = new[]
             {
-                CreateBreakableCrate("Crate_01", crateSpr, new Vector3(13.5f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_02", crateSpr, new Vector3(25.0f, FloorY, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_03", crateSpr, new Vector3(42.5f, FloorY, 0f), interactablesRoot)
+                CreateBreakableCrate("Crate_01", crateSpr, new Vector3(16.5f, FloorY, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_02", crateSpr, new Vector3(36.0f, FloorY, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_03", crateSpr, new Vector3(56.0f, FloorY, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_04", crateSpr, new Vector3(74.0f, FloorY, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_05", crateSpr, new Vector3(96.0f, FloorY, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_06", crateSpr, new Vector3(116.0f, FloorY, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_07", crateSpr, new Vector3(134.0f, FloorY, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_08", crateSpr, new Vector3(140.0f, FloorY, 0f), interactablesRoot)
             };
 
-            // Interactive Street Hazards (Fire Hydrants, High-Voltage Power Boxes, Kickable Delivery Scooters!)
+            // Interactive Street Hazards (keep Boss Arena x >= 140 clear of parked scooters!)
             Sprite hydrantSpr = LoadSprite("Assets/_Game/Art/Props/hazard_hydrant.png");
             Sprite geyserSpr = LoadSprite("Assets/_Game/Art/Props/vfx_water_geyser.png");
             Sprite powerboxSpr = LoadSprite("Assets/_Game/Art/Props/hazard_powerbox.png");
@@ -155,40 +165,127 @@ namespace Luo2.Editor
 
             var hazards = new[]
             {
-                CreateStreetHazard("Hazard_FireHydrant_1", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(9.8f, FloorY, 0f), 0.56f, interactablesRoot),
-                CreateStreetHazard("Hazard_ParkedScooter_1", StreetHazardKind.ParkedScooter, scooterSpr, null, ringSpr, new Vector3(18.2f, FloorY, 0f), 0.72f, interactablesRoot),
-                CreateStreetHazard("Hazard_PowerBox_1", StreetHazardKind.ElectricPowerBox, powerboxSpr, null, ringSpr, new Vector3(23.2f, FloorY, 0f), 0.65f, interactablesRoot),
-                CreateStreetHazard("Hazard_FireHydrant_2", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(37.8f, FloorY, 0f), 0.56f, interactablesRoot),
-                CreateStreetHazard("Hazard_ParkedScooter_2", StreetHazardKind.ParkedScooter, scooterSpr, null, ringSpr, new Vector3(34.5f, FloorY, 0f), 0.72f, interactablesRoot),
-                CreateStreetHazard("Hazard_PowerBox_2", StreetHazardKind.ElectricPowerBox, powerboxSpr, null, ringSpr, new Vector3(47.2f, FloorY, 0f), 0.65f, interactablesRoot)
+                CreateStreetHazard("Hazard_FireHydrant_1", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(14.0f, FloorY, 0f), 0.56f, interactablesRoot),
+                CreateStreetHazard("Hazard_ParkedScooter_1", StreetHazardKind.ParkedScooter, scooterSpr, null, ringSpr, new Vector3(28.5f, FloorY, 0f), 0.72f, interactablesRoot),
+                CreateStreetHazard("Hazard_PowerBox_1", StreetHazardKind.ElectricPowerBox, powerboxSpr, null, ringSpr, new Vector3(44.0f, FloorY, 0f), 0.65f, interactablesRoot),
+                CreateStreetHazard("Hazard_FireHydrant_2", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(64.5f, FloorY, 0f), 0.56f, interactablesRoot),
+                CreateStreetHazard("Hazard_PowerBox_2", StreetHazardKind.ElectricPowerBox, powerboxSpr, null, ringSpr, new Vector3(79.5f, FloorY, 0f), 0.65f, interactablesRoot),
+                CreateStreetHazard("Hazard_ParkedScooter_2", StreetHazardKind.ParkedScooter, scooterSpr, null, ringSpr, new Vector3(88.0f, FloorY, 0f), 0.72f, interactablesRoot),
+                CreateStreetHazard("Hazard_FireHydrant_3", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(98.5f, FloorY, 0f), 0.56f, interactablesRoot),
+                CreateStreetHazard("Hazard_PowerBox_3", StreetHazardKind.ElectricPowerBox, powerboxSpr, null, ringSpr, new Vector3(118.0f, FloorY, 0f), 0.65f, interactablesRoot),
+                CreateStreetHazard("Hazard_ParkedScooter_3", StreetHazardKind.ParkedScooter, scooterSpr, null, ringSpr, new Vector3(126.5f, FloorY, 0f), 0.72f, interactablesRoot),
+                CreateStreetHazard("Hazard_FireHydrant_4", StreetHazardKind.FireHydrant, hydrantSpr, geyserSpr, ringSpr, new Vector3(139.0f, FloorY, 0f), 0.56f, interactablesRoot)
             };
 
             var stage = systemsGo.AddComponent<Chapter1StageDirector>();
             stage.cameraRig = camRig;
             stage.fullStageMinX = 0f;
-            stage.fullStageMaxX = 57.6f;
+            stage.fullStageMaxX = 160.0f;
             stage.streetFloorY = FloorY;
             stage.enemyPrefabs = new[] { dancerPrefab, guardPrefab, deliveryPrefab, wuShuruiPrefab };
             stage.weaponPickups = new[] { pickupWrench, pickupHammer, pickupPistol };
-            stage.checkpoints = new[] { bellCp };
+            stage.checkpoints = new[] { bellCp1, bellCp2, bellCp3 };
             stage.breakables = crates;
             stage.streetHazards = hazards;
-            stage.bossSpawnX = 48.5f;
-            stage.spawnTable = new[]
+            stage.bossTriggerX = 145.0f;
+            stage.bossSpawnX = 152.0f;
+            stage.waveZones = new[]
             {
-                // Stage 1-1: Basic Tutorial
-                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 10.8f, subStage = 1 },
-                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 15.5f, subStage = 1 },
-                // Stage 1-2: Gold Parry & Interactive Street Hazards
-                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 22.2f, subStage = 2 },
-                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 25.0f, subStage = 2 },
-                new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 31.5f, subStage = 2 },
-                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 35.5f, subStage = 2 },
-                // Stage 1-3: Climax Prelude -> Tiefling Boss Wu Shurui
-                new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 36.5f, subStage = 3 },
-                new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 40.5f, subStage = 3 },
-                new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 44.0f, subStage = 3 }
+                new WaveZoneSpec
+                {
+                    subStage = 1, triggerX = 6f, lockMinX = 0f, lockMaxX = 22f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 11.5f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 15.5f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 18.5f, subStage = 1 }
+                    }
+                },
+                new WaveZoneSpec
+                {
+                    subStage = 1, triggerX = 26f, lockMinX = 18f, lockMaxX = 40f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 29.5f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 32.5f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 35.5f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 37.5f, subStage = 1 }
+                    }
+                },
+                new WaveZoneSpec
+                {
+                    subStage = 1, triggerX = 42f, lockMinX = 32f, lockMaxX = 54f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 44.5f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 47.5f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 49.5f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 51.0f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 52.0f, subStage = 1 }
+                    }
+                },
+                new WaveZoneSpec
+                {
+                    subStage = 2, triggerX = 58f, lockMinX = 50f, lockMaxX = 74f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 63.0f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 66.0f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 68.5f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 71.0f, subStage = 2 }
+                    }
+                },
+                new WaveZoneSpec
+                {
+                    subStage = 2, triggerX = 78f, lockMinX = 70f, lockMaxX = 94f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 82.5f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 85.0f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 87.5f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 90.0f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 91.5f, subStage = 2 }
+                    }
+                },
+                new WaveZoneSpec
+                {
+                    subStage = 2, triggerX = 94f, lockMinX = 86f, lockMaxX = 108f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 98.0f,  subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 100.5f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 102.5f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 104.0f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 105.5f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 106.5f, subStage = 2 }
+                    }
+                },
+                new WaveZoneSpec
+                {
+                    subStage = 3, triggerX = 114f, lockMinX = 106f, lockMaxX = 130f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 118.5f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 121.0f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 123.5f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 125.5f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 127.5f, subStage = 3 }
+                    }
+                },
+                new WaveZoneSpec
+                {
+                    subStage = 3, triggerX = 132f, lockMinX = 124f, lockMaxX = 148f,
+                    spawns = new[]
+                    {
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 136.5f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 139.5f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 142.0f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 144.5f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 146.0f, subStage = 3 }
+                    }
+                }
             };
+            stage.spawnTable = new EnemySpawnPoint[0];
 
             Font font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/SmileySans-Oblique.ttf");
             if (font == null)
@@ -199,7 +296,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V3 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V4 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -271,7 +368,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "3.0.0";
+            PlayerSettings.bundleVersion = "4.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -479,7 +576,7 @@ namespace Luo2.Editor
 
         private static GameObject CreateEnemyPrefab(string prefabName, EnemyId id, string folder,
             Sprite shadowSpr, Sprite circleSpr, Sprite ringSpr, Sprite mealBoxSpr, Sprite nailSpr,
-            Sprite bellIntactSpr, Sprite bellShatterSpr, Sprite hellfireOrbSpr)
+            Sprite bellIntactSpr, Sprite bellShatterSpr, Sprite parryGlintSpr, Sprite hellfireOrbSpr)
         {
             var root = new GameObject(prefabName);
             var rb = root.AddComponent<Rigidbody2D>();
@@ -528,6 +625,7 @@ namespace Luo2.Editor
             actor.nailStuckSprite = nailSpr;
             actor.bellIntactSprite = bellIntactSpr;
             actor.bellShatterSprite = bellShatterSpr;
+            actor.parryGlintSprite = parryGlintSpr;
             actor.hellfireOrbSprite = hellfireOrbSpr;
 
             string outPath = $"{PrefabDir}/{prefabName}.prefab";
@@ -577,17 +675,23 @@ namespace Luo2.Editor
         {
             var floorGo = new GameObject("Sidewalk_GroundCollider");
             floorGo.transform.SetParent(parent, false);
-            floorGo.transform.position = new Vector3(28.8f, FloorY - 1.0f, 0f);
+            floorGo.transform.position = new Vector3(80f, FloorY - 1.0f, 0f);
             var floorCol = floorGo.AddComponent<BoxCollider2D>();
-            floorCol.size = new Vector2(80f, 2.0f);
+            floorCol.size = new Vector2(180f, 2.0f);
 
             Sprite awningSpr = LoadSprite("Assets/_Game/Art/Props/prop_awning_platform.png");
             Vector2[] platformPositions =
             {
-                new Vector2(11.5f, -1.05f),
-                new Vector2(19.5f, -0.35f),
-                new Vector2(34.5f, -0.95f),
-                new Vector2(44.0f, -0.35f)
+                new Vector2(12.5f, -1.05f),
+                new Vector2(24.5f, -0.45f),
+                new Vector2(40.0f, -1.05f),
+                new Vector2(60.5f, -0.45f),
+                new Vector2(76.0f, -1.05f),
+                new Vector2(92.0f, -0.45f),
+                new Vector2(112.0f, -1.05f),
+                new Vector2(128.0f, -0.45f),
+                new Vector2(142.0f, -1.05f),
+                new Vector2(154.0f, -0.45f)
             };
 
             for (int i = 0; i < platformPositions.Length; i++)
@@ -619,10 +723,11 @@ namespace Luo2.Editor
 
             var glowGo = new GameObject("GlowHalo");
             glowGo.transform.SetParent(go.transform, false);
-            glowGo.transform.localScale = new Vector3(0.95f, 0.95f, 1f);
+            glowGo.transform.localPosition = new Vector3(0f, -0.58f, 0f);
+            glowGo.transform.localScale = new Vector3(0.18f, 0.06f, 1f);
             var glowSr = glowGo.AddComponent<SpriteRenderer>();
             glowSr.sprite = glowSpr;
-            glowSr.color = new Color(1f, 0.84f, 0.25f, 0.50f);
+            glowSr.color = new Color(1f, 0.88f, 0.36f, 0.24f);
             glowSr.sortingOrder = SortingOrder.Pickups - 1;
 
             var iconGo = new GameObject("WeaponIcon");

@@ -237,15 +237,15 @@ MonoBehaviour:
   attackFingerSprite: {fileID: 21300000, guid: f5bc592b03679494cad2e723ea4d9a90, type: 3}
   attack2FingerSprite: {fileID: 21300000, guid: 7917389f42c65f74ca013cb8612542e9, type: 3}
   hurtFingerSprite: {fileID: 21300000, guid: ebcb78f4dbbe6da4295bbf0addb4a93d, type: 3}
-  idleGrip: {x: 0.52, y: 1.0343}
+  idleGrip: {x: 0.4743, y: 1.1143}
   runGrips:
-  - {x: 0.6057, y: 1.0286}
-  - {x: 0.36, y: 1.0171}
-  - {x: 0.5829, y: 1.0114}
-  - {x: 0.6229, y: 1.0514}
-  attackGrip: {x: 0.7257, y: 1.1314}
-  attack2Grip: {x: 0.2971, y: 0.88}
-  hurtGrip: {x: 0.4229, y: 1}
+  - {x: 0.4914, y: 1.0743}
+  - {x: 0.2971, y: 1.0343}
+  - {x: 0.48, y: 1.0514}
+  - {x: 0.52, y: 1.0857}
+  attackGrip: {x: 0.6629, y: 1.2286}
+  attack2Grip: {x: 0.3257, y: 1.04}
+  hurtGrip: {x: 0.3714, y: 1.0286}
   visualRoot: {fileID: 3052443628870488009}
   bodyRenderer: {fileID: 3182732660271234657}
   fingerOverlayRenderer: {fileID: 5945797677814652197}

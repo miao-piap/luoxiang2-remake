@@ -68,11 +68,12 @@ namespace Luo2.Gameplay
 
         public int AssistPoints { get; private set; } = CombatTuning.StartAssistPoints;
         public float SwapCooldownRemaining { get; private set; }
+        public float DualRelayCooldownRemaining { get; private set; }
         public float SwapCooldownRatio => Mathf.Clamp01(SwapCooldownRemaining / CombatTuning.SwapCooldown);
 
         public float ChainWindowRemaining { get; private set; }
         public EnemyActor2D ChainTarget { get; private set; }
-        public bool IsChainReady => ChainWindowRemaining > 0f && ChainTarget != null && !ChainTarget.IsDead;
+        public bool IsChainReady => ChainWindowRemaining > 0f && ChainTarget != null && !ChainTarget.IsDead && !ChainTarget.ChainConsumed;
 
         public bool IsGoldParryAvailableNearHero
         {
@@ -110,6 +111,7 @@ namespace Luo2.Gameplay
         public event Action OnBothHeroesDown;
 
         private int _comboStep;
+        private int _hitsTowardAssist;
         private float _comboResetTimer;
         private float _attackCooldown;
         private float _midAttackWindowTimer;
@@ -148,7 +150,9 @@ namespace Luo2.Gameplay
             LuoHp = LuoMaxHp;
             XiaHp = XiaMaxHp;
             AssistPoints = CombatTuning.StartAssistPoints;
+            _hitsTowardAssist = 0;
             SwapCooldownRemaining = 0f;
+            DualRelayCooldownRemaining = 0f;
             ChainWindowRemaining = 0f;
             ChainTarget = null;
             ComboHits = 0;
@@ -296,7 +300,7 @@ namespace Luo2.Gameplay
             NotifyCallout(Loc.Get("call_luo_ult"), new Color(1f, 0.35f, 0.16f));
             AudioDirector.Instance?.Play(SfxId.ShieldBreak, -0.12f);
             GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
-            ActiveHero.anim?.PlayAttackPose(0.65f, useSecondaryPose: true, 110f, -65f);
+            ActiveHero.anim?.PlayAttackPose(0.65f, useSecondaryPose: true, 110f, -65f, AttackMotionStyle.OverheadSmash);
             GrantCombatEnergy(luoRage: 45f, xiaForge: 0f, ultimate: 0f);
 
             int dir = ActiveHero.Facing;
@@ -329,7 +333,7 @@ namespace Luo2.Gameplay
             for (int i = 0; i < 6; i++)
             {
                 if (ActiveHero == null) break;
-                ActiveHero.anim?.PlayAttackPose(0.15f, useSecondaryPose: false, 5f, 20f);
+                ActiveHero.anim?.PlayAttackPose(0.15f, useSecondaryPose: false, 5f, 20f, AttackMotionStyle.ShotgunNailFan);
                 SpawnNailProjectile(ActiveHero, dir, (i - 2.5f) * 5.0f, 25f, 18f, 16f, pins: true, pierce: 3);
                 SpawnNailProjectile(ActiveHero, dir, -(i - 2.5f) * 3.5f, 24f, 16f, 14f, pins: true, pierce: 3);
                 if (IsXiaOverdrive) FireDwarfShoulderCannonVolley(1);
@@ -360,6 +364,7 @@ namespace Luo2.Gameplay
             float dt = Time.deltaTime;
 
             if (SwapCooldownRemaining > 0f) SwapCooldownRemaining = Mathf.Max(0f, SwapCooldownRemaining - dt);
+            if (DualRelayCooldownRemaining > 0f) DualRelayCooldownRemaining = Mathf.Max(0f, DualRelayCooldownRemaining - dt);
             if (ChainWindowRemaining > 0f) ChainWindowRemaining = Mathf.Max(0f, ChainWindowRemaining - dt);
             if (_attackCooldown > 0f) _attackCooldown -= dt;
             if (_midAttackWindowTimer > 0f) _midAttackWindowTimer -= dt;
@@ -487,14 +492,38 @@ namespace Luo2.Gameplay
                 _ => null
             };
 
-            float luoScale = CurrentWeapon == WeaponId.Hammer ? 0.82f : (CurrentWeapon == WeaponId.NailPistol ? 0.68f : 0.76f);
-            float xiaScale = CurrentWeapon == WeaponId.Hammer ? 0.72f : (CurrentWeapon == WeaponId.NailPistol ? 0.60f : 0.68f);
-            float luoRestDeg = CurrentWeapon == WeaponId.NailPistol ? 4f : 48f;
-            float xiaRestDeg = CurrentWeapon == WeaponId.NailPistol ? 4f : (CurrentWeapon == WeaponId.Hammer ? -22f : 28f);
+            float luoScale = CurrentWeapon == WeaponId.Hammer ? 0.80f : (CurrentWeapon == WeaponId.NailPistol ? 0.66f : 0.74f);
+            float xiaScale = CurrentWeapon == WeaponId.Hammer ? 0.72f : (CurrentWeapon == WeaponId.NailPistol ? 0.58f : 0.66f);
+
+            float luoRestDeg = 0f;
+            float xiaRestDeg = 0f;
+            Vector2 luoOffset = Vector2.zero;
+            Vector2 xiaOffset = Vector2.zero;
+
+            switch (CurrentWeapon)
+            {
+                case WeaponId.Wrench:
+                    luoRestDeg = 52f;
+                    xiaRestDeg = 22f;
+                    xiaOffset = new Vector2(0f, -0.02f);
+                    break;
+                case WeaponId.Hammer:
+                    luoRestDeg = 118f;
+                    luoOffset = new Vector2(-0.08f, 0.04f);
+                    xiaRestDeg = -112f;
+                    xiaOffset = new Vector2(-0.05f, -0.06f);
+                    break;
+                case WeaponId.NailPistol:
+                    luoRestDeg = 0f;
+                    xiaRestDeg = 0f;
+                    luoOffset = new Vector2(0.06f, 0.02f);
+                    xiaOffset = new Vector2(0.06f, 0.02f);
+                    break;
+            }
 
             // CharacterAnimator2D automatically hides weaponRenderer when Luo's Alternate Shirtless Form is active!
-            luoHero?.anim?.SetWeaponSprite(spr, luoScale, luoRestDeg);
-            xiaHero?.anim?.SetWeaponSprite(spr, xiaScale, xiaRestDeg);
+            luoHero?.anim?.SetWeaponContext(HeroId.Luo, CurrentWeapon, spr, luoScale, luoRestDeg, luoOffset);
+            xiaHero?.anim?.SetWeaponContext(HeroId.Xia, CurrentWeapon, spr, xiaScale, xiaRestDeg, xiaOffset);
         }
 
         private void ActivateSingleHero(HeroId nextId, Vector3 pos, int facing, bool cancelRelayGhost)
@@ -552,7 +581,7 @@ namespace Luo2.Gameplay
             }
 
             var ms = CombatCatalog.GetMoveset(outgoingId, CurrentWeapon, outgoingId == HeroId.Luo && IsLuoRedHot);
-            outgoing.anim?.PlayAttackPose(0.45f, useSecondaryPose: true, 85f, -55f);
+            outgoing.anim?.PlayAttackPose(0.45f, useSecondaryPose: true, 85f, -55f, ms.HoldSignatureMove.Style);
             outgoing.ApplyImpulse(new Vector2(dir * 3.5f, 0f));
 
             yield return new WaitForSeconds(0.14f);
@@ -601,28 +630,31 @@ namespace Luo2.Gameplay
             int facing = outgoingHero.Facing;
             bool wasMidAttack = IsMidAttack;
 
-            // 1. Gold Parry Assist!
+            // 1. Gold Parry Assist! (Skill reward: refunds Assist Point on perfect parry!)
             EnemyActor2D goldAttacker = FindNearestEnemyInWindow(pos, 4.2f, goldParry: true);
             if (goldAttacker != null && AssistPoints > 0)
             {
-                AssistPoints--;
                 TotalParries++;
                 AddStylePoints(35f);
                 GrantCombatEnergy(luoRage: 28f, xiaForge: 25f, ultimate: 26f);
-                SwapCooldownRemaining = CombatTuning.SwapCooldown * 0.45f;
+                SwapCooldownRemaining = 1.20f;
                 int dir = goldAttacker.transform.position.x >= pos.x ? 1 : -1;
                 Vector3 clashPos = goldAttacker.transform.position + new Vector3(-dir * 1.15f, 0f, 0f);
                 clashPos.y = pos.y;
 
                 ActivateSingleHero(standbyId, clashPos, dir, cancelRelayGhost: !wasMidAttack);
-                if (wasMidAttack) StartDualRelayGhost(outgoingHero, outgoingId, dir);
+                if (wasMidAttack && DualRelayCooldownRemaining <= 0f)
+                {
+                    DualRelayCooldownRemaining = CombatTuning.DualRelayCooldown;
+                    StartDualRelayGhost(outgoingHero, outgoingId, dir);
+                }
                 GrantInvulnerability(0.50f);
                 goldAttacker.OnParriedByHero(dir);
 
                 AudioDirector.Instance?.Play(SfxId.ParryClang, 0.03f);
                 GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
                 GameFeelDirector.Instance?.TriggerShake(0.30f, 0.24f);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(clashPos + Vector3.up * 1.0f, new Color(1f, 0.86f, 0.20f, 1f), 3.1f, 0.28f);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(clashPos + Vector3.up * 1.0f, new Color(1f, 0.86f, 0.20f, 1f), 2.8f, 0.26f);
                 ExecuteSwapEntryMove(standbyId, isChain: false);
                 NotifyCallout(Loc.Get("call_parry"), new Color(1f, 0.88f, 0.24f));
                 return SwapActionKind.GoldParryAssist;
@@ -634,10 +666,9 @@ namespace Luo2.Gameplay
             {
                 AddStylePoints(30f);
                 GrantCombatEnergy(luoRage: 20f, xiaForge: 24f, ultimate: 22f);
-                SwapCooldownRemaining = CombatTuning.SwapCooldown * 0.55f;
+                SwapCooldownRemaining = 1.50f;
                 int dir = redAttacker.transform.position.x >= pos.x ? 1 : -1;
                 ActivateSingleHero(standbyId, pos + Vector3.right * (-dir * 0.65f), dir, cancelRelayGhost: !wasMidAttack);
-                if (wasMidAttack) StartDualRelayGhost(outgoingHero, outgoingId, dir);
                 GrantInvulnerability(CombatTuning.RedDodgeInvuln);
                 GameFeelDirector.Instance?.TriggerBulletTime(CombatTuning.RedBulletTimeDuration);
                 AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
@@ -646,17 +677,18 @@ namespace Luo2.Gameplay
                 return SwapActionKind.RedDodgeAssist;
             }
 
-            // 3. Dazed Enemy Chain Finisher!
-            if (IsChainReady)
+            // 3. Dazed Enemy Chain Finisher! (Strictly spends 1 Assist Point; one Chain per Daze!)
+            if (IsChainReady && AssistPoints > 0 && !ChainTarget.ChainConsumed)
             {
                 var target = ChainTarget;
+                target.MarkChainConsumed();
                 ChainWindowRemaining = 0f;
                 ChainTarget = null;
+                AssistPoints--;
                 TotalChains++;
                 AddStylePoints(40f);
                 GrantCombatEnergy(luoRage: 24f, xiaForge: 24f, ultimate: 28f);
-                AssistPoints = Mathf.Min(CombatTuning.MaxAssistPoints, AssistPoints + 1);
-                SwapCooldownRemaining = 0.60f;
+                SwapCooldownRemaining = CombatTuning.SwapCooldown;
 
                 int dir = target.transform.position.x >= pos.x ? 1 : -1;
                 Vector3 strikePos = target.transform.position + new Vector3(-dir * 1.25f, 0f, 0f);
@@ -664,7 +696,7 @@ namespace Luo2.Gameplay
 
                 ActivateSingleHero(standbyId, strikePos, dir, cancelRelayGhost: false);
                 StartDualRelayGhost(outgoingHero, outgoingId, dir);
-                GrantInvulnerability(0.50f);
+                GrantInvulnerability(0.45f);
                 ExecuteSwapEntryMove(standbyId, isChain: true);
                 AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
                 GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
@@ -673,27 +705,31 @@ namespace Luo2.Gameplay
                 return SwapActionKind.ChainFinisher;
             }
 
-            // 4. Mid-Attack Dual-Relay Cancel OR Normal Tag-In Swap!
+            // 4. Cooldown gate: cannot spam Tab infinitely!
             if (SwapCooldownRemaining > 0f) return SwapActionKind.None;
 
             SwapCooldownRemaining = CombatTuning.SwapCooldown;
-            if (wasMidAttack)
+
+            // Mid-Attack Dual-Relay Co-op (costs 1 Assist Point + 4.5s Relay CD!)
+            if (wasMidAttack && AssistPoints > 0 && DualRelayCooldownRemaining <= 0f)
             {
+                AssistPoints--;
+                DualRelayCooldownRemaining = CombatTuning.DualRelayCooldown;
                 AddStylePoints(22f);
                 GrantCombatEnergy(luoRage: 12f, xiaForge: 12f, ultimate: 12f);
                 ActivateSingleHero(standbyId, pos + Vector3.right * (facing * 0.55f), facing, cancelRelayGhost: false);
                 StartDualRelayGhost(outgoingHero, outgoingId, facing);
-                GrantInvulnerability(0.35f);
+                GrantInvulnerability(0.25f);
                 AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
                 ExecuteSwapEntryMove(standbyId, isChain: false);
                 NotifyCallout(Loc.Get("call_relay"), new Color(0.45f, 0.94f, 1f));
                 return SwapActionKind.AssistRelayTag;
             }
 
+            // 5. Normal Tag-In Swap (clean character switch, NO free AoE damage nuke!)
             ActivateSingleHero(standbyId, pos, facing, cancelRelayGhost: true);
             GrantInvulnerability(CombatTuning.TagInInvuln);
             AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
-            ExecuteSwapEntryMove(standbyId, isChain: false);
             return SwapActionKind.NormalTag;
         }
 
@@ -794,7 +830,7 @@ namespace Luo2.Gameplay
                                  || step.Style == AttackMotionStyle.SlideCharge
                                  || step.Style == AttackMotionStyle.Whirlwind360;
 
-            actor.anim?.PlayAttackPose(Mathf.Max(0.20f, step.Cooldown * 0.9f), secondaryPose, step.SwingStartDeg, step.SwingEndDeg);
+            actor.anim?.PlayAttackPose(Mathf.Max(0.20f, step.Cooldown * 0.9f), secondaryPose, step.SwingStartDeg, step.SwingEndDeg, step.Style);
 
             if (Mathf.Abs(step.LungeSpeed) > 0.2f && !isBonusRelay)
             {
@@ -808,6 +844,7 @@ namespace Luo2.Gameplay
                 {
                     NailAmmo--;
                     AudioDirector.Instance?.Play(SfxId.NailFire);
+                    GameFeelDirector.Instance?.SpawnSlashArc(actor.transform.position + new Vector3(dir * 0.98f, 1.15f, 0f), dir, new Color(1f, 0.90f, 0.35f), 0.72f, 0f);
                     if (step.Style == AttackMotionStyle.ShotgunNailFan)
                     {
                         int pellets = step.Damage >= 26f ? 5 : 3;
@@ -950,6 +987,13 @@ namespace Luo2.Gameplay
         {
             if (hits <= 0) return;
             ComboHits += hits;
+            _hitsTowardAssist += hits;
+            while (_hitsTowardAssist >= CombatTuning.HitsPerAssistPoint)
+            {
+                _hitsTowardAssist -= CombatTuning.HitsPerAssistPoint;
+                if (AssistPoints < CombatTuning.MaxAssistPoints)
+                    AssistPoints++;
+            }
             AddStylePoints(hits * (heavyFeel ? 11f : 7f));
             _comboCounterDecay = 3.5f;
             if (NailAmmo < CombatTuning.NailPistolMaxAmmo)

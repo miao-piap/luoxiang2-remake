@@ -180,10 +180,11 @@ namespace Luo2.Gameplay
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = ringSprite;
             sr.sortingOrder = flatGround ? SortingOrder.GroundDecals + 2 : SortingOrder.CombatVfx;
+            color.a *= 0.55f;
             sr.color = color;
 
-            Vector3 s0 = flatGround ? new Vector3(0.45f, 0.16f, 1f) : new Vector3(0.35f, 0.35f, 1f);
-            Vector3 s1 = flatGround ? new Vector3(endScale, endScale * 0.34f, 1f) : new Vector3(endScale * 0.62f, endScale * 0.62f, 1f);
+            Vector3 s0 = (flatGround ? new Vector3(0.45f, 0.16f, 1f) : new Vector3(0.35f, 0.35f, 1f)) * 0.36f;
+            Vector3 s1 = (flatGround ? new Vector3(endScale, endScale * 0.34f, 1f) : new Vector3(endScale * 0.62f, endScale * 0.62f, 1f)) * 0.36f;
             go.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx

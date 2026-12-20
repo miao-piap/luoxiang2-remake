@@ -38,19 +38,23 @@ namespace Luo2.Gameplay
             if (_collected) return;
 
             if (iconTransform != null)
-                iconTransform.localPosition = _baseLocalPos + Vector3.up * (Mathf.Sin(Time.time * 3.4f) * 0.12f);
+            {
+                iconTransform.localPosition = _baseLocalPos + Vector3.up * (Mathf.Sin(Time.time * 3.4f) * 0.10f);
+                float sp = 1.0f + 0.04f * Mathf.Sin(Time.time * 4.2f);
+                iconTransform.localScale = new Vector3(0.68f * sp, 0.68f * sp, 1f);
+            }
 
             if (glowRenderer != null)
             {
-                float pulse = 0.45f + 0.20f * Mathf.Sin(Time.time * 4.5f);
-                glowRenderer.color = new Color(1f, 0.84f, 0.28f, pulse);
+                float pulse = 0.18f + 0.14f * (0.5f + 0.5f * Mathf.Sin(Time.time * 4.5f));
+                glowRenderer.color = new Color(1f, 0.88f, 0.36f, pulse);
             }
 
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (hero != null && Vector2.Distance(hero.transform.position + Vector3.up * 0.8f, transform.position) <= 1.25f)
             {
                 _collected = true;
-                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(1f, 0.86f, 0.25f, 0.95f), 2.2f, 0.25f);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(1f, 0.86f, 0.25f, 0.90f), 1.8f, 0.22f);
                 HeroPartyDirector.Instance.UnlockAndEquipWeapon(weaponId);
                 gameObject.SetActive(false);
             }

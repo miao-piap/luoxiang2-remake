@@ -58,13 +58,15 @@ namespace Luo2.Core
             ["boss_wushurui"] = ("WU SHURUI · TIEFLING LACKEY OF HE", "吴书睿 · 斯文败类提夫林（何氏走狗）"),
             ["boss_taunt_1"] = ("\"Pushing up glasses... Brute beasts belong under Master He's bell.\"", "“（推眼镜）粗鄙的兽人和矮子，也敢坏何大人的好事？”"),
             ["boss_taunt_2"] = ("\"Tch—my suit! Taste Tiefling Hellfire!\"", "“啧，弄脏我的西装了……尝尝提夫林的魔铃业火！”"),
+            ["call_boss_summon"] = ("WU SHURUI: \"Guards! Deal with these pests!\"", "吴书睿：“保安！给我拦住这两个野蛮人！”"),
+            ["call_go_next"] = ("AREA CLEAR · GO >>", "本波肃清 · 继续前进 >>"),
 
             ["tut_1_move_pickup"] = ("TUTORIAL 1/3: Move [A/D] or Joystick, Double-Jump [Space], and pick up the glowing Pipe Wrench!",
                                      "【新手引导 1/3】用 [A/D] 或摇杆移动，[空格] 二段跳，走过去拾取发光的【重型管钳】！"),
             ["tut_1_hold_skill"] = ("TUTORIAL 2/3: Tap [J / ATK] for combo, then HOLD [J / ATK] (0.3s) to unleash Weapon Signature Skill!",
                                     "【新手引导 2/3】点按 [J/攻击] 打连段；再试试【长按 J/攻击】蓄满金圈释放武器招牌特技！"),
-            ["tut_1_swap_relay"] = ("TUTORIAL 3/3: Press [Tab / SWAP] right during an attack to trigger Dual-Relay Co-op Swap!",
-                                    "【新手引导 3/3】在出招挥击的同时按下 [Tab/换人]，触发双人同屏【合轴接力】并清完本波敌人！"),
+            ["tut_1_swap_relay"] = ("TUTORIAL 3/3: Spend 1 Assist Pip during an attack with [Tab / SWAP] for a Dual-Relay Strike! (Land 8 hits to refill)",
+                                    "【新手引导 3/3】出招时按 [Tab/换人] 消耗 1 点支援格发动【合轴接力】（连击每命中 8 下回复 1 点）！"),
 
             ["tut_2_parry"] = ("STAGE 1-2 GUIDE: When an enemy flashes GOLD, press [Tab / SWAP] to GOLD PARRY & shatter shields!",
                                "【1-2 进阶引导】敌人亮起【金圈预警】时按 [Tab/换人]，触发【金闪招架】一击震碎保安防暴盾！"),

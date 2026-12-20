@@ -361,5 +361,6 @@ MonoBehaviour:
   circleSprite: {fileID: 21300000, guid: 34357043c4ec340498a43ea7aae766a9, type: 3}
   bellIntactSprite: {fileID: 21300000, guid: e6978d2fb964d4848b3c3abd0ffda53c, type: 3}
   bellShatterSprite: {fileID: 21300000, guid: eb10d707fd53a0142bf6c65994631439, type: 3}
+  parryGlintSprite: {fileID: 21300000, guid: 03682ccfc48af1f41907bc770909762b, type: 3}
   nailStuckSprite: {fileID: 21300000, guid: b04c7c4f69aefe745a377914297d509b, type: 3}
   hellfireOrbSprite: {fileID: 0}

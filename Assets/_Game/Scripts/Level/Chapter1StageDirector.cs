@@ -14,11 +14,21 @@ namespace Luo2.Gameplay
         public int subStage; // 1 = Stage 1-1, 2 = Stage 1-2, 3 = Stage 1-3
     }
 
+    [Serializable]
+    public struct WaveZoneSpec
+    {
+        public int subStage;
+        public float triggerX;
+        public float lockMinX;
+        public float lockMaxX;
+        public EnemySpawnPoint[] spawns;
+    }
+
     /// <summary>
-    /// Chapter 1 Progressive 3-Sub-Stage & Interactive Tutorial Director:
-    /// - Stage 1-1 (x: 0..22): Basic Tutorial (Move/Jump -> Pick up Pipe Wrench -> Hold [J] Signature Skill -> Mid-Attack [Tab] Dual Relay!).
-    /// - Stage 1-2 (x: 18..40): Tactical Tutorial (First Gold-Parry 1.1s Guided Slow-Mo Assist + Street Hazards + Octagon Hammer!).
-    /// - Stage 1-3 (x: 26..57.6): Climax Showdown (Bell Shrine Checkpoint, Nail Pistol, Luo Red-Hot Shirtless Rage / Xia Rune Cannon + Ultimate vs Tiefling Boss Wu Shurui!).
+    /// V4 Extended 160-Unit Beat-'Em-Up Chapter 1 Director:
+    /// - 8 progressive wave-locked street arenas across 1-1 (0..52), 1-2 (52..106), and 1-3 (106..160).
+    /// - Smooth GO >> unlocking between waves + checkpoint progression at x=50, x=104, x=132.
+    /// - Tiefling Boss Wu Shurui Arena (136..160) with Phase 2 Guard Reinforcements at 55% HP!
     /// </summary>
     public sealed class Chapter1StageDirector : MonoBehaviour
     {
@@ -26,12 +36,14 @@ namespace Luo2.Gameplay
 
         public ParallaxCameraRig2D cameraRig;
         public float fullStageMinX = 0f;
-        public float fullStageMaxX = 57.6f;
+        public float fullStageMaxX = 160.0f;
         public float streetFloorY = -3.25f;
 
         public GameObject[] enemyPrefabs; // 0 Dancer, 1 Guard, 2 Delivery, 3 WuShuruiTieflingBoss
-        public EnemySpawnPoint[] spawnTable;
-        public float bossSpawnX = 48.5f;
+        public WaveZoneSpec[] waveZones;
+        public EnemySpawnPoint[] spawnTable; // Legacy fallback if waveZones empty
+        public float bossTriggerX = 145.0f;
+        public float bossSpawnX = 152.0f;
 
         public WeaponPickup2D[] weaponPickups;
         public CheckpointBell2D[] checkpoints;
@@ -39,6 +51,8 @@ namespace Luo2.Gameplay
         public StreetHazard2D[] streetHazards;
 
         public int CurrentSubStage { get; private set; } = 1; // 1, 2, or 3
+        public int ActiveWaveIndex { get; private set; } = -1;
+        public int ClearedWaveCount { get; private set; }
         public bool IsPlaying { get; private set; }
         public bool IsChapterCleared { get; private set; }
         public bool IsBossActive => ActiveBoss != null && !ActiveBoss.IsDead;
@@ -49,9 +63,12 @@ namespace Luo2.Gameplay
         public event Action OnChapterVictory;
 
         private readonly List<EnemyActor2D> _spawnedEnemies = new List<EnemyActor2D>();
+        private readonly HashSet<int> _triggeredWaves = new HashSet<int>();
         private bool _bossSpawnedThisStage;
         private bool _guidedParrySlowMoShown;
-        private bool _transitioningSubStage;
+        private bool _arenaLocked;
+        private float _unlockedMaxX = 160.0f;
+        private float _currentMinX = 0f;
 
         private void Awake()
         {
@@ -64,7 +81,11 @@ namespace Luo2.Gameplay
             IsChapterCleared = false;
             IsPlaying = true;
             _guidedParrySlowMoShown = false;
-            _transitioningSubStage = false;
+            _bossSpawnedThisStage = false;
+            _arenaLocked = false;
+            _triggeredWaves.Clear();
+            ActiveWaveIndex = -1;
+            ClearedWaveCount = 0;
             CombatTokenPool.ResetAll();
 
             if (weaponPickups != null) foreach (var p in weaponPickups) if (p != null) p.ResetForNewRun();
@@ -72,24 +93,35 @@ namespace Luo2.Gameplay
             if (breakables != null) foreach (var b in breakables) if (b != null) b.ResetForNewRun();
             if (streetHazards != null) foreach (var h in streetHazards) if (h != null) h.ResetForNewRun();
 
+            ClearSpawnedEnemies();
             HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(3.0f, streetFloorY, 0f));
-            LoadSubStage(1, repositionHero: false);
+
+            CurrentSubStage = 1;
+            _currentMinX = fullStageMinX;
+            _unlockedMaxX = (waveZones != null && waveZones.Length > 0) ? waveZones[0].lockMaxX : fullStageMaxX;
+            ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+            cameraRig?.SnapToHero();
+
+            HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("stage_1_1"), new Color(1f, 0.88f, 0.30f));
 
             GameFeelDirector.Instance?.SetMenuPause(false);
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = true;
+
+            // Trigger Wave 0 immediately if hero starts close, or once hero walks across triggerX.
+            CheckWaveTriggers();
         }
 
         public void ContinueFromCheckpoint()
         {
             IsChapterCleared = false;
             IsPlaying = true;
-            _transitioningSubStage = false;
             CombatTokenPool.ResetAll();
 
             if (streetHazards != null) foreach (var h in streetHazards) if (h != null) h.ResetForNewRun();
 
-            int resumeStage = SaveService.Data.checkpointIndex > 0 ? 3 : Mathf.Clamp(CurrentSubStage, 1, 3);
+            int resumeStage = SaveService.Data.checkpointIndex >= 2 ? 3
+                : (SaveService.Data.checkpointIndex == 1 ? 2 : Mathf.Clamp(CurrentSubStage, 1, 3));
             HeroPartyDirector.Instance?.SyncFromSave();
             LoadSubStage(resumeStage, repositionHero: true);
 
@@ -103,47 +135,101 @@ namespace Luo2.Gameplay
             CurrentSubStage = Mathf.Clamp(subStage, 1, 3);
             _bossSpawnedThisStage = false;
             ActiveBoss = null;
+            _arenaLocked = false;
+            ActiveWaveIndex = -1;
+            ClearSpawnedEnemies();
 
+            float startX = CurrentSubStage == 1 ? 3.0f : (CurrentSubStage == 2 ? 53.0f : 107.0f);
+            _currentMinX = CurrentSubStage == 1 ? 0f : (CurrentSubStage == 2 ? 50.0f : 104.0f);
+            _unlockedMaxX = fullStageMaxX;
+
+            // Mark earlier waves already completed so they don't re-trigger behind the hero.
+            _triggeredWaves.Clear();
+            int firstPendingIdx = -1;
+            if (waveZones != null)
+            {
+                for (int i = 0; i < waveZones.Length; i++)
+                {
+                    if (waveZones[i].subStage < CurrentSubStage)
+                        _triggeredWaves.Add(i);
+                    else if (firstPendingIdx < 0)
+                        firstPendingIdx = i;
+                }
+                if (firstPendingIdx >= 0)
+                    _unlockedMaxX = waveZones[firstPendingIdx].lockMaxX;
+            }
+
+            var party = HeroPartyDirector.Instance;
+            if (party != null)
+            {
+                if (repositionHero)
+                    party.RespawnAtCheckpoint(new Vector3(startX, streetFloorY, 0f));
+
+                if (CurrentSubStage == 3)
+                    party.GrantCombatEnergy(luoRage: 75f, xiaForge: 75f, ultimate: 80f);
+            }
+
+            ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+            cameraRig?.SnapToHero();
+
+            if (firstPendingIdx >= 0 && waveZones != null)
+                ActivateWave(firstPendingIdx);
+            else if (spawnTable != null)
+            {
+                foreach (var sp in spawnTable)
+                    if (sp.subStage == CurrentSubStage)
+                        SpawnSingleEnemy(sp.enemyId, sp.worldX);
+            }
+
+            string bannerKey = CurrentSubStage == 1 ? "stage_1_1" : (CurrentSubStage == 2 ? "stage_1_2" : "stage_1_3");
+            party?.NotifyCallout(Loc.Get(bannerKey), new Color(1f, 0.88f, 0.30f));
+        }
+
+        private void ClearSpawnedEnemies()
+        {
             for (int i = _spawnedEnemies.Count - 1; i >= 0; i--)
                 if (_spawnedEnemies[i] != null) Destroy(_spawnedEnemies[i].gameObject);
             _spawnedEnemies.Clear();
+        }
 
-            // Sub-stage arena bounds keep each lesson focused & fast-paced, while unlocking further down the street!
-            float minX = CurrentSubStage == 1 ? 0f : (CurrentSubStage == 2 ? 15f : 25.5f);
-            float maxX = CurrentSubStage == 1 ? 23.5f : (CurrentSubStage == 2 ? 41.5f : fullStageMaxX);
-            float spawnX = CurrentSubStage == 1 ? 3.0f : (CurrentSubStage == 2 ? 17.2f : 27.5f);
-
+        private void ApplyArenaBounds(float minX, float maxX)
+        {
             var party = HeroPartyDirector.Instance;
             if (party != null)
             {
                 party.luoHero?.ConfigureBounds(minX + 0.9f, maxX - 0.9f, streetFloorY);
                 party.xiaHero?.ConfigureBounds(minX + 0.9f, maxX - 0.9f, streetFloorY);
-                if (repositionHero)
-                    party.RespawnAtCheckpoint(new Vector3(spawnX, streetFloorY, 0f));
-
-                // In Stage 1-3 Boss Showdown, prime hero gauges generously so players get to experience
-                // Shirtless Red-Hot Rage, Dwarven Shoulder Cannon, and Ultimates against Wu Shurui!
-                if (CurrentSubStage == 3)
-                    party.GrantCombatEnergy(luoRage: 75f, xiaForge: 75f, ultimate: 80f);
             }
-
             cameraRig?.SetStageBounds(minX, maxX);
-            cameraRig?.SnapToHero();
+        }
 
-            if (spawnTable != null)
+        private void ActivateWave(int idx)
+        {
+            if (waveZones == null || idx < 0 || idx >= waveZones.Length) return;
+            _triggeredWaves.Add(idx);
+            ActiveWaveIndex = idx;
+            _arenaLocked = true;
+
+            var wz = waveZones[idx];
+            if (wz.subStage != CurrentSubStage)
             {
-                foreach (var sp in spawnTable)
-                {
-                    if (sp.subStage == CurrentSubStage)
-                        SpawnSingleEnemy(sp.enemyId, sp.worldX);
-                }
+                CurrentSubStage = wz.subStage;
+                HeroPartyDirector.Instance?.HealBothHeroes(40f);
+                string bannerKey = CurrentSubStage == 2 ? "stage_1_2" : "stage_1_3";
+                HeroPartyDirector.Instance?.NotifyCallout(Loc.Get(bannerKey), new Color(1f, 0.88f, 0.30f));
+                if (CurrentSubStage == 3)
+                    HeroPartyDirector.Instance?.GrantCombatEnergy(luoRage: 60f, xiaForge: 60f, ultimate: 65f);
             }
 
-            string bannerKey = CurrentSubStage == 1 ? "stage_1_1" : (CurrentSubStage == 2 ? "stage_1_2" : "stage_1_3");
-            party?.NotifyCallout(Loc.Get(bannerKey), new Color(1f, 0.88f, 0.30f));
+            _currentMinX = wz.lockMinX;
+            _unlockedMaxX = wz.lockMaxX;
+            ApplyArenaBounds(_currentMinX, _unlockedMaxX);
 
-            if (CurrentSubStage == 3 && _spawnedEnemies.Count == 0)
-                SpawnBossEncounter();
+            if (wz.spawns != null)
+            {
+                foreach (var sp in wz.spawns)
+                    SpawnSingleEnemy(sp.enemyId, sp.worldX);
+            }
         }
 
         public EnemyActor2D SpawnSingleEnemy(EnemyId id, float worldX)
@@ -168,10 +254,13 @@ namespace Luo2.Gameplay
         {
             if (_bossSpawnedThisStage) return;
             _bossSpawnedThisStage = true;
+            _arenaLocked = true;
+            CurrentSubStage = 3;
+            _currentMinX = 136.0f;
+            _unlockedMaxX = fullStageMaxX;
+            ApplyArenaBounds(_currentMinX, _unlockedMaxX);
 
-            var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
-            float spawnX = hero != null ? Mathf.Clamp(hero.transform.position.x + 5.8f, 36f, fullStageMaxX - 2.5f) : bossSpawnX;
-            ActiveBoss = SpawnSingleEnemy(EnemyId.WuShuruiTieflingBoss, spawnX);
+            ActiveBoss = SpawnSingleEnemy(EnemyId.WuShuruiTieflingBoss, bossSpawnX);
             if (ActiveBoss != null)
             {
                 AudioDirector.Instance?.Play(SfxId.CheckpointBell, 0.05f);
@@ -180,10 +269,16 @@ namespace Luo2.Gameplay
             }
         }
 
-        /// <summary>
-        /// Stage 1-2 Interactive Parry Lesson: The very first time a close enemy winds up a Gold-Parryable strike,
-        /// slows time for 1.1s and flashes a clear prompt so the player nails their first Gold Parry!
-        /// </summary>
+        public void SpawnBossReinforcements()
+        {
+            if (!IsPlaying || IsChapterCleared) return;
+            float leftX = Mathf.Max(_currentMinX + 2.5f, bossSpawnX - 11.5f);
+            float rightX = Mathf.Min(_unlockedMaxX - 2.0f, bossSpawnX + 4.0f);
+            SpawnSingleEnemy(EnemyId.Guard, leftX);
+            SpawnSingleEnemy(EnemyId.Guard, rightX);
+            HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_boss_summon"), new Color(1f, 0.52f, 0.68f));
+        }
+
         public void NotifyEnemyWindupStarted(EnemyActor2D attacker)
         {
             if (_guidedParrySlowMoShown || CurrentSubStage != 2 || attacker == null) return;
@@ -201,7 +296,6 @@ namespace Luo2.Gameplay
 
         private IEnumerator DelayedParryWindowSlowMo(EnemyActor2D attacker)
         {
-            // Wait until the enemy enters the last 0.45s Gold Parry window, then slow time!
             float wait = 0f;
             while (wait < 0.6f && attacker != null && !attacker.IsDead && !attacker.InGoldParryWindow)
             {
@@ -223,37 +317,66 @@ namespace Luo2.Gameplay
         private void HandleEnemyDefeated(EnemyActor2D enemy)
         {
             _spawnedEnemies.Remove(enemy);
-            if (!IsPlaying || IsChapterCleared || _transitioningSubStage) return;
+            if (!IsPlaying || IsChapterCleared) return;
 
             if (_spawnedEnemies.Count == 0)
             {
-                if (CurrentSubStage < 3)
-                {
-                    StartCoroutine(AdvanceToNextSubStageRoutine(CurrentSubStage + 1));
-                }
-                else if (!_bossSpawnedThisStage)
-                {
-                    SpawnBossEncounter();
-                }
-                else
+                if (_bossSpawnedThisStage)
                 {
                     IsChapterCleared = true;
                     IsPlaying = false;
                     OnChapterVictory?.Invoke();
+                    return;
+                }
+
+                if (_arenaLocked)
+                {
+                    _arenaLocked = false;
+                    ClearedWaveCount++;
+                    HeroPartyDirector.Instance?.HealBothHeroes(25f);
+
+                    int nextIdx = FindNextPendingWaveIndex();
+                    if (nextIdx >= 0 && waveZones != null)
+                        _unlockedMaxX = waveZones[nextIdx].lockMaxX;
+                    else
+                        _unlockedMaxX = fullStageMaxX;
+
+                    ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_go_next"), new Color(0.45f, 0.96f, 0.65f));
                 }
             }
         }
 
-        private IEnumerator AdvanceToNextSubStageRoutine(int nextSubStage)
+        private int FindNextPendingWaveIndex()
         {
-            _transitioningSubStage = true;
-            HeroPartyDirector.Instance?.HealBothHeroes(45f);
-            AudioDirector.Instance?.Play(SfxId.WeaponUnlock);
-            HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("stage_clear_next"), new Color(0.45f, 0.96f, 0.65f));
-            yield return new WaitForSeconds(1.15f);
-            _transitioningSubStage = false;
-            if (IsPlaying && !IsChapterCleared)
-                LoadSubStage(nextSubStage, repositionHero: true);
+            if (waveZones == null) return -1;
+            for (int i = 0; i < waveZones.Length; i++)
+                if (!_triggeredWaves.Contains(i)) return i;
+            return -1;
+        }
+
+        private void CheckWaveTriggers()
+        {
+            var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
+            if (hero == null || _arenaLocked) return;
+
+            float hx = hero.transform.position.x;
+
+            if (waveZones != null)
+            {
+                for (int i = 0; i < waveZones.Length; i++)
+                {
+                    if (_triggeredWaves.Contains(i)) continue;
+                    if (hx >= waveZones[i].triggerX)
+                    {
+                        ActivateWave(i);
+                        return;
+                    }
+                }
+            }
+
+            if (!_bossSpawnedThisStage && FindNextPendingWaveIndex() < 0 && hx >= bossTriggerX)
+                SpawnBossEncounter();
         }
 
         private void Update()
@@ -262,7 +385,8 @@ namespace Luo2.Gameplay
             var party = HeroPartyDirector.Instance;
             if (party == null) return;
 
-            // Live step-by-step tutorial progression per sub-stage!
+            CheckWaveTriggers();
+
             if (CurrentSubStage == 1)
             {
                 if (party.UnlockedWeapons.Count == 0)

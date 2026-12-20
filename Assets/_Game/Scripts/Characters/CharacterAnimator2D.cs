@@ -55,6 +55,10 @@ namespace Luo2.Gameplay
         public bool IsAlternateFormActive { get; private set; }
 
         private Sprite _assignedWeaponSprite;
+        private HeroId _heroId = HeroId.Luo;
+        private WeaponId _weaponId = WeaponId.None;
+        private AttackMotionStyle _activeStyle = AttackMotionStyle.HorizontalStrike;
+        private Vector2 _weaponGripOffset;
         private float _assignedWeaponScale = 0.72f;
         private float _restWeaponAngle = 48f;
         private float _stridePhase;
@@ -113,9 +117,17 @@ namespace Luo2.Gameplay
 
         public void SetWeaponSprite(Sprite sprite, float scale = 0.72f, float restAngleDeg = 48f)
         {
+            SetWeaponContext(_heroId, _weaponId, sprite, scale, restAngleDeg, Vector2.zero);
+        }
+
+        public void SetWeaponContext(HeroId hero, WeaponId weapon, Sprite sprite, float scale, float restAngleDeg, Vector2 gripOffset)
+        {
+            _heroId = hero;
+            _weaponId = weapon;
             _assignedWeaponSprite = sprite;
             _assignedWeaponScale = scale;
             _restWeaponAngle = restAngleDeg;
+            _weaponGripOffset = gripOffset;
             RefreshWeaponVisibility();
         }
 
@@ -147,7 +159,7 @@ namespace Luo2.Gameplay
         }
         private Sprite ActiveIdleFinger => IsAlternateFormActive ? null : idleFingerSprite;
 
-        public void PlayAttackPose(float lockSeconds, bool useSecondaryPose, float startAngleDeg = 65f, float endAngleDeg = -35f)
+        public void PlayAttackPose(float lockSeconds, bool useSecondaryPose, float startAngleDeg = 65f, float endAngleDeg = -35f, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
         {
             CurrentPose = useSecondaryPose ? PoseState.AttackB : PoseState.AttackA;
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
@@ -155,6 +167,7 @@ namespace Luo2.Gameplay
             _swingTimer = 0f;
             _swingStartDeg = startAngleDeg;
             _swingEndDeg = endAngleDeg;
+            _activeStyle = style;
 
             if (useSecondaryPose)
                 ApplyFrame(ActiveAttack2, IsAlternateFormActive ? null : attack2FingerSprite, attack2Grip);
@@ -221,11 +234,71 @@ namespace Luo2.Gameplay
             {
                 float sx = _baseScale.x * (IsAlternateFormActive ? 1.06f : 1f);
                 float sy = _baseScale.y * (IsAlternateFormActive ? 1.05f : 1f);
+                Vector3 localPos = Vector3.zero;
+                float bodyTiltDeg = 0f;
 
-                if (CurrentPose == PoseState.AttackA || CurrentPose == PoseState.AttackB)
+                if (_swingTimer >= 0f && (CurrentPose == PoseState.AttackA || CurrentPose == PoseState.AttackB))
                 {
-                    sx *= 1.05f;
-                    sy *= 0.96f;
+                    float t = Mathf.Clamp01(_swingTimer / Mathf.Max(0.05f, _swingDuration));
+                    switch (_activeStyle)
+                    {
+                        case AttackMotionStyle.OverheadSmash:
+                            if (t < 0.32f)
+                            {
+                                float w = t / 0.32f;
+                                bodyTiltDeg = Mathf.Lerp(0f, -12f, w) * -Facing;
+                                sx *= 0.96f;
+                                sy *= 1.06f;
+                            }
+                            else
+                            {
+                                float s = (t - 0.32f) / 0.68f;
+                                bodyTiltDeg = Mathf.Lerp(-12f, 16f, s) * -Facing;
+                                sx *= Mathf.Lerp(1.06f, 1.10f, s);
+                                sy *= Mathf.Lerp(0.96f, 0.88f, s);
+                            }
+                            break;
+
+                        case AttackMotionStyle.UppercutLaunch:
+                            bodyTiltDeg = -10f * -Facing;
+                            sx *= 0.92f;
+                            sy *= 1.13f;
+                            break;
+
+                        case AttackMotionStyle.Whirlwind360:
+                            float spinCos = Mathf.Cos(t * Mathf.PI * 2f);
+                            sx *= Mathf.Sign(spinCos) * Mathf.Max(0.35f, Mathf.Abs(spinCos));
+                            sy *= 0.95f;
+                            break;
+
+                        case AttackMotionStyle.SlideCharge:
+                            localPos.y = -0.22f;
+                            bodyTiltDeg = -24f * -Facing;
+                            sx *= 1.08f;
+                            sy *= 0.88f;
+                            break;
+
+                        case AttackMotionStyle.HookPull:
+                            float stretch = t < 0.45f ? (t / 0.45f) : (1f - (t - 0.45f) / 0.55f);
+                            localPos.x = Facing * 0.20f * stretch;
+                            sx *= 1.05f;
+                            break;
+
+                        case AttackMotionStyle.ShotgunNailFan:
+                            float kick = 1f - t;
+                            bodyTiltDeg = -8f * kick * -Facing;
+                            localPos.x = -Facing * 0.08f * kick;
+                            break;
+
+                        case AttackMotionStyle.BackflipSnipe:
+                            bodyTiltDeg = Mathf.Lerp(0f, 360f, t) * Facing;
+                            break;
+
+                        default:
+                            sx *= 1.05f;
+                            sy *= 0.96f;
+                            break;
+                    }
                 }
                 else if (CurrentPose == PoseState.Hurt)
                 {
@@ -237,28 +310,64 @@ namespace Luo2.Gameplay
                     float breath = Mathf.Sin(Time.time * (IsAlternateFormActive ? 5.5f : 3.2f)) * 0.014f;
                     sy *= 1f + breath;
                     sx *= 1f - breath * 0.5f;
+                    if (_weaponId == WeaponId.Hammer)
+                        bodyTiltDeg = (_heroId == HeroId.Luo ? 3f : -5f) * -Facing;
+                    else if (_weaponId == WeaponId.NailPistol)
+                        bodyTiltDeg = 2f * -Facing;
                 }
 
-                visualRoot.localPosition = Vector3.zero;
+                visualRoot.localPosition = localPos;
+                visualRoot.localRotation = Quaternion.Euler(0f, 0f, bodyTiltDeg);
                 visualRoot.localScale = new Vector3(sx * Facing, sy, 1f);
             }
 
-            // Weapon grip placement
+            // Weapon grip placement & weapon-specific carry/swing kinematics!
             if (weaponPivot != null)
             {
-                weaponPivot.localPosition = _currentActiveGrip;
+                Vector2 gripPos = _currentActiveGrip + _weaponGripOffset;
                 if (_swingTimer >= 0f)
                 {
                     _swingTimer += dt;
-                    float t = Mathf.Clamp01(_swingTimer / _swingDuration);
+                    float t = Mathf.Clamp01(_swingTimer / Mathf.Max(0.05f, _swingDuration));
                     float eased = 1f - (1f - t) * (1f - t);
-                    float ang = Mathf.Lerp(_swingStartDeg, _swingEndDeg, eased);
+                    float ang;
+
+                    if (_activeStyle == AttackMotionStyle.OverheadSmash)
+                    {
+                        ang = t < 0.32f
+                            ? Mathf.Lerp(_restWeaponAngle, 145f, t / 0.32f)
+                            : Mathf.Lerp(145f, -65f, (t - 0.32f) / 0.68f);
+                    }
+                    else if (_activeStyle == AttackMotionStyle.UppercutLaunch)
+                    {
+                        ang = Mathf.Lerp(-65f, 90f, eased);
+                    }
+                    else if (_activeStyle == AttackMotionStyle.Whirlwind360)
+                    {
+                        ang = _restWeaponAngle + Mathf.Lerp(0f, 540f, t);
+                    }
+                    else if (_activeStyle == AttackMotionStyle.ShotgunNailFan)
+                    {
+                        ang = t < 0.35f ? Mathf.Lerp(0f, 26f, t / 0.35f) : Mathf.Lerp(26f, 0f, (t - 0.35f) / 0.65f);
+                        gripPos += new Vector2(-0.08f * (1f - t), 0.03f * (1f - t));
+                    }
+                    else if (_activeStyle == AttackMotionStyle.BackflipSnipe)
+                    {
+                        ang = 0f;
+                    }
+                    else
+                    {
+                        ang = Mathf.Lerp(_swingStartDeg, _swingEndDeg, eased);
+                    }
+
+                    weaponPivot.localPosition = gripPos;
                     weaponPivot.localRotation = Quaternion.Euler(0f, 0f, ang);
                     if (t >= 1f) _swingTimer = -1f;
                 }
                 else
                 {
-                    float runSway = CurrentPose == PoseState.Run ? Mathf.Sin(_stridePhase * Mathf.PI) * 10f : 0f;
+                    float runSway = CurrentPose == PoseState.Run ? Mathf.Sin(_stridePhase * Mathf.PI) * (_weaponId == WeaponId.NailPistol ? 3f : 8f) : 0f;
+                    weaponPivot.localPosition = gripPos;
                     weaponPivot.localRotation = Quaternion.Euler(0f, 0f, _restWeaponAngle + runSway);
                 }
             }

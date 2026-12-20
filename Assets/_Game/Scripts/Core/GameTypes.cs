@@ -105,22 +105,24 @@ namespace Luo2.Core
     /// </summary>
     public static class CombatTuning
     {
-        public const float SwapCooldown = 1.50f;
-        public const float TagInInvuln = 0.25f;
+        public const float SwapCooldown = 2.60f;
+        public const float DualRelayCooldown = 4.50f;
+        public const float TagInInvuln = 0.15f;
         public const float RedDodgeInvuln = 0.45f;
         public const float RedBulletTimeDuration = 0.30f;
         public const float RedBulletTimeScale = 0.28f;
 
-        public const float YellowWindup = 0.82f;
-        public const float RedWindup = 0.90f;
-        public const float GoldParryWindow = 0.45f;
+        public const float YellowWindup = 0.68f;
+        public const float RedWindup = 0.78f;
+        public const float GoldParryWindow = 0.42f;
 
-        public const int MaxAssistPoints = 6;
-        public const int StartAssistPoints = 3;
+        public const int MaxAssistPoints = 4;
+        public const int StartAssistPoints = 2;
+        public const int HitsPerAssistPoint = 8;
 
-        public const float DazeDuration = 5.0f;
+        public const float DazeDuration = 4.2f;
         public const float ChainWindowDuration = 2.5f;
-        public const int MaxSimultaneousAttackers = 2;
+        public const int MaxSimultaneousAttackers = 3;
 
         public const int NailPistolMaxAmmo = 15;
         public const float GunPoiseEfficiency = 0.35f;
