@@ -152,7 +152,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 4
@@ -239,10 +239,10 @@ MonoBehaviour:
   hurtFingerSprite: {fileID: 21300000, guid: ebcb78f4dbbe6da4295bbf0addb4a93d, type: 3}
   idleGrip: {x: 0.5943, y: 1.2629}
   runGrips:
-  - {x: 0.64, y: 1.1771}
-  - {x: 0.48, y: 1.0343}
-  - {x: 0.6686, y: 1.1429}
-  - {x: 0.6857, y: 1.2343}
+  - {x: 0.5029, y: 1.3486}
+  - {x: 0.5486, y: 0.9714}
+  - {x: 0.5029, y: 1.2}
+  - {x: 0.5943, y: 0.9829}
   attackGrip: {x: 0.9714, y: 1.2457}
   attack2Grip: {x: 0.2857, y: 0.5943}
   hurtGrip: {x: 0.6286, y: 0.9714}
@@ -254,6 +254,9 @@ MonoBehaviour:
   shoulderCannonPivot: {fileID: 7688557354593889900}
   shoulderCannonRenderer: {fileID: 7114693701714058095}
   shadowTransform: {fileID: 759658875269292482}
+  strideRateMultiplier: 1.32
+  strideBobHeight: 0.045
+  runForwardLeanDeg: 4
 --- !u!114 &5046449349650472390
 MonoBehaviour:
   m_ObjectHideFlags: 0

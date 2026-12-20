@@ -296,7 +296,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V7 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V8 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -368,7 +368,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "7.0.0";
+            PlayerSettings.bundleVersion = "8.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -468,6 +468,7 @@ namespace Luo2.Editor
             var rb = root.AddComponent<Rigidbody2D>();
             rb.gravityScale = 3.1f;
             rb.freezeRotation = true;
+            rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             var col = root.AddComponent<BoxCollider2D>();
             col.size = id == HeroId.Xia ? new Vector2(0.76f, 1.78f) : new Vector2(0.84f, 2.08f);
@@ -571,6 +572,18 @@ namespace Luo2.Editor
             anim.weaponPivot = wpnPivot.transform;
             anim.weaponRenderer = wpnSr;
             anim.shadowTransform = shadowGo.transform;
+            if (id == HeroId.Luo)
+            {
+                anim.strideBobHeight = 0.06f;
+                anim.runForwardLeanDeg = 5.5f;
+                anim.strideRateMultiplier = 1.25f;
+            }
+            else
+            {
+                anim.strideBobHeight = 0.045f;
+                anim.runForwardLeanDeg = 4.0f;
+                anim.strideRateMultiplier = 1.32f;
+            }
             bodySr.sprite = anim.idleSprite;
 
             var ctrl = root.AddComponent<HeroController2D>();
@@ -593,6 +606,7 @@ namespace Luo2.Editor
             var rb = root.AddComponent<Rigidbody2D>();
             rb.gravityScale = 3.0f;
             rb.freezeRotation = true;
+            rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             var col = root.AddComponent<BoxCollider2D>();
             col.size = id == EnemyId.WuShuruiTieflingBoss ? new Vector2(0.98f, 2.35f) : new Vector2(0.84f, 2.05f);
@@ -625,6 +639,29 @@ namespace Luo2.Editor
             anim.visualRoot = visGo.transform;
             anim.bodyRenderer = bodySr;
             anim.shadowTransform = shadowGo.transform;
+            switch (id)
+            {
+                case EnemyId.Dancer:
+                    anim.strideBobHeight = 0.065f;
+                    anim.runForwardLeanDeg = 2.5f;
+                    anim.strideRateMultiplier = 1.35f;
+                    break;
+                case EnemyId.Guard:
+                    anim.strideBobHeight = 0.03f;
+                    anim.runForwardLeanDeg = 2.0f;
+                    anim.strideRateMultiplier = 1.20f;
+                    break;
+                case EnemyId.Delivery:
+                    anim.strideBobHeight = 0.05f;
+                    anim.runForwardLeanDeg = 6.5f;
+                    anim.strideRateMultiplier = 1.35f;
+                    break;
+                case EnemyId.WuShuruiTieflingBoss:
+                    anim.strideBobHeight = 0.035f;
+                    anim.runForwardLeanDeg = 3.0f;
+                    anim.strideRateMultiplier = 1.22f;
+                    break;
+            }
             bodySr.sprite = anim.idleSprite;
 
             var actor = root.AddComponent<EnemyActor2D>();
@@ -1026,12 +1063,12 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(560f, 88f), sliced: true);
             bossRoot.pivot = new Vector2(0.5f, 1f);
             hud.bossBarRoot = bossRoot.gameObject;
-            hud.bossNameText = CreateUiText("BossName", bossRoot, font, 21, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.34f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(520f, 26f));
+            hud.bossNameText = CreateUiText("BossName", bossRoot, font, 20, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.34f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(510f, 24f));
             hud.bossNameText.rectTransform.pivot = new Vector2(0.5f, 1f);
 
             var bHpBg = CreateBeveledPanel("BossHpBg", bossRoot, barBgSpr, Color.white,
-                new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(516f, 22f), sliced: true);
+                new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(516f, 22f), sliced: true);
             bHpBg.pivot = new Vector2(0.5f, 1f);
             var bHpRt = CreateUiPanel("BossHpFill", bHpBg, new Color(0.94f, 0.24f, 0.20f, 1f),
                 new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(504f, 14f));

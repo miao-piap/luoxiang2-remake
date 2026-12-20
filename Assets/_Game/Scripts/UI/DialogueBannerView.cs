@@ -123,6 +123,7 @@ namespace Luo2.UI
 
         private IEnumerator BossIntroRoutine(string bossTitle, string subtitle, string tauntLine)
         {
+            ClearInteractiveParryFreeze();
             if (bossCardRoot != null) bossCardRoot.SetActive(true);
             if (bossCardTitleText != null) bossCardTitleText.text = bossTitle;
             if (bossCardSubText != null) bossCardSubText.text = subtitle;

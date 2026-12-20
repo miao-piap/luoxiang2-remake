@@ -98,6 +98,7 @@ namespace Luo2.Gameplay
             _col = GetComponent<BoxCollider2D>();
             _rb.freezeRotation = true;
             _rb.gravityScale = 3.0f;
+            _rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             _groundY = transform.position.y;
         }
 

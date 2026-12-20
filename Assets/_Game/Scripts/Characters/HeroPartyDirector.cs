@@ -148,6 +148,8 @@ namespace Luo2.Gameplay
         {
             Instance = this;
             Application.targetFrameRate = 60;
+            if (!Application.isMobilePlatform)
+                QualitySettings.vSyncCount = 1;
         }
 
         private void Start()

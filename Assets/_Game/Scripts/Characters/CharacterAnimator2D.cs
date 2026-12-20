@@ -54,6 +54,11 @@ namespace Luo2.Gameplay
         public PoseState CurrentPose { get; private set; } = PoseState.Idle;
         public bool IsAlternateFormActive { get; private set; }
 
+        [Header("Locomotion Stride Style")]
+        public float strideRateMultiplier = 1.28f;
+        public float strideBobHeight = 0.05f;
+        public float runForwardLeanDeg = 4.5f;
+
         private Sprite _assignedWeaponSprite;
         private HeroId _heroId = HeroId.Luo;
         private WeaponId _weaponId = WeaponId.None;
@@ -213,7 +218,7 @@ namespace Luo2.Gameplay
             if (bodyRenderer != null) bodyRenderer.color = tint;
         }
 
-        public void TickLocomotion(float worldSpeedX, float maxMoveSpeed, bool grounded, float dt)
+        public void TickLocomotion(float worldSpeedX, float maxMoveSpeed, bool grounded, float dt, bool isDashing = false)
         {
             if (_flashTimer > 0f)
             {
@@ -237,9 +242,18 @@ namespace Luo2.Gameplay
                     Vector2 airGrp = (runGrips != null && runGrips.Length > 0) ? runGrips[0] : idleGrip;
                     ApplyFrame(ActiveRun(0), airFng, airGrp);
                 }
+                else if (isDashing)
+                {
+                    // Hold ONE crisp lunge pose during Dash — NEVER strobe run frames at 30+ FPS!
+                    CurrentPose = PoseState.Run;
+                    Sprite dFng = (!IsAlternateFormActive && runFingerSprites != null && runFingerSprites.Length > 0) ? runFingerSprites[0] : null;
+                    Vector2 dGrp = (runGrips != null && runGrips.Length > 0) ? runGrips[0] : idleGrip;
+                    ApplyFrame(ActiveRun(0), dFng, dGrp);
+                }
                 else if (absSpeed > 0.35f)
                 {
-                    _stridePhase += absSpeed * dt * 2.15f;
+                    float rate = Mathf.Clamp(absSpeed * strideRateMultiplier, 4.8f, 9.2f);
+                    _stridePhase += rate * dt;
                     int frameIdx = Mathf.FloorToInt(_stridePhase) % 4;
                     CurrentPose = PoseState.Run;
                     Sprite rFng = (!IsAlternateFormActive && runFingerSprites != null && frameIdx < runFingerSprites.Length) ? runFingerSprites[frameIdx] : null;
@@ -339,6 +353,18 @@ namespace Luo2.Gameplay
                 {
                     sx *= 0.95f;
                     sy *= 1.04f;
+                }
+                else if (CurrentPose == PoseState.Run && grounded && isDashing)
+                {
+                    bodyTiltDeg = -9f * Facing;
+                    sx *= 1.07f;
+                    sy *= 0.94f;
+                }
+                else if (CurrentPose == PoseState.Run && grounded && absSpeed > 0.35f)
+                {
+                    localPos.y = Mathf.Abs(Mathf.Sin(_stridePhase * Mathf.PI * 0.5f)) * strideBobHeight;
+                    bodyTiltDeg = -runForwardLeanDeg * Facing;
+                    sy *= 1f - 0.02f * Mathf.Cos(_stridePhase * Mathf.PI);
                 }
                 else if (CurrentPose == PoseState.Idle)
                 {

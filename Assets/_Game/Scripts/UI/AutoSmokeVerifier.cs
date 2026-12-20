@@ -10,11 +10,10 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// V7 Automated Verification & 1080p Visual Scorecard Capture Suite:
-    /// Proves: clean V7 9-slice HUD (HintBanner & HeroMovesetBanner removed, unarmed slot shows icon_fists),
-    /// calibrated weapon grip sizing (wrench screenshot), Startup->Active->Recovery + weighty finisher pause,
-    /// zero normal-hit shield break or sky-launch, upright Dwarf Xia glass touch UI,
-    /// and Boss Wu Shurui Tiefling cinematic intro & 950-HP duel!
+    /// V8 Automated Verification & 1080p Visual Capture Suite:
+    /// Proves: Rigidbody2D.Interpolate enabled on ALL heroes & enemies (zero physics/render ghosting),
+    /// crisp mid-run stride cycling (<= 10 FPS, zero dash strobe), clean 9-slice V7/V8 UI,
+    /// calibrated weapon grips, upright Dwarf Xia glass touch UI, and Boss Wu Shurui duel!
     /// </summary>
     public sealed class AutoSmokeVerifier : MonoBehaviour
     {
@@ -36,7 +35,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV7");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV8");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -118,10 +117,55 @@ namespace Luo2.UI
             AssertCheck("V7 pro 9-slice UI & clean street (no Hint/Moveset clutter, fists icon, sliced frames)",
                 wpnGlow <= 0.25f && bellGlow <= 0.25f && noFgPole && noHintBanner && noMovesetBanner && fistsShown && nineSliceActive && openingDlgActive && tutCardActive,
                 $"noHint={noHintBanner} noMoveset={noMovesetBanner} fists={fistsShown} sliced={nineSliceActive} wpnGlow={wpnGlow:F2}");
-            yield return CapturePng("v7_01_pro_ui_and_clean_street.png");
+            yield return CapturePng("v8_02_pro_ui_and_clean_street.png");
             // Flush slow PNG write frame so Startup dt check runs on a normal 16ms frame
             yield return null;
             yield return null;
+
+            // 2b. V8 ANTI-GHOSTING & NATURAL STRIDE CHECK
+            bool luoInterp = party.luoHero != null && party.luoHero.GetComponent<Rigidbody2D>().interpolation == RigidbodyInterpolation2D.Interpolate;
+            bool xiaInterp = party.xiaHero != null && party.xiaHero.GetComponent<Rigidbody2D>().interpolation == RigidbodyInterpolation2D.Interpolate;
+            var testEnemy = stage.SpawnSingleEnemy(EnemyId.Guard, party.ActiveHero.transform.position.x + 8.5f);
+            bool enemyInterp = testEnemy != null && testEnemy.GetComponent<Rigidbody2D>().interpolation == RigidbodyInterpolation2D.Interpolate;
+            int spriteChangesDuringRun = 0;
+            Sprite lastSpr = party.luoHero.anim.bodyRenderer.sprite;
+            float runElapsed = 0f;
+            input.SetTouchStick(true, new Vector2(1f, 0f));
+            bool capturedMidRun = false;
+            while (runElapsed < 0.45f)
+            {
+                yield return null;
+                runElapsed += Time.deltaTime;
+                Sprite cur = party.luoHero.anim.bodyRenderer.sprite;
+                if (cur != lastSpr) { spriteChangesDuringRun++; lastSpr = cur; }
+                if (!capturedMidRun && runElapsed >= 0.22f)
+                {
+                    capturedMidRun = true;
+                    yield return CapturePng("v8_01_luo_running_stride.png");
+                }
+            }
+            bool enteredRun = party.luoHero.anim.CurrentPose == PoseState.Run;
+            input.SetTouchStick(false, Vector2.zero);
+            yield return null;
+
+            // Verify Dash holds ONE crisp pose (zero 30 FPS strobe!)
+            input.ScriptDash();
+            int dashChanges = 0;
+            Sprite dashStartSpr = null;
+            float dashElapsed = 0f;
+            while (dashElapsed < 0.16f)
+            {
+                yield return null;
+                dashElapsed += Time.deltaTime;
+                Sprite cur = party.luoHero.anim.bodyRenderer.sprite;
+                if (dashStartSpr == null) dashStartSpr = cur;
+                else if (cur != dashStartSpr) dashChanges++;
+            }
+            AssertCheck("V8 anti-ghosting interpolation, smooth stride (<=10 FPS) & zero dash strobe",
+                luoInterp && xiaInterp && enemyInterp && enteredRun && spriteChangesDuringRun >= 1 && spriteChangesDuringRun <= 6 && dashChanges == 0,
+                $"interp={luoInterp}/{xiaInterp}/{enemyInterp} runPose={enteredRun} runSwaps={spriteChangesDuringRun} dashSwaps={dashChanges}");
+            if (testEnemy != null) Destroy(testEnemy.gameObject);
+            yield return new WaitForSecondsRealtime(0.25f);
 
             // 3. ATTACK STATE MACHINE INTERVAL PROOF (Startup -> Movement Lock -> Active -> Recovery)
             input.ScriptAttack();
@@ -173,7 +217,7 @@ namespace Luo2.UI
             // Equip Wrench briefly for visual proof screenshot showing calibrated grip sizing + shield break!
             party.UnlockAndEquipWeapon(WeaponId.Wrench);
             yield return new WaitForSecondsRealtime(0.08f);
-            yield return CapturePng("v7_02_weapon_grip_wrench_and_shield_duel.png");
+            yield return CapturePng("v8_03_weapon_grip_wrench_and_shield_duel.png");
 
             // 5. Tab Swap Anti-Spam Cooldown Proof
             int assistBefore = party.AssistPoints;
@@ -208,7 +252,7 @@ namespace Luo2.UI
             float zTilt = Mathf.Abs(Mathf.DeltaAngle(0f, party.xiaHero.anim.visualRoot.eulerAngles.z));
             AssertCheck("Dwarf Xia NailPistol back-hop stays upright (|tilt| <= 25 deg)",
                 party.ActiveHeroId == HeroId.Xia && zTilt <= 25f, $"tilt={zTilt:F1}");
-            yield return CapturePng("v7_03_xia_dwarf_glass_touch_ui.png");
+            yield return CapturePng("v8_04_xia_dwarf_glass_touch_ui.png");
             touchView?.SetForceVisible(false);
 
             // 7. Stage 1-3 Boss Wu Shurui Cinematic Intro + 950-HP Light-Armor Duel
@@ -233,14 +277,14 @@ namespace Luo2.UI
             AssertCheck("Boss Wu Shurui survives Ultimate cleanly with top Boss Bar",
                 stage.IsBossActive && stage.ActiveBoss.Hp > 500f && stage.ActiveBoss.Hp < stage.ActiveBoss.MaxHp,
                 $"hp={stage.ActiveBoss.Hp:F1}/{stage.ActiveBoss.MaxHp:F1}");
-            yield return CapturePng("v7_04_boss_wushurui_new_ui_duel.png");
+            yield return CapturePng("v8_05_boss_wushurui_new_ui_duel.png");
 
             // Restore clean English default & fresh save
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V7 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v7_report.txt"), summary);
+            string summary = $"VERIFY V8 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v8_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

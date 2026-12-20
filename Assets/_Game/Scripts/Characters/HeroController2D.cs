@@ -57,6 +57,7 @@ namespace Luo2.Gameplay
             _rb.freezeRotation = true;
             _rb.gravityScale = 3.1f;
             _rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            _rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             _groundLayerMask = LayerMask.GetMask("Default");
         }
 
@@ -140,7 +141,7 @@ namespace Luo2.Gameplay
                 _dashTimer -= dt;
                 _rb.linearVelocity = new Vector2(_dashDir * dashSpeed, 0f);
                 ClampX();
-                anim?.TickLocomotion(_rb.linearVelocity.x, moveSpeed, IsGrounded, dt);
+                anim?.TickLocomotion(_rb.linearVelocity.x, moveSpeed, IsGrounded, dt, isDashing: true);
                 return;
             }
 
@@ -155,7 +156,6 @@ namespace Luo2.Gameplay
 
             // Jump & Double Jump (blocked during Startup/Recovery attack commitment!)
             if (_jumpBufferTimer > 0f && !IsCombatMovementLocked)
-            if (_jumpBufferTimer > 0f)
             {
                 if (_coyoteTimer > 0f)
                 {
@@ -207,7 +207,7 @@ namespace Luo2.Gameplay
 
             _rb.linearVelocity = new Vector2(newVx, newVy);
             ClampX();
-            anim?.TickLocomotion(newVx, moveSpeed, IsGrounded, dt);
+            anim?.TickLocomotion(newVx, moveSpeed, IsGrounded, dt, isDashing: false);
         }
 
         public void StartMeteorSlamDive()
@@ -266,11 +266,12 @@ namespace Luo2.Gameplay
 
         private void ClampX()
         {
-            Vector3 p = transform.position;
+            Vector2 p = _rb != null ? _rb.position : (Vector2)transform.position;
             if (p.x < _stageMinX || p.x > _stageMaxX)
             {
                 p.x = Mathf.Clamp(p.x, _stageMinX, _stageMaxX);
-                transform.position = p;
+                if (_rb != null) _rb.position = p;
+                else transform.position = new Vector3(p.x, p.y, transform.position.z);
             }
         }
     }
