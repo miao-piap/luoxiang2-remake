@@ -1,0 +1,21 @@
+{
+  "name": "Luo2.Editor",
+  "rootNamespace": "Luo2.Editor",
+  "references": [
+    "Luo2.Core",
+    "Luo2.Gameplay",
+    "Luo2.UI",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

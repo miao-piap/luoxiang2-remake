@@ -1,0 +1,53 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Luo2.Core;
+
+namespace Luo2.Gameplay
+{
+    /// <summary>
+    /// Breakable wooden street supply crate. Smashing it restores HP & adds combat juice.
+    /// </summary>
+    public sealed class BreakableProp2D : MonoBehaviour
+    {
+        private static readonly List<BreakableProp2D> AllProps = new List<BreakableProp2D>();
+
+        public float healOnBreak = 25f;
+        private bool _broken;
+
+        private void OnEnable()
+        {
+            if (!AllProps.Contains(this)) AllProps.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllProps.Remove(this);
+        }
+
+        public void ResetForNewRun()
+        {
+            _broken = false;
+            gameObject.SetActive(true);
+        }
+
+        public static void HitPropsNear(Vector3 center, float radius)
+        {
+            for (int i = AllProps.Count - 1; i >= 0; i--)
+            {
+                var p = AllProps[i];
+                if (p == null || p._broken || !p.gameObject.activeInHierarchy) continue;
+                if (Vector2.Distance(center, p.transform.position + Vector3.up * 0.5f) <= radius)
+                    p.Smash();
+            }
+        }
+
+        private void Smash()
+        {
+            _broken = true;
+            AudioDirector.Instance?.Play(SfxId.CrateBreak);
+            GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.45f, new Color(0.95f, 0.78f, 0.38f, 0.9f), 1.6f, 0.20f);
+            HeroPartyDirector.Instance?.HealBothHeroes(healOnBreak);
+            gameObject.SetActive(false);
+        }
+    }
+}

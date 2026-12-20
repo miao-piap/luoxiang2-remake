@@ -1,0 +1,17 @@
+{
+  "name": "Luo2.Gameplay",
+  "rootNamespace": "Luo2.Gameplay",
+  "references": [
+    "Luo2.Core",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
