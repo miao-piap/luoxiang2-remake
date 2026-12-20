@@ -19,6 +19,7 @@ namespace Luo2.UI
         public Sprite hammerSprite;
         public Sprite wrenchSprite;
         public Sprite pistolSprite;
+        public Sprite fistsIconSprite;
 
         [Header("Top-Left Party Widgets")]
         public Image activePortraitImg;
@@ -52,6 +53,7 @@ namespace Luo2.UI
         public Text bossNameText;
         public Image bossHpFillImg;
         public Image bossPoiseFillImg;
+        public GameObject patrolCounterRoot;
         public Text enemiesLeftText;
 
         [Header("Style Rank, Combo & Callouts")]
@@ -213,7 +215,7 @@ namespace Luo2.UI
             bool rageLocked = isLuo && party.IsLuoRedHot;
             WeaponId wpn = party.EffectiveWeapon;
             if (weaponNameText != null)
-                weaponNameText.text = Loc.WeaponName(wpn, rageLocked);
+                weaponNameText.text = rageLocked ? (Loc.IsZh ? "狂拳锁定" : "FIST LOCK") : Loc.WeaponName(wpn, false);
             if (movesetSummaryText != null)
                 movesetSummaryText.text = party.GetCurrentMovesetBanner();
 
@@ -232,11 +234,11 @@ namespace Luo2.UI
                         WeaponId.Hammer => hammerSprite,
                         WeaponId.Wrench => wrenchSprite,
                         WeaponId.NailPistol => pistolSprite,
-                        _ => null
+                        _ => fistsIconSprite
                     };
                     weaponIconImg.sprite = wSpr;
                     weaponIconImg.enabled = wSpr != null;
-                    weaponIconImg.color = Color.white;
+                    weaponIconImg.color = wpn == WeaponId.None ? new Color(1f, 0.90f, 0.62f, 0.95f) : Color.white;
                 }
             }
 
@@ -298,6 +300,8 @@ namespace Luo2.UI
                 bool bossUp = stage.IsBossActive && stage.ActiveBoss != null;
                 if (bossBarRoot != null)
                     bossBarRoot.SetActive(bossUp);
+                if (patrolCounterRoot != null)
+                    patrolCounterRoot.SetActive(!bossUp);
                 if (enemiesLeftText != null)
                     enemiesLeftText.gameObject.SetActive(!bossUp);
 

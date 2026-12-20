@@ -59,8 +59,8 @@ namespace Luo2.Gameplay
         private WeaponId _weaponId = WeaponId.None;
         private AttackMotionStyle _activeStyle = AttackMotionStyle.HorizontalStrike;
         private Vector2 _weaponGripOffset;
-        private float _assignedWeaponScale = 0.72f;
-        private float _restWeaponAngle = 48f;
+        private float _assignedWeaponScale = 0.44f;
+        private float _restWeaponAngle = 28f;
         private float _stridePhase;
         private float _poseLockTimer;
         private float _flashTimer;
@@ -183,7 +183,9 @@ namespace Luo2.Gameplay
         public void PlayAttackPose(float lockSeconds, bool useSecondaryPose, float startAngleDeg = 65f, float endAngleDeg = -35f, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
         {
             _anticipationTimer = 0f;
-            CurrentPose = useSecondaryPose ? PoseState.AttackB : PoseState.AttackA;
+            // NailPistol always stays on forward-aim attackSprite/attackGrip (never downward melee attack2!)
+            bool effSecondary = useSecondaryPose && _weaponId != WeaponId.NailPistol;
+            CurrentPose = effSecondary ? PoseState.AttackB : PoseState.AttackA;
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
             _swingDuration = Mathf.Max(0.10f, lockSeconds);
             _swingTimer = 0f;
@@ -191,7 +193,7 @@ namespace Luo2.Gameplay
             _swingEndDeg = endAngleDeg;
             _activeStyle = style;
 
-            if (useSecondaryPose)
+            if (effSecondary)
                 ApplyFrame(ActiveAttack2, IsAlternateFormActive ? null : attack2FingerSprite, attack2Grip);
             else
                 ApplyFrame(ActiveAttack, IsAlternateFormActive ? null : attackFingerSprite, attackGrip);
@@ -370,9 +372,17 @@ namespace Luo2.Gameplay
                 if (_anticipationTimer > 0f)
                 {
                     float wt = 1f - Mathf.Clamp01(_anticipationTimer / _anticipationDuration);
-                    float cockAng = _activeStyle == AttackMotionStyle.UppercutLaunch ? -48f : (_restWeaponAngle + 34f);
-                    weaponPivot.localPosition = gripPos + new Vector2(-0.06f * wt, 0.04f * wt);
-                    weaponPivot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(_restWeaponAngle, cockAng, Ease.OutCubic(wt)));
+                    if (_weaponId == WeaponId.NailPistol)
+                    {
+                        weaponPivot.localPosition = gripPos + new Vector2(-0.05f * wt, 0f);
+                        weaponPivot.localRotation = Quaternion.Euler(0f, 0f, 0f);
+                    }
+                    else
+                    {
+                        float cockAng = _activeStyle == AttackMotionStyle.UppercutLaunch ? -48f : (_restWeaponAngle + 34f);
+                        weaponPivot.localPosition = gripPos + new Vector2(-0.06f * wt, 0.04f * wt);
+                        weaponPivot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(_restWeaponAngle, cockAng, Ease.OutCubic(wt)));
+                    }
                 }
                 else if (_swingTimer >= 0f)
                 {

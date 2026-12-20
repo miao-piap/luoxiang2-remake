@@ -10,11 +10,11 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// V6 Automated Verification & 1080p Visual Scorecard Capture Suite:
-    /// Proves: Startup->Active->Recovery real attack interval & movement commitment,
-    /// zero frame-0 instant spam, zero normal-hit shield break or sky-launch,
-    /// pooled 2D ParticleSystem VFX, clean pole-free street, upright Dwarf Xia back-hop,
-    /// Tab swap anti-spam, and Boss Wu Shurui cinematic intro & 950-HP duel!
+    /// V7 Automated Verification & 1080p Visual Scorecard Capture Suite:
+    /// Proves: clean V7 9-slice HUD (HintBanner & HeroMovesetBanner removed, unarmed slot shows icon_fists),
+    /// calibrated weapon grip sizing (wrench screenshot), Startup->Active->Recovery + weighty finisher pause,
+    /// zero normal-hit shield break or sky-launch, upright Dwarf Xia glass touch UI,
+    /// and Boss Wu Shurui Tiefling cinematic intro & 950-HP duel!
     /// </summary>
     public sealed class AutoSmokeVerifier : MonoBehaviour
     {
@@ -36,7 +36,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV6");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV7");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -103,16 +103,25 @@ namespace Luo2.UI
             AssertCheck("Touch UI EventSystem raycasts (ATK, SWAP, ULT, Joystick)", atkHit && swapHit && ultHit && joyHit);
             touchView?.SetForceVisible(false);
 
-            // 2. Zero giant yellow halos + pole-free clean street + opening dialogue & tutorial card
+            // 2. Zero giant yellow halos + pole-free clean street + V7 UI cleanup (no HintBanner, no HeroMovesetBanner, fists icon!)
             float wpnGlow = stage.weaponPickups[0].glowRenderer.transform.localScale.x;
             float bellGlow = stage.checkpoints[0].haloRenderer.transform.localScale.x;
             bool noFgPole = GameObject.Find("ForegroundPoles_Layer") == null;
+            bool noHintBanner = GameObject.Find("HintBanner") == null;
+            bool noMovesetBanner = GameObject.Find("HeroMovesetBanner") == null;
+            var hud = UnityEngine.Object.FindAnyObjectByType<HudView>();
+            bool fistsShown = hud != null && hud.weaponIconImg != null && hud.weaponIconImg.enabled && hud.weaponIconImg.sprite != null && hud.weaponIconImg.sprite.name.Contains("icon_fists");
+            var bossPanelImg = hud != null && hud.bossBarRoot != null ? hud.bossBarRoot.GetComponent<UnityEngine.UI.Image>() : null;
+            bool nineSliceActive = bossPanelImg != null && bossPanelImg.type == UnityEngine.UI.Image.Type.Sliced;
             bool openingDlgActive = dlg != null && dlg.dialogueRoot != null && dlg.dialogueRoot.activeSelf;
             bool tutCardActive = dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf;
-            AssertCheck("Clean street (no mid-screen pole, no giant halos, dialogue & tutorial up)",
-                wpnGlow <= 0.25f && bellGlow <= 0.25f && noFgPole && openingDlgActive && tutCardActive,
-                $"wpnGlow={wpnGlow:F2} bellGlow={bellGlow:F2} noPole={noFgPole} dlg={openingDlgActive} tut={tutCardActive}");
-            yield return CapturePng("v6_01_clean_street_dialogue_tutorial.png");
+            AssertCheck("V7 pro 9-slice UI & clean street (no Hint/Moveset clutter, fists icon, sliced frames)",
+                wpnGlow <= 0.25f && bellGlow <= 0.25f && noFgPole && noHintBanner && noMovesetBanner && fistsShown && nineSliceActive && openingDlgActive && tutCardActive,
+                $"noHint={noHintBanner} noMoveset={noMovesetBanner} fists={fistsShown} sliced={nineSliceActive} wpnGlow={wpnGlow:F2}");
+            yield return CapturePng("v7_01_pro_ui_and_clean_street.png");
+            // Flush slow PNG write frame so Startup dt check runs on a normal 16ms frame
+            yield return null;
+            yield return null;
 
             // 3. ATTACK STATE MACHINE INTERVAL PROOF (Startup -> Movement Lock -> Active -> Recovery)
             input.ScriptAttack();
@@ -161,8 +170,10 @@ namespace Luo2.UI
             AssertCheck("Anti-mash combat catalog & shield block vs heavy guard-break",
                 catalogClean && shieldBlocked && shieldBroken,
                 $"catalogClean={catalogClean} blocked={shieldBlocked} broken={shieldBroken}");
+            // Equip Wrench briefly for visual proof screenshot showing calibrated grip sizing + shield break!
+            party.UnlockAndEquipWeapon(WeaponId.Wrench);
             yield return new WaitForSecondsRealtime(0.08f);
-            yield return CapturePng("v6_02_shield_block_guard_break_sparks.png");
+            yield return CapturePng("v7_02_weapon_grip_wrench_and_shield_duel.png");
 
             // 5. Tab Swap Anti-Spam Cooldown Proof
             int assistBefore = party.AssistPoints;
@@ -197,7 +208,7 @@ namespace Luo2.UI
             float zTilt = Mathf.Abs(Mathf.DeltaAngle(0f, party.xiaHero.anim.visualRoot.eulerAngles.z));
             AssertCheck("Dwarf Xia NailPistol back-hop stays upright (|tilt| <= 25 deg)",
                 party.ActiveHeroId == HeroId.Xia && zTilt <= 25f, $"tilt={zTilt:F1}");
-            yield return CapturePng("v6_03_xia_dwarf_upright_touch.png");
+            yield return CapturePng("v7_03_xia_dwarf_glass_touch_ui.png");
             touchView?.SetForceVisible(false);
 
             // 7. Stage 1-3 Boss Wu Shurui Cinematic Intro + 950-HP Light-Armor Duel
@@ -222,14 +233,14 @@ namespace Luo2.UI
             AssertCheck("Boss Wu Shurui survives Ultimate cleanly with top Boss Bar",
                 stage.IsBossActive && stage.ActiveBoss.Hp > 500f && stage.ActiveBoss.Hp < stage.ActiveBoss.MaxHp,
                 $"hp={stage.ActiveBoss.Hp:F1}/{stage.ActiveBoss.MaxHp:F1}");
-            yield return CapturePng("v6_04_boss_wushurui_clean_duel.png");
+            yield return CapturePng("v7_04_boss_wushurui_new_ui_duel.png");
 
             // Restore clean English default & fresh save
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V6 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v6_report.txt"), summary);
+            string summary = $"VERIFY V7 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v7_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

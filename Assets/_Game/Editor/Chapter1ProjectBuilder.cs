@@ -296,7 +296,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V6 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V7 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -368,7 +368,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "6.0.0";
+            PlayerSettings.bundleVersion = "7.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -424,9 +424,20 @@ namespace Luo2.Editor
                 settings.alphaIsTransparency = true;
                 settings.mipmapEnabled = false;
                 settings.filterMode = FilterMode.Bilinear;
+                Vector4 border = Vector4.zero;
+                if (fname == "ui_frame_panel.png")
+                    border = new Vector4(36f, 36f, 36f, 36f);
+                else if (fname == "ui_bar_bg.png")
+                    border = new Vector4(16f, 10f, 16f, 10f);
+                else if (fname == "ui_slot_weapon.png")
+                    border = new Vector4(44f, 44f, 44f, 44f);
+                settings.spriteBorder = border;
                 imp.SetTextureSettings(settings);
 
                 imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.spritePixelsPerUnit = ppu;
+                imp.spriteBorder = border;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
                 imp.maxTextureSize = 4096;
                 imp.SaveAndReimport();
@@ -829,7 +840,21 @@ namespace Luo2.Editor
             Sprite luoPort = LoadSprite("Assets/_Game/Art/UI/portrait_luo.png");
             Sprite luoRagePort = LoadSprite("Assets/_Game/Art/UI/portrait_luo_rage.png");
             Sprite xiaPort = LoadSprite("Assets/_Game/Art/UI/portrait_xia.png");
-            Sprite whiteSq = LoadSprite("Assets/_Game/Art/UI/ui_white_square.png");
+            Sprite wuPort = LoadSprite("Assets/_Game/Art/UI/portrait_wushurui.png");
+            Sprite framePanelSpr = LoadSprite("Assets/_Game/Art/UI/ui_frame_panel.png");
+            Sprite barBgSpr = LoadSprite("Assets/_Game/Art/UI/ui_bar_bg.png");
+            Sprite barFillSpr = LoadSprite("Assets/_Game/Art/UI/ui_bar_fill.png");
+            Sprite wpnSlotSpr = LoadSprite("Assets/_Game/Art/UI/ui_slot_weapon.png");
+            Sprite touchGlassSpr = LoadSprite("Assets/_Game/Art/UI/ui_touch_glass.png");
+            Sprite portFrameSpr = LoadSprite("Assets/_Game/Art/UI/ui_portrait_frame.png");
+            Sprite iconFists = LoadSprite("Assets/_Game/Art/UI/icon_fists.png");
+            Sprite iconPause = LoadSprite("Assets/_Game/Art/UI/icon_pause.png");
+            Sprite iconAtk = LoadSprite("Assets/_Game/Art/UI/icon_atk.png");
+            Sprite iconJump = LoadSprite("Assets/_Game/Art/UI/icon_jump.png");
+            Sprite iconDash = LoadSprite("Assets/_Game/Art/UI/icon_dash.png");
+            Sprite iconSwap = LoadSprite("Assets/_Game/Art/UI/icon_swap.png");
+            Sprite iconUlt = LoadSprite("Assets/_Game/Art/UI/icon_ult.png");
+            Sprite iconWpn = LoadSprite("Assets/_Game/Art/UI/icon_wpn.png");
 
             var canvasGo = new GameObject("AdaptiveGameCanvas");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -856,90 +881,109 @@ namespace Luo2.Editor
             hud.hammerSprite = party.hammerSprite;
             hud.wrenchSprite = party.wrenchSprite;
             hud.pistolSprite = party.pistolSprite;
+            hud.fistsIconSprite = iconFists;
 
-            // Top-Left Active Hero, Trait Gauge, Ultimate Gauge & Standby Partner
-            var topLeft = CreateUiRect("TopLeftParty", hudGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -12f), new Vector2(620f, 196f));
+            // Top-Left Active Hero Cluster (strict 8px grid, chamfered brass bevel frames)
+            var topLeft = CreateUiRect("TopLeftParty", hudGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -16f), new Vector2(544f, 152f));
             topLeft.pivot = new Vector2(0f, 1f);
 
-            var activePortRt = CreateUiRect("ActivePortrait", topLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(116f, 116f));
-            activePortRt.pivot = new Vector2(0f, 1f);
-            hud.activePortraitImg = activePortRt.gameObject.AddComponent<Image>();
+            var activePortRoot = CreateUiRect("ActivePortrait", topLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(104f, 104f));
+            activePortRoot.pivot = new Vector2(0f, 1f);
+            var activePortBg = CreateUiPanel("PortBg", activePortRoot, new Color(0.10f, 0.08f, 0.14f, 0.94f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(94f, 94f));
+            activePortBg.pivot = new Vector2(0.5f, 0.5f);
+            var activePortImgRt = CreateUiRect("Img", activePortRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(90f, 90f));
+            activePortImgRt.pivot = new Vector2(0.5f, 0.5f);
+            hud.activePortraitImg = activePortImgRt.gameObject.AddComponent<Image>();
             hud.activePortraitImg.sprite = luoPort;
+            hud.activePortraitImg.preserveAspect = true;
             hud.activePortraitImg.raycastTarget = false;
+            var activeFrameRt = CreateUiRect("BrassFrame", activePortRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var activeFrameImg = activeFrameRt.gameObject.AddComponent<Image>();
+            activeFrameImg.sprite = portFrameSpr;
+            activeFrameImg.raycastTarget = false;
 
-            hud.activeHeroNameText = CreateUiText("HeroName", topLeft, font, 26, TextAnchor.MiddleLeft, new Color(1f, 0.94f, 0.78f),
-                new Vector2(0f, 1f), new Vector2(130f, -4f), new Vector2(260f, 34f));
+            hud.activeHeroNameText = CreateUiText("HeroName", topLeft, font, 24, TextAnchor.MiddleLeft, new Color(1f, 0.94f, 0.78f),
+                new Vector2(0f, 1f), new Vector2(120f, -2f), new Vector2(280f, 30f));
 
-            var hpBg = CreateUiPanel("HpBarBg", topLeft, new Color(0.09f, 0.08f, 0.13f, 0.92f),
-                new Vector2(0f, 1f), new Vector2(128f, -42f), new Vector2(310f, 32f));
+            var hpBg = CreateBeveledPanel("HpBarBg", topLeft, barBgSpr, Color.white,
+                new Vector2(0f, 1f), new Vector2(120f, -36f), new Vector2(288f, 26f), sliced: true);
             var hpGhost = CreateUiPanel("HpGhostFill", hpBg, new Color(1f, 0.96f, 0.88f, 0.85f),
-                new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(302f, 24f));
+                new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(276f, 16f));
             hpGhost.pivot = new Vector2(0f, 0.5f);
             hud.hpGhostFillImg = hpGhost.GetComponent<Image>();
-            hud.hpGhostFillImg.sprite = whiteSq;
+            hud.hpGhostFillImg.sprite = barFillSpr;
             hud.hpGhostFillImg.type = Image.Type.Filled;
             hud.hpGhostFillImg.fillMethod = Image.FillMethod.Horizontal;
 
-            var hpMain = CreateUiPanel("HpMainFill", hpBg, new Color(0.24f, 0.86f, 0.48f, 1f),
-                new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(302f, 24f));
+            var hpMain = CreateUiPanel("HpMainFill", hpBg, new Color(0.24f, 0.88f, 0.50f, 1f),
+                new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(276f, 16f));
             hpMain.pivot = new Vector2(0f, 0.5f);
             hud.hpFillImg = hpMain.GetComponent<Image>();
-            hud.hpFillImg.sprite = whiteSq;
+            hud.hpFillImg.sprite = barFillSpr;
             hud.hpFillImg.type = Image.Type.Filled;
             hud.hpFillImg.fillMethod = Image.FillMethod.Horizontal;
 
-            hud.hpNumberText = CreateUiText("HpNumbers", hpBg, font, 20, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(290f, 28f));
+            hud.hpNumberText = CreateUiText("HpNumbers", hpBg, font, 16, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(268f, 22f));
             hud.hpNumberText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
+            // Sleek Dash charge pips
             hud.dashChargeImgs = new Image[2];
             for (int i = 0; i < 2; i++)
             {
-                var dRt = CreateUiPanel($"DashPip_{i}", topLeft, new Color(0.35f, 0.90f, 1f),
-                    new Vector2(0f, 1f), new Vector2(128f + i * 74f, -80f), new Vector2(66f, 10f));
+                var dRt = CreateBeveledPanel($"DashPip_{i}", topLeft, barFillSpr, new Color(0.35f, 0.92f, 1f),
+                    new Vector2(0f, 1f), new Vector2(120f + i * 64f, -68f), new Vector2(56f, 8f), sliced: false);
                 hud.dashChargeImgs[i] = dRt.GetComponent<Image>();
             }
 
             // Hero Unique Trait Gauge (Red-Hot Rage / Dwarven Forge)
-            var traitBg = CreateUiPanel("TraitBarBg", topLeft, new Color(0.10f, 0.08f, 0.13f, 0.92f),
-                new Vector2(0f, 1f), new Vector2(128f, -96f), new Vector2(310f, 22f));
-            var traitFill = CreateUiPanel("TraitFill", traitBg, new Color(0.92f, 0.34f, 0.16f, 1f),
-                new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(304f, 16f));
+            var traitBg = CreateBeveledPanel("TraitBarBg", topLeft, barBgSpr, Color.white,
+                new Vector2(0f, 1f), new Vector2(120f, -84f), new Vector2(248f, 22f), sliced: true);
+            var traitFill = CreateUiPanel("TraitFill", traitBg, new Color(0.95f, 0.36f, 0.16f, 1f),
+                new Vector2(0f, 0.5f), new Vector2(5f, 0f), new Vector2(238f, 14f));
             traitFill.pivot = new Vector2(0f, 0.5f);
             hud.traitFillImg = traitFill.GetComponent<Image>();
-            hud.traitFillImg.sprite = whiteSq;
+            hud.traitFillImg.sprite = barFillSpr;
             hud.traitFillImg.type = Image.Type.Filled;
             hud.traitFillImg.fillMethod = Image.FillMethod.Horizontal;
-            hud.traitLabelText = CreateUiText("TraitLabel", traitBg, font, 15, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 20f));
+            hud.traitLabelText = CreateUiText("TraitLabel", traitBg, font, 14, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(236f, 18f));
             hud.traitLabelText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
             // Shared Ultimate Gauge
-            var ultBg = CreateUiPanel("UltBarBg", topLeft, new Color(0.10f, 0.08f, 0.14f, 0.92f),
-                new Vector2(0f, 1f), new Vector2(128f, -124f), new Vector2(310f, 22f));
-            var ultFill = CreateUiPanel("UltFill", ultBg, new Color(0.64f, 0.42f, 0.96f, 1f),
-                new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(304f, 16f));
+            var ultBg = CreateBeveledPanel("UltBarBg", topLeft, barBgSpr, Color.white,
+                new Vector2(0f, 1f), new Vector2(120f, -112f), new Vector2(248f, 22f), sliced: true);
+            var ultFill = CreateUiPanel("UltFill", ultBg, new Color(0.68f, 0.44f, 0.98f, 1f),
+                new Vector2(0f, 0.5f), new Vector2(5f, 0f), new Vector2(238f, 14f));
             ultFill.pivot = new Vector2(0f, 0.5f);
             hud.ultFillImg = ultFill.GetComponent<Image>();
-            hud.ultFillImg.sprite = whiteSq;
+            hud.ultFillImg.sprite = barFillSpr;
             hud.ultFillImg.type = Image.Type.Filled;
             hud.ultFillImg.fillMethod = Image.FillMethod.Horizontal;
-            hud.ultLabelText = CreateUiText("UltLabel", ultBg, font, 15, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 20f));
+            hud.ultLabelText = CreateUiText("UltLabel", ultBg, font, 14, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(236f, 18f));
             hud.ultLabelText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
-            var buddyRoot = CreateUiRect("StandbyPartner", topLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(456f, -8f), new Vector2(92f, 92f));
+            // Standby Partner framed socket + diamond Assist pips
+            var buddyRoot = CreateUiRect("StandbyPartner", topLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(424f, -12f), new Vector2(76f, 76f));
             buddyRoot.pivot = new Vector2(0f, 1f);
 
-            var chainRingRt = CreateUiRect("ChainPulseRing", buddyRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, 114f));
+            var chainRingRt = CreateUiRect("ChainPulseRing", buddyRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f));
             hud.chainPulseBorder = chainRingRt.gameObject.AddComponent<Image>();
             hud.chainPulseBorder.sprite = ringSpr;
             hud.chainPulseBorder.color = new Color(1f, 0.85f, 0.18f, 1f);
             hud.chainPulseBorder.raycastTarget = false;
 
-            var buddyImgRt = CreateUiRect("BuddyImg", buddyRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var buddyBg = CreateUiPanel("BuddyBg", buddyRoot, new Color(0.10f, 0.08f, 0.14f, 0.92f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(68f, 68f));
+            buddyBg.pivot = new Vector2(0.5f, 0.5f);
+
+            var buddyImgRt = CreateUiRect("BuddyImg", buddyRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
+            buddyImgRt.pivot = new Vector2(0.5f, 0.5f);
             hud.standbyPortraitImg = buddyImgRt.gameObject.AddComponent<Image>();
             hud.standbyPortraitImg.sprite = xiaPort;
+            hud.standbyPortraitImg.preserveAspect = true;
             hud.standbyPortraitImg.raycastTarget = false;
 
             var cdRt = CreateUiRect("CooldownSweep", buddyRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -950,99 +994,129 @@ namespace Luo2.Editor
             hud.swapCooldownOverlay.fillMethod = Image.FillMethod.Radial360;
             hud.swapCooldownOverlay.raycastTarget = false;
 
+            var buddyFrameRt = CreateUiRect("BuddyFrame", buddyRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var buddyFrameImg = buddyFrameRt.gameObject.AddComponent<Image>();
+            buddyFrameImg.sprite = portFrameSpr;
+            buddyFrameImg.raycastTarget = false;
+
             hud.assistPointImgs = new Image[CombatTuning.MaxAssistPoints];
             for (int i = 0; i < CombatTuning.MaxAssistPoints; i++)
             {
                 var apRt = CreateUiPanel($"AssistPip_{i}", topLeft, new Color(1f, 0.82f, 0.24f),
-                    new Vector2(0f, 1f), new Vector2(452f + i * 22f, -108f), new Vector2(15f, 15f));
+                    new Vector2(0f, 1f), new Vector2(432f + i * 20f, -96f), new Vector2(12f, 12f));
+                apRt.pivot = new Vector2(0.5f, 0.5f);
                 apRt.localRotation = Quaternion.Euler(0f, 0f, 45f);
                 hud.assistPointImgs[i] = apRt.GetComponent<Image>();
             }
 
-            // Top-Center Sub-Stage Label, Boss HP & Poise Banner + Patrol Counter
-            hud.subStageText = CreateUiText("SubStageLabel", hudGo, font, 20, TextAnchor.MiddleCenter, new Color(1f, 0.90f, 0.52f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(680f, 28f));
+            // Top-Center Sub-Stage Label, Patrol Pill & 9-Sliced Boss HP/Poise Bar
+            hud.subStageText = CreateUiText("SubStageLabel", hudGo, font, 20, TextAnchor.MiddleCenter, new Color(1f, 0.90f, 0.56f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(680f, 26f));
             hud.subStageText.rectTransform.pivot = new Vector2(0.5f, 1f);
 
-            hud.enemiesLeftText = CreateUiText("EnemiesRemaining", hudGo, font, 24, TextAnchor.MiddleCenter, new Color(0.95f, 0.92f, 0.85f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(420f, 36f));
-            hud.enemiesLeftText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            var patrolPill = CreateBeveledPanel("PatrolCounterPill", hudGo, barBgSpr, Color.white,
+                new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(260f, 38f), sliced: true);
+            patrolPill.pivot = new Vector2(0.5f, 1f);
+            hud.patrolCounterRoot = patrolPill.gameObject;
+            hud.enemiesLeftText = CreateUiText("EnemiesRemaining", patrolPill, font, 20, TextAnchor.MiddleCenter, new Color(0.98f, 0.95f, 0.86f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(236f, 32f));
+            hud.enemiesLeftText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
-            var bossRoot = CreateUiPanel("BossHudRoot", hudGo, new Color(0.10f, 0.08f, 0.12f, 0.92f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(540f, 82f));
+            var bossRoot = CreateBeveledPanel("BossHudRoot", hudGo, framePanelSpr, Color.white,
+                new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(560f, 88f), sliced: true);
             bossRoot.pivot = new Vector2(0.5f, 1f);
             hud.bossBarRoot = bossRoot.gameObject;
-            hud.bossNameText = CreateUiText("BossName", bossRoot, font, 23, TextAnchor.MiddleCenter, new Color(1f, 0.84f, 0.30f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(510f, 28f));
+            hud.bossNameText = CreateUiText("BossName", bossRoot, font, 21, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.34f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(520f, 26f));
             hud.bossNameText.rectTransform.pivot = new Vector2(0.5f, 1f);
 
-            var bHpRt = CreateUiPanel("BossHpFill", bossRoot, new Color(0.92f, 0.26f, 0.20f, 1f),
-                new Vector2(0f, 1f), new Vector2(16f, -38f), new Vector2(508f, 20f));
-            bHpRt.pivot = new Vector2(0f, 1f);
+            var bHpBg = CreateBeveledPanel("BossHpBg", bossRoot, barBgSpr, Color.white,
+                new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(516f, 22f), sliced: true);
+            bHpBg.pivot = new Vector2(0.5f, 1f);
+            var bHpRt = CreateUiPanel("BossHpFill", bHpBg, new Color(0.94f, 0.24f, 0.20f, 1f),
+                new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(504f, 14f));
+            bHpRt.pivot = new Vector2(0f, 0.5f);
             hud.bossHpFillImg = bHpRt.GetComponent<Image>();
-            hud.bossHpFillImg.sprite = whiteSq;
+            hud.bossHpFillImg.sprite = barFillSpr;
             hud.bossHpFillImg.type = Image.Type.Filled;
             hud.bossHpFillImg.fillMethod = Image.FillMethod.Horizontal;
 
-            var bPoiseRt = CreateUiPanel("BossPoiseFill", bossRoot, new Color(1f, 0.82f, 0.22f, 1f),
-                new Vector2(0f, 1f), new Vector2(16f, -63f), new Vector2(508f, 10f));
-            bPoiseRt.pivot = new Vector2(0f, 1f);
+            var bPoiseBg = CreateBeveledPanel("BossPoiseBg", bossRoot, barBgSpr, Color.white,
+                new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(516f, 13f), sliced: true);
+            bPoiseBg.pivot = new Vector2(0.5f, 1f);
+            var bPoiseRt = CreateUiPanel("BossPoiseFill", bPoiseBg, new Color(1f, 0.82f, 0.22f, 1f),
+                new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(504f, 7f));
+            bPoiseRt.pivot = new Vector2(0f, 0.5f);
             hud.bossPoiseFillImg = bPoiseRt.GetComponent<Image>();
-            hud.bossPoiseFillImg.sprite = whiteSq;
+            hud.bossPoiseFillImg.sprite = barFillSpr;
             hud.bossPoiseFillImg.type = Image.Type.Filled;
             hud.bossPoiseFillImg.fillMethod = Image.FillMethod.Horizontal;
             bossRoot.gameObject.SetActive(false);
 
-            // Top-Right Single Weapon Slot + Hero×Weapon Moveset Banner!
-            var pauseBtn = CreateMenuButton("BtnPause", hudGo, font, "II", new Vector2(1f, 1f), new Vector2(-8f, -8f),
-                new Vector2(140f, 84f), new Color(0.16f, 0.15f, 0.22f, 0.90f));
-            ((RectTransform)pauseBtn.transform).pivot = new Vector2(1f, 1f);
+            // Top-Right Clean Weapon Socket (116x116, shows icon_fists when unarmed!) + Glass Pause Button (68x68)
+            // NOTE: Messy wrapping HeroMovesetBanner & duplicate bottom HintBanner REMOVED in V7!
+            var pauseRt = CreateUiRect("BtnPause", hudGo, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -16f), new Vector2(68f, 68f));
+            pauseRt.pivot = new Vector2(1f, 1f);
+            var pauseImg = pauseRt.gameObject.AddComponent<Image>();
+            pauseImg.sprite = touchGlassSpr;
+            pauseImg.color = new Color(0.28f, 0.26f, 0.36f, 0.90f);
+            pauseImg.raycastTarget = true;
+            var pauseBtn = pauseRt.gameObject.AddComponent<Button>();
+            pauseBtn.targetGraphic = pauseImg;
+            var pauseIconRt = CreateUiRect("PauseIcon", pauseRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30f, 30f));
+            pauseIconRt.pivot = new Vector2(0.5f, 0.5f);
+            var pauseIconImg = pauseIconRt.gameObject.AddComponent<Image>();
+            pauseIconImg.sprite = iconPause;
+            pauseIconImg.preserveAspect = true;
+            pauseIconImg.raycastTarget = false;
             hud.pauseButton = pauseBtn;
 
-            var wpnSlot = CreateUiPanel("SingleWeaponSlot", hudGo, new Color(0.13f, 0.12f, 0.18f, 0.92f),
-                new Vector2(1f, 1f), new Vector2(-166f, -8f), new Vector2(210f, 108f));
+            var wpnSlot = CreateBeveledPanel("SingleWeaponSlot", hudGo, wpnSlotSpr, Color.white,
+                new Vector2(1f, 1f), new Vector2(-100f, -16f), new Vector2(116f, 116f), sliced: false);
             wpnSlot.pivot = new Vector2(1f, 1f);
 
-            var wpnIconRt = CreateUiRect("WeaponIcon", wpnSlot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(130f, 68f));
+            var wpnIconRt = CreateUiRect("WeaponIcon", wpnSlot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 11f), new Vector2(68f, 68f));
+            wpnIconRt.pivot = new Vector2(0.5f, 0.5f);
             hud.weaponIconImg = wpnIconRt.gameObject.AddComponent<Image>();
+            hud.weaponIconImg.sprite = iconFists;
             hud.weaponIconImg.preserveAspect = true;
             hud.weaponIconImg.raycastTarget = false;
 
-            hud.weaponNameText = CreateUiText("WeaponName", wpnSlot, font, 20, TextAnchor.LowerCenter, new Color(1f, 0.88f, 0.45f),
-                new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(200f, 28f));
+            hud.weaponNameText = CreateUiText("WeaponName", wpnSlot, font, 14, TextAnchor.LowerCenter, new Color(1f, 0.90f, 0.52f),
+                new Vector2(0.5f, 0f), new Vector2(0f, 15f), new Vector2(96f, 20f));
             hud.weaponNameText.rectTransform.pivot = new Vector2(0.5f, 0f);
+            hud.weaponNameText.resizeTextForBestFit = true;
+            hud.weaponNameText.resizeTextMinSize = 10;
+            hud.weaponNameText.resizeTextMaxSize = 14;
+            hud.weaponNameText.verticalOverflow = VerticalWrapMode.Truncate;
 
-            var badgeRt = CreateUiPanel("CycleBadge_R", wpnSlot, new Color(0.95f, 0.75f, 0.22f, 0.95f),
-                new Vector2(0f, 1f), new Vector2(6f, -6f), new Vector2(40f, 28f));
-            var badgeTxt = CreateUiText("RLabel", badgeRt, font, 18, TextAnchor.MiddleCenter, new Color(0.10f, 0.08f, 0.12f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(38f, 26f));
+            var badgeRt = CreateUiPanel("CycleBadge_R", wpnSlot, new Color(0.95f, 0.76f, 0.22f, 0.96f),
+                new Vector2(0f, 1f), new Vector2(-6f, 4f), new Vector2(36f, 24f));
+            var badgeTxt = CreateUiText("RLabel", badgeRt, font, 14, TextAnchor.MiddleCenter, new Color(0.10f, 0.08f, 0.12f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 22f));
             badgeTxt.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             badgeTxt.text = "[R]";
             hud.weaponCycleBadge = badgeRt.gameObject;
 
-            hud.movesetSummaryText = CreateUiText("HeroMovesetBanner", hudGo, font, 19, TextAnchor.UpperRight, new Color(0.88f, 0.94f, 1f),
-                new Vector2(1f, 1f), new Vector2(-12f, -122f), new Vector2(560f, 34f));
-            hud.movesetSummaryText.rectTransform.pivot = new Vector2(1f, 1f);
-
-            var ammoRoot = CreateUiPanel("AmmoBar", hudGo, new Color(0.10f, 0.10f, 0.15f, 0.88f),
-                new Vector2(1f, 1f), new Vector2(-166f, -156f), new Vector2(210f, 30f));
+            var ammoRoot = CreateBeveledPanel("AmmoBar", hudGo, barBgSpr, Color.white,
+                new Vector2(1f, 1f), new Vector2(-100f, -140f), new Vector2(116f, 30f), sliced: true);
             ammoRoot.pivot = new Vector2(1f, 1f);
             hud.ammoBarRoot = ammoRoot.gameObject;
-            hud.ammoCountText = CreateUiText("AmmoText", ammoRoot, font, 19, TextAnchor.MiddleCenter, new Color(0.50f, 0.95f, 1f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 26f));
+            hud.ammoCountText = CreateUiText("AmmoText", ammoRoot, font, 16, TextAnchor.MiddleCenter, new Color(0.52f, 0.96f, 1f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 24f));
             hud.ammoCountText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
-            // Style Rank + Combo Counter + Callout + Bottom Hint
+            // Style Rank + Combo Counter + Callout
             hud.styleRankText = CreateUiText("StyleRank", hudGo, font, 76, TextAnchor.MiddleRight, new Color(1f, 0.82f, 0.18f),
-                new Vector2(1f, 1f), new Vector2(-24f, -195f), new Vector2(240f, 92f));
+                new Vector2(1f, 1f), new Vector2(-24f, -184f), new Vector2(240f, 92f));
             hud.styleRankText.rectTransform.pivot = new Vector2(1f, 1f);
 
-            hud.comboText = CreateUiText("ComboCounter", hudGo, font, 42, TextAnchor.MiddleRight, new Color(1f, 0.88f, 0.36f),
-                new Vector2(1f, 1f), new Vector2(-24f, -278f), new Vector2(340f, 56f));
+            hud.comboText = CreateUiText("ComboCounter", hudGo, font, 40, TextAnchor.MiddleRight, new Color(1f, 0.88f, 0.36f),
+                new Vector2(1f, 1f), new Vector2(-24f, -268f), new Vector2(340f, 52f));
             hud.comboText.rectTransform.pivot = new Vector2(1f, 1f);
 
             hud.calloutText = CreateUiText("CombatCallout", hudGo, font, 44, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.28f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(1060f, 64f));
+                new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(1060f, 64f));
             hud.calloutText.rectTransform.pivot = new Vector2(0.5f, 1f);
             hud.calloutText.gameObject.SetActive(false);
 
@@ -1066,12 +1140,13 @@ namespace Luo2.Editor
             popMgr.containerRect = popRoot;
             popMgr.font = font;
 
-            // Cinematic Letterbox, RPG Dialogue Banner, Tutorial Card & Parry Freeze Prompt
+            // Cinematic Letterbox, 9-Sliced RPG Dialogue Banner, Tutorial Card & Parry Freeze Prompt
             var dlgRt = CreateUiRect("DialogueImmersionLayer", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var dlgView = dlgRt.gameObject.AddComponent<DialogueBannerView>();
             dlgView.luoPortrait = luoPort;
             dlgView.luoRagePortrait = luoRagePort;
             dlgView.xiaPortrait = xiaPort;
+            dlgView.wuShuruiPortrait = wuPort;
 
             var topBar = CreateUiPanel("LetterboxTop", canvasGo.transform, new Color(0.02f, 0.02f, 0.04f, 0.96f),
                 new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
@@ -1079,7 +1154,7 @@ namespace Luo2.Editor
             topBar.anchorMax = new Vector2(1f, 1f);
             topBar.pivot = new Vector2(0.5f, 1f);
             topBar.sizeDelta = new Vector2(0f, 0f);
-            topBar.SetSiblingIndex(1); // Keep letterbox framing behind HUD text & Boss bar!
+            topBar.SetSiblingIndex(1);
             dlgView.topLetterboxBar = topBar;
 
             var botBar = CreateUiPanel("LetterboxBottom", canvasGo.transform, new Color(0.02f, 0.02f, 0.04f, 0.96f),
@@ -1091,83 +1166,84 @@ namespace Luo2.Editor
             botBar.SetSiblingIndex(2);
             dlgView.bottomLetterboxBar = botBar;
 
-            var bossCard = CreateUiPanel("BossIntroCard", dlgRt, new Color(0.08f, 0.04f, 0.10f, 0.88f),
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(880f, 136f));
+            var bossCard = CreateBeveledPanel("BossIntroCard", dlgRt, framePanelSpr, Color.white,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(900f, 144f), sliced: true);
             bossCard.pivot = new Vector2(0.5f, 0.5f);
             dlgView.bossCardRoot = bossCard.gameObject;
-            dlgView.bossCardTitleText = CreateUiText("BossCardTitle", bossCard, font, 52, TextAnchor.MiddleCenter, new Color(1f, 0.84f, 0.30f),
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(840f, 64f));
+            dlgView.bossCardTitleText = CreateUiText("BossCardTitle", bossCard, font, 48, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.30f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(840f, 62f));
             dlgView.bossCardTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            dlgView.bossCardSubText = CreateUiText("BossCardSub", bossCard, font, 24, TextAnchor.MiddleCenter, new Color(0.95f, 0.65f, 0.78f),
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -34f), new Vector2(820f, 40f));
+            dlgView.bossCardSubText = CreateUiText("BossCardSub", bossCard, font, 23, TextAnchor.MiddleCenter, new Color(0.96f, 0.68f, 0.80f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -32f), new Vector2(820f, 38f));
             dlgView.bossCardSubText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             bossCard.gameObject.SetActive(false);
 
-            var tutCard = CreateUiPanel("TutorialObjectiveCard", dlgRt, new Color(0.09f, 0.08f, 0.14f, 0.88f),
-                new Vector2(0f, 1f), new Vector2(12f, -198f), new Vector2(440f, 92f));
+            var tutCard = CreateBeveledPanel("TutorialObjectiveCard", dlgRt, framePanelSpr, Color.white,
+                new Vector2(0f, 1f), new Vector2(16f, -174f), new Vector2(424f, 108f), sliced: true);
             tutCard.pivot = new Vector2(0f, 1f);
             dlgView.tutorialCardRoot = tutCard.gameObject;
-            dlgView.tutorialTitleText = CreateUiText("TutTitle", tutCard, font, 21, TextAnchor.UpperLeft, new Color(1f, 0.86f, 0.28f),
-                new Vector2(0f, 1f), new Vector2(14f, -10f), new Vector2(412f, 28f));
-            dlgView.tutorialBodyText = CreateUiText("TutBody", tutCard, font, 17, TextAnchor.UpperLeft, new Color(0.94f, 0.94f, 0.90f),
-                new Vector2(0f, 1f), new Vector2(14f, -40f), new Vector2(412f, 48f));
+            dlgView.tutorialTitleText = CreateUiText("TutTitle", tutCard, font, 20, TextAnchor.UpperLeft, new Color(1f, 0.86f, 0.30f),
+                new Vector2(0f, 1f), new Vector2(28f, -20f), new Vector2(368f, 26f));
+            dlgView.tutorialBodyText = CreateUiText("TutBody", tutCard, font, 16, TextAnchor.UpperLeft, new Color(0.94f, 0.94f, 0.90f),
+                new Vector2(0f, 1f), new Vector2(28f, -50f), new Vector2(368f, 44f));
             tutCard.gameObject.SetActive(false);
 
-            var dlgBox = CreateUiPanel("RpgDialogueBanner", dlgRt, new Color(0.07f, 0.06f, 0.11f, 0.92f),
-                new Vector2(0.5f, 0f), new Vector2(0f, 74f), new Vector2(980f, 118f));
+            var dlgBox = CreateBeveledPanel("RpgDialogueBanner", dlgRt, framePanelSpr, Color.white,
+                new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(960f, 124f), sliced: true);
             dlgBox.pivot = new Vector2(0.5f, 0f);
             dlgView.dialogueRoot = dlgBox.gameObject;
-            var spkRt = CreateUiRect("SpeakerPortrait", dlgBox, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 0f), new Vector2(92f, 92f));
+            var spkBg = CreateUiRect("SpeakerFrameRoot", dlgBox, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(74f, 0f), new Vector2(82f, 82f));
+            spkBg.pivot = new Vector2(0.5f, 0.5f);
+            var spkRt = CreateUiRect("SpeakerPortrait", spkBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(70f, 70f));
             spkRt.pivot = new Vector2(0.5f, 0.5f);
             dlgView.speakerPortraitImg = spkRt.gameObject.AddComponent<Image>();
             dlgView.speakerPortraitImg.sprite = luoPort;
+            dlgView.speakerPortraitImg.preserveAspect = true;
             dlgView.speakerPortraitImg.raycastTarget = false;
-            dlgView.speakerNameText = CreateUiText("SpeakerName", dlgBox, font, 24, TextAnchor.MiddleLeft, new Color(1f, 0.86f, 0.30f),
-                new Vector2(0f, 1f), new Vector2(122f, -10f), new Vector2(640f, 30f));
-            dlgView.dialogueBodyText = CreateUiText("DialogueBody", dlgBox, font, 21, TextAnchor.UpperLeft, Color.white,
-                new Vector2(0f, 1f), new Vector2(122f, -44f), new Vector2(820f, 64f));
-            dlgView.dialogueSkipText = CreateUiText("DialogueSkip", dlgBox, font, 16, TextAnchor.LowerRight, new Color(0.75f, 0.82f, 0.90f),
-                new Vector2(1f, 0f), new Vector2(-14f, 8f), new Vector2(180f, 24f));
+            var spkFrame = CreateUiRect("SpeakerBrassFrame", spkBg, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var spkFrameImg = spkFrame.gameObject.AddComponent<Image>();
+            spkFrameImg.sprite = portFrameSpr;
+            spkFrameImg.raycastTarget = false;
+
+            dlgView.speakerNameText = CreateUiText("SpeakerName", dlgBox, font, 23, TextAnchor.MiddleLeft, new Color(1f, 0.86f, 0.30f),
+                new Vector2(0f, 1f), new Vector2(132f, -20f), new Vector2(640f, 28f));
+            dlgView.dialogueBodyText = CreateUiText("DialogueBody", dlgBox, font, 20, TextAnchor.UpperLeft, Color.white,
+                new Vector2(0f, 1f), new Vector2(132f, -52f), new Vector2(790f, 56f));
+            dlgView.dialogueSkipText = CreateUiText("DialogueSkip", dlgBox, font, 15, TextAnchor.LowerRight, new Color(0.80f, 0.84f, 0.92f),
+                new Vector2(1f, 0f), new Vector2(-28f, 18f), new Vector2(180f, 22f));
             dlgBox.gameObject.SetActive(false);
 
-            var parryCard = CreateUiPanel("InteractiveParryPrompt", dlgRt, new Color(0.18f, 0.11f, 0.03f, 0.94f),
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(720f, 108f));
+            var parryCard = CreateBeveledPanel("InteractiveParryPrompt", dlgRt, framePanelSpr, new Color(1f, 0.94f, 0.82f, 1f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(720f, 112f), sliced: true);
             parryCard.pivot = new Vector2(0.5f, 0.5f);
             dlgView.parryPromptRoot = parryCard.gameObject;
-            dlgView.parryPromptTitleText = CreateUiText("ParryPromptTitle", parryCard, font, 32, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.22f),
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(690f, 40f));
+            dlgView.parryPromptTitleText = CreateUiText("ParryPromptTitle", parryCard, font, 30, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.22f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(676f, 38f));
             dlgView.parryPromptTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            dlgView.parryPromptBodyText = CreateUiText("ParryPromptBody", parryCard, font, 20, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(690f, 38f));
+            dlgView.parryPromptBodyText = CreateUiText("ParryPromptBody", parryCard, font, 19, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(676f, 36f));
             dlgView.parryPromptBodyText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             parryCard.gameObject.SetActive(false);
 
-            var hintPill = CreateUiPanel("HintBanner", hudGo, new Color(0.08f, 0.08f, 0.12f, 0.80f),
-                new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(1040f, 44f));
-            hintPill.pivot = new Vector2(0.5f, 0f);
-            hud.hintText = CreateUiText("HintText", hintPill, font, 20, TextAnchor.MiddleCenter, new Color(0.94f, 0.92f, 0.84f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1010f, 40f));
-            hud.hintText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-
-            // Touch Controls Layer
+            // Glass Action Touch Controls Layer (Translucent dark obsidian glass + crisp white comic icons!)
             var touchRoot = CreateUiRect("TouchControlsLayer", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var joyZone = CreateUiRect("FloatingJoystickZone", touchRoot, Vector2.zero, new Vector2(0.44f, 0.78f), Vector2.zero, Vector2.zero);
             var joyZoneImg = joyZone.gameObject.AddComponent<Image>();
             joyZoneImg.color = new Color(0f, 0f, 0f, 0.015f);
             joyZoneImg.raycastTarget = true;
 
-            var joyBase = CreateUiRect("JoyBase", touchRoot, Vector2.zero, Vector2.zero, new Vector2(210f, 185f), new Vector2(176f, 176f));
+            var joyBase = CreateUiRect("JoyBase", touchRoot, Vector2.zero, Vector2.zero, new Vector2(210f, 185f), new Vector2(180f, 180f));
             joyBase.pivot = new Vector2(0.5f, 0.5f);
             var joyBaseImg = joyBase.gameObject.AddComponent<Image>();
-            joyBaseImg.sprite = ringSpr;
-            joyBaseImg.color = new Color(1f, 0.95f, 0.85f, 0.48f);
+            joyBaseImg.sprite = touchGlassSpr;
+            joyBaseImg.color = new Color(0.22f, 0.22f, 0.30f, 0.56f);
             joyBaseImg.raycastTarget = false;
 
-            var joyKnob = CreateUiRect("JoyKnob", joyBase, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(82f, 82f));
+            var joyKnob = CreateUiRect("JoyKnob", joyBase, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78f, 78f));
             joyKnob.pivot = new Vector2(0.5f, 0.5f);
             var joyKnobImg = joyKnob.gameObject.AddComponent<Image>();
-            joyKnobImg.sprite = circleSpr;
-            joyKnobImg.color = new Color(1f, 0.84f, 0.28f, 0.85f);
+            joyKnobImg.sprite = touchGlassSpr;
+            joyKnobImg.color = new Color(1f, 0.84f, 0.32f, 0.90f);
             joyKnobImg.raycastTarget = false;
 
             var touchCtrl = joyZone.gameObject.AddComponent<TouchControlsView>();
@@ -1178,9 +1254,9 @@ namespace Luo2.Editor
             touchCtrl.luoPortrait = luoPort;
             touchCtrl.xiaPortrait = xiaPort;
 
-            touchCtrl.attackPad = CreateTouchPadButton("Pad_Attack", touchRoot, circleSpr, font, "ATK",
-                new Vector2(-135f, 130f), 172f, new Color(0.86f, 0.28f, 0.22f, 0.88f), out _);
-            var atkChargeRt = CreateUiRect("AttackChargeRing", touchCtrl.attackPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(194f, 194f));
+            touchCtrl.attackPad = CreateTouchPadButton("Pad_Attack", touchRoot, touchGlassSpr, iconAtk, font, "ATK",
+                new Vector2(-130f, 130f), 164f, new Color(0.76f, 0.24f, 0.20f, 0.84f), out _);
+            var atkChargeRt = CreateUiRect("AttackChargeRing", touchCtrl.attackPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(186f, 186f));
             atkChargeRt.pivot = new Vector2(0.5f, 0.5f);
             touchCtrl.attackChargeRing = atkChargeRt.gameObject.AddComponent<Image>();
             touchCtrl.attackChargeRing.sprite = ringSpr;
@@ -1190,13 +1266,13 @@ namespace Luo2.Editor
             touchCtrl.attackChargeRing.raycastTarget = false;
             touchCtrl.attackChargeRing.enabled = false;
 
-            touchCtrl.jumpPad = CreateTouchPadButton("Pad_Jump", touchRoot, circleSpr, font, "JUMP",
-                new Vector2(-325f, 110f), 146f, new Color(0.20f, 0.58f, 0.86f, 0.85f), out _);
-            touchCtrl.dashPad = CreateTouchPadButton("Pad_Dash", touchRoot, circleSpr, font, "DASH",
-                new Vector2(-305f, 275f), 144f, new Color(0.22f, 0.75f, 0.72f, 0.85f), out _);
-            touchCtrl.swapPad = CreateTouchPadButton("Pad_Swap", touchRoot, circleSpr, font, "SWAP",
-                new Vector2(-120f, 320f), 148f, new Color(0.88f, 0.66f, 0.16f, 0.90f), out touchCtrl.swapLabelText);
-            var swapRingRt = CreateUiRect("SwapHighlightRing", touchCtrl.swapPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170f, 170f));
+            touchCtrl.jumpPad = CreateTouchPadButton("Pad_Jump", touchRoot, touchGlassSpr, iconJump, font, "JUMP",
+                new Vector2(-312f, 108f), 132f, new Color(0.20f, 0.52f, 0.78f, 0.82f), out _);
+            touchCtrl.dashPad = CreateTouchPadButton("Pad_Dash", touchRoot, touchGlassSpr, iconDash, font, "DASH",
+                new Vector2(-296f, 260f), 128f, new Color(0.18f, 0.68f, 0.66f, 0.82f), out _);
+            touchCtrl.swapPad = CreateTouchPadButton("Pad_Swap", touchRoot, touchGlassSpr, iconSwap, font, "SWAP",
+                new Vector2(-116f, 308f), 136f, new Color(0.84f, 0.62f, 0.16f, 0.88f), out touchCtrl.swapLabelText);
+            var swapRingRt = CreateUiRect("SwapHighlightRing", touchCtrl.swapPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(158f, 158f));
             swapRingRt.pivot = new Vector2(0.5f, 0.5f);
             touchCtrl.swapHighlightRing = swapRingRt.gameObject.AddComponent<Image>();
             touchCtrl.swapHighlightRing.sprite = ringSpr;
@@ -1204,12 +1280,12 @@ namespace Luo2.Editor
             touchCtrl.swapHighlightRing.raycastTarget = false;
             touchCtrl.swapHighlightRing.enabled = false;
 
-            touchCtrl.weaponPad = CreateTouchPadButton("Pad_Weapon", touchRoot, circleSpr, font, "WPN",
-                new Vector2(-465f, 215f), 140f, new Color(0.45f, 0.36f, 0.72f, 0.85f), out _);
+            touchCtrl.weaponPad = CreateTouchPadButton("Pad_Weapon", touchRoot, touchGlassSpr, iconWpn, font, "WPN",
+                new Vector2(-444f, 200f), 120f, new Color(0.40f, 0.36f, 0.64f, 0.82f), out _);
 
-            touchCtrl.ultPad = CreateTouchPadButton("Pad_Ult", touchRoot, circleSpr, font, "ULT",
-                new Vector2(-285f, 420f), 138f, new Color(0.40f, 0.24f, 0.62f, 0.65f), out touchCtrl.ultLabelText);
-            var ultRingRt = CreateUiRect("UltReadyRing", touchCtrl.ultPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(160f, 160f));
+            touchCtrl.ultPad = CreateTouchPadButton("Pad_Ult", touchRoot, touchGlassSpr, iconUlt, font, "ULT",
+                new Vector2(-264f, 404f), 128f, new Color(0.46f, 0.30f, 0.68f, 0.76f), out touchCtrl.ultLabelText);
+            var ultRingRt = CreateUiRect("UltReadyRing", touchCtrl.ultPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 150f));
             ultRingRt.pivot = new Vector2(0.5f, 0.5f);
             touchCtrl.ultReadyRing = ultRingRt.gameObject.AddComponent<Image>();
             touchCtrl.ultReadyRing.sprite = ringSpr;
@@ -1217,7 +1293,7 @@ namespace Luo2.Editor
             touchCtrl.ultReadyRing.raycastTarget = false;
             touchCtrl.ultReadyRing.enabled = false;
 
-            // Menus
+            // Menus (9-sliced brass-bevel comic buttons!)
             var flow = canvasGo.AddComponent<GameFlowUiController>();
             flow.hudRoot = hudGo.gameObject;
             flow.touchControls = touchCtrl;
@@ -1232,42 +1308,42 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 0.5f), new Vector2(0f, 138f), new Vector2(1100f, 50f));
             flow.titleSubText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
-            flow.startNewButton = CreateMenuButton("BtnStartNew", titlePnl, font, "NEW GAME", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 30f), new Vector2(420f, 74f), new Color(0.86f, 0.32f, 0.18f, 0.96f), out flow.startNewBtnText);
-            flow.continueButton = CreateMenuButton("BtnContinue", titlePnl, font, "CONTINUE", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -56f), new Vector2(420f, 68f), new Color(0.22f, 0.56f, 0.78f, 0.95f), out flow.continueBtnText);
-            flow.titleLangButton = CreateMenuButton("BtnTitleLang", titlePnl, font, "中文 / EN", new Vector2(0.5f, 0.5f),
-                new Vector2(-115f, -142f), new Vector2(200f, 62f), new Color(0.22f, 0.22f, 0.30f, 0.95f), out flow.titleLangBtnText);
-            flow.titleTouchButton = CreateMenuButton("BtnTitleTouch", titlePnl, font, "TOUCH PAD", new Vector2(0.5f, 0.5f),
-                new Vector2(115f, -142f), new Vector2(220f, 62f), new Color(0.22f, 0.22f, 0.30f, 0.95f), out flow.titleTouchBtnText);
-            flow.titleQuitButton = CreateMenuButton("BtnTitleQuit", titlePnl, font, "QUIT", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -226f), new Vector2(260f, 58f), new Color(0.16f, 0.15f, 0.20f, 0.92f), out flow.titleQuitBtnText);
+            flow.startNewButton = CreateMenuButton("BtnStartNew", titlePnl, framePanelSpr, font, "NEW GAME", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 30f), new Vector2(420f, 76f), new Color(1f, 0.66f, 0.44f, 0.98f), out flow.startNewBtnText);
+            flow.continueButton = CreateMenuButton("BtnContinue", titlePnl, framePanelSpr, font, "CONTINUE", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -56f), new Vector2(420f, 70f), new Color(0.62f, 0.84f, 1f, 0.96f), out flow.continueBtnText);
+            flow.titleLangButton = CreateMenuButton("BtnTitleLang", titlePnl, framePanelSpr, font, "中文 / EN", new Vector2(0.5f, 0.5f),
+                new Vector2(-115f, -142f), new Vector2(204f, 64f), Color.white, out flow.titleLangBtnText);
+            flow.titleTouchButton = CreateMenuButton("BtnTitleTouch", titlePnl, framePanelSpr, font, "TOUCH PAD", new Vector2(0.5f, 0.5f),
+                new Vector2(115f, -142f), new Vector2(224f, 64f), Color.white, out flow.titleTouchBtnText);
+            flow.titleQuitButton = CreateMenuButton("BtnTitleQuit", titlePnl, framePanelSpr, font, "QUIT", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -226f), new Vector2(260f, 60f), new Color(0.82f, 0.80f, 0.88f, 0.94f), out flow.titleQuitBtnText);
 
             var pausePnl = CreateModalBackdrop("PauseOverlay", canvasGo.transform, new Color(0.05f, 0.05f, 0.09f, 0.78f));
             flow.pausePanel = pausePnl.gameObject;
             flow.pauseTitleText = CreateUiText("PauseTitle", pausePnl, font, 58, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.30f),
                 new Vector2(0.5f, 0.5f), new Vector2(0f, 195f), new Vector2(600f, 80f));
             flow.pauseTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            flow.resumeButton = CreateMenuButton("BtnResume", pausePnl, font, "RESUME", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 82f), new Vector2(390f, 68f), new Color(0.24f, 0.68f, 0.42f, 0.95f), out flow.resumeBtnText);
-            flow.pauseRestartButton = CreateMenuButton("BtnPauseRestart", pausePnl, font, "RESTART", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 0f), new Vector2(390f, 64f), new Color(0.78f, 0.38f, 0.20f, 0.95f), out flow.pauseRestartBtnText);
-            flow.pauseLangButton = CreateMenuButton("BtnPauseLang", pausePnl, font, "中文 / EN", new Vector2(0.5f, 0.5f),
-                new Vector2(-105f, -82f), new Vector2(185f, 60f), new Color(0.22f, 0.22f, 0.30f, 0.95f), out flow.pauseLangBtnText);
-            flow.pauseTouchButton = CreateMenuButton("BtnPauseTouch", pausePnl, font, "TOUCH", new Vector2(0.5f, 0.5f),
-                new Vector2(105f, -82f), new Vector2(205f, 60f), new Color(0.22f, 0.22f, 0.30f, 0.95f), out flow.pauseTouchBtnText);
-            flow.pauseQuitButton = CreateMenuButton("BtnPauseQuit", pausePnl, font, "QUIT", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -165f), new Vector2(280f, 58f), new Color(0.16f, 0.15f, 0.20f, 0.92f), out flow.pauseQuitBtnText);
+            flow.resumeButton = CreateMenuButton("BtnResume", pausePnl, framePanelSpr, font, "RESUME", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 82f), new Vector2(390f, 70f), new Color(0.64f, 1f, 0.76f, 0.96f), out flow.resumeBtnText);
+            flow.pauseRestartButton = CreateMenuButton("BtnPauseRestart", pausePnl, framePanelSpr, font, "RESTART", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 0f), new Vector2(390f, 66f), new Color(1f, 0.72f, 0.52f, 0.96f), out flow.pauseRestartBtnText);
+            flow.pauseLangButton = CreateMenuButton("BtnPauseLang", pausePnl, framePanelSpr, font, "中文 / EN", new Vector2(0.5f, 0.5f),
+                new Vector2(-105f, -82f), new Vector2(190f, 62f), Color.white, out flow.pauseLangBtnText);
+            flow.pauseTouchButton = CreateMenuButton("BtnPauseTouch", pausePnl, framePanelSpr, font, "TOUCH", new Vector2(0.5f, 0.5f),
+                new Vector2(105f, -82f), new Vector2(210f, 62f), Color.white, out flow.pauseTouchBtnText);
+            flow.pauseQuitButton = CreateMenuButton("BtnPauseQuit", pausePnl, framePanelSpr, font, "QUIT", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -165f), new Vector2(280f, 60f), new Color(0.82f, 0.80f, 0.88f, 0.94f), out flow.pauseQuitBtnText);
 
             var defeatPnl = CreateModalBackdrop("DefeatOverlay", canvasGo.transform, new Color(0.14f, 0.04f, 0.05f, 0.82f));
             flow.defeatPanel = defeatPnl.gameObject;
             flow.defeatTitleText = CreateUiText("DefeatTitle", defeatPnl, font, 62, TextAnchor.MiddleCenter, new Color(1f, 0.38f, 0.35f),
                 new Vector2(0.5f, 0.5f), new Vector2(0f, 110f), new Vector2(820f, 84f));
             flow.defeatTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            flow.respawnBellButton = CreateMenuButton("BtnRespawnBell", defeatPnl, font, "RESPAWN", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 0f), new Vector2(420f, 72f), new Color(0.86f, 0.62f, 0.18f, 0.95f), out flow.respawnBellBtnText);
-            flow.defeatRestartButton = CreateMenuButton("BtnDefeatRestart", defeatPnl, font, "RESTART", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -88f), new Vector2(420f, 66f), new Color(0.24f, 0.24f, 0.32f, 0.95f), out flow.defeatRestartBtnText);
+            flow.respawnBellButton = CreateMenuButton("BtnRespawnBell", defeatPnl, framePanelSpr, font, "RESPAWN", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 0f), new Vector2(420f, 74f), new Color(1f, 0.84f, 0.52f, 0.96f), out flow.respawnBellBtnText);
+            flow.defeatRestartButton = CreateMenuButton("BtnDefeatRestart", defeatPnl, framePanelSpr, font, "RESTART", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -88f), new Vector2(420f, 68f), Color.white, out flow.defeatRestartBtnText);
 
             var vicPnl = CreateModalBackdrop("VictoryOverlay", canvasGo.transform, new Color(0.06f, 0.08f, 0.14f, 0.84f));
             flow.victoryPanel = vicPnl.gameObject;
@@ -1277,8 +1353,8 @@ namespace Luo2.Editor
             flow.victoryDescText = CreateUiText("VictoryDesc", vicPnl, font, 28, TextAnchor.MiddleCenter, new Color(0.94f, 0.92f, 0.86f),
                 new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1150f, 150f));
             flow.victoryDescText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            flow.victoryReplayButton = CreateMenuButton("BtnVictoryReplay", vicPnl, font, "REPLAY", new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -130f), new Vector2(420f, 72f), new Color(0.86f, 0.34f, 0.18f, 0.96f), out flow.victoryReplayBtnText);
+            flow.victoryReplayButton = CreateMenuButton("BtnVictoryReplay", vicPnl, framePanelSpr, font, "REPLAY", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -130f), new Vector2(420f, 74f), new Color(1f, 0.72f, 0.48f, 0.98f), out flow.victoryReplayBtnText);
 
             var verifier = systemsGo.AddComponent<AutoSmokeVerifier>();
             verifier.flowUi = flow;
@@ -1337,32 +1413,41 @@ namespace Luo2.Editor
             return txt;
         }
 
-        private static Button CreateMenuButton(string name, Transform parent, Font font, string label,
-            Vector2 anchor, Vector2 pos, Vector2 size, Color bgColor)
+        private static RectTransform CreateBeveledPanel(string name, Transform parent, Sprite sprite, Color color,
+            Vector2 anchor, Vector2 pos, Vector2 size, bool sliced)
         {
-            return CreateMenuButton(name, parent, font, label, anchor, pos, size, bgColor, out _);
+            var rt = CreateUiRect(name, parent, anchor, anchor, pos, size);
+            rt.pivot = anchor;
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.type = (sprite != null && sliced) ? Image.Type.Sliced : Image.Type.Simple;
+            img.color = color;
+            img.raycastTarget = false;
+            return rt;
         }
 
-        private static Button CreateMenuButton(string name, Transform parent, Font font, string label,
+        private static Button CreateMenuButton(string name, Transform parent, Sprite frameSpr, Font font, string label,
             Vector2 anchor, Vector2 pos, Vector2 size, Color bgColor, out Text labelOut)
         {
             var rt = CreateUiRect(name, parent, anchor, anchor, pos, size);
             rt.pivot = new Vector2(0.5f, 0.5f);
             var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = frameSpr;
+            img.type = frameSpr != null ? Image.Type.Sliced : Image.Type.Simple;
             img.color = bgColor;
             img.raycastTarget = true;
 
             var btn = rt.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
 
-            labelOut = CreateUiText("Label", rt, font, 28, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(16f, 8f));
+            labelOut = CreateUiText("Label", rt, font, 26, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(28f, 12f));
             labelOut.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             labelOut.text = label;
             return btn;
         }
 
-        private static ActionPadButton CreateTouchPadButton(string name, Transform parent, Sprite circleSpr, Font font,
+        private static ActionPadButton CreateTouchPadButton(string name, Transform parent, Sprite glassSpr, Sprite iconSpr, Font font,
             string label, Vector2 anchoredFromBottomRight, float diameterPx, Color baseColor, out Text labelOut)
         {
             var rt = CreateUiRect(name, parent, new Vector2(1f, 0f), new Vector2(1f, 0f),
@@ -1370,7 +1455,7 @@ namespace Luo2.Editor
             rt.pivot = new Vector2(0.5f, 0.5f);
 
             var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = circleSpr;
+            img.sprite = glassSpr;
             img.color = baseColor;
             img.raycastTarget = true;
 
@@ -1379,8 +1464,22 @@ namespace Luo2.Editor
             pad.idleColor = baseColor;
             pad.pressedColor = new Color(1f, 0.88f, 0.30f, 0.98f);
 
-            labelOut = CreateUiText("Label", rt, font, 28, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(diameterPx - 16f, 44f));
+            if (iconSpr != null)
+            {
+                float iconSize = diameterPx * 0.44f;
+                var icRt = CreateUiRect("Icon", rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, diameterPx * 0.11f), new Vector2(iconSize, iconSize));
+                icRt.pivot = new Vector2(0.5f, 0.5f);
+                var icImg = icRt.gameObject.AddComponent<Image>();
+                icImg.sprite = iconSpr;
+                icImg.preserveAspect = true;
+                icImg.color = new Color(1f, 0.98f, 0.92f, 0.95f);
+                icImg.raycastTarget = false;
+            }
+
+            labelOut = CreateUiText("Label", rt, font, Mathf.RoundToInt(Mathf.Clamp(diameterPx * 0.15f, 17f, 22f)),
+                TextAnchor.MiddleCenter, new Color(1f, 0.97f, 0.90f, 0.95f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -diameterPx * 0.25f), new Vector2(diameterPx - 14f, 28f));
             labelOut.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             labelOut.text = label;
             return pad;

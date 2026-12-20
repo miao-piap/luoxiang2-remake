@@ -402,7 +402,8 @@ namespace Luo2.Gameplay
             _pendingIsFinisher = isFinisher;
 
             float startup = isSignature ? 0.14f
-                : (heroId == HeroId.Luo ? (CurrentWeapon == WeaponId.Hammer ? 0.14f : 0.11f) : 0.08f);
+                : (isFinisher ? 0.18f
+                : (heroId == HeroId.Luo ? (CurrentWeapon == WeaponId.Hammer ? 0.14f : 0.11f) : 0.08f));
 
             CurrentAttackPhase = AttackPhase.Startup;
             _phaseTimer = startup;
@@ -447,7 +448,9 @@ namespace Luo2.Gameplay
                     ExecuteMoveHitbox(ActiveHero, _pendingHeroId, _pendingStep, _pendingSlashColor, isBonusRelay: false);
 
                     float cdMul = (_pendingHeroId == HeroId.Xia && IsXiaOverdrive && !_pendingIsSignature) ? 0.78f : 1f;
-                    _recoveryTotalDuration = _pendingStep.Cooldown * cdMul + (_pendingIsFinisher ? 0.20f : 0f);
+                    _recoveryTotalDuration = _pendingIsFinisher
+                        ? 0.55f
+                        : _pendingStep.Cooldown * cdMul;
                     _phaseTimer = _recoveryTotalDuration;
                     _attackCooldown = _recoveryTotalDuration;
                     CurrentAttackPhase = AttackPhase.Recovery;
@@ -622,8 +625,9 @@ namespace Luo2.Gameplay
                 _ => null
             };
 
-            float luoScale = CurrentWeapon == WeaponId.Hammer ? 0.80f : (CurrentWeapon == WeaponId.NailPistol ? 0.66f : 0.74f);
-            float xiaScale = CurrentWeapon == WeaponId.Hammer ? 0.72f : (CurrentWeapon == WeaponId.NailPistol ? 0.58f : 0.66f);
+            // Verified against v7_weapon_grip_proof.png (hero PPU=175 vs weapon PPU=100)
+            float luoScale = CurrentWeapon == WeaponId.Hammer ? 0.56f : (CurrentWeapon == WeaponId.NailPistol ? 0.38f : 0.46f);
+            float xiaScale = CurrentWeapon == WeaponId.Hammer ? 0.48f : (CurrentWeapon == WeaponId.NailPistol ? 0.34f : 0.40f);
 
             float luoRestDeg = 0f;
             float xiaRestDeg = 0f;
@@ -633,21 +637,20 @@ namespace Luo2.Gameplay
             switch (CurrentWeapon)
             {
                 case WeaponId.Wrench:
-                    luoRestDeg = 52f;
+                    luoRestDeg = 28f;
                     xiaRestDeg = 22f;
-                    xiaOffset = new Vector2(0f, -0.02f);
                     break;
                 case WeaponId.Hammer:
-                    luoRestDeg = 118f;
-                    luoOffset = new Vector2(-0.08f, 0.04f);
-                    xiaRestDeg = -112f;
-                    xiaOffset = new Vector2(-0.05f, -0.06f);
+                    luoRestDeg = 44f;
+                    luoOffset = new Vector2(-0.02f, 0.01f);
+                    xiaRestDeg = 36f;
+                    xiaOffset = new Vector2(-0.01f, 0.01f);
                     break;
                 case WeaponId.NailPistol:
                     luoRestDeg = 0f;
                     xiaRestDeg = 0f;
-                    luoOffset = new Vector2(0.06f, 0.02f);
-                    xiaOffset = new Vector2(0.06f, 0.02f);
+                    luoOffset = new Vector2(0.03f, 0f);
+                    xiaOffset = new Vector2(0.03f, 0f);
                     break;
             }
 
@@ -1116,8 +1119,9 @@ namespace Luo2.Gameplay
                 GrantCombatEnergy(luoRage: 0f, xiaForge: hits * 11f, ultimate: hits * 8f);
 
             AudioDirector.Instance?.Play(heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight);
-            GameFeelDirector.Instance?.TriggerHitstop(heavyFeel ? CombatTuning.HitstopHeavy : CombatTuning.HitstopLight);
-            GameFeelDirector.Instance?.TriggerShake(heavyFeel ? 0.18f : 0.08f, 0.13f);
+            float hitstop = _pendingIsFinisher ? 0.095f : (heavyFeel ? CombatTuning.HitstopHeavy : CombatTuning.HitstopLight);
+            GameFeelDirector.Instance?.TriggerHitstop(hitstop);
+            GameFeelDirector.Instance?.TriggerShake((_pendingIsFinisher || heavyFeel) ? 0.20f : 0.08f, 0.14f);
         }
 
         private void AddStylePoints(float pts)

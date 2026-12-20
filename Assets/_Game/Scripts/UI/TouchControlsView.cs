@@ -141,8 +141,8 @@ namespace Luo2.UI
                 if (ultPad != null)
                 {
                     Color c = ultReady
-                        ? new Color(1f, 0.72f, 0.18f, 0.96f)
-                        : new Color(0.40f, 0.24f, 0.62f, 0.65f);
+                        ? new Color(1f, 0.78f, 0.22f, 0.96f)
+                        : new Color(0.46f, 0.30f, 0.68f, 0.76f);
                     ultPad.idleColor = c;
                     if (ultPad.backgroundImg != null) ultPad.backgroundImg.color = c;
                 }
