@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV23");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV24");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -327,12 +327,63 @@ namespace Luo2.UI
                 $"brk={shieldBroken} altForm={guardAltForm} spr={(sg?.anim?.bodyRenderer?.sprite?.name ?? "null")} noHits={noComboText}");
             yield return CapturePng("v18_01_guard_shield_broken_form.png");
 
-            // 6. Open Gate -> Fade to Interior -> Test Tile Boundary (x=76.8) ZERO Color Seam!
+            // 6. Open Gate -> Fade to Interior -> V24 Post-Gate Wu Shurui Confrontation Story Scene & Chase Objective!
             if (sg != null && !sg.IsDead)
                 sg.ApplyLaunchAndHit(999f, 999f, Vector2.right * 6f, breaksShield: true);
             yield return new WaitForSecondsRealtime(0.65f);
             party.ActiveHero.TeleportTo(new Vector3(-3.3f, StreetBounds.DefaultLaneY, 0f));
-            yield return new WaitForSecondsRealtime(1.10f);
+
+            // Wait for fade-in + Wu puppet walk-in + Line 1 ("提夫林")
+            float waitStory = 0f;
+            while (waitStory < 4.5f && (!stage.IsStorySequenceActive || !dlg.IsMandatoryDialogueActive))
+            {
+                waitStory += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.18f);
+            bool wuLine1Ok = stage.IsStorySequenceActive && stage.CutsceneWuPuppet != null
+                             && dlg.IsMandatoryDialogueActive
+                             && !input.ControlsEnabled
+                             && dlg.speakerNameText != null && dlg.speakerNameText.text == Loc.Get("spk_tiefling");
+            yield return CapturePng("v24_01_wu_confrontation_line1.png");
+
+            // Line 1 -> Line 2 (夏威松 recognizes 吴书睿)
+            dlg?.DismissDialogue();
+            yield return new WaitForSecondsRealtime(0.20f);
+            bool wuLine2Ok = dlg.IsMandatoryDialogueActive && dlg.speakerNameText != null
+                             && dlg.speakerNameText.text == Loc.HeroName(HeroId.Xia)
+                             && dlg.dialogueBodyText != null && dlg.dialogueBodyText.text.Contains("吴书睿");
+
+            // Line 2 -> Line 3 (吴书睿 admits perks from Lord He)
+            dlg?.DismissDialogue();
+            yield return new WaitForSecondsRealtime(0.20f);
+            bool wuLine3Ok = dlg.IsMandatoryDialogueActive && dlg.speakerNameText != null
+                             && dlg.speakerNameText.text == Loc.Get("spk_wushurui");
+            yield return CapturePng("v24_02_wu_reveal_dialogue.png");
+
+            // Dismiss Lines 3, 4 (罗想), 5 (吴书睿)
+            for (int beat = 0; beat < 3; beat++)
+            {
+                dlg?.DismissDialogue();
+                yield return new WaitForSecondsRealtime(0.20f);
+            }
+
+            // Wait for Wu puppet to run off-screen right & story sequence to complete
+            float waitExit = 0f;
+            while (waitExit < 3.5f && stage.IsStorySequenceActive)
+            {
+                waitExit += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.22f);
+            bool chaseObjOk = !stage.IsStorySequenceActive && stage.CutsceneWuPuppet == null
+                              && input.ControlsEnabled
+                              && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
+                              && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
+            AssertCheck("V24 Post-Gate Wu Shurui Confrontation & Chase Objective",
+                wuLine1Ok && wuLine2Ok && wuLine3Ok && chaseObjOk,
+                $"l1={wuLine1Ok} l2={wuLine2Ok} l3={wuLine3Ok} chase={chaseObjOk} obj={(dlg?.tutorialTitleText?.text ?? "")}");
+            yield return CapturePng("v24_03_chase_wu_objective.png");
 
             GameObject streetLayerObj = GameObject.Find("StreetMain_Layer");
             bool allTilesWhite = streetLayerObj != null;
@@ -350,10 +401,11 @@ namespace Luo2.UI
             party.ActiveHero.TeleportTo(new Vector3(19.2f, StreetBounds.DefaultLaneY, 0f));
             stage.cameraRig?.SnapToHero();
             yield return new WaitForSecondsRealtime(0.25f);
-            bool cardHiddenInside = dlg == null || dlg.tutorialCardRoot == null || !dlg.tutorialCardRoot.activeSelf;
-            AssertCheck("V20 New Non-Mirrored Street & Quest Card Auto-Hidden Inside",
-                allTilesWhite && !stage.InExteriorGateZone && cardHiddenInside,
-                $"allWhite={allTilesWhite} inExt={stage.InExteriorGateZone} cardHidden={cardHiddenInside}");
+            bool chaseCardPersists = dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
+                                     && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
+            AssertCheck("V24 New Non-Mirrored Street & Chase Quest Card Persists Inside",
+                allTilesWhite && !stage.InExteriorGateZone && chaseCardPersists,
+                $"allWhite={allTilesWhite} inExt={stage.InExteriorGateZone} chaseCard={chaseCardPersists}");
             yield return CapturePng("v17_03_new_street_no_mirror_junction.png");
 
             // 7. V17 Walkable Street Y Bounds Clamp Check (NEVER climbs shop walls!)
@@ -425,8 +477,8 @@ namespace Luo2.UI
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V23 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v23_report.txt"), summary);
+            string summary = $"VERIFY V24 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v24_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

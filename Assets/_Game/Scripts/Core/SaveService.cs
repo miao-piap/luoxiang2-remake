@@ -23,6 +23,7 @@ namespace Luo2.Core
         public bool attackUnlocked = true;
         public bool potionUnlocked;
         public bool swapUnlocked;
+        public bool postGateWuIntroPlayed;
     }
 
     [Serializable]

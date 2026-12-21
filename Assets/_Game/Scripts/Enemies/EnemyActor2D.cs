@@ -47,6 +47,7 @@ namespace Luo2.Gameplay
         public bool IsTutorialShieldGuard { get; private set; }
         public bool ChainConsumed { get; private set; }
         public bool IsPacifiedNpc { get; private set; }
+        public bool IsCutscenePuppet { get; private set; }
         public int EmbeddedNails { get; private set; }
         public TelegraphType ActiveTelegraph { get; private set; } = TelegraphType.None;
 
@@ -139,6 +140,11 @@ namespace Luo2.Gameplay
 
         private void Start()
         {
+            if (IsCutscenePuppet)
+            {
+                if (anim != null) anim.SetGroundReferenceY(_groundY);
+                return;
+            }
             _spec = CombatCatalog.GetEnemy(enemyId);
             MaxHp = Hp = _overrideMaxHp > 0f ? _overrideMaxHp : _spec.MaxHp;
             MaxPoise = _spec.MaxPoise;
@@ -161,6 +167,25 @@ namespace Luo2.Gameplay
             ShieldHp = maxShieldHp;
             _attackCooldown = 0.55f;
             UpdateOverheadBars();
+        }
+
+        public void SetCutscenePuppet(bool puppet)
+        {
+            IsCutscenePuppet = puppet;
+            if (puppet)
+            {
+                ActiveEnemies.Remove(this);
+                CombatTokenPool.Release(this);
+                if (_col != null) _col.enabled = false;
+                if (_rb != null) _rb.linearVelocity = Vector2.zero;
+                if (_hudRoot != null) _hudRoot.gameObject.SetActive(false);
+                if (_alertBadge != null) _alertBadge.enabled = false;
+                if (_chargeLaneIndicator != null) _chargeLaneIndicator.enabled = false;
+            }
+            else if (_col != null)
+            {
+                _col.enabled = true;
+            }
         }
 
         public void SetPacifiedNpc(bool pacified, float customMaxHp = -1f)
@@ -270,7 +295,7 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            if (IsDead) return;
+            if (IsDead || IsCutscenePuppet) return;
 
             if (IsPacifiedNpc)
             {
@@ -735,7 +760,7 @@ namespace Luo2.Gameplay
         /// </summary>
         public void EmbedNail(int hitDir, Sprite nailSpr)
         {
-            if (IsDead) return;
+            if (IsDead || IsCutscenePuppet) return;
             EmbeddedNails = Mathf.Min(5, EmbeddedNails + 1);
             if (nailSpr != null)
             {

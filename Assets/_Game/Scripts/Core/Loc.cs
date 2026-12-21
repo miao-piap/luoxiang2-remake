@@ -220,7 +220,25 @@ namespace Luo2.Core
             ["dlg_gate_opened"] = ("Ow... why did I attack you? Everyone inside this village has gone crazy... I've opened the gate for you, be careful!",
                                    "哎哟……我刚才怎么动手打人了？这村子里的人全都不正常了……门给你们打开了，你们自己小心！"),
             ["call_gate_open"] = ("GATE OPENED · ENTER HEGANG VILLAGE >>", "小区大门已开启 · 进入何岗村 >>"),
-            ["call_gate_locked"] = ("GATE LOCKED · SUBDUE THE GUARD!", "大门关着 · 先制服保安大爷！")
+            ["call_gate_locked"] = ("GATE LOCKED · SUBDUE THE GUARD!", "大门关着 · 先制服保安大爷！"),
+
+            // V24 Post-Gate Wu Shurui Confrontation & Objective
+            ["spk_tiefling"] = ("TIEFLING", "提夫林"),
+            ["spk_wushurui"] = ("WU SHURUI", "吴书睿"),
+            ["dlg_wu_intro_1"] = ("You two could barely handle the gate guards, and you still want to see Lord He?",
+                                  "就凭你们两个连门口保安都打得这么费劲，也想见何大人？"),
+            ["dlg_wu_intro_2"] = ("That voice... Wu Shurui?! You used to tag along with He Shangsheng bullying us at school—how did you end up like this too?",
+                                  "这声音……你是吴书睿？！你以前在学校就整天跟着何尚聖欺负我们，怎么你也变成这样了？"),
+            ["dlg_wu_intro_3"] = ("Heh. Lord He isn't who he used to be, and naturally I got my share of the perks.",
+                                  "哼，何大人早就今非昔比了，我当然也跟着得了好处。"),
+            ["dlg_wu_intro_4"] = ("Cut the crap! Where is He Shangsheng right now?",
+                                  "少废话！何尚聖现在在哪？"),
+            ["dlg_wu_intro_5"] = ("Want to know where he is? Fine—catch up and beat me, and I'll tell you.",
+                                  "想知道他在哪？行啊——有本事就追上来打败我，赢了我就告诉你们。"),
+            ["obj_chase_wu_t"] = ("OBJECTIVE · CATCH UP TO WU SHURUI", "当前目标 · 追上吴书睿"),
+            ["obj_chase_wu_b"] = ("Pursue Wu Shurui down Hegang Village Street to find He Shangsheng's whereabouts.", "沿何岗村街道向右追击吴书睿，逼问何尚聖的下落。"),
+            ["obj_defeat_wu_t"] = ("OBJECTIVE · DEFEAT WU SHURUI", "当前目标 · 击败吴书睿"),
+            ["obj_defeat_wu_b"] = ("Defeat Wu Shurui and make him reveal where He Shangsheng is.", "击败吴书睿，逼问何尚聖的下落。")
         };
 
         public static string Get(string key)

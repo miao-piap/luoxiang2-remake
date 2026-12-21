@@ -140,3 +140,11 @@
 - [x] ~~**2. 设计主标题定制艺术 Logo (`hoyo_title_logo.png`)**~~ — 融合 `MaShanZheng` 毛笔书法「罗想与夏威松」、微倾熔金「2」与星钻高光、香槟金锥形羽翼分割线及 `ZCOOLXiaoWei` 幻想衬线宽字距「勇闯何岗村」，背景仅保留淡星盘光环且零方框遮挡（目检 [v23_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV23/v23_01_title_hoyo.png)）。
 - [x] ~~**3. 游戏默认无边框全屏启动并持久化**~~ — `PlayerSettings` 设为 `FullScreenWindow` + `defaultIsNativeResolution = true`；`SaveData` 升级至 v3 默认 `fullscreen = true`（自动迁移旧存档），`GameFlowUiController` 启动即应用并在设置页提供实时窗口/全屏切换与持久化（`saveFull=True mode=FullScreenWindow res=1920x1080`，`16 PASS, 0 FAIL`，全套目检 [v23_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV23/v23_01_title_hoyo.png)～[v23_08](file:///D:/luoxiang2-remake/Logs/VerifyShotsV23/v23_08_touch_hoyo.png)）。
 - [x] ~~**4. 移除左上角区域条 (`ZoneRibbon` / `✦ 何岗村大门外` / `✦ 何岗村内街`)**~~ — 已从 `HoyoUiBuilder.cs`、`HudView.cs` 与场景中彻底移除，左上角仅保留极简圆形菜单按钮与 `[ESC]` 角标（`noRibbon=True`，目检 [v23_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV23/v23_04_dialogue_and_quest_hoyo.png)、[v23_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV23/v23_05_hud_combat_full_hoyo.png)）。
+
+---
+
+## 十五、V24 进村后提夫林（吴书睿）对峙剧情与「追上吴书睿」任务追踪（2026-12-21）
+
+- [x] ~~**1. 首次跨过何岗村大门后自动触发双人同框对峙演出**~~ — 淡入村内后，夏威松与罗想双人同时现身左侧面朝右侧，提夫林（`EnemyActor2D.SetCutscenePuppet(true)`，无 AI/无血条/无碰撞）从右侧步行入场拦路对峙（目检 [v24_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV24/v24_01_wu_confrontation_line1.png)）。
+- [x] ~~**2. 5 句强制推进剧情对话（提夫林 → 认出吴书睿 → 逼问何尚聖 → 约战跑路）**~~ — 新增 `GameplayUiEvents.OnDialogueDismissed` 与 `IsStorySequenceActive` 剧情锁，逐句等待玩家确认，并在第 1 句匹配 `提夫林` 头像、第 2 句揭露其为昔日在学校跟着何尚聖霸凌二人的小弟吴书睿、末句放话“打败我就告诉你们”后转身向右疾跑离场（目检 [v24_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV24/v24_02_wu_reveal_dialogue.png)）。
+- [x] ~~**3. 村内常驻任务提示与存档防重播**~~ — 剧情结束解锁操作后，左上角任务追踪栏显示 **`当前目标 · 追上吴书睿`**（Boss 战切换为 **`当前目标 · 击败吴书睿`**，通关后隐藏），`SaveSlotEntry` 新增 `postGateWuIntroPlayed` 防止读档重复触发（`17 PASS, 0 FAIL`，目检 [v24_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV24/v24_03_chase_wu_objective.png)）。

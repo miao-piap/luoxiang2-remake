@@ -169,7 +169,8 @@ namespace Luo2.UI
                     : (speakerHero == HeroId.Luo ? luoPortrait : null);
                 if (sp == null && !string.IsNullOrEmpty(speakerName))
                 {
-                    if (speakerName.Contains("吴书睿") || speakerName.Contains("Wu Shurui"))
+                    if (speakerName.Contains("吴书睿") || speakerName.Contains("Wu Shurui")
+                        || speakerName.Contains("提夫林") || speakerName.Contains("Tiefling"))
                         sp = wuShuruiPortrait;
                     else if (speakerName.Contains("保安") || speakerName.Contains("Guard"))
                         sp = guardPortrait;
@@ -223,7 +224,8 @@ namespace Luo2.UI
             feel?.SetTutorialPause(false);
             var cut = UnityEngine.Object.FindAnyObjectByType<OpeningCutsceneView>(FindObjectsInactive.Include);
             bool cutscenePlaying = cut != null && cut.IsPlaying;
-            if (InputIntentSource.Instance != null && (feel == null || !feel.IsPaused) && !cutscenePlaying)
+            bool storyLocked = Chapter1StageDirector.Instance != null && Chapter1StageDirector.Instance.IsStorySequenceActive;
+            if (InputIntentSource.Instance != null && (feel == null || !feel.IsPaused) && !cutscenePlaying && !storyLocked)
                 InputIntentSource.Instance.ControlsEnabled = true;
         }
 
@@ -232,6 +234,7 @@ namespace Luo2.UI
             _dialogueTimer = 0f;
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             ReleaseMandatoryLock();
+            GameplayUiEvents.EmitDialogueDismissed();
         }
 
         public void ShowBossIntroCinematic(string bossTitle, string subtitle, string tauntLine)
