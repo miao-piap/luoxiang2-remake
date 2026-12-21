@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV26");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV27");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -462,23 +462,131 @@ namespace Luo2.UI
                 for (int h = 0; h < 4; h++)
                     tempBoss.ApplyLaunchAndHit(1f, 0f, Vector2.right * 0.5f, breaksShield: false, addsStunStack: true);
                 bossImmuneOk = tempBoss.IsStunImmune && !tempBoss.IsStunned && tempBoss.StunHitStacks == 0;
+                tempBoss.SetCutscenePuppet(true);
                 Destroy(tempBoss.gameObject);
+                yield return null;
             }
             AssertCheck("V26 3-Hit Hammer Stun, Non-Stacking & Boss Immunity",
                 targetStunned && starsBadgeVisible && stunNoRefresh && bossImmuneOk,
                 $"stunned={targetStunned} badge={starsBadgeVisible} noRefresh={stunNoRefresh} ({stunBefore:F2}->{stunAfter:F2}) bossImm={bossImmuneOk}");
 
-            // Clear remaining ambush enemies -> verify unlock + Chase Wu quest card returns!
+            // Clear remaining ambush enemies -> triggers V27 10-crystal drops + 4-line weapon/magic dialogue!
             var remaining = UnityEngine.Object.FindObjectsByType<EnemyActor2D>(FindObjectsSortMode.None);
             foreach (var e in remaining)
                 if (e != null && !e.IsDead && !e.IsCutscenePuppet)
                     e.ApplyLaunchAndHit(9999f, 999f, Vector2.right * 4f, breaksShield: true);
-            yield return new WaitForSecondsRealtime(0.45f);
-            bool afterAmbushOk = !stage.PostGateAmbushActive && stage.PostGateAmbushCleared && !stage.IsArenaLocked
-                                 && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
-                                 && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V26 Ambush Cleared Unlocks Street & Restores Chase Wu Quest", afterAmbushOk,
-                $"cleared={stage.PostGateAmbushCleared} locked={stage.IsArenaLocked} title={(dlg?.tutorialTitleText?.text ?? "")}");
+
+            // Wait for fleeing enemies to clear & 4-line post-ambush loot dialogue to appear
+            float waitPostDlg = 0f;
+            while (waitPostDlg < 4.0f && (dlg == null || !dlg.IsMandatoryDialogueActive || stage.PostAmbushPhase != PostAmbushTutorialPhase.LootDialogue))
+            {
+                waitPostDlg += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.28f);
+            int crystalDropCount = 0;
+            foreach (var d in LootDrop2D.ActiveDrops)
+                if (d != null && d.kind == LootKind.MagicCrystal) crystalDropCount++;
+            bool postDlg1Ok = dlg != null && dlg.IsMandatoryDialogueActive && dlg.speakerNameText != null && dlg.speakerNameText.text == Loc.HeroName(HeroId.Xia);
+            yield return CapturePng("v27_01_post_ambush_dialogue_and_drops.png");
+
+            // Dismiss all 4 mandatory lines (Xia -> Luo -> Xia -> Luo)
+            bool linesOk = postDlg1Ok;
+            for (int li = 1; li < 4; li++)
+            {
+                dlg?.DismissDialogue();
+                yield return new WaitForSecondsRealtime(0.18f);
+                string expSpk = (li % 2 == 1) ? Loc.HeroName(HeroId.Luo) : Loc.HeroName(HeroId.Xia);
+                linesOk &= dlg != null && dlg.IsMandatoryDialogueActive && dlg.speakerNameText != null && dlg.speakerNameText.text == expSpk;
+            }
+            dlg?.DismissDialogue();
+            yield return new WaitForSecondsRealtime(0.25f);
+            AssertCheck("V27 Post-Ambush 4-Line Weapon/Magic Dialogue & 10 Crystal Drops",
+                linesOk && crystalDropCount == 10 && stage.PostAmbushPhase == PostAmbushTutorialPhase.PickupCrystals,
+                $"linesOk={linesOk} drops={crystalDropCount} phase={stage.PostAmbushPhase}");
+
+            // 6D. Walk up to crystals -> verify Genshin [F] prompt -> collect all 100 crystals (+ test potion drop!)
+            if (LootDrop2D.ActiveDrops.Count > 0)
+            {
+                Vector3 firstDrop = LootDrop2D.ActiveDrops[0].transform.position;
+                party.ActiveHero.TeleportTo(new Vector3(firstDrop.x - 0.8f, firstDrop.y, 0f));
+            }
+            yield return new WaitForSecondsRealtime(0.25f);
+            bool pickupPromptShown = hud != null && hud.pickupPromptRoot != null && hud.pickupPromptRoot.activeSelf;
+            yield return CapturePng("v27_02_f_pickup_prompt_and_crystals.png");
+
+            // Collect crystals across the street in sweeps using [F]
+            for (int pass = 0; pass < 12 && LootDrop2D.ActiveDrops.Count > 0; pass++)
+            {
+                var nextDrop = LootDrop2D.ActiveDrops[0];
+                if (nextDrop != null)
+                {
+                    party.ActiveHero.TeleportTo(nextDrop.transform.position);
+                    yield return null;
+                }
+                input.ScriptPickup();
+                yield return new WaitForSecondsRealtime(0.06f);
+            }
+            // Also verify a dropped Potion adds +1 potion cleanly
+            int potBeforeDrop = party.PotionCount;
+            LootDrop2D.Spawn(LootKind.Potion, 1, party.ActiveHero.transform.position, stage.potionDropSprite, stage.softGlowSprite, stage.transform);
+            yield return null;
+            input.ScriptPickup();
+            yield return new WaitForSecondsRealtime(0.10f);
+            bool potionDropOk = party.PotionCount == Mathf.Min(party.MaxPotions, potBeforeDrop + 1);
+            if (party.PotionCount > potBeforeDrop)
+            {
+                // leave crystals clean; potion test passed
+            }
+
+            bool shopReady = stage.PostAmbushPhase == PostAmbushTutorialPhase.RevealMouseAndOpenShop
+                             && party.ShopUnlocked && party.MagicCrystals == 100
+                             && hud != null && hud.shopButtonRoot != null && hud.shopButtonRoot.activeSelf;
+            bool cursorHiddenBeforeAlt = !Cursor.visible;
+            input.ScriptToggleCursorReveal(true);
+            yield return new WaitForSecondsRealtime(0.15f);
+            bool cursorShownAfterAlt = Cursor.visible;
+            yield return CapturePng("v27_03_alt_cursor_and_shop_btn.png");
+            AssertCheck("V27 [F] Pickup (100 Crystals + Potion), Shop Unlock & [Alt] Cursor Toggle",
+                pickupPromptShown && potionDropOk && shopReady && cursorHiddenBeforeAlt && cursorShownAfterAlt,
+                $"prompt={pickupPromptShown} cry={party.MagicCrystals} potOk={potionDropOk} shop={shopReady} curPre={!cursorHiddenBeforeAlt} curAlt={cursorShownAfterAlt}");
+
+            // 6E. Open Shop modal -> inspect -> purchase 夏威松 · 风 -> close -> verify Chase Wu returns!
+            flowUi?.OpenShop();
+            yield return new WaitForSecondsRealtime(0.22f);
+            bool shopOpenOk = flowUi != null && flowUi.shopPanel != null && flowUi.shopPanel.activeSelf
+                              && flowUi.shopCrystalBalanceText != null && flowUi.shopCrystalBalanceText.text == "100"
+                              && flowUi.shopItemNameText != null && flowUi.shopItemNameText.text.Contains("夏威松 · 风")
+                              && stage.PostAmbushPhase == PostAmbushTutorialPhase.BuyXiaWind;
+            yield return CapturePng("v27_04_shop_modal_xia_wind.png");
+
+            flowUi?.OnClickBuyXiaWind();
+            yield return new WaitForSecondsRealtime(0.15f);
+            bool boughtWindOk = party.XiaWindUnlocked && party.MagicCrystals == 0
+                                && flowUi.shopBuyBtnText != null && flowUi.shopBuyBtnText.text == Loc.Get("shop_btn_owned");
+            flowUi?.CloseShop();
+            yield return new WaitForSecondsRealtime(0.25f);
+            bool afterShopOk = stage.PostAmbushPhase == PostAmbushTutorialPhase.Completed
+                               && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
+                               && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
+            AssertCheck("V27 Shop Purchase [Xia · Wind] (100->0) & Restores Chase Wu Quest",
+                shopOpenOk && boughtWindOk && afterShopOk,
+                $"open={shopOpenOk} bought={boughtWindOk} cry={party.MagicCrystals} wind={party.XiaWindUnlocked} after={afterShopOk} title={(dlg?.tutorialTitleText?.text ?? "")}");
+
+            // 6F. Swap to Xia & cast [E] Gale Vortex wind magic!
+            input.ScriptSwap();
+            yield return new WaitForSecondsRealtime(0.25f);
+            input.ScriptSkill();
+            yield return new WaitForSecondsRealtime(0.26f);
+            bool xiaWindCastOk = party.ActiveHeroId == HeroId.Xia
+                                 && party.XiaSkillCooldownRemaining > 1.0f
+                                 && hud != null && hud.skillSlotRoot != null && hud.skillSlotRoot.activeSelf
+                                 && hud.skillIconImg != null && hud.skillIconImg.sprite != null
+                                 && hud.skillIconImg.sprite.name.Contains("xia_wind");
+            yield return CapturePng("v27_05_xia_wind_skill_cast.png");
+            AssertCheck("V27 Xia Weisong Wind Magic [E] Gale Vortex Cast & HUD Icon",
+                xiaWindCastOk,
+                $"hero={party.ActiveHeroId} cd={party.XiaSkillCooldownRemaining:F2} icon={(hud?.skillIconImg?.sprite?.name ?? "null")}");
 
             GameObject streetLayerObj = GameObject.Find("StreetMain_Layer");
             bool allTilesWhite = streetLayerObj != null;
@@ -573,8 +681,8 @@ namespace Luo2.UI
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V26 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v26_report.txt"), summary);
+            string summary = $"VERIFY V27 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v27_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

@@ -73,6 +73,9 @@ namespace Luo2.Editor
             Sprite iconDodge = Load(HoyoDir + "hoyo_icon_dodge.png");
             Sprite iconAttack = Load(HoyoDir + "hoyo_icon_attack.png");
             Sprite iconSkillLuo = Load(HoyoDir + "hoyo_icon_skill_luo.png");
+            Sprite iconSkillXiaWind = Load(HoyoDir + "hoyo_icon_skill_xia_wind.png");
+            Sprite iconShop = Load(HoyoDir + "hoyo_icon_shop.png");
+            Sprite iconCrystal = Load("Assets/_Game/Art/Props/prop_magic_crystal.png");
 
             var canvasGo = new GameObject("AdaptiveGameCanvas");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -126,6 +129,55 @@ namespace Luo2.Editor
 
             CreateKeycap(hudGo, keycapPill, displayFont, "ESC", new Vector2(0f, 1f), new Vector2(43f, -72f), new Vector2(46f, 20f));
 
+            // V27 Top-Left Shop Medallion + Magic Crystal Counter Pill
+            var shopBtnRt = CreateRect("BtnShop", hudGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(84f, -14f), new Vector2(54f, 54f));
+            shopBtnRt.pivot = new Vector2(0f, 1f);
+            var shopBg = shopBtnRt.gameObject.AddComponent<Image>();
+            shopBg.sprite = circleRing;
+            shopBg.color = ChampagneGold;
+            shopBg.raycastTarget = true;
+            var shopBtn = shopBtnRt.gameObject.AddComponent<Button>();
+            shopBtn.targetGraphic = shopBg;
+            AddIcon(shopBtnRt, "ShopGlyph", iconShop != null ? iconShop : starDiamond, new Vector2(30f, 30f), Vector2.zero, Color.white);
+            var shopPulseRt = CreateRect("ShopPulseRing", shopBtnRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(68f, 68f));
+            shopPulseRt.pivot = new Vector2(0.5f, 0.5f);
+            var shopPulseImg = shopPulseRt.gameObject.AddComponent<Image>();
+            shopPulseImg.sprite = ringSpr;
+            shopPulseImg.color = ChampagneGold;
+            shopPulseImg.raycastTarget = false;
+            shopPulseImg.enabled = false;
+            CreateKeycap(shopBtnRt, keycapPill, displayFont, "商城", new Vector2(0.5f, 0f), new Vector2(0f, -4f), new Vector2(46f, 20f));
+            hud.shopButtonRoot = shopBtnRt.gameObject;
+            hud.shopButton = shopBtn;
+            hud.shopTutorialPulseRing = shopPulseImg;
+            shopBtnRt.gameObject.SetActive(false);
+
+            var cryPill = CreateImageRect("CrystalCounterPill", hudGo, keycapPill, new Color(0.08f, 0.11f, 0.19f, 0.90f),
+                new Vector2(0f, 1f), new Vector2(152f, -22f), new Vector2(124f, 38f), sliced: true);
+            cryPill.pivot = new Vector2(0f, 1f);
+            AddIcon(cryPill, "CrystalIcon", iconCrystal, new Vector2(24f, 24f), new Vector2(-38f, 0f), Color.white);
+            hud.crystalCountText = CreateGoldDisplayText("CrystalCount", cryPill, displayFont, 20, TextAnchor.MiddleRight,
+                new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(72f, 28f));
+            hud.crystalCountText.rectTransform.pivot = new Vector2(1f, 0.5f);
+            hud.crystalCountText.text = "0";
+            hud.crystalPillRoot = cryPill.gameObject;
+            cryPill.gameObject.SetActive(false);
+
+            // V27 Genshin-Style [F] World Pickup Prompt
+            var pickPrompt = CreateImageRect("PickupPromptPill", hudGo, panelCard, new Color(0.07f, 0.10f, 0.17f, 0.92f),
+                new Vector2(0.5f, 0.5f), new Vector2(240f, -28f), new Vector2(212f, 46f), sliced: true);
+            pickPrompt.pivot = new Vector2(0.5f, 0.5f);
+            CreateKeycap(pickPrompt, keycapPill, displayFont, "F", new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(30f, 26f));
+            hud.pickupPromptIconImg = AddIcon(pickPrompt, "PickupIcon", iconCrystal, new Vector2(26f, 26f), new Vector2(-42f, 0f), Color.white);
+            hud.pickupPromptLabelText = CreateIvoryText("PickupLabel", pickPrompt, displayFont, 19, TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(118f, 30f));
+            hud.pickupPromptLabelText.rectTransform.pivot = new Vector2(0f, 0.5f);
+            hud.pickupPromptLabelText.text = "拾取 魔晶";
+            hud.crystalIconSprite = iconCrystal;
+            hud.potionIconSprite = iconPotion;
+            hud.pickupPromptRoot = pickPrompt.gameObject;
+            pickPrompt.gameObject.SetActive(false);
+
             // --- 1B. Top-Center Borderless Genshin Boss Bar ---
             var bossRoot = CreateRect("BossHudRoot", hudGo, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(680f, 70f));
             bossRoot.pivot = new Vector2(0.5f, 1f);
@@ -150,15 +202,15 @@ namespace Luo2.Editor
 
             // --- 1C. Transient Callout Banner ---
             var calloutRoot = CreateImageRect("CombatCalloutRoot", hudGo, gradLeft, new Color(0.08f, 0.11f, 0.18f, 0.0f),
-                new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(820f, 54f), sliced: false);
+                new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(960f, 54f), sliced: false);
             calloutRoot.pivot = new Vector2(0.5f, 1f);
             hud.calloutRoot = calloutRoot.gameObject;
-            var callBg = CreateSolidRect("CalloutBand", calloutRoot, new Color(0.06f, 0.08f, 0.14f, 0.56f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 46f));
-            CreateSolidRect("CallLineTop", callBg, SoftGoldLine, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(460f, 1.5f));
-            CreateSolidRect("CallLineBot", callBg, SoftGoldLine, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(460f, 1.5f));
-            hud.calloutText = CreateGoldDisplayText("CombatCallout", calloutRoot, displayFont, 30, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780f, 46f));
+            var callBg = CreateSolidRect("CalloutBand", calloutRoot, new Color(0.06f, 0.08f, 0.14f, 0.62f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(880f, 46f));
+            CreateSolidRect("CallLineTop", callBg, SoftGoldLine, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(680f, 1.5f));
+            CreateSolidRect("CallLineBot", callBg, SoftGoldLine, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(680f, 1.5f));
+            hud.calloutText = CreateGoldDisplayText("CombatCallout", calloutRoot, displayFont, 25, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(840f, 46f));
             hud.calloutText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             calloutRoot.gameObject.SetActive(false);
 
@@ -282,7 +334,9 @@ namespace Luo2.Editor
             skillBtn.targetGraphic = skillImg;
             hud.skillSlotRoot = skillMed.gameObject;
             hud.skillHudButton = skillBtn;
-            AddIcon(skillMed, "SkillIcon", iconSkillLuo != null ? iconSkillLuo : iconAttack, new Vector2(46f, 46f), Vector2.zero, Color.white);
+            hud.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
+            hud.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : hud.luoSkillIcon;
+            hud.skillIconImg = AddIcon(skillMed, "SkillIcon", hud.luoSkillIcon, new Vector2(46f, 46f), Vector2.zero, Color.white);
             var sCdRt = CreateRect("SkillCdOverlay", skillMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
             sCdRt.pivot = new Vector2(0.5f, 0.5f);
             hud.skillCdOverlay = sCdRt.gameObject.AddComponent<Image>();
@@ -563,6 +617,11 @@ namespace Luo2.Editor
 
             touchCtrl.skillPad = CreateTouchPad("Pad_Skill", touchRoot, circleRing, iconSkillLuo != null ? iconSkillLuo : iconAttack, displayFont, "技能",
                 new Vector2(-246f, 392f), 122f, new Color(0.18f, 0.14f, 0.09f, 0.88f), ChampagneGold, out touchCtrl.skillLabelText);
+            touchCtrl.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
+            touchCtrl.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : touchCtrl.luoSkillIcon;
+            var tSkillIconTf = touchCtrl.skillPad.transform.Find("Icon");
+            if (tSkillIconTf != null)
+                touchCtrl.skillIconImg = tSkillIconTf.GetComponent<Image>();
             var tSkillCdRt = CreateRect("SkillCdOverlay", touchCtrl.skillPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110f, 110f));
             tSkillCdRt.pivot = new Vector2(0.5f, 0.5f);
             touchCtrl.skillCdOverlay = tSkillCdRt.gameObject.AddComponent<Image>();
@@ -573,6 +632,10 @@ namespace Luo2.Editor
             touchCtrl.skillCdOverlay.fillAmount = 0f;
             touchCtrl.skillCdOverlay.raycastTarget = false;
             touchCtrl.skillPad.gameObject.SetActive(false);
+
+            touchCtrl.pickupPad = CreateTouchPad("Pad_Pickup", touchRoot, circleRing, iconCrystal != null ? iconCrystal : starDiamond, displayFont, "拾取",
+                new Vector2(-426f, 316f), 114f, new Color(0.10f, 0.18f, 0.24f, 0.90f), AstralCyan, out touchCtrl.pickupLabelText);
+            touchCtrl.pickupPad.gameObject.SetActive(false);
 
             // =========================================================================
             // 4. OPENING CUTSCENE, TITLE (BESPOKE LOGO!), PAUSE, SETTINGS, SAVES
@@ -757,6 +820,58 @@ namespace Luo2.Editor
             flow.saveSlotsBackButton = CreateSlatePillButton("BtnSaveSlotsBack", savBox, btnSlate, displayFont, "返回", 22, IvoryText,
                 new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(220f, 48f), out flow.saveSlotsBackBtnText);
             savBackdrop.gameObject.SetActive(false);
+
+            // --- 4D-2. V27 Frosted Glass Shop Modal ---
+            var shopBackdrop = CreateModalBackdrop("ShopOverlay", canvasGo.transform, new Color(0.03f, 0.04f, 0.08f, 0.68f));
+            flow.shopPanel = shopBackdrop.gameObject;
+            var shopBox = CreateImageRect("ShopBox", shopBackdrop, panelGlass, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 480f), sliced: true);
+            shopBox.pivot = new Vector2(0.5f, 0.5f);
+
+            AddIcon(shopBox, "ShopTitleStar", starDiamond, new Vector2(22f, 22f), new Vector2(-382f, 196f), ChampagneGold);
+            flow.shopTitleText = CreateGoldDisplayText("ShopTitle", shopBox, displayFont, 34, TextAnchor.MiddleLeft,
+                new Vector2(0f, 1f), new Vector2(68f, -22f), new Vector2(360f, 46f));
+            flow.shopTitleText.rectTransform.pivot = new Vector2(0f, 1f);
+            flow.shopTitleText.text = "商城";
+
+            var shopCryPill = CreateImageRect("ShopCrystalPill", shopBox, keycapPill, new Color(0.07f, 0.10f, 0.17f, 0.94f),
+                new Vector2(1f, 1f), new Vector2(-88f, -24f), new Vector2(158f, 40f), sliced: true);
+            shopCryPill.pivot = new Vector2(1f, 1f);
+            AddIcon(shopCryPill, "ShopCryIcon", iconCrystal, new Vector2(26f, 26f), new Vector2(-50f, 0f), Color.white);
+            flow.shopCrystalBalanceText = CreateGoldDisplayText("ShopCrystalBalance", shopCryPill, displayFont, 22, TextAnchor.MiddleRight,
+                new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(96f, 30f));
+            flow.shopCrystalBalanceText.rectTransform.pivot = new Vector2(1f, 0.5f);
+            flow.shopCrystalBalanceText.text = "0";
+
+            flow.shopCloseButton = CreateCloseButton("BtnShopClose", shopBox, circleRing, iconClose, new Vector2(-42f, -44f));
+            CreateSolidRect("ShopRule", shopBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(776f, 1.5f));
+
+            var itemCard = CreateImageRect("ShopCard_XiaWind", shopBox, panelCard, Color.white,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(776f, 148f), sliced: true);
+            itemCard.pivot = new Vector2(0.5f, 0.5f);
+
+            var itemMed = CreateImageRect("WindMedallion", itemCard, circleRing, new Color(0.32f, 0.94f, 0.76f, 1f),
+                new Vector2(0f, 0.5f), new Vector2(68f, 0f), new Vector2(82f, 82f), sliced: false);
+            itemMed.pivot = new Vector2(0.5f, 0.5f);
+            AddIcon(itemMed, "WindCrest", iconSkillXiaWind != null ? iconSkillXiaWind : starDiamond, new Vector2(54f, 54f), Vector2.zero, Color.white);
+
+            flow.shopItemNameText = CreateGoldDisplayText("ItemXiaWindName", itemCard, displayFont, 28, TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.5f), new Vector2(130f, 26f), new Vector2(400f, 38f));
+            flow.shopItemNameText.rectTransform.pivot = new Vector2(0f, 0.5f);
+            flow.shopItemNameText.text = "夏威松 · 风";
+
+            flow.shopItemDescText = CreateIvoryText("ItemXiaWindDesc", itemCard, uiFont, 19, TextAnchor.UpperLeft,
+                new Vector2(0f, 0.5f), new Vector2(130f, -2f), new Vector2(418f, 56f));
+            flow.shopItemDescText.rectTransform.pivot = new Vector2(0f, 1f);
+            flow.shopItemDescText.lineSpacing = 1.28f;
+            flow.shopItemDescText.text = "风元素魔法 · 解锁夏威松【疾风旋涡】[E] 群伤聚怪技与风压普攻。";
+
+            flow.shopBuyButton = CreateIvoryPillButton("BtnBuyXiaWind", itemCard, btnIvory, displayFont, "100 魔晶 购买", 20,
+                new Vector2(1f, 0.5f), new Vector2(-116f, 0f), new Vector2(190f, 50f), out flow.shopBuyBtnText);
+
+            flow.shopBackButton = CreateSlatePillButton("BtnShopBack", shopBox, btnSlate, displayFont, "返回", 22, IvoryText,
+                new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(220f, 48f), out flow.shopBackBtnText);
+            shopBackdrop.gameObject.SetActive(false);
 
             // --- 4E. Defeat Overlay ---
             var defeatPnl = CreateModalBackdrop("DefeatOverlay", canvasGo.transform, new Color(0.06f, 0.03f, 0.05f, 0.70f));

@@ -12,6 +12,8 @@ namespace Luo2.UI
     /// </summary>
     public sealed class GameFlowUiController : MonoBehaviour
     {
+        public static GameFlowUiController Instance { get; private set; }
+
         public GameObject hudRoot;
         public TouchControlsView touchControls;
         public OpeningCutsceneView openingCutscene;
@@ -91,6 +93,18 @@ namespace Luo2.UI
         public Text saveSlotsBackBtnText;
         public Button saveSlotsCloseButton;
 
+        [Header("Shop Panel (V27)")]
+        public GameObject shopPanel;
+        public Text shopTitleText;
+        public Text shopCrystalBalanceText;
+        public Text shopItemNameText;
+        public Text shopItemDescText;
+        public Button shopBuyButton;
+        public Text shopBuyBtnText;
+        public Button shopCloseButton;
+        public Button shopBackButton;
+        public Text shopBackBtnText;
+
         [Header("Defeat Panel")]
         public GameObject defeatPanel;
         public Text defeatTitleText;
@@ -107,6 +121,11 @@ namespace Luo2.UI
         public Text victoryReplayBtnText;
 
         private bool _openedSubPanelFromPause;
+
+        private void Awake()
+        {
+            Instance = this;
+        }
 
         private void Start()
         {
@@ -159,6 +178,9 @@ namespace Luo2.UI
 
             saveSlotsBackButton?.onClick.AddListener(OnClickSubPanelBack);
             saveSlotsCloseButton?.onClick.AddListener(OnClickSubPanelBack);
+            shopBuyButton?.onClick.AddListener(OnClickBuyXiaWind);
+            shopCloseButton?.onClick.AddListener(CloseShop);
+            shopBackButton?.onClick.AddListener(CloseShop);
             for (int i = 0; i < 3; i++)
             {
                 int slotIdx = i;
@@ -186,6 +208,11 @@ namespace Luo2.UI
             if (input != null && input.PausePressed)
             {
                 if (openingCutscene != null && openingCutscene.IsPlaying) return;
+                if (shopPanel != null && shopPanel.activeSelf)
+                {
+                    CloseShop();
+                    return;
+                }
                 if ((settingsPanel != null && settingsPanel.activeSelf) ||
                     (saveSlotsPanel != null && saveSlotsPanel.activeSelf))
                 {
@@ -242,6 +269,55 @@ namespace Luo2.UI
             _openedSubPanelFromPause = fromPause;
             SetActivePanel(saveSlotsPanel);
             RefreshAllLabels();
+        }
+
+        public void OpenShop()
+        {
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            if (hudRoot != null) hudRoot.SetActive(false);
+            if (touchControls != null && touchControls.touchLayerRoot != null)
+                touchControls.touchLayerRoot.SetActive(false);
+            SetActivePanel(shopPanel);
+            GameFeelDirector.Instance?.SetMenuPause(true);
+            Chapter1StageDirector.Instance?.NotifyShopOpened();
+            RefreshAllLabels();
+        }
+
+        public void CloseShop()
+        {
+            AudioDirector.Instance?.Play(SfxId.UiCancel);
+            SetActivePanel(null);
+            if (hudRoot != null) hudRoot.SetActive(true);
+            GameFeelDirector.Instance?.SetMenuPause(false);
+            InputIntentSource.Instance?.SetCursorRevealed(false);
+            touchControls?.RefreshVisibility();
+            RefreshAllLabels();
+        }
+
+        public void OnClickBuyXiaWind()
+        {
+            var party = HeroPartyDirector.Instance;
+            if (party != null && party.TryPurchaseXiaWind())
+                RefreshAllLabels();
+            else
+                AudioDirector.Instance?.Play(SfxId.UiCancel);
+        }
+
+        private void LateUpdate()
+        {
+            Cursor.lockState = CursorLockMode.None;
+            bool anyModalOpen = (titlePanel != null && titlePanel.activeSelf)
+                                || (pausePanel != null && pausePanel.activeSelf)
+                                || (settingsPanel != null && settingsPanel.activeSelf)
+                                || (saveSlotsPanel != null && saveSlotsPanel.activeSelf)
+                                || (shopPanel != null && shopPanel.activeSelf)
+                                || (defeatPanel != null && defeatPanel.activeSelf)
+                                || (victoryPanel != null && victoryPanel.activeSelf);
+            bool cutPlaying = openingCutscene != null && openingCutscene.IsPlaying;
+            bool mandDlg = DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsMandatoryDialogueActive;
+            bool touchOn = touchControls != null && touchControls.touchLayerRoot != null && touchControls.touchLayerRoot.activeSelf;
+            bool altReveal = InputIntentSource.Instance != null && InputIntentSource.Instance.IsCursorRevealed;
+            Cursor.visible = anyModalOpen || cutPlaying || mandDlg || touchOn || altReveal;
         }
 
         public void OnClickSubPanelBack()
@@ -437,6 +513,7 @@ namespace Luo2.UI
             if (pausePanel != null) pausePanel.SetActive(target == pausePanel);
             if (settingsPanel != null) settingsPanel.SetActive(target == settingsPanel);
             if (saveSlotsPanel != null) saveSlotsPanel.SetActive(target == saveSlotsPanel);
+            if (shopPanel != null) shopPanel.SetActive(target == shopPanel);
             if (defeatPanel != null) defeatPanel.SetActive(target == defeatPanel);
             if (victoryPanel != null) victoryPanel.SetActive(target == victoryPanel);
         }
@@ -542,6 +619,19 @@ namespace Luo2.UI
             SetText(saveSlotsTitleText, Loc.Get("saves_title"));
             SetText(saveSlotsBackBtnText, Loc.Get("btn_back"));
             RefreshSaveSlotRows();
+
+            SetText(shopTitleText, Loc.Get("shop_title"));
+            SetText(shopBackBtnText, Loc.Get("btn_back"));
+            int cryBal = party != null ? party.MagicCrystals : 0;
+            SetText(shopCrystalBalanceText, cryBal.ToString());
+            SetText(shopItemNameText, Loc.Get("shop_item_xia_wind_name"));
+            SetText(shopItemDescText, Loc.Get("shop_item_xia_wind_desc"));
+            bool ownedWind = party != null && party.XiaWindUnlocked;
+            if (shopBuyButton != null)
+                shopBuyButton.interactable = !ownedWind && cryBal >= 100;
+            SetText(shopBuyBtnText, ownedWind
+                ? Loc.Get("shop_btn_owned")
+                : (cryBal >= 100 ? Loc.Get("shop_btn_buy") : Loc.Get("shop_btn_not_enough")));
 
             SetText(defeatTitleText, Loc.Get("defeat_title"));
             SetText(respawnBellBtnText, Loc.Get("btn_respawn"));

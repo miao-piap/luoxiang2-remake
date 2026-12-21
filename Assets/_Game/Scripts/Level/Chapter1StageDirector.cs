@@ -43,6 +43,16 @@ namespace Luo2.Gameplay
         Completed = 6
     }
 
+    public enum PostAmbushTutorialPhase
+    {
+        None = 0,
+        LootDialogue = 1,
+        PickupCrystals = 2,
+        RevealMouseAndOpenShop = 3,
+        BuyXiaWind = 4,
+        Completed = 5
+    }
+
     public sealed class Chapter1StageDirector : MonoBehaviour
     {
         public static Chapter1StageDirector Instance { get; private set; }
@@ -65,6 +75,11 @@ namespace Luo2.Gameplay
         public StreetHazard2D[] streetHazards;
         public HegangVillageGate2D entranceGate;
 
+        [Header("V27 Loot Drop Sprites")]
+        public Sprite magicCrystalDropSprite;
+        public Sprite potionDropSprite;
+        public Sprite softGlowSprite;
+
         public int CurrentSubStage { get; private set; } = 1;
         public int TutorialStep { get; private set; }
         public int ActiveWaveIndex { get; private set; } = -1;
@@ -86,6 +101,7 @@ namespace Luo2.Gameplay
         public bool PostGateAmbushActive { get; private set; }
         public bool PostGateAmbushCleared { get; private set; }
         public bool HasCastLuoSkillInAmbush { get; private set; }
+        public PostAmbushTutorialPhase PostAmbushPhase { get; private set; } = PostAmbushTutorialPhase.None;
         public int PostGateAmbushEnemyCount => _spawnedEnemies.Count;
         public EnemyActor2D CutsceneWuPuppet => _cutsceneWuPuppet;
         public bool IsEntranceGateOpen => entranceGate == null || !entranceGate.IsLocked;
@@ -125,6 +141,7 @@ namespace Luo2.Gameplay
         {
             GameplayUiEvents.OnDialogueDismissed -= HandleDialogueDismissed;
             CleanupPostGateStory();
+            LootDrop2D.ClearAll();
             if (HeroPartyDirector.Instance != null)
             {
                 HeroPartyDirector.Instance.OnPotionDrunk -= HandlePotionDrunk;
@@ -200,12 +217,14 @@ namespace Luo2.Gameplay
 
             ClearSpawnedEnemies();
             ClearGroundZones();
+            LootDrop2D.ClearAll();
             EnsurePotionSubscription();
             CleanupPostGateStory();
             PostGateWuIntroPlayed = false;
             PostGateAmbushActive = false;
             PostGateAmbushCleared = false;
             HasCastLuoSkillInAmbush = false;
+            PostAmbushPhase = PostAmbushTutorialPhase.None;
             if (_gateTutDialogueRoutine != null)
             {
                 StopCoroutine(_gateTutDialogueRoutine);
@@ -297,7 +316,11 @@ namespace Luo2.Gameplay
                 swapUnlocked = party != null && party.PartnerSwapUnlocked,
                 luoSkillUnlocked = party != null && party.LuoSkillUnlocked,
                 postGateWuIntroPlayed = PostGateWuIntroPlayed,
-                postGateAmbushCleared = PostGateAmbushCleared
+                postGateAmbushCleared = PostGateAmbushCleared,
+                magicCrystals = party != null ? party.MagicCrystals : 0,
+                shopUnlocked = party != null && party.ShopUnlocked,
+                xiaWindUnlocked = party != null && party.XiaWindUnlocked,
+                postAmbushTutorialDone = PostAmbushPhase == PostAmbushTutorialPhase.Completed
             };
         }
 
@@ -321,12 +344,16 @@ namespace Luo2.Gameplay
             CombatTokenPool.ResetAll();
             ClearSpawnedEnemies();
             ClearGroundZones();
+            LootDrop2D.ClearAll();
             EnsurePotionSubscription();
             CleanupPostGateStory();
             PostGateWuIntroPlayed = slot.postGateWuIntroPlayed || !slot.inExteriorGate;
             PostGateAmbushActive = false;
             HasCastLuoSkillInAmbush = false;
             PostGateAmbushCleared = slot.postGateAmbushCleared || !slot.inExteriorGate;
+            PostAmbushPhase = slot.postAmbushTutorialDone
+                ? PostAmbushTutorialPhase.Completed
+                : (slot.shopUnlocked ? PostAmbushTutorialPhase.RevealMouseAndOpenShop : PostAmbushTutorialPhase.None);
 
             if (_gateTutDialogueRoutine != null)
             {
@@ -381,11 +408,13 @@ namespace Luo2.Gameplay
             ActiveWaveIndex = -1;
             ClearSpawnedEnemies();
             ClearGroundZones();
+            LootDrop2D.ClearAll();
             CleanupPostGateStory();
             PostGateWuIntroPlayed = true;
             PostGateAmbushActive = false;
             PostGateAmbushCleared = true;
             HasCastLuoSkillInAmbush = false;
+            PostAmbushPhase = PostAmbushTutorialPhase.Completed;
 
             float startX = CurrentSubStage == 1 ? 3.5f : (CurrentSubStage == 2 ? 75.0f : 150.0f);
             InExteriorGateZone = false;
@@ -590,7 +619,18 @@ namespace Luo2.Gameplay
         private void HandleEnemyDefeated(EnemyActor2D enemy)
         {
             _spawnedEnemies.Remove(enemy);
+            _spawnedEnemies.RemoveAll(e => e == null || e.IsDead || e.IsCutscenePuppet);
             if (!IsPlaying || IsChapterCleared) return;
+
+            // V27 Chapter 1 enemy loot drops: 10 Magic Crystals (guaranteed) + 5% Potion chance!
+            if (!IsGateTutorialActive && enemy != null && !enemy.IsCutscenePuppet)
+            {
+                Vector3 dropPos = enemy.transform.position;
+                if (magicCrystalDropSprite != null)
+                    LootDrop2D.Spawn(LootKind.MagicCrystal, 10, dropPos, magicCrystalDropSprite, softGlowSprite, transform);
+                if (potionDropSprite != null && UnityEngine.Random.value < 0.05f)
+                    LootDrop2D.Spawn(LootKind.Potion, 1, dropPos + new Vector3(0.45f, -0.10f, 0f), potionDropSprite, softGlowSprite, transform);
+            }
 
             if (IsGateTutorialActive && enemy == GateTutorialGuard)
             {
@@ -643,8 +683,8 @@ namespace Luo2.Gameplay
                     _currentMinX = 0f;
                     _unlockedMaxX = fullStageMaxX;
                     ApplyArenaBounds(_currentMinX, _unlockedMaxX);
-                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_go_next"), new Color(0.45f, 0.96f, 0.65f));
-                    UpdateTutorialObjectiveCard();
+                    if (_postGateStoryRoutine != null) StopCoroutine(_postGateStoryRoutine);
+                    _postGateStoryRoutine = StartCoroutine(StartPostAmbushLootTutorialRoutine());
                     return;
                 }
 
@@ -914,6 +954,62 @@ namespace Luo2.Gameplay
             UpdateTutorialObjectiveCard();
         }
 
+        private IEnumerator StartPostAmbushLootTutorialRoutine()
+        {
+            IsStorySequenceActive = true;
+            PostAmbushPhase = PostAmbushTutorialPhase.LootDialogue;
+            if (InputIntentSource.Instance != null)
+                InputIntentSource.Instance.ControlsEnabled = false;
+            GameplayUiEvents.EmitTutorialCard(false, "", "");
+
+            // Wait in scaled time so all defeated enemies finish fleeing/fading out and crystals settle
+            yield return new WaitForSeconds(0.95f);
+
+            (HeroId hero, string key)[] lines =
+            {
+                (HeroId.Xia, "dlg_post_ambush_1"),
+                (HeroId.Luo, "dlg_post_ambush_2"),
+                (HeroId.Xia, "dlg_post_ambush_3"),
+                (HeroId.Luo, "dlg_post_ambush_4")
+            };
+
+            foreach (var ln in lines)
+            {
+                _waitingDialogueDismiss = true;
+                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true);
+                while (_waitingDialogueDismiss)
+                    yield return null;
+            }
+
+            _postGateStoryRoutine = null;
+            IsStorySequenceActive = false;
+            var feel = GameFeelDirector.Instance;
+            if (InputIntentSource.Instance != null && (feel == null || !feel.IsPaused))
+                InputIntentSource.Instance.ControlsEnabled = true;
+
+            var party = HeroPartyDirector.Instance;
+            if (party != null && party.MagicCrystals >= 100)
+            {
+                PostAmbushPhase = PostAmbushTutorialPhase.RevealMouseAndOpenShop;
+                party.UnlockShop();
+                party.NotifyCallout(Loc.Get("call_shop_alt_hint"), new Color(0.95f, 0.86f, 0.44f));
+            }
+            else
+            {
+                PostAmbushPhase = PostAmbushTutorialPhase.PickupCrystals;
+            }
+            UpdateTutorialObjectiveCard();
+        }
+
+        public void NotifyShopOpened()
+        {
+            if (PostAmbushPhase == PostAmbushTutorialPhase.RevealMouseAndOpenShop)
+            {
+                PostAmbushPhase = PostAmbushTutorialPhase.BuyXiaWind;
+                UpdateTutorialObjectiveCard();
+            }
+        }
+
         private void ReturnToExteriorGate()
         {
             InExteriorGateZone = true;
@@ -956,6 +1052,23 @@ namespace Luo2.Gameplay
                 }
             }
 
+            var party = HeroPartyDirector.Instance;
+            if (party != null)
+            {
+                if (PostAmbushPhase == PostAmbushTutorialPhase.PickupCrystals && party.MagicCrystals >= 100)
+                {
+                    PostAmbushPhase = PostAmbushTutorialPhase.RevealMouseAndOpenShop;
+                    party.UnlockShop();
+                    party.NotifyCallout(Loc.Get("call_shop_alt_hint"), new Color(0.95f, 0.86f, 0.44f));
+                }
+                if ((PostAmbushPhase == PostAmbushTutorialPhase.RevealMouseAndOpenShop
+                     || PostAmbushPhase == PostAmbushTutorialPhase.BuyXiaWind)
+                    && party.XiaWindUnlocked)
+                {
+                    PostAmbushPhase = PostAmbushTutorialPhase.Completed;
+                }
+            }
+
             CheckZoneAndWaveTriggers();
             UpdateTutorialObjectiveCard();
         }
@@ -976,6 +1089,20 @@ namespace Luo2.Gameplay
                         GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_use_luo_skill_t"), Loc.Get("obj_use_luo_skill_b"));
                     else
                         GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_clear_ambush_t"), Loc.Get("obj_clear_ambush_b"));
+                }
+                else if (PostAmbushPhase == PostAmbushTutorialPhase.PickupCrystals)
+                {
+                    int cur = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.MagicCrystals : 0;
+                    GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_pickup_crystals_t"),
+                        string.Format(Loc.Get("obj_pickup_crystals_b"), cur));
+                }
+                else if (PostAmbushPhase == PostAmbushTutorialPhase.RevealMouseAndOpenShop)
+                {
+                    GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_open_shop_t"), Loc.Get("obj_open_shop_b"));
+                }
+                else if (PostAmbushPhase == PostAmbushTutorialPhase.BuyXiaWind)
+                {
+                    GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_buy_xia_wind_t"), Loc.Get("obj_buy_xia_wind_b"));
                 }
                 else if (IsBossActive)
                     GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_defeat_wu_t"), Loc.Get("obj_defeat_wu_b"));

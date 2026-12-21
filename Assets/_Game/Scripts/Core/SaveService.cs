@@ -26,6 +26,10 @@ namespace Luo2.Core
         public bool postGateWuIntroPlayed;
         public bool luoSkillUnlocked;
         public bool postGateAmbushCleared;
+        public int magicCrystals;
+        public bool shopUnlocked;
+        public bool xiaWindUnlocked;
+        public bool postAmbushTutorialDone;
     }
 
     [Serializable]

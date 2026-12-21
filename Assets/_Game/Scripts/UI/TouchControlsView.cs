@@ -30,6 +30,7 @@ namespace Luo2.UI
         public ActionPadButton ultPad;
         public ActionPadButton potionPad;
         public ActionPadButton skillPad;
+        public ActionPadButton pickupPad;
 
         public Image attackChargeRing;
         public Image swapHighlightRing;
@@ -37,8 +38,12 @@ namespace Luo2.UI
         public Image ultReadyRing;
         public Text ultLabelText;
         public Text potionLabelText;
+        public Image skillIconImg;
+        public Sprite luoSkillIcon;
+        public Sprite xiaWindSkillIcon;
         public Image skillCdOverlay;
         public Text skillLabelText;
+        public Text pickupLabelText;
 
         public Image swapPartnerIcon;
         public Sprite luoPortrait;
@@ -73,6 +78,8 @@ namespace Luo2.UI
                 potionPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchHealPotion(); };
             if (skillPad != null)
                 skillPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchSkill(); };
+            if (pickupPad != null)
+                pickupPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchPickup(); };
         }
 
         public void RefreshVisibility()
@@ -130,17 +137,29 @@ namespace Luo2.UI
                 if (potionLabelText != null)
                     potionLabelText.text = $"{Loc.Get("hud_potion")} {party.PotionCount}";
 
-                bool showLuoSkill = party.LuoSkillUnlocked && party.ActiveHeroId == HeroId.Luo;
+                bool showActiveSkill = party.ActiveHeroHasSkillUnlocked;
                 if (skillPad != null)
-                    skillPad.gameObject.SetActive(showLuoSkill);
-                if (showLuoSkill)
+                    skillPad.gameObject.SetActive(showActiveSkill);
+                if (showActiveSkill)
                 {
+                    if (skillIconImg != null)
+                        skillIconImg.sprite = party.ActiveHeroId == HeroId.Luo ? luoSkillIcon : xiaWindSkillIcon;
+                    float cdRemain = party.ActiveHeroSkillCooldownRemaining;
                     if (skillCdOverlay != null)
-                        skillCdOverlay.fillAmount = party.LuoSkillCooldownRatio;
+                        skillCdOverlay.fillAmount = party.ActiveHeroSkillCooldownRatio;
                     if (skillLabelText != null)
-                        skillLabelText.text = party.LuoSkillCooldownRemaining > 0.05f
-                            ? party.LuoSkillCooldownRemaining.ToString("F1")
+                        skillLabelText.text = cdRemain > 0.05f
+                            ? cdRemain.ToString("F1")
                             : (Loc.IsZh ? "技能" : "SKILL");
+                }
+
+                if (pickupPad != null)
+                {
+                    var nearest = party.ActiveHero != null ? LootDrop2D.FindNearestInRange(party.ActiveHero.transform.position) : null;
+                    bool showPick = nearest != null;
+                    pickupPad.gameObject.SetActive(showPick);
+                    if (showPick && pickupLabelText != null)
+                        pickupLabelText.text = Loc.IsZh ? "拾取" : "PICK";
                 }
             }
         }

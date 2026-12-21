@@ -22,6 +22,18 @@ namespace Luo2.UI
 
         [Header("Top-Left Nav")]
         public Button pauseButton;
+        public GameObject shopButtonRoot;
+        public Button shopButton;
+        public Image shopTutorialPulseRing;
+        public GameObject crystalPillRoot;
+        public Text crystalCountText;
+
+        [Header("Genshin-Style Pickup Prompt")]
+        public GameObject pickupPromptRoot;
+        public Text pickupPromptLabelText;
+        public Image pickupPromptIconImg;
+        public Sprite crystalIconSprite;
+        public Sprite potionIconSprite;
 
         [Header("Bottom-Center Active Vitality")]
         public GameObject activeVitalsRoot;
@@ -53,6 +65,9 @@ namespace Luo2.UI
         public GameObject dodgeSkillRoot;
         public Image dodgeCdOverlay;
         public GameObject skillSlotRoot;
+        public Image skillIconImg;
+        public Sprite luoSkillIcon;
+        public Sprite xiaWindSkillIcon;
         public Image skillCdOverlay;
         public Text skillCdText;
         public Button skillHudButton;
@@ -86,6 +101,8 @@ namespace Luo2.UI
 
             if (pauseButton != null)
                 pauseButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchPause());
+            if (shopButton != null)
+                shopButton.onClick.AddListener(() => GameFlowUiController.Instance?.OpenShop());
             if (potionHudButton != null)
                 potionHudButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchHealPotion());
             if (skillHudButton != null)
@@ -121,7 +138,7 @@ namespace Luo2.UI
             calloutText.text = message;
             calloutText.color = color;
             if (calloutRoot != null) calloutRoot.SetActive(true);
-            else calloutText.gameObject.SetActive(true);
+            calloutText.gameObject.SetActive(true);
             _calloutTimer = 1.75f;
         }
 
@@ -136,6 +153,44 @@ namespace Luo2.UI
             bool dialogueOpen = DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsDialogueVisible;
             if (activeVitalsRoot != null)
                 activeVitalsRoot.SetActive(!dialogueOpen);
+
+            // V27 Top-Left Shop Medallion & Magic Crystal Pill
+            if (shopButtonRoot != null)
+                shopButtonRoot.SetActive(party.ShopUnlocked);
+            if (shopTutorialPulseRing != null)
+            {
+                bool pulse = stage != null && stage.PostAmbushPhase == PostAmbushTutorialPhase.RevealMouseAndOpenShop;
+                shopTutorialPulseRing.enabled = pulse;
+                if (pulse)
+                {
+                    float s = 1.0f + 0.14f * Mathf.Sin(Time.unscaledTime * 6.0f);
+                    shopTutorialPulseRing.rectTransform.localScale = Vector3.one * s;
+                    float a = 0.58f + 0.36f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.0f));
+                    shopTutorialPulseRing.color = new Color(0.96f, 0.84f, 0.44f, a);
+                }
+            }
+            bool showCrystals = party.ShopUnlocked || party.MagicCrystals > 0;
+            if (crystalPillRoot != null)
+                crystalPillRoot.SetActive(showCrystals);
+            if (crystalCountText != null && showCrystals)
+                crystalCountText.text = party.MagicCrystals.ToString();
+
+            // V27 Genshin-Style [F] Pickup Prompt
+            bool showPickup = false;
+            if (!dialogueOpen && (stage == null || !stage.IsStorySequenceActive) && party.ActiveHero != null)
+            {
+                var nearest = LootDrop2D.FindNearestInRange(party.ActiveHero.transform.position);
+                if (nearest != null)
+                {
+                    showPickup = true;
+                    if (pickupPromptLabelText != null)
+                        pickupPromptLabelText.text = Loc.Get(nearest.kind == LootKind.MagicCrystal ? "prompt_pickup_crystal" : "prompt_pickup_potion");
+                    if (pickupPromptIconImg != null)
+                        pickupPromptIconImg.sprite = nearest.kind == LootKind.MagicCrystal ? crystalIconSprite : potionIconSprite;
+                }
+            }
+            if (pickupPromptRoot != null)
+                pickupPromptRoot.SetActive(showPickup);
 
             // Active hero vitals
             if (activeHeroNameText != null)
@@ -210,19 +265,22 @@ namespace Luo2.UI
                 dodgeSkillRoot.SetActive(party.AttackAndDodgeUnlocked);
             if (dodgeCdOverlay != null)
                 dodgeCdOverlay.fillAmount = Mathf.Clamp01(1f - dashFill);
-            bool showLuoSkill = party.LuoSkillUnlocked && party.ActiveHeroId == HeroId.Luo;
+            bool showActiveSkill = party.ActiveHeroHasSkillUnlocked;
             if (skillSlotRoot != null)
-                skillSlotRoot.SetActive(showLuoSkill);
-            if (showLuoSkill)
+                skillSlotRoot.SetActive(showActiveSkill);
+            if (showActiveSkill)
             {
+                if (skillIconImg != null)
+                    skillIconImg.sprite = party.ActiveHeroId == HeroId.Luo ? luoSkillIcon : xiaWindSkillIcon;
+                float cdRemain = party.ActiveHeroSkillCooldownRemaining;
                 if (skillCdOverlay != null)
-                    skillCdOverlay.fillAmount = party.LuoSkillCooldownRatio;
+                    skillCdOverlay.fillAmount = party.ActiveHeroSkillCooldownRatio;
                 if (skillCdText != null)
                 {
-                    bool cooling = party.LuoSkillCooldownRemaining > 0.05f;
+                    bool cooling = cdRemain > 0.05f;
                     skillCdText.enabled = cooling;
                     if (cooling)
-                        skillCdText.text = party.LuoSkillCooldownRemaining.ToString("F1");
+                        skillCdText.text = cdRemain.ToString("F1");
                 }
             }
             if (attackSkillRoot != null)

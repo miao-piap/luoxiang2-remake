@@ -24,6 +24,7 @@ namespace Luo2.Gameplay
         private bool _touchUltimateQueued;
         private bool _touchHealQueued;
         private bool _touchSkillQueued;
+        private bool _touchPickupQueued;
         private bool _touchInteractQueued;
         private bool _touchPauseQueued;
 
@@ -38,6 +39,7 @@ namespace Luo2.Gameplay
         private bool _scriptUltimateQueued;
         private bool _scriptHealQueued;
         private bool _scriptSkillQueued;
+        private bool _scriptPickupQueued;
         private bool _scriptInteractQueued;
 
         private float _attackHoldTimer;
@@ -57,6 +59,10 @@ namespace Luo2.Gameplay
         public bool UltimatePressed { get; private set; }
         public bool HealPotionPressed { get; private set; }
         public bool SkillPressed { get; private set; }
+        public bool PickupPressed { get; private set; }
+        public bool AltPressedThisFrame { get; private set; }
+        public bool AltHeld { get; private set; }
+        public bool IsCursorRevealed { get; private set; }
         public bool InteractPressed { get; private set; }
         public bool PausePressed { get; private set; }
         public bool RawCutsceneAdvancePressed { get; private set; }
@@ -83,6 +89,9 @@ namespace Luo2.Gameplay
             bool kbUlt = false;
             bool kbHeal = false;
             bool kbSkill = false;
+            bool kbPickup = false;
+            bool kbAltDown = false;
+            bool kbAltHeld = false;
             bool kbInt = false;
             bool kbPause = false;
             bool kbCutAdv = false;
@@ -104,6 +113,9 @@ namespace Luo2.Gameplay
                 kbSwap = kb.tabKey.wasPressedThisFrame || kb.lKey.wasPressedThisFrame;
                 kbHeal = kb.qKey.wasPressedThisFrame || kb.hKey.wasPressedThisFrame;
                 kbSkill = kb.eKey.wasPressedThisFrame;
+                kbPickup = kb.fKey.wasPressedThisFrame;
+                kbAltDown = kb.leftAltKey.wasPressedThisFrame || kb.rightAltKey.wasPressedThisFrame;
+                kbAltHeld = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
                 kbWpn = false;
                 kbUlt = false;
                 kbInt = kb.eKey.wasPressedThisFrame;
@@ -114,6 +126,8 @@ namespace Luo2.Gameplay
 
             RawCutsceneAdvancePressed = kbCutAdv;
             RawCutsceneSkipPressed = kbCutSkip;
+            AltPressedThisFrame = kbAltDown;
+            AltHeld = kbAltHeld;
             PausePressed = kbPause || _touchPauseQueued;
             _touchPauseQueued = false;
 
@@ -121,12 +135,17 @@ namespace Luo2.Gameplay
             {
                 MoveX = MoveY = 0f;
                 DownHeld = JumpHeld = false;
-                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = UltimatePressed = HealPotionPressed = SkillPressed = InteractPressed = false;
+                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = UltimatePressed = HealPotionPressed = SkillPressed = PickupPressed = InteractPressed = false;
                 _attackHoldTimer = 0f;
                 _chargeDispatchedForCurrentHold = false;
                 ClearQueuedActions();
                 return;
             }
+
+            if (AltPressedThisFrame)
+                IsCursorRevealed = !IsCursorRevealed;
+            if (AltHeld)
+                IsCursorRevealed = true;
 
             if (_scriptActive)
             {
@@ -160,7 +179,16 @@ namespace Luo2.Gameplay
             UltimatePressed = false;
             HealPotionPressed = kbHeal || _touchHealQueued || _scriptHealQueued;
             SkillPressed = kbSkill || _touchSkillQueued || _scriptSkillQueued;
+            PickupPressed = kbPickup || _touchPickupQueued || _scriptPickupQueued;
             InteractPressed = kbInt || _touchInteractQueued || _scriptInteractQueued;
+
+            if ((AttackPressed || DashPressed || SkillPressed) && !AltHeld)
+            {
+                var st = Chapter1StageDirector.Instance;
+                bool keepForShopTut = st != null && st.PostAmbushPhase == PostAmbushTutorialPhase.RevealMouseAndOpenShop;
+                if (!keepForShopTut)
+                    IsCursorRevealed = false;
+            }
 
             ClearQueuedActions();
         }
@@ -168,9 +196,9 @@ namespace Luo2.Gameplay
         private void ClearQueuedActions()
         {
             _touchAttackQueued = _touchJumpQueued = _touchDashQueued = false;
-            _touchSwapQueued = _touchWeaponQueued = _touchUltimateQueued = _touchHealQueued = _touchSkillQueued = _touchInteractQueued = false;
+            _touchSwapQueued = _touchWeaponQueued = _touchUltimateQueued = _touchHealQueued = _touchSkillQueued = _touchPickupQueued = _touchInteractQueued = false;
             _scriptAttackQueued = _scriptChargeAttackQueued = _scriptJumpQueued = _scriptDashQueued = false;
-            _scriptSwapQueued = _scriptWeaponQueued = _scriptUltimateQueued = _scriptHealQueued = _scriptSkillQueued = _scriptInteractQueued = false;
+            _scriptSwapQueued = _scriptWeaponQueued = _scriptUltimateQueued = _scriptHealQueued = _scriptSkillQueued = _scriptPickupQueued = _scriptInteractQueued = false;
         }
 
         // --- Touch UI Hooks ---
@@ -198,8 +226,10 @@ namespace Luo2.Gameplay
         public void TouchUltimate() => _touchUltimateQueued = true;
         public void TouchHealPotion() => _touchHealQueued = true;
         public void TouchSkill() => _touchSkillQueued = true;
+        public void TouchPickup() => _touchPickupQueued = true;
         public void TouchInteract() => _touchInteractQueued = true;
         public void TouchPause() => _touchPauseQueued = true;
+        public void SetCursorRevealed(bool revealed) => IsCursorRevealed = revealed;
 
         // --- Automated Playtest Hooks ---
         public void SetScriptMove(bool active, Vector2 move)
@@ -217,6 +247,8 @@ namespace Luo2.Gameplay
         public void ScriptUltimate() => _scriptUltimateQueued = true;
         public void ScriptHealPotion() => _scriptHealQueued = true;
         public void ScriptSkill() => _scriptSkillQueued = true;
+        public void ScriptPickup() => _scriptPickupQueued = true;
+        public void ScriptToggleCursorReveal(bool revealed) => IsCursorRevealed = revealed;
         public void ScriptInteract() => _scriptInteractQueued = true;
     }
 }

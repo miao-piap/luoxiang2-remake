@@ -82,9 +82,25 @@ namespace Luo2.Gameplay
         public const float LuoSkillCooldownDuration = 5.5f;
         public float LuoSkillCooldownRemaining { get; private set; }
         public float LuoSkillCooldownRatio => Mathf.Clamp01(LuoSkillCooldownRemaining / LuoSkillCooldownDuration);
+
+        // V27 Magic Crystals, Shop & Xia Weisong Wind Magic
+        public int MagicCrystals { get; private set; }
+        public bool ShopUnlocked { get; private set; }
+        public bool XiaWindUnlocked { get; private set; }
+        public const float XiaSkillCooldownDuration = 4.5f;
+        public float XiaSkillCooldownRemaining { get; private set; }
+        public float XiaSkillCooldownRatio => Mathf.Clamp01(XiaSkillCooldownRemaining / XiaSkillCooldownDuration);
+        public bool ActiveHeroHasSkillUnlocked =>
+            (ActiveHeroId == HeroId.Luo && LuoSkillUnlocked) || (ActiveHeroId == HeroId.Xia && XiaWindUnlocked);
+        public float ActiveHeroSkillCooldownRemaining =>
+            ActiveHeroId == HeroId.Luo ? LuoSkillCooldownRemaining : XiaSkillCooldownRemaining;
+        public float ActiveHeroSkillCooldownRatio =>
+            ActiveHeroId == HeroId.Luo ? LuoSkillCooldownRatio : XiaSkillCooldownRatio;
+
         public bool IsCastingSkill => _skillCastRoutine != null;
         public int PotionCount { get; private set; } = 3;
-        public int MaxPotions => 3;
+        public const int StartPotions = 3;
+        public int MaxPotions => 9;
         public bool ParryUnlocked { get; private set; }
         public bool TraitGaugeUnlocked { get; private set; }
         public bool UltimateUnlocked { get; private set; }
@@ -125,6 +141,9 @@ namespace Luo2.Gameplay
         public event Action OnBothHeroesDown;
         public event Action OnPotionDrunk;
         public event Action OnLuoSkillCast;
+        public event Action<int> OnCrystalsChanged;
+        public event Action OnXiaWindPurchased;
+        public event Action OnXiaSkillCast;
 
         public void NotifyGuardBlockedLightHit() => OnGuardBlockedLightHit?.Invoke();
 
@@ -193,8 +212,13 @@ namespace Luo2.Gameplay
             PotionUnlocked = false;
             LuoSkillUnlocked = false;
             LuoSkillCooldownRemaining = 0f;
+            MagicCrystals = 0;
+            ShopUnlocked = false;
+            XiaWindUnlocked = false;
+            XiaSkillCooldownRemaining = 0f;
+            OnCrystalsChanged?.Invoke(0);
             if (_skillCastRoutine != null) { StopCoroutine(_skillCastRoutine); _skillCastRoutine = null; }
-            PotionCount = MaxPotions;
+            PotionCount = StartPotions;
             ParryUnlocked = false;
             TraitGaugeUnlocked = false;
             UltimateUnlocked = false;
@@ -217,7 +241,37 @@ namespace Luo2.Gameplay
         public void UnlockPotion()
         {
             PotionUnlocked = true;
-            if (PotionCount <= 0) PotionCount = MaxPotions;
+            if (PotionCount <= 0) PotionCount = StartPotions;
+        }
+
+        public void AddMagicCrystals(int amount)
+        {
+            if (amount <= 0) return;
+            MagicCrystals += amount;
+            OnCrystalsChanged?.Invoke(MagicCrystals);
+        }
+
+        public void AddPotions(int amount)
+        {
+            if (amount <= 0) return;
+            PotionCount = Mathf.Min(MaxPotions, PotionCount + amount);
+        }
+
+        public void UnlockShop()
+        {
+            ShopUnlocked = true;
+        }
+
+        public bool TryPurchaseXiaWind()
+        {
+            if (XiaWindUnlocked || MagicCrystals < 100) return false;
+            MagicCrystals -= 100;
+            XiaWindUnlocked = true;
+            OnCrystalsChanged?.Invoke(MagicCrystals);
+            AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.12f);
+            OnXiaWindPurchased?.Invoke();
+            NotifyCallout(Loc.Get("call_xia_wind_unlocked"), new Color(0.36f, 0.96f, 0.78f));
+            return true;
         }
 
         public void UnlockPartnerSwap()
@@ -277,13 +331,15 @@ namespace Luo2.Gameplay
             PartnerSwapUnlocked = true;
             UnlockPotion();
             UnlockLuoSkill();
+            ShopUnlocked = true;
+            XiaWindUnlocked = true;
         }
 
         public void RespawnAtCheckpoint(Vector3 checkpointPos)
         {
             LuoHp = LuoMaxHp;
             XiaHp = XiaMaxHp;
-            PotionCount = MaxPotions;
+            PotionCount = StartPotions;
             _invulnTimer = 1.0f;
             luoHero?.ResetDashCharges();
             xiaHero?.ResetDashCharges();
@@ -302,6 +358,11 @@ namespace Luo2.Gameplay
             PartnerSwapUnlocked = slot.swapUnlocked;
             LuoSkillUnlocked = slot.luoSkillUnlocked;
             LuoSkillCooldownRemaining = 0f;
+            MagicCrystals = Mathf.Max(0, slot.magicCrystals);
+            ShopUnlocked = slot.shopUnlocked;
+            XiaWindUnlocked = slot.xiaWindUnlocked;
+            XiaSkillCooldownRemaining = 0f;
+            OnCrystalsChanged?.Invoke(MagicCrystals);
             if (_skillCastRoutine != null) { StopCoroutine(_skillCastRoutine); _skillCastRoutine = null; }
             SwapCooldownRemaining = 0f;
             _invulnTimer = 0.5f;
@@ -593,6 +654,7 @@ namespace Luo2.Gameplay
 
             if (SwapCooldownRemaining > 0f) SwapCooldownRemaining = Mathf.Max(0f, SwapCooldownRemaining - dt);
             if (LuoSkillCooldownRemaining > 0f) LuoSkillCooldownRemaining = Mathf.Max(0f, LuoSkillCooldownRemaining - dt);
+            if (XiaSkillCooldownRemaining > 0f) XiaSkillCooldownRemaining = Mathf.Max(0f, XiaSkillCooldownRemaining - dt);
             if (DualRelayCooldownRemaining > 0f) DualRelayCooldownRemaining = Mathf.Max(0f, DualRelayCooldownRemaining - dt);
             if (ChainWindowRemaining > 0f) ChainWindowRemaining = Mathf.Max(0f, ChainWindowRemaining - dt);
             if (_attackCooldown > 0f) _attackCooldown -= dt;
@@ -658,8 +720,33 @@ namespace Luo2.Gameplay
             if (input.HealPotionPressed)
                 TryDrinkPotion();
 
+            if (input.PickupPressed)
+            {
+                int found = LootDrop2D.CollectNearby(ActiveHero.transform.position, out int cGain, out int pGain);
+                if (found > 0)
+                {
+                    Vector3 popPos = ActiveHero.transform.position + Vector3.up * 1.95f;
+                    if (cGain > 0)
+                    {
+                        AddMagicCrystals(cGain);
+                        GameplayUiEvents.EmitFloatingText(popPos,
+                            string.Format(Loc.Get("pop_crystal_gain"), cGain), new Color(0.45f, 0.92f, 1f), 28, 0.85f);
+                        popPos += Vector3.up * 0.55f;
+                    }
+                    if (pGain > 0)
+                    {
+                        AddPotions(pGain);
+                        GameplayUiEvents.EmitFloatingText(popPos,
+                            string.Format(Loc.Get("pop_potion_gain"), pGain), new Color(0.38f, 0.98f, 0.56f), 28, 0.85f);
+                    }
+                }
+            }
+
             if (input.SkillPressed && !IsCastingSkill)
-                TryCastLuoAoeSkill();
+            {
+                if (ActiveHeroId == HeroId.Luo) TryCastLuoAoeSkill();
+                else TryCastXiaWindSkill();
+            }
 
             if (input.SwapPressed && !IsCastingSkill)
             {
@@ -912,6 +999,74 @@ namespace Luo2.Gameplay
             _skillCastRoutine = null;
         }
 
+        public bool TryCastXiaWindSkill()
+        {
+            if (!XiaWindUnlocked || ActiveHeroId != HeroId.Xia || ActiveHero == null) return false;
+            if (XiaSkillCooldownRemaining > 0f || _skillCastRoutine != null) return false;
+
+            CancelActiveAttack();
+            XiaSkillCooldownRemaining = XiaSkillCooldownDuration;
+            OnXiaSkillCast?.Invoke();
+            _skillCastRoutine = StartCoroutine(RunXiaWindSkillRoutine());
+            return true;
+        }
+
+        private IEnumerator RunXiaWindSkillRoutine()
+        {
+            var actor = xiaHero;
+            if (actor == null) { _skillCastRoutine = null; yield break; }
+
+            int dir = actor.Facing;
+            actor.SetCombatMovementLock(true);
+            GrantInvulnerability(0.35f);
+            actor.anim?.PlayAttackPose(0.42f, useSecondaryPose: true, 165f, -165f, AttackMotionStyle.Whirlwind360);
+            AudioDirector.Instance?.Play(SfxId.SwingLight, 0.14f);
+
+            // Brief wind-gathering coil
+            float t = 0f;
+            const float windupDur = 0.12f;
+            while (t < windupDur && actor != null)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / windupDur);
+                actor.anim?.SetAltitude(Mathf.Sin(u * Mathf.PI) * 0.24f);
+                yield return null;
+            }
+            if (actor != null)
+            {
+                actor.anim?.SetAltitude(0f);
+                Vector3 impactPos = actor.transform.position + new Vector3(dir * 2.4f, 0f, 0f);
+                impactPos.x = Mathf.Clamp(impactPos.x, 0.9f, StreetBounds.WorldLength - 0.9f);
+                GameFeelDirector.Instance?.SpawnXiaWindVortex(impactPos, 1.55f);
+                GameFeelDirector.Instance?.TriggerShake(0.22f, 0.18f);
+                AudioDirector.Instance?.Play(SfxId.SwapWhoosh, 0.16f);
+
+                // Gently pull enemies within 4.2f toward vortex center + deal Wind AoE damage
+                float heroGroundY = actor.transform.position.y;
+                BreakableProp2D.HitPropsNear(new Vector3(impactPos.x, heroGroundY, 0f), 4.2f);
+                int hits = 0;
+                for (int i = EnemyActor2D.ActiveEnemies.Count - 1; i >= 0; i--)
+                {
+                    var enemy = EnemyActor2D.ActiveEnemies[i];
+                    if (enemy == null || enemy.IsDead) continue;
+                    float dx = enemy.transform.position.x - impactPos.x;
+                    float dy = Mathf.Abs(enemy.transform.position.y - heroGroundY);
+                    if (Mathf.Abs(dx) <= 4.2f && dy <= StreetBounds.LaneWideHitTolerance)
+                    {
+                        int pullDir = dx > 0.25f ? -1 : (dx < -0.25f ? 1 : 0);
+                        enemy.ApplyLaunchAndHit(48f, 34f, new Vector2(pullDir * 3.8f, 1.1f),
+                            breaksShield: false, startBowling: false, canDetonateNails: false, shieldDamage: 18f, addsStunStack: false);
+                        hits++;
+                    }
+                }
+                RegisterLandedHits(hits, heavyFeel: true);
+            }
+
+            yield return new WaitForSeconds(0.24f);
+            actor?.SetCombatMovementLock(false);
+            _skillCastRoutine = null;
+        }
+
         private void PerformNormalComboStep()
         {
             var ms = CombatCatalog.GetMoveset(ActiveHeroId, EffectiveWeapon, false);
@@ -920,7 +1075,10 @@ namespace Luo2.Gameplay
             bool isFinisher = (_comboStep % len) == len - 1;
             _comboResetTimer = 1.0f;
             _comboStep = (_comboStep + 1) % len;
-            BeginAttackStateMachine(ActiveHeroId, step, ms.SlashColor, isSignature: false, isFinisher: isFinisher);
+            Color slashCol = (ActiveHeroId == HeroId.Xia && XiaWindUnlocked)
+                ? new Color(0.32f, 0.96f, 0.78f)
+                : ms.SlashColor;
+            BeginAttackStateMachine(ActiveHeroId, step, slashCol, isSignature: false, isFinisher: isFinisher);
         }
 
         public void PerformHoldSignatureSkill()
@@ -990,37 +1148,38 @@ namespace Luo2.Gameplay
             Vector3 heroPos = actor.transform.position;
 
             bool addsStun = (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer);
+            float effectiveReach = step.Reach + (heroId == HeroId.Xia && XiaWindUnlocked ? 0.35f : 0f);
             switch (step.Style)
             {
                 case AttackMotionStyle.Whirlwind360:
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + Vector3.up * 0.9f, slashColor, step.Reach * 1.20f, 0.20f);
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + Vector3.up * 0.9f, slashColor, effectiveReach * 1.20f, 0.20f);
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + Vector3.up * 0.95f, dir, slashColor, 1.75f, 0f, isHeavy: true, isSpin: true);
-                    DealRadial360Area(heroPos + Vector3.up * 0.95f, step.Reach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, false, step.ShieldDamage, addsStun);
+                    DealRadial360Area(heroPos + Vector3.up * 0.95f, effectiveReach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 case AttackMotionStyle.HookPull:
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 2.1f, 1.0f, 0f), -dir, slashColor, 1.85f, 0f, isHeavy: true);
-                    DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 0.95f, 0f), step.Reach * 0.62f, finalDmg, finalPoise,
+                    DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 0.95f, 0f), effectiveReach * 0.62f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 case AttackMotionStyle.OverheadSmash:
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 1.1f, 1.15f, 0f), dir, slashColor, 1.90f, -32f, isHeavy: true);
                     GameFeelDirector.Instance?.SpawnGroundCrater(heroPos + new Vector3(dir * 1.25f, 0.04f, 0f), 1.05f);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), slashColor, step.Reach * 1.15f, 0.24f, flatGround: true);
-                    DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 0.85f, 0f), step.Reach * 0.78f, finalDmg, finalPoise,
+                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), slashColor, effectiveReach * 1.15f, 0.24f, flatGround: true);
+                    DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 0.85f, 0f), effectiveReach * 0.78f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 case AttackMotionStyle.UppercutLaunch:
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.65f, 45f, isHeavy: step.BreaksShield);
-                    DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 1.05f, 0f), step.Reach * 0.75f, finalDmg, finalPoise,
+                    DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 1.05f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 default:
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.ShieldDamage > 0f);
-                    DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), step.Reach * 0.75f, finalDmg, finalPoise,
+                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.ShieldDamage > 0f);
+                    DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
             }

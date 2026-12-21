@@ -44,6 +44,7 @@ namespace Luo2.Gameplay
         public Sprite bossRuneCircleSprite;
         public Sprite rhythmAuraSprite;
         public Sprite luoSkillQuakeSprite;
+        public Sprite xiaWindVortexSprite;
 
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
@@ -658,6 +659,36 @@ namespace Luo2.Gameplay
                 startScale = s0,
                 endScale = s1,
                 baseColor = Color.white,
+                easeOutQuad = true
+            });
+        }
+
+        public void SpawnXiaWindVortex(Vector3 groundPos, float scale = 1.55f)
+        {
+            SpawnShockwaveRing(groundPos + Vector3.up * 0.16f, new Color(0.32f, 0.96f, 0.78f, 0.85f), scale * 1.95f, 0.36f, flatGround: true);
+            EmitDustPuff(groundPos + Vector3.up * 0.10f, 9, new Color(0.62f, 0.96f, 0.86f, 0.65f));
+            EmitDirectionalSparks(groundPos + Vector3.up * 0.55f, 1, new Color(0.45f, 1.0f, 0.86f, 0.95f), 10);
+
+            if (xiaWindVortexSprite == null) return;
+            var sr = RentFxRenderer("Fx_XiaWindVortex", xiaWindVortexSprite, additive: false, SortingOrder.CombatVfx + 1);
+            sr.transform.position = groundPos + Vector3.up * 0.42f;
+            sr.transform.rotation = Quaternion.identity;
+            sr.color = new Color(1f, 1f, 1f, 0.96f);
+
+            Vector3 s0 = new Vector3(scale * 0.32f, scale * 0.32f, 1f);
+            Vector3 s1 = new Vector3(scale * 1.08f, scale * 1.08f, 1f);
+            sr.transform.localScale = s0;
+
+            _activeFx.Add(new TransientFx
+            {
+                tf = sr.transform,
+                sr = sr,
+                duration = 0.58f,
+                startScale = s0,
+                endScale = s1,
+                startRotZ = 0f,
+                endRotZ = 340f,
+                baseColor = new Color(1f, 1f, 1f, 0.96f),
                 easeOutQuad = true
             });
         }

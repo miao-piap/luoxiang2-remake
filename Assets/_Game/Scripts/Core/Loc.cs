@@ -254,7 +254,42 @@ namespace Luo2.Core
                                       "击败拦路的 6 个保安大爷和 4 个持盾保安。"),
             ["pop_stunned"] = ("STUNNED!", "眩晕!"),
             ["pop_stun_immune"] = ("IMMUNE", "免疫"),
-            ["skill_luo_name"] = ("EARTHSHATTER", "裂地重锤")
+            ["skill_luo_name"] = ("EARTHSHATTER", "裂地重锤"),
+
+            // V27 Post-Ambush Weapon/Magic Dialogue, Drops, Shop & Xia Wind
+            ["dlg_post_ambush_1"] = ("Wait—where did you get that giant hammer? We both showed up empty-handed!",
+                                     "对了，你手上这把大锤子哪来的？刚才咱俩明明是空手过来的。"),
+            ["dlg_post_ambush_2"] = ("Picked it up on the way here. Feels pretty good in the hands.",
+                                     "来的路上顺手捡的，挺趁手。"),
+            ["dlg_post_ambush_3"] = ("So you found a hammer... what am I supposed to use? Just my bare fists?",
+                                     "合着你捡了把大锤，那我用什么？光靠拳头砸吗？"),
+            ["dlg_post_ambush_4"] = ("Those glowing stones on the ground look like magic crystals—pick them up, you can use magic, right?",
+                                     "你看地上那些发亮的石头，好像是魔晶——收起来，你不是会用魔法吗？"),
+            ["obj_pickup_crystals_t"] = ("OBJECTIVE · PICK UP CRYSTALS", "当前目标 · 拾取魔晶"),
+            ["obj_pickup_crystals_b"] = ("Walk up to the glowing crystals and press [F] to collect ({0} / 100).",
+                                         "走到地上发光的魔晶旁按 [F] 拾取（已收集 {0} / 100 魔晶）。"),
+            ["obj_open_shop_t"] = ("OBJECTIVE · OPEN SHOP", "当前目标 · 打开商城"),
+            ["obj_open_shop_b"] = ("Press [Alt] to show the mouse cursor, then click [Shop] at top-left.",
+                                     "按 [Alt] 露出鼠标指针，点击左上角的【商城】按钮。"),
+            ["obj_buy_xia_wind_t"] = ("OBJECTIVE · BUY MAGIC", "当前目标 · 购买魔法"),
+            ["obj_buy_xia_wind_b"] = ("Spend 100 Magic Crystals to buy [Xia Weisong · Wind] in the Shop.",
+                                      "在商城中花费 100 魔晶购买【夏威松 · 风】。"),
+            ["prompt_pickup_crystal"] = ("Pick Up Crystal", "拾取 魔晶"),
+            ["prompt_pickup_potion"] = ("Pick Up Potion", "拾取 药水"),
+            ["pop_crystal_gain"] = ("+{0} CRYSTALS", "+{0} 魔晶"),
+            ["pop_potion_gain"] = ("+{0} POTION", "+{0} 药水"),
+            ["hud_shop"] = ("SHOP", "商城"),
+            ["shop_title"] = ("SHOP", "商城"),
+            ["shop_crystals_lbl"] = ("CRYSTALS", "魔晶"),
+            ["shop_item_xia_wind_name"] = ("Xia Weisong · Wind", "夏威松 · 风"),
+            ["shop_item_xia_wind_desc"] = ("Wind Magic · Unlocks Xia's [Gale Vortex] [E] AoE pull skill & wind-pressure strikes.",
+                                           "风元素魔法 · 解锁夏威松【疾风旋涡】[E] 群伤聚怪技与风压普攻。"),
+            ["shop_btn_buy"] = ("100 Crystals · Buy", "100 魔晶 购买"),
+            ["shop_btn_owned"] = ("OWNED", "已拥有"),
+            ["shop_btn_not_enough"] = ("NEED 100 CRYSTALS", "魔晶不足"),
+            ["call_shop_alt_hint"] = ("100 CRYSTALS READY · PRESS [Alt] & CLICK SHOP", "魔晶已满 100 · 按 [Alt] 露出鼠标点击左上角商城"),
+            ["call_xia_wind_unlocked"] = ("UNLOCKED [XIA · WIND]! PRESS [E] AS XIA", "已解锁【夏威松 · 风】！切至夏威松按 [E] 释放疾风旋涡"),
+            ["skill_xia_wind_name"] = ("GALE VORTEX", "疾风旋涡")
         };
 
         public static string Get(string key)

@@ -130,6 +130,7 @@ namespace Luo2.Editor
             feel.bossRuneCircleSprite = bossRuneSpr;
             feel.rhythmAuraSprite = rhythmAuraSpr;
             feel.luoSkillQuakeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_skill_quake.png");
+            feel.xiaWindVortexSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_wind_vortex.png");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);
@@ -222,6 +223,9 @@ namespace Luo2.Editor
             stage.breakables = crates;
             stage.streetHazards = new StreetHazard2D[0];
             stage.entranceGate = entranceGate;
+            stage.magicCrystalDropSprite = LoadSprite("Assets/_Game/Art/Props/prop_magic_crystal.png");
+            stage.potionDropSprite = LoadSprite("Assets/_Game/Art/UI/icon_potion.png");
+            stage.softGlowSprite = softGlowSpr;
             stage.allowAutoBossSpawn = false;
             stage.bossTriggerX = 192.0f;
             stage.bossSpawnX = 204.0f;
@@ -316,7 +320,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "26.0.0";
+            PlayerSettings.bundleVersion = "27.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
