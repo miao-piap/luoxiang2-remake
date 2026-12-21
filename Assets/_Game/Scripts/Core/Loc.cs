@@ -68,6 +68,7 @@ namespace Luo2.Core
             ["dlg_parry_freeze_title"] = ("PERFECT PARRY WINDOW!", "金闪弹反教学！"),
             ["dlg_parry_freeze_body"] = ("Enemy attack glinted! Press [Tab / SWAP] now to PARRY & shatter poise, or [K] to dodge!", "敌人武器闪金光了！趁现在立刻按 [Tab/换人] 触发【弹反】，或按 [K] 闪避！"),
             ["dlg_skip"] = ("[Space] OK", "[空格] 继续"),
+            ["dlg_tut_confirm"] = ("[Space / Click] CONTINUE", "[空格 / 点击] 确认继续"),
             ["pop_blocked"] = ("BLOCKED!", "格挡!"),
             ["pop_shield_break"] = ("BREAK!", "破盾!"),
             ["pop_shield_dmg"] = ("SHIELD", "盾"),

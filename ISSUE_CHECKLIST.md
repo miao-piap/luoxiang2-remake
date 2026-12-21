@@ -71,3 +71,13 @@
   - 夏威松血量降至 `<= 60%`（实测 `96/180`，教学期锁底 `>= 30%` 防暴毙）→ 解锁右上角与触屏 **`喝药 [Q]`（绿瓶图标 `icon_potion.png`）**，罗想提醒喝药（目检 [v15_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_03_teach_potion.png)）。
   - 喝药回复 `+40%` 最大生命（实测 `96 -> 168/180`，`+72`）→ 解锁 **纯换人 `[Tab]`（无合击技）**；罗想持锤上阵，普攻三锤击碎 100 盾条（实测 `100 -> 65 -> 0`，`-35 盾`，目检 [v15_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_04_teach_swap.png)、[v15_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_05_luo_hammer_break_shield.png)）。
   - 击败持盾保安后大门开启并黑屏淡入村内（`11 PASS, 0 FAIL`，`BuildWindowsRelease` `errors=0`）。
+
+---
+
+## 七、V16 消除街区色差拼缝、收紧可行走 Y 轴、闪避重调/取消眩晕、强制暂停教学（2026-12-21）
+
+- [x] ~~**1. 消除街区中间硬切色差竖缝**~~ — 关闭 `SkyFar_Layer` / `StreetMain_Layer` 的分段 `zoneTint`（`allWhite=True`，目检 [v16_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV16/v16_05_tile_boundary_no_seam.png)）；保留全景无镜像替换图待甲方 AI Studio 生成。
+- [x] ~~**2. 收紧可行走街面 Y 轴范围（禁止踩上店铺墙面/窗台）**~~ — 按实测人行道与马路像素边界将 `StreetBounds` 从 `[-4.25, -2.25]` 改为 **`[-4.75, -2.92]`**（`DefaultLaneY = -3.75`），同步更新 `CharacterAnimator2D` 深度排序与关卡 props/波次刷新 Y（`yMax=-2.91 yMin=-4.76`，目检 [v16_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV16/v16_06_walkable_bounds_clamped.png)）。
+- [x] ~~**3. 形态立绘管线就绪（`LuoHammer` 一体化动作表自动切换）**~~ — `Chapter1ProjectBuilder.cs` 与 `HeroPartyDirector.cs` 已支持检测并直接加载 `Assets/_Game/Art/Characters/LuoHammer/luohammer_{idle,run0..3,attack,attack2,hurt}.png`（自动停用拼接手臂）；待甲方用 AI Studio 提示词生成回传。
+- [x] ~~**4. 闪避重调为实用手感 + 取消敌人眩晕与黄圈**~~ — 短闪调至 `dashSpeed=13.8`、`dashDuration=0.21s`（实测 `dist=3.31`）、`0.36s` 无敌帧、`0.70s` 冷却并加蓝白闪光/气浪环/平滑充能条（目检 [v16_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV16/v16_02_dodge_flash_and_bar.png)）；彻底移除敌人 `DazeHalo`、眩晕逻辑与 Boss 韧性条（`isDazed=False noHalo=True`）。
+- [x] ~~**5. 教程改为强制暂停观看（锁死移动和攻击）**~~ — 新增 `DialogueBannerView.IsMandatoryDialogueActive` + `GameFeelDirector.SetTutorialPause(true)`（`Time.timeScale = 0`）+ `ControlsEnabled = false`，取消自动消失，必须按 `[空格 / 回车 / J]` 或点击屏幕确认后才能恢复（`frozen=True locked=True resumed=True`，目检 [v16_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV16/v16_01_mandatory_tutorial_frozen.png)、[v16_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV16/v16_03_potion_tutorial_frozen.png)）。

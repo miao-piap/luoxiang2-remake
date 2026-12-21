@@ -20,6 +20,7 @@ namespace Luo2.UI
         public Text speakerNameText;
         public Text dialogueBodyText;
         public Text dialogueSkipText;
+        public Button tutorialClickCatcherButton;
         public Sprite luoPortrait;
         public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
@@ -48,8 +49,10 @@ namespace Luo2.UI
         public Image screenFadeOverlay;
 
         public bool IsBossCardVisible => bossCardRoot != null && bossCardRoot.activeSelf;
+        public bool IsMandatoryDialogueActive { get; private set; }
 
         private float _dialogueTimer;
+        private float _mandatoryGraceTimer;
         private float _parryFreezeTimeout;
         private bool _parryFreezeActive;
         private Coroutine _bossIntroRoutine;
@@ -58,6 +61,12 @@ namespace Luo2.UI
         private void Awake()
         {
             Instance = this;
+            if (tutorialClickCatcherButton != null)
+            {
+                tutorialClickCatcherButton.onClick.RemoveAllListeners();
+                tutorialClickCatcherButton.onClick.AddListener(TryDismissMandatoryFromUser);
+                tutorialClickCatcherButton.gameObject.SetActive(false);
+            }
             HideAllInstant();
             GameplayUiEvents.OnShowDialogue += ShowDialogue;
             GameplayUiEvents.OnShowBossIntro += ShowBossIntroCinematic;
@@ -117,9 +126,11 @@ namespace Luo2.UI
 
         public void HideAllInstant()
         {
+            ReleaseMandatoryLock();
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             if (bossCardRoot != null) bossCardRoot.SetActive(false);
             if (parryPromptRoot != null) parryPromptRoot.SetActive(false);
+            if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(false);
             if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, 0f);
             if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, 0f);
             _parryFreezeActive = false;
@@ -137,14 +148,15 @@ namespace Luo2.UI
             }
         }
 
-        public void ShowDialogue(HeroId? speakerHero, string speakerName, string body, float autoSeconds = 3.8f)
+        public void ShowDialogue(HeroId? speakerHero, string speakerName, string body, float autoSeconds = 3.8f, bool isMandatory = false)
         {
             if (dialogueRoot == null) return;
             dialogueRoot.SetActive(true);
             _dialogueTimer = autoSeconds;
             if (speakerNameText != null) speakerNameText.text = speakerName;
             if (dialogueBodyText != null) dialogueBodyText.text = body;
-            if (dialogueSkipText != null) dialogueSkipText.text = Loc.Get("dlg_skip");
+            if (dialogueSkipText != null)
+                dialogueSkipText.text = Loc.Get(isMandatory ? "dlg_tut_confirm" : "dlg_skip");
             if (speakerPortraitImg != null)
             {
                 Sprite sp = speakerHero == HeroId.Xia ? xiaPortrait
@@ -161,12 +173,47 @@ namespace Luo2.UI
                 speakerPortraitImg.sprite = sp;
                 speakerPortraitImg.enabled = sp != null;
             }
+
+            if (isMandatory)
+            {
+                IsMandatoryDialogueActive = true;
+                _mandatoryGraceTimer = 0.25f;
+                if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(true);
+                HeroPartyDirector.Instance?.FreezeHeroForTutorial();
+                GameFeelDirector.Instance?.SetTutorialPause(true);
+                if (InputIntentSource.Instance != null) InputIntentSource.Instance.ControlsEnabled = false;
+            }
+            else if (IsMandatoryDialogueActive)
+            {
+                ReleaseMandatoryLock();
+            }
+        }
+
+        private void TryDismissMandatoryFromUser()
+        {
+            if (!IsMandatoryDialogueActive || _mandatoryGraceTimer > 0f) return;
+            DismissDialogue();
+        }
+
+        private void ReleaseMandatoryLock()
+        {
+            if (!IsMandatoryDialogueActive) return;
+            IsMandatoryDialogueActive = false;
+            _mandatoryGraceTimer = 0f;
+            if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(false);
+            var feel = GameFeelDirector.Instance;
+            feel?.SetTutorialPause(false);
+            var cut = UnityEngine.Object.FindAnyObjectByType<OpeningCutsceneView>(FindObjectsInactive.Include);
+            bool cutscenePlaying = cut != null && cut.IsPlaying;
+            if (InputIntentSource.Instance != null && (feel == null || !feel.IsPaused) && !cutscenePlaying)
+                InputIntentSource.Instance.ControlsEnabled = true;
         }
 
         public void DismissDialogue()
         {
             _dialogueTimer = 0f;
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
+            ReleaseMandatoryLock();
         }
 
         public void ShowBossIntroCinematic(string bossTitle, string subtitle, string tauntLine)
@@ -245,9 +292,20 @@ namespace Luo2.UI
 
             if (dialogueRoot != null && dialogueRoot.activeSelf)
             {
-                _dialogueTimer -= udt;
-                if (_dialogueTimer <= 0f || (input != null && input.JumpPressed && _dialogueTimer < 3.4f))
-                    DismissDialogue();
+                if (IsMandatoryDialogueActive)
+                {
+                    // Mandatory tutorial: freeze until player explicitly presses Space/Enter/J or clicks!
+                    if (_mandatoryGraceTimer > 0f)
+                        _mandatoryGraceTimer -= udt;
+                    else if (input != null && input.RawCutsceneAdvancePressed)
+                        DismissDialogue();
+                }
+                else
+                {
+                    _dialogueTimer -= udt;
+                    if (_dialogueTimer <= 0f || (input != null && input.JumpPressed && _dialogueTimer < 3.4f))
+                        DismissDialogue();
+                }
             }
 
             if (_parryFreezeActive)

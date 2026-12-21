@@ -134,15 +134,18 @@ namespace Luo2.UI
             if (hpNumberText != null)
                 hpNumberText.text = $"{Mathf.CeilToInt(party.ActiveHp)} / {Mathf.RoundToInt(party.ActiveMaxHp)}";
 
-            int dashes = party.ActiveHero != null ? party.ActiveHero.DashCharges : 1;
+            float dashFill = party.ActiveHero != null ? party.ActiveHero.DashChargeFill01 : 1f;
             if (dashChargeImgs != null)
             {
                 for (int i = 0; i < dashChargeImgs.Length; i++)
                 {
                     if (dashChargeImgs[i] == null) continue;
-                    dashChargeImgs[i].color = i < dashes
+                    dashChargeImgs[i].type = Image.Type.Filled;
+                    dashChargeImgs[i].fillMethod = Image.FillMethod.Horizontal;
+                    dashChargeImgs[i].fillAmount = i == 0 ? dashFill : 0f;
+                    dashChargeImgs[i].color = dashFill >= 0.999f
                         ? new Color(0.35f, 0.90f, 1f, 0.96f)
-                        : new Color(0.22f, 0.25f, 0.32f, 0.65f);
+                        : new Color(0.36f, 0.56f, 0.68f, 0.78f);
                 }
             }
 
@@ -218,7 +221,8 @@ namespace Luo2.UI
                     var b = stage.ActiveBoss;
                     if (bossNameText != null) bossNameText.text = Loc.Get("boss_wushurui");
                     if (bossHpFillImg != null) bossHpFillImg.fillAmount = Mathf.Clamp01(b.Hp / Mathf.Max(1f, b.MaxHp));
-                    if (bossPoiseFillImg != null) bossPoiseFillImg.fillAmount = Mathf.Clamp01(b.Poise / Mathf.Max(1f, b.MaxPoise));
+                    if (bossPoiseFillImg != null && bossPoiseFillImg.transform.parent != null)
+                        bossPoiseFillImg.transform.parent.gameObject.SetActive(false);
                 }
             }
         }

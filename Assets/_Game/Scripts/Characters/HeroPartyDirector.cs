@@ -590,7 +590,7 @@ namespace Luo2.Gameplay
                 }
             }
 
-            if (ActiveHero == null || (GameFeelDirector.Instance != null && GameFeelDirector.Instance.IsPaused))
+            if (ActiveHero == null || (GameFeelDirector.Instance != null && (GameFeelDirector.Instance.IsPaused || GameFeelDirector.Instance.IsTutorialModalPaused)))
                 return;
 
             ActiveHero.TickActiveHero(input, dt);
@@ -633,10 +633,18 @@ namespace Luo2.Gameplay
             // Disabled in V15 (fixed innate hero loadouts)
         }
 
+        public void FreezeHeroForTutorial()
+        {
+            CancelActiveAttack();
+            ActiveHero?.StopMotionInstant();
+        }
+
         private void RefreshHeldWeaponVisuals()
         {
-            // V15 Fixed Hero Loadouts: Luo = Octagon Hammer, Xia = Bare Fists!
-            luoHero?.anim?.SetWeaponContext(HeroId.Luo, WeaponId.Hammer, hammerSprite, 0.56f, 14f, 32f, Vector2.zero);
+            // V16 Fixed Hero Loadouts: Luo = Octagon Hammer (uses integrated LuoHammer sheet automatically if present!), Xia = Bare Fists!
+            bool luoHasIntegratedSheet = luoHero != null && luoHero.anim != null && luoHero.anim.armedIdleSprite == null;
+            Sprite luoWpn = luoHasIntegratedSheet ? null : hammerSprite;
+            luoHero?.anim?.SetWeaponContext(HeroId.Luo, WeaponId.Hammer, luoWpn, 0.56f, 14f, 32f, Vector2.zero);
             xiaHero?.anim?.SetWeaponContext(HeroId.Xia, WeaponId.None, null, 0.40f, 0f, 0f, Vector2.zero);
         }
 

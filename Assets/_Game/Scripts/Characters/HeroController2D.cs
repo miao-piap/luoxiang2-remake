@@ -22,8 +22,8 @@ namespace Luo2.Gameplay
         public float jumpVelocity = 12.6f;
         public float doubleJumpMultiplier = 0.88f;
         public float gravity25D = 34.0f;
-        public float dashSpeed = 9.2f;
-        public float dashDuration = 0.13f;
+        public float dashSpeed = 13.8f;
+        public float dashDuration = 0.21f;
         public float slamDiveSpeed = 20.5f;
 
         public float Altitude { get; private set; }
@@ -33,6 +33,8 @@ namespace Luo2.Gameplay
         public bool IsSlamDiving { get; private set; }
         public int DashCharges { get; private set; } = 1;
         public int MaxDashCharges => 1;
+        public float DashRechargeDuration => 0.70f;
+        public float DashChargeFill01 => DashCharges >= MaxDashCharges ? 1f : Mathf.Clamp01(_dashRechargeTimer / DashRechargeDuration);
         public int Facing => anim != null ? anim.Facing : 1;
         public int SlamCount { get; private set; }
 
@@ -76,6 +78,15 @@ namespace Luo2.Gameplay
         {
             DashCharges = MaxDashCharges;
             _dashRechargeTimer = 0f;
+        }
+
+        public void StopMotionInstant()
+        {
+            _dashTimer = 0f;
+            _lungeOverrideTimer = 0f;
+            _lungeVel = Vector2.zero;
+            IsCombatMovementLocked = false;
+            if (_rb != null) _rb.linearVelocity = Vector2.zero;
         }
 
         public void ConfigureBounds(float minX, float maxX, float floorY)
@@ -161,7 +172,7 @@ namespace Luo2.Gameplay
             if (DashCharges < MaxDashCharges)
             {
                 _dashRechargeTimer += dt;
-                if (_dashRechargeTimer >= 1.15f)
+                if (_dashRechargeTimer >= DashRechargeDuration)
                 {
                     _dashRechargeTimer = 0f;
                     DashCharges++;
@@ -176,7 +187,7 @@ namespace Luo2.Gameplay
             float moveX = input != null ? input.MoveX : 0f;
             float moveY = input != null ? input.MoveY : 0f;
 
-            // Nerfed short evasive dodge hop (1 charge, brief burst & brief invuln, 1.15s cooldown!)
+            // V16 Balanced Responsive Dodge (1 charge, ~2.9u burst, 0.36s i-frames, 0.70s CD)
             if (input != null && input.DashPressed && DashCharges > 0 && !IsDashing)
             {
                 DashCharges--;
@@ -189,9 +200,11 @@ namespace Luo2.Gameplay
                 _lungeOverrideTimer = 0f;
                 IsSlamDiving = false;
                 _airHangTimer = 0f;
-                HeroPartyDirector.Instance?.GrantInvulnerability(0.18f);
+                HeroPartyDirector.Instance?.GrantInvulnerability(0.36f);
+                anim?.TriggerFlash(new Color(0.68f, 0.94f, 1f, 0.72f), 0.22f);
                 AudioDirector.Instance?.Play(SfxId.Dash);
-                GameFeelDirector.Instance?.EmitDustPuff(transform.position, 4);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.55f, new Color(0.55f, 0.92f, 1f, 0.65f), 1.35f, 0.16f);
+                GameFeelDirector.Instance?.EmitDustPuff(transform.position, 6);
             }
 
             // Air Meteor Slam Dive disabled in V15

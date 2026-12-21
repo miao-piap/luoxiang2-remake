@@ -45,6 +45,7 @@ namespace Luo2.Gameplay
         public Sprite rhythmAuraSprite;
 
         public bool IsPaused { get; private set; }
+        public bool IsTutorialModalPaused { get; private set; }
         public float ShakeOffsetX { get; private set; }
         public float ShakeOffsetY { get; private set; }
 
@@ -109,6 +110,7 @@ namespace Luo2.Gameplay
             _guidedSlowMoRemaining = 0f;
             _trauma = 0f;
             ShakeOffsetX = ShakeOffsetY = 0f;
+            IsTutorialModalPaused = false;
             if (!IsPaused) Time.timeScale = 1f;
         }
 
@@ -353,6 +355,12 @@ namespace Luo2.Gameplay
             ApplyTimeScale();
         }
 
+        public void SetTutorialPause(bool paused)
+        {
+            IsTutorialModalPaused = paused;
+            ApplyTimeScale();
+        }
+
         public void TriggerHitstop(float seconds)
         {
             if (seconds <= 0f) return;
@@ -392,7 +400,7 @@ namespace Luo2.Gameplay
 
         private void ApplyTimeScale()
         {
-            if (IsPaused)
+            if (IsPaused || IsTutorialModalPaused)
             {
                 Time.timeScale = 0f;
                 return;
@@ -418,7 +426,7 @@ namespace Luo2.Gameplay
         private void Update()
         {
             float unscaled = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-            if (!IsPaused)
+            if (!IsPaused && !IsTutorialModalPaused)
             {
                 bool changed = false;
                 if (_hitstopUntilRealtime > 0 && Time.realtimeSinceStartupAsDouble >= _hitstopUntilRealtime)

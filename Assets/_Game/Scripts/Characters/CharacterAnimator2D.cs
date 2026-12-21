@@ -124,7 +124,7 @@ namespace Luo2.Gameplay
         /// </summary>
         public void UpdateDepthSorting(float groundY, bool isGhost = false)
         {
-            int baseOrder = 20 + Mathf.Clamp(Mathf.RoundToInt((-groundY - 2.0f) * 20f), 0, 56) * 4;
+            int baseOrder = 20 + Mathf.Clamp(Mathf.RoundToInt((-groundY - 2.6f) * 20f), 0, 56) * 4;
             if (isGhost) baseOrder = Mathf.Max(12, baseOrder - 2);
             if (bodyRenderer != null) bodyRenderer.sortingOrder = baseOrder;
             if (weaponArmRenderer != null) weaponArmRenderer.sortingOrder = baseOrder - 3;

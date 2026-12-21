@@ -36,7 +36,7 @@ namespace Luo2.Gameplay
         public float MaxPoise { get; private set; }
         public float Altitude { get; private set; }
         public bool IsDead { get; private set; }
-        public bool IsDazed => _dazeTimer > 0f;
+        public bool IsDazed => false; // Stun/Daze removed in V16
         public bool IsPinned => _pinTimer > 0f;
         public bool IsAirborne => Altitude > 0.14f;
         public bool IsMiniBoss => _spec != null && _spec.IsMiniBoss;
@@ -216,18 +216,7 @@ namespace Luo2.Gameplay
                 _telegraphRing.sortingOrder = SortingOrder.TelegraphBadges + 3;
                 _telegraphRing.enabled = false;
             }
-            if (ringSprite != null)
-            {
-                var dzGo = new GameObject("DazeHalo");
-                dzGo.transform.SetParent(transform, false);
-                dzGo.transform.localPosition = new Vector3(0f, 2.28f, 0f);
-                _dazeRing = dzGo.AddComponent<SpriteRenderer>();
-                _dazeRing.sprite = ringSprite;
-                if (additiveVfxMaterial != null) _dazeRing.sharedMaterial = additiveVfxMaterial;
-                _dazeRing.sortingOrder = SortingOrder.TelegraphBadges - 1;
-                _dazeRing.color = new Color(1f, 0.86f, 0.34f, 0.48f);
-                _dazeRing.enabled = false;
-            }
+            // DazeHalo removed in V16 (stun/daze cancelled!)
         }
 
         private Transform MakeBarPart(string partName, Vector3 localPos, Vector2 size, Color col, int order)
@@ -340,29 +329,8 @@ namespace Luo2.Gameplay
             if (!IsAirborne)
                 _airJuggleHits = 0;
 
-            // Dazed Stun Window
-            if (_dazeTimer > 0f)
-            {
-                _dazeTimer -= dt;
-                CancelWindup();
-                if (!IsAirborne)
-                    _rb.linearVelocity = new Vector2(_rb.linearVelocity.x * 0.85f, _rb.linearVelocity.y);
-                if (_dazeRing != null)
-                {
-                    _dazeRing.enabled = true;
-                    float pulse = 0.14f + 0.03f * Mathf.Sin(Time.time * 9f);
-                    _dazeRing.transform.localScale = new Vector3(pulse, 0.06f, 1f);
-                }
-                if (_dazeTimer <= 0f)
-                {
-                    Poise = 0f;
-                    ChainConsumed = false;
-                    if (_dazeRing != null) _dazeRing.enabled = false;
-                }
-                UpdateOverheadBars();
-                anim?.TickLocomotion(0f, _spec.MoveSpeed, !IsAirborne, dt);
-                return;
-            }
+            // Daze stun removed in V16!
+            _dazeTimer = 0f;
 
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (hero == null)
@@ -938,14 +906,7 @@ namespace Luo2.Gameplay
                 }
             }
 
-            if (!IsDazed && Poise >= MaxPoise)
-            {
-                _dazeTimer = CombatTuning.DazeDuration;
-                CancelWindup();
-                AudioDirector.Instance?.Play(SfxId.CheckpointBell, 0.12f);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(1f, 0.84f, 0.22f, 0.95f), 2.5f, 0.28f);
-                OnEnteredDaze?.Invoke(this);
-            }
+            // Poise Daze/Stun removed in V16 (zero yellow halo, zero bell stun chime!)
 
             UpdateOverheadBars();
         }
