@@ -56,3 +56,18 @@
 - [x] ~~**3. 全员去掉名字后缀，只留原名**~~ — `罗想`、`夏威松`、`吴书睿`、`保安大爷`、`恶作剧之神`（`names=罗想/夏威松/吴书睿`）。
 - [x] ~~**4. 门外 ↔ 村内改为黑屏淡入淡出过场**~~ — 彻底消除外景与内街同屏竖缝；击败大爷后电动伸缩门缩回（`gateSx=0.10`）、道闸杆抬起，走入门洞黑屏淡入至 `1-1` 暮色街口（`15 PASS, 0 FAIL`，目检 [v14_07](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_07_gate_open_outside.png)、[v14_08](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_08_inside_village_after_fade.png)）。
 - [x] ~~**5. 实装用户 AI Studio 精绘的 6 张核心美术**~~ — `bg_hegang_gate_outside.png`（套印清晰「何岗村 / 保安室」牌匾）、`GuardGrandpa` 8 帧精切统一比例 + 配套 `portrait_guard.png`、`cg_03..06`（目检 [v14_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_02_cutscene_genshin.png)、[v14_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_03_cutscene_glitch.png)、[v14_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_05_outside_gate_ai.png)、[v14_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_06_grandpa_fight_ai.png)）。
+
+---
+
+## 六、V15 极简重构：清零附加机制/武器拾取、删除顶部关卡名、重做何岗村大门四步教学（2026-12-21）
+
+- [x] ~~**1. 删除顶部关卡文字 `第 1-1 关 · 暮色街口`**~~ — 永久隐藏 `subStageText` 并移除进门/切区时的 `stage_1_1/1_2/1_3` 横幅提示（`noStage=True stageHidden=True`，目检 [v15_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_01_xia_vs_grandpa.png)、[v15_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_06_inside_clean_no_stage_banner.png)）。
+- [x] ~~**2. 取消全部旧战斗附加机制（后续逐个安排）**~~ — 停用金闪弹反、弹反慢动作、合击/连携/支援格、长按蓄力、红温/锻炉条、大招、极限闪避子弹时间、空中下砸、保龄撞飞/撞墙反弹与钉子引爆；仅保留基础 XY 走位、跳跃、普攻 `[J]`、削弱短闪 `[K]`、喝药 `[Q]` 与纯换人 `[Tab]`（`noExtra=True`）。
+- [x] ~~**3. 取消武器拾取与切换系统，固定双人初始定位**~~ — 移除场景内全部 `WeaponPickup2D` 地面武器，隐藏右上角 `SingleWeaponSlot`、`[R]` 角标、弹药栏与触屏 `WPN` 按键；固定为 **夏威松＝赤手空拳**、**罗想＝八角重锤**（`noWpn=True noPick=True`）。
+- [x] ~~**4. 重做何岗村大门四步教学 + 盾条血量 + 40% 回血药 + 短闪削弱**~~：
+  - **开局只操控夏威松（赤手空拳）**；短闪改为单格、持续 `0.13s`、速度 `9.2`、无惯性滑行（实测位移 `dist=1.29`）。
+  - 接近保安大爷后，**罗想**台词引导：“你忘了怎么战斗了吗？按 `[J]` 出拳，看他抬手就按 `[K]` 短闪躲开！”（目检 [v15_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_01_xia_vs_grandpa.png)）。
+  - 击败大爷后门内冲出 **持盾保安（独立 100 点青色盾条）**，大门保持上锁；夏威松赤手空拳打出 `格挡!` 且盾条保持 `100/100`（目检 [v15_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_02_xia_vs_shield_guard.png)）。
+  - 夏威松血量降至 `<= 60%`（实测 `96/180`，教学期锁底 `>= 30%` 防暴毙）→ 解锁右上角与触屏 **`喝药 [Q]`（绿瓶图标 `icon_potion.png`）**，罗想提醒喝药（目检 [v15_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_03_teach_potion.png)）。
+  - 喝药回复 `+40%` 最大生命（实测 `96 -> 168/180`，`+72`）→ 解锁 **纯换人 `[Tab]`（无合击技）**；罗想持锤上阵，普攻三锤击碎 100 盾条（实测 `100 -> 65 -> 0`，`-35 盾`，目检 [v15_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_04_teach_swap.png)、[v15_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV15/v15_05_luo_hammer_break_shield.png)）。
+  - 击败持盾保安后大门开启并黑屏淡入村内（`11 PASS, 0 FAIL`，`BuildWindowsRelease` `errors=0`）。

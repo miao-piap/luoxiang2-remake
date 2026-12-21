@@ -32,6 +32,17 @@ namespace Luo2.Gameplay
     /// - Zone 1-3 (148..220, Hegang Plaza): Unlocks Trait Gauge; Boss Wu Shurui unlocks Ultimate!
     /// - TRUE FREE BACKTRACKING: whenever no wave lock is active, left boundary ALWAYS opens to x=0!
     /// </summary>
+    public enum GateTutorialPhase
+    {
+        None = 0,
+        ApproachGrandpa = 1,
+        FightGrandpa = 2,
+        FightShieldGuardWait60Hp = 3,
+        TeachPotion = 4,
+        TeachSwapAndBreakShield = 5,
+        Completed = 6
+    }
+
     public sealed class Chapter1StageDirector : MonoBehaviour
     {
         public static Chapter1StageDirector Instance { get; private set; }
@@ -62,8 +73,12 @@ namespace Luo2.Gameplay
         public bool IsBossActive => ActiveBoss != null && !ActiveBoss.IsDead;
         public EnemyActor2D ActiveBoss { get; private set; }
         public EnemyActor2D GateTutorialGuard { get; private set; }
+        public EnemyActor2D TutorialShieldGuard { get; private set; }
+        public GateTutorialPhase TutorialPhase { get; private set; } = GateTutorialPhase.None;
         public bool IsGateTutorialActive { get; private set; }
         public bool GateGuardTriggered { get; private set; }
+        public bool ShouldProtectXiaForPotionLesson =>
+            IsGateTutorialActive && (TutorialPhase == GateTutorialPhase.FightShieldGuardWait60Hp || TutorialPhase == GateTutorialPhase.TeachPotion);
         public bool InExteriorGateZone { get; private set; }
         public bool IsEntranceGateOpen => entranceGate == null || !entranceGate.IsLocked;
         public int TotalEnemiesRemaining => _spawnedEnemies.Count;
@@ -93,6 +108,20 @@ namespace Luo2.Gameplay
             Instance = this;
         }
 
+        private void OnDestroy()
+        {
+            if (HeroPartyDirector.Instance != null)
+                HeroPartyDirector.Instance.OnPotionDrunk -= HandlePotionDrunk;
+        }
+
+        private void EnsurePotionSubscription()
+        {
+            var party = HeroPartyDirector.Instance;
+            if (party == null) return;
+            party.OnPotionDrunk -= HandlePotionDrunk;
+            party.OnPotionDrunk += HandlePotionDrunk;
+        }
+
         public void BeginNewGame()
         {
             SaveService.ResetRunProgress(saveToDisk: true);
@@ -116,11 +145,13 @@ namespace Luo2.Gameplay
 
             ClearSpawnedEnemies();
             ClearGroundZones();
+            EnsurePotionSubscription();
             if (_gateTutDialogueRoutine != null)
             {
                 StopCoroutine(_gateTutDialogueRoutine);
                 _gateTutDialogueRoutine = null;
             }
+            TutorialShieldGuard = null;
             if (entranceGate != null)
             {
                 InExteriorGateZone = true;
@@ -134,6 +165,7 @@ namespace Luo2.Gameplay
                 HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(-16.8f, StreetBounds.DefaultLaneY, 0f));
                 IsGateTutorialActive = true;
                 GateGuardTriggered = false;
+                TutorialPhase = GateTutorialPhase.ApproachGrandpa;
                 GateTutorialGuard = SpawnSingleEnemy(EnemyId.GuardGrandpa, -6.90f, StreetBounds.DefaultLaneY);
                 GateTutorialGuard?.SetPacifiedNpc(true, customMaxHp: 70f);
             }
@@ -149,6 +181,7 @@ namespace Luo2.Gameplay
                 HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(2.4f, StreetBounds.DefaultLaneY, 0f));
                 IsGateTutorialActive = false;
                 GateGuardTriggered = true;
+                TutorialPhase = GateTutorialPhase.Completed;
                 GateTutorialGuard = null;
             }
             cameraRig?.SnapToHero();
@@ -206,15 +239,10 @@ namespace Luo2.Gameplay
             var party = HeroPartyDirector.Instance;
             if (party != null)
             {
-                if (CurrentSubStage >= 2)
+                if (CurrentSubStage >= 1)
                 {
-                    party.UnlockFeature("heavy");
-                    party.UnlockFeature("swap");
-                    party.UnlockFeature("parry");
-                }
-                if (CurrentSubStage >= 3)
-                {
-                    party.UnlockFeature("trait");
+                    party.UnlockPotion();
+                    party.UnlockPartnerSwap();
                 }
                 if (repositionHero)
                     party.RespawnAtCheckpoint(new Vector3(startX, StreetBounds.DefaultLaneY, 0f));
@@ -230,9 +258,6 @@ namespace Luo2.Gameplay
 
             ApplyArenaBounds(_currentMinX, _unlockedMaxX);
             cameraRig?.SnapToHero();
-
-            string bannerKey = CurrentSubStage == 1 ? "stage_1_1" : (CurrentSubStage == 2 ? "stage_1_2" : "stage_1_3");
-            party?.NotifyCallout(Loc.Get(bannerKey), new Color(1f, 0.88f, 0.30f));
         }
 
         private void ClearSpawnedEnemies()
@@ -312,9 +337,6 @@ namespace Luo2.Gameplay
             _unlockedMaxX = fullStageMaxX;
             ApplyArenaBounds(_currentMinX, _unlockedMaxX);
 
-            HeroPartyDirector.Instance?.UnlockFeature("trait");
-            HeroPartyDirector.Instance?.UnlockFeature("ult");
-
             ActiveBoss = SpawnSingleEnemy(EnemyId.WuShuruiTieflingBoss, bossSpawnX, StreetBounds.DefaultLaneY);
             if (ActiveBoss != null)
             {
@@ -342,6 +364,7 @@ namespace Luo2.Gameplay
         {
             if (GateGuardTriggered || !IsGateTutorialActive) return;
             GateGuardTriggered = true;
+            TutorialPhase = GateTutorialPhase.FightGrandpa;
 
             if (GateTutorialGuard != null)
             {
@@ -352,7 +375,7 @@ namespace Luo2.Gameplay
             }
             AudioDirector.Instance?.Play(SfxId.GuardRage, 0.05f);
             GameFeelDirector.Instance?.TriggerShake(0.20f, 0.18f);
-            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 2.2f);
+            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 1.8f);
 
             if (_gateTutDialogueRoutine != null) StopCoroutine(_gateTutDialogueRoutine);
             _gateTutDialogueRoutine = StartCoroutine(DelayedGateGuardTutorialTip());
@@ -360,20 +383,25 @@ namespace Luo2.Gameplay
 
         private IEnumerator DelayedGateGuardTutorialTip()
         {
-            yield return new WaitForSeconds(2.0f);
+            yield return new WaitForSeconds(1.6f);
             _gateTutDialogueRoutine = null;
-            if (IsGateTutorialActive && GateTutorialGuard != null && !GateTutorialGuard.IsDead)
+            if (IsGateTutorialActive && TutorialPhase == GateTutorialPhase.FightGrandpa && GateTutorialGuard != null && !GateTutorialGuard.IsDead)
             {
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 4.2f);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f);
             }
+        }
+
+        private void HandlePotionDrunk()
+        {
+            if (!IsGateTutorialActive || TutorialPhase != GateTutorialPhase.TeachPotion) return;
+            TutorialPhase = GateTutorialPhase.TeachSwapAndBreakShield;
+            HeroPartyDirector.Instance?.UnlockPartnerSwap();
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_swap"), 5.5f);
         }
 
         public void NotifyShieldBlockedHero()
         {
-            HeroPartyDirector.Instance?.UnlockFeature("heavy");
-            if (_shieldWarnDialogueShown) return;
-            _shieldWarnDialogueShown = true;
-            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_shield_warn"), 3.6f);
+            // Handled via Xia <= 60% HP potion tutorial flow in V15
         }
 
         public void NotifyShieldBroken()
@@ -383,35 +411,12 @@ namespace Luo2.Gameplay
 
         public void NotifyEnemyWindupStarted(EnemyActor2D attacker)
         {
-            if (_guidedParrySlowMoShown || attacker == null) return;
-            var party = HeroPartyDirector.Instance;
-            if (party == null || !party.ParryUnlocked || party.ActiveHero == null || party.AssistPoints <= 0) return;
-            if (attacker.ActiveTelegraph != TelegraphType.GoldParry) return;
-
-            if (Vector2.Distance(attacker.transform.position, party.ActiveHero.transform.position) <= 4.0f)
-            {
-                _guidedParrySlowMoShown = true;
-                StartCoroutine(DelayedParryWindowSlowMo(attacker));
-            }
-        }
-
-        private IEnumerator DelayedParryWindowSlowMo(EnemyActor2D attacker)
-        {
-            float wait = 0f;
-            while (wait < 0.6f && attacker != null && !attacker.IsDead && !attacker.InGoldParryWindow)
-            {
-                wait += Time.deltaTime;
-                yield return null;
-            }
-            if (attacker != null && !attacker.IsDead && attacker.InGoldParryWindow && !IsBossActive)
-            {
-                GameplayUiEvents.EmitParryFreeze();
-            }
+            // Parry freeze disabled in V15
         }
 
         private void HandleEnemyDazed(EnemyActor2D enemy)
         {
-            HeroPartyDirector.Instance?.ArmChainWindow(enemy);
+            // Chain window disabled in V15
         }
 
         private void HandleEnemyDefeated(EnemyActor2D enemy)
@@ -421,7 +426,6 @@ namespace Luo2.Gameplay
 
             if (IsGateTutorialActive && enemy == GateTutorialGuard)
             {
-                IsGateTutorialActive = false;
                 GateTutorialGuard = null;
                 TutorialStep = 1;
                 if (_gateTutDialogueRoutine != null)
@@ -429,13 +433,35 @@ namespace Luo2.Gameplay
                     StopCoroutine(_gateTutDialogueRoutine);
                     _gateTutDialogueRoutine = null;
                 }
+                // Spawn Riot-Shield Guard right at the gate; gate remains LOCKED until he falls!
+                TutorialPhase = GateTutorialPhase.FightShieldGuardWait60Hp;
+                _currentMinX = StreetBounds.EntranceMinX;
+                _unlockedMaxX = -5.5f;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
+
+                TutorialShieldGuard = SpawnSingleEnemy(EnemyId.Guard, -6.20f, StreetBounds.DefaultLaneY);
+                if (TutorialShieldGuard != null)
+                {
+                    TutorialShieldGuard.ConfigureAsTutorialShieldGuard(100f);
+                    TutorialShieldGuard.anim?.SetFacing(-1);
+                }
+                AudioDirector.Instance?.Play(SfxId.GuardRage, -0.05f);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_shield_guard_enter"), 3.8f);
+                return;
+            }
+
+            if (IsGateTutorialActive && enemy == TutorialShieldGuard)
+            {
+                TutorialShieldGuard = null;
+                TutorialPhase = GateTutorialPhase.Completed;
+                IsGateTutorialActive = false;
+                TutorialStep = 2;
                 entranceGate?.UnlockAndOpen();
-                // Keep camera strictly locked to Exterior Gate [-23.0, 0.0] while letting player step into the archway to fade inside!
                 _currentMinX = StreetBounds.EntranceMinX;
                 _unlockedMaxX = -2.2f;
                 ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
                 HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_gate_open"), new Color(0.45f, 0.96f, 0.65f));
-                GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_opened"), 4.0f);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_all_clear"), 3.8f);
                 return;
             }
 
@@ -477,33 +503,22 @@ namespace Luo2.Gameplay
             var party = HeroPartyDirector.Instance;
             float hx = hero.transform.position.x;
 
-            // Seamless atmospheric zone tracking (works walking BOTH forward & backward!)
+            // Seamless atmospheric zone tracking (works walking BOTH forward & backward, NO stage banners!)
             int zone = hx < 0f ? 0 : (hx >= 148f ? 3 : (hx >= 74f ? 2 : 1));
             if (zone != CurrentSubStage)
-            {
                 CurrentSubStage = zone;
-                if (zone == 2 && !_zone2DialogueShown)
-                {
-                    _zone2DialogueShown = true;
-                    party?.UnlockFeature("heavy");
-                    party?.UnlockFeature("swap");
-                    party?.UnlockFeature("parry");
-                    party?.NotifyCallout(Loc.Get("stage_1_2"), new Color(0.42f, 0.94f, 1f));
-                    GameplayUiEvents.EmitDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_zone2_xia"), 3.8f);
-                }
-                else if (zone == 3 && !_zone3DialogueShown)
-                {
-                    _zone3DialogueShown = true;
-                    party?.UnlockFeature("trait");
-                    party?.NotifyCallout(Loc.Get("stage_1_3"), new Color(1f, 0.56f, 0.36f));
-                    GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_zone3_trait"), 3.6f);
-                }
-            }
 
             if (IsGateTutorialActive)
             {
-                if (!GateGuardTriggered && hx >= -10.2f)
+                if (TutorialPhase == GateTutorialPhase.ApproachGrandpa && !GateGuardTriggered && hx >= -10.2f)
                     TriggerGateGuardEncounter();
+                if (TutorialPhase == GateTutorialPhase.FightShieldGuardWait60Hp && party != null
+                    && party.XiaHp <= party.XiaMaxHp * 0.60f + 0.01f)
+                {
+                    TutorialPhase = GateTutorialPhase.TeachPotion;
+                    party.UnlockPotion();
+                    GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_potion"), 5.5f);
+                }
                 return;
             }
 
@@ -541,7 +556,6 @@ namespace Luo2.Gameplay
             }
             cameraRig?.SnapToHero();
             _isTransitioningZone = false;
-            HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("stage_1_1"), new Color(1f, 0.88f, 0.30f));
         }
 
         private void ReturnToExteriorGate()

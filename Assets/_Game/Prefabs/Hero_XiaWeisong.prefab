@@ -332,8 +332,8 @@ MonoBehaviour:
   jumpVelocity: 13.8
   doubleJumpMultiplier: 0.88
   gravity25D: 34
-  dashSpeed: 14.5
-  dashDuration: 0.2
+  dashSpeed: 9.2
+  dashDuration: 0.13
   slamDiveSpeed: 20.5
 --- !u!1 &3008981816009801664
 GameObject:

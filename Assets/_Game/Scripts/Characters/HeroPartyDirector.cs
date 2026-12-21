@@ -37,7 +37,7 @@ namespace Luo2.Gameplay
         public Sprite nailProjSprite;
         public Sprite runeBoltSprite;
 
-        public HeroId ActiveHeroId { get; private set; } = HeroId.Luo;
+        public HeroId ActiveHeroId { get; private set; } = HeroId.Xia;
         public HeroController2D ActiveHero => ActiveHeroId == HeroId.Luo ? luoHero : xiaHero;
         public HeroController2D StandbyHero => ActiveHeroId == HeroId.Luo ? xiaHero : luoHero;
 
@@ -50,7 +50,8 @@ namespace Luo2.Gameplay
         public float ActiveMaxHp => ActiveHeroId == HeroId.Luo ? LuoMaxHp : XiaMaxHp;
 
         public WeaponId CurrentWeapon { get; private set; } = WeaponId.None;
-        public WeaponId EffectiveWeapon => (ActiveHeroId == HeroId.Luo && IsLuoRedHot) ? WeaponId.None : CurrentWeapon;
+        // Fixed innate loadouts in V15: Xia = bare fists (None), Luo = Octagon Hammer (Hammer)!
+        public WeaponId EffectiveWeapon => ActiveHeroId == HeroId.Luo ? WeaponId.Hammer : WeaponId.None;
         public readonly List<WeaponId> UnlockedWeapons = new List<WeaponId>();
 
         // Unique Hero Trait Gauges & Active Transformation Timers
@@ -75,29 +76,25 @@ namespace Luo2.Gameplay
         // Ubisoft-Style Progressive Feature Unlocks (gradual reveal across Chapter 1!)
         public bool HeavyChargeUnlocked { get; private set; }
         public bool PartnerSwapUnlocked { get; private set; }
+        public bool PotionUnlocked { get; private set; }
+        public int PotionCount { get; private set; } = 3;
+        public int MaxPotions => 3;
         public bool ParryUnlocked { get; private set; }
         public bool TraitGaugeUnlocked { get; private set; }
         public bool UltimateUnlocked { get; private set; }
 
-        public bool IsUltimateReady => UltimateUnlocked && UltimateGauge >= CombatTuning.MaxUltimateGauge;
+        public bool IsUltimateReady => false;
 
         public int AssistPoints { get; private set; } = CombatTuning.StartAssistPoints;
         public float SwapCooldownRemaining { get; private set; }
         public float DualRelayCooldownRemaining { get; private set; }
-        public float SwapCooldownRatio => Mathf.Clamp01(SwapCooldownRemaining / CombatTuning.SwapCooldown);
+        public float SwapCooldownRatio => Mathf.Clamp01(SwapCooldownRemaining / 0.80f);
 
         public float ChainWindowRemaining { get; private set; }
         public EnemyActor2D ChainTarget { get; private set; }
-        public bool IsChainReady => ChainWindowRemaining > 0f && ChainTarget != null && !ChainTarget.IsDead && !ChainTarget.ChainConsumed;
+        public bool IsChainReady => false;
 
-        public bool IsGoldParryAvailableNearHero
-        {
-            get
-            {
-                if (ActiveHero == null || AssistPoints <= 0) return false;
-                return FindNearestEnemyInWindow(ActiveHero.transform.position, 4.2f, goldParry: true) != null;
-            }
-        }
+        public bool IsGoldParryAvailableNearHero => false;
 
         public int NailAmmo { get; private set; } = CombatTuning.NailPistolMaxAmmo;
         public int ComboHits { get; private set; }
@@ -120,6 +117,7 @@ namespace Luo2.Gameplay
         public event Action<WeaponId> OnWeaponUnlocked;
         public event Action OnGuardBlockedLightHit;
         public event Action OnBothHeroesDown;
+        public event Action OnPotionDrunk;
 
         public void NotifyGuardBlockedLightHit() => OnGuardBlockedLightHit?.Invoke();
 
@@ -155,17 +153,14 @@ namespace Luo2.Gameplay
 
         private void Start()
         {
-            if (luoHero != null) luoHero.OnMeteorSlamLanded += HandleMeteorSlamImpact;
             SyncFromSave();
-            ActivateSingleHero(HeroId.Luo, luoHero != null ? luoHero.transform.position : Vector3.zero, 1, cancelRelayGhost: true);
+            ActivateSingleHero(HeroId.Xia, xiaHero != null ? xiaHero.transform.position : Vector3.zero, 1, cancelRelayGhost: true);
         }
 
         public void SyncFromSave()
         {
             UnlockedWeapons.Clear();
-            UnlockedWeapons.AddRange(SaveService.GetUnlockedWeapons());
-            WeaponId savedEq = (WeaponId)SaveService.Data.equippedWeaponId;
-            CurrentWeapon = UnlockedWeapons.Contains(savedEq) ? savedEq : WeaponId.None;
+            CurrentWeapon = WeaponId.None;
             RefreshHeldWeaponVisuals();
         }
 
@@ -173,7 +168,7 @@ namespace Luo2.Gameplay
         {
             LuoHp = LuoMaxHp;
             XiaHp = XiaMaxHp;
-            AssistPoints = CombatTuning.StartAssistPoints;
+            AssistPoints = 0;
             _hitsTowardAssist = 0;
             SwapCooldownRemaining = 0f;
             DualRelayCooldownRemaining = 0f;
@@ -186,6 +181,8 @@ namespace Luo2.Gameplay
             UltimateGauge = 0f;
             HeavyChargeUnlocked = false;
             PartnerSwapUnlocked = false;
+            PotionUnlocked = false;
+            PotionCount = MaxPotions;
             ParryUnlocked = false;
             TraitGaugeUnlocked = false;
             UltimateUnlocked = false;
@@ -194,57 +191,73 @@ namespace Luo2.Gameplay
             NailAmmo = CombatTuning.NailPistolMaxAmmo;
             UnlockedWeapons.Clear();
             CurrentWeapon = WeaponId.None;
-            ActivateSingleHero(HeroId.Luo, spawnPos, 1, cancelRelayGhost: true);
+            luoHero?.ResetDashCharges();
+            xiaHero?.ResetDashCharges();
+            ActivateSingleHero(HeroId.Xia, spawnPos, 1, cancelRelayGhost: true);
             RefreshHeldWeaponVisuals();
+        }
+
+        public void UnlockPotion()
+        {
+            PotionUnlocked = true;
+            if (PotionCount <= 0) PotionCount = MaxPotions;
+        }
+
+        public void UnlockPartnerSwap()
+        {
+            PartnerSwapUnlocked = true;
+        }
+
+        public bool TryDrinkPotion()
+        {
+            if (!PotionUnlocked || PotionCount <= 0 || ActiveHero == null) return false;
+            if (ActiveHp >= ActiveMaxHp - 0.5f) return false;
+
+            int healAmt = Mathf.RoundToInt(ActiveMaxHp * 0.40f);
+            if (ActiveHeroId == HeroId.Luo)
+                LuoHp = Mathf.Min(LuoMaxHp, LuoHp + healAmt);
+            else
+                XiaHp = Mathf.Min(XiaMaxHp, XiaHp + healAmt);
+
+            PotionCount--;
+            AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.08f);
+            Vector3 p = ActiveHero.transform.position;
+            GameFeelDirector.Instance?.SpawnShockwaveRing(p + Vector3.up * 0.9f, new Color(0.28f, 0.96f, 0.48f, 0.92f), 2.2f, 0.28f);
+            GameplayUiEvents.EmitFloatingText(p + Vector3.up * 1.9f, $"+{healAmt}", new Color(0.32f, 0.98f, 0.48f), 32, 0.85f);
+            OnPotionDrunk?.Invoke();
+            return true;
         }
 
         public void UnlockFeature(string feature)
         {
             switch (feature)
             {
-                case "heavy": HeavyChargeUnlocked = true; break;
                 case "swap": PartnerSwapUnlocked = true; break;
-                case "parry": ParryUnlocked = true; break;
-                case "trait": TraitGaugeUnlocked = true; break;
-                case "ult": UltimateUnlocked = true; break;
+                case "potion": UnlockPotion(); break;
+                // All other mechanics (heavy, parry, trait, ult) stay disabled in V15!
             }
         }
 
         public void UnlockAllForTest()
         {
-            HeavyChargeUnlocked = true;
             PartnerSwapUnlocked = true;
-            ParryUnlocked = true;
-            TraitGaugeUnlocked = true;
-            UltimateUnlocked = true;
+            UnlockPotion();
         }
 
         public void RespawnAtCheckpoint(Vector3 checkpointPos)
         {
             LuoHp = LuoMaxHp;
             XiaHp = XiaMaxHp;
+            PotionCount = MaxPotions;
             _invulnTimer = 1.0f;
-            ActivateSingleHero(HeroId.Luo, checkpointPos, 1, cancelRelayGhost: true);
+            luoHero?.ResetDashCharges();
+            xiaHero?.ResetDashCharges();
+            ActivateSingleHero(HeroId.Xia, checkpointPos, 1, cancelRelayGhost: true);
         }
 
         public void GrantCombatEnergy(float luoRage, float xiaForge, float ultimate)
         {
-            if (TraitGaugeUnlocked && !IsLuoRedHot && luoRage > 0f)
-            {
-                LuoRageGauge = Mathf.Min(CombatTuning.MaxTraitGauge, LuoRageGauge + luoRage);
-                if (LuoRageGauge >= CombatTuning.MaxTraitGauge && ActiveHeroId == HeroId.Luo)
-                    TriggerLuoRedHotShirtlessBurst();
-            }
-
-            if (TraitGaugeUnlocked && !IsXiaOverdrive && xiaForge > 0f)
-            {
-                XiaForgeGauge = Mathf.Min(CombatTuning.MaxTraitGauge, XiaForgeGauge + xiaForge);
-                if (XiaForgeGauge >= CombatTuning.MaxTraitGauge && ActiveHeroId == HeroId.Xia)
-                    TriggerXiaForgeOverdrive();
-            }
-
-            if (UltimateUnlocked && ultimate > 0f)
-                UltimateGauge = Mathf.Min(CombatTuning.MaxUltimateGauge, UltimateGauge + ultimate);
+            // Disabled in V15
         }
 
         public void TriggerLuoRedHotShirtlessBurst()
@@ -330,23 +343,7 @@ namespace Luo2.Gameplay
             AudioDirector.Instance?.Play(SfxId.NailFire, 0.18f);
         }
 
-        public bool TryUnleashUltimate()
-        {
-            if (!UltimateUnlocked || !IsUltimateReady || ActiveHero == null) return false;
-            UltimateGauge = 0f;
-            TotalUltimatesUsed++;
-            GrantInvulnerability(1.1f);
-
-            if (ActiveHeroId == HeroId.Luo)
-            {
-                StartCoroutine(LuoEarthshatterUltimateRoutine());
-            }
-            else
-            {
-                StartCoroutine(XiaTenThousandNailsUltimateRoutine());
-            }
-            return true;
-        }
+        public bool TryUnleashUltimate() => false;
 
         private IEnumerator LuoEarthshatterUltimateRoutine()
         {
@@ -427,10 +424,7 @@ namespace Luo2.Gameplay
 
         public void ArmChainWindow(EnemyActor2D dazedEnemy)
         {
-            if (dazedEnemy == null || dazedEnemy.IsDead) return;
-            ChainTarget = dazedEnemy;
-            ChainWindowRemaining = CombatTuning.ChainWindowDuration;
-            NotifyCallout(Loc.Get("call_chain_prompt"), new Color(1f, 0.85f, 0.25f));
+            // Disabled in V15
         }
 
         public void GrantInvulnerability(float seconds) => _invulnTimer = Mathf.Max(_invulnTimer, seconds);
@@ -438,7 +432,7 @@ namespace Luo2.Gameplay
 
         public string GetCurrentMovesetBanner()
         {
-            var ms = CombatCatalog.GetMoveset(ActiveHeroId, CurrentWeapon, IsLuoRedHot);
+            var ms = CombatCatalog.GetMoveset(ActiveHeroId, EffectiveWeapon, false);
             return Loc.IsZh ? ms.StyleSummaryZh : ms.StyleSummaryEn;
         }
 
@@ -463,7 +457,7 @@ namespace Luo2.Gameplay
 
             float startup = isSignature ? 0.14f
                 : (isFinisher ? 0.18f
-                : (heroId == HeroId.Luo ? (CurrentWeapon == WeaponId.Hammer ? 0.14f : 0.11f) : 0.08f));
+                : (heroId == HeroId.Luo ? (EffectiveWeapon == WeaponId.Hammer ? 0.14f : 0.11f) : 0.08f));
 
             CurrentAttackPhase = AttackPhase.Startup;
             _phaseTimer = startup;
@@ -603,11 +597,8 @@ namespace Luo2.Gameplay
 
             if (input == null || !input.ControlsEnabled) return;
 
-            if (input.UltimatePressed)
-                TryUnleashUltimate();
-
-            if (input.CycleWeaponPressed)
-                CycleUnlockedWeapon();
+            if (input.HealPotionPressed)
+                TryDrinkPotion();
 
             if (input.SwapPressed)
             {
@@ -622,11 +613,7 @@ namespace Luo2.Gameplay
 
             if (!ActiveHero.IsSlamDiving)
             {
-                if (input.ChargeSpecialPressed && HeavyChargeUnlocked && CurrentAttackPhase == AttackPhase.None && _comboCommitLock <= 0f)
-                {
-                    PerformHoldSignatureSkill();
-                }
-                else if (input.AttackPressed)
+                if (input.AttackPressed)
                 {
                     if (CurrentAttackPhase == AttackPhase.None && _attackCooldown <= 0f && _comboCommitLock <= 0f)
                         PerformNormalComboStep();
@@ -638,77 +625,19 @@ namespace Luo2.Gameplay
 
         public void UnlockAndEquipWeapon(WeaponId id)
         {
-            if (id == WeaponId.None) return;
-            SaveService.UnlockWeapon(id);
-            if (!UnlockedWeapons.Contains(id))
-                UnlockedWeapons.Add(id);
-            CurrentWeapon = id;
-            RefreshHeldWeaponVisuals();
-            AudioDirector.Instance?.Play(SfxId.WeaponUnlock);
-            NotifyCallout(Loc.Get("unlock_prefix") + Loc.WeaponName(id), new Color(1f, 0.86f, 0.30f));
-            OnWeaponUnlocked?.Invoke(id);
+            // Disabled in V15 (fixed innate hero loadouts)
         }
 
         public void CycleUnlockedWeapon()
         {
-            // Weapon is strictly LOCKED to bare fists while Luo is in Red-Hot Shirtless Berserk Form!
-            if (ActiveHeroId == HeroId.Luo && IsLuoRedHot)
-            {
-                AudioDirector.Instance?.Play(SfxId.UiCancel);
-                NotifyCallout(Loc.Get("gauge_luo_active"), new Color(1f, 0.32f, 0.18f));
-                return;
-            }
-
-            if (UnlockedWeapons.Count == 0) return;
-            if (UnlockedWeapons.Count == 1)
-                CurrentWeapon = UnlockedWeapons[0];
-            else
-            {
-                int idx = UnlockedWeapons.IndexOf(CurrentWeapon);
-                CurrentWeapon = UnlockedWeapons[(idx + 1) % UnlockedWeapons.Count];
-            }
-            SaveService.SetEquippedWeapon(CurrentWeapon);
-            _comboStep = 0;
-            RefreshHeldWeaponVisuals();
-            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            // Disabled in V15 (fixed innate hero loadouts)
         }
 
         private void RefreshHeldWeaponVisuals()
         {
-            Sprite spr = CurrentWeapon switch
-            {
-                WeaponId.Hammer => hammerSprite,
-                WeaponId.Wrench => wrenchSprite,
-                WeaponId.NailPistol => pistolSprite,
-                _ => null
-            };
-
-            // Verified against v9_modular_arm_closeups.png & v9_weapon_postures_fullbody.png (2-joint shoulder + wrist rig!)
-            float luoScale = CurrentWeapon == WeaponId.Hammer ? 0.56f : (CurrentWeapon == WeaponId.NailPistol ? 0.38f : 0.46f);
-            float xiaScale = CurrentWeapon == WeaponId.Hammer ? 0.48f : (CurrentWeapon == WeaponId.NailPistol ? 0.34f : 0.40f);
-
-            float luoArmDeg = 0f, luoWristDeg = 0f;
-            float xiaArmDeg = 0f, xiaWristDeg = 0f;
-
-            switch (CurrentWeapon)
-            {
-                case WeaponId.Wrench:
-                    luoArmDeg = -34f; luoWristDeg = 38f;   // Low menacing brawler carry
-                    xiaArmDeg = -18f; xiaWristDeg = 42f;   // Nimble mid-forward guard
-                    break;
-                case WeaponId.Hammer:
-                    luoArmDeg = 14f;  luoWristDeg = 32f;   // Heroic shoulder-ready hoist (clear of face!)
-                    xiaArmDeg = -46f; xiaWristDeg = 14f;   // Low heavy dwarf drag-carry
-                    break;
-                case WeaponId.NailPistol:
-                    luoArmDeg = -2f;  luoWristDeg = 2f;    // Level straight-arm aim
-                    xiaArmDeg = -2f;  xiaWristDeg = 2f;    // Level sharpshooter aim
-                    break;
-            }
-
-            // CharacterAnimator2D automatically hides modular arm & weapon when Unarmed or Luo's Red-Hot Rage is active!
-            luoHero?.anim?.SetWeaponContext(HeroId.Luo, CurrentWeapon, spr, luoScale, luoArmDeg, luoWristDeg, Vector2.zero);
-            xiaHero?.anim?.SetWeaponContext(HeroId.Xia, CurrentWeapon, spr, xiaScale, xiaArmDeg, xiaWristDeg, Vector2.zero);
+            // V15 Fixed Hero Loadouts: Luo = Octagon Hammer, Xia = Bare Fists!
+            luoHero?.anim?.SetWeaponContext(HeroId.Luo, WeaponId.Hammer, hammerSprite, 0.56f, 14f, 32f, Vector2.zero);
+            xiaHero?.anim?.SetWeaponContext(HeroId.Xia, WeaponId.None, null, 0.40f, 0f, 0f, Vector2.zero);
         }
 
         private void ActivateSingleHero(HeroId nextId, Vector3 pos, int facing, bool cancelRelayGhost)
@@ -805,65 +734,18 @@ namespace Luo2.Gameplay
         {
             if (!PartnerSwapUnlocked) return SwapActionKind.None;
             var outgoingHero = ActiveHero;
-            var outgoingId = ActiveHeroId;
             var standbyId = ActiveHeroId == HeroId.Luo ? HeroId.Xia : HeroId.Luo;
             float standbyHp = standbyId == HeroId.Luo ? LuoHp : XiaHp;
             if (standbyHp <= 0f || outgoingHero == null) return SwapActionKind.None;
+            if (SwapCooldownRemaining > 0f) return SwapActionKind.None;
 
-            GameFeelDirector.Instance?.ClearGuidedTutorialSlowMo();
-
+            // PURE PARTNER SWAP ONLY (zero parry, zero bullet-time, zero tag-in combo attack!)
+            SwapCooldownRemaining = 0.80f;
+            _comboStep = 0;
             Vector3 pos = outgoingHero.transform.position;
             int facing = outgoingHero.Facing;
-
-            // 1. Gold Parry Assist (unlocked alongside swap in Stage 1-2!)
-            EnemyActor2D goldAttacker = ParryUnlocked ? FindNearestEnemyInWindow(pos, 4.2f, goldParry: true) : null;
-            if (goldAttacker != null && AssistPoints > 0)
-            {
-                TotalParries++;
-                GrantCombatEnergy(luoRage: CombatTuning.TraitPerParry, xiaForge: CombatTuning.TraitPerParry, ultimate: CombatTuning.UltPerParry);
-                SwapCooldownRemaining = 1.20f;
-                int dir = goldAttacker.transform.position.x >= pos.x ? 1 : -1;
-                Vector3 clashPos = goldAttacker.transform.position + new Vector3(-dir * 1.15f, 0f, 0f);
-                clashPos.y = goldAttacker.transform.position.y;
-
-                ActivateSingleHero(standbyId, clashPos, dir, cancelRelayGhost: true);
-                GrantInvulnerability(0.50f);
-                goldAttacker.OnParriedByHero(dir);
-
-                AudioDirector.Instance?.Play(SfxId.ParryClang, 0.03f);
-                GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
-                GameFeelDirector.Instance?.TriggerShake(0.30f, 0.24f);
-                Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.28f, 0.30f);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(clashPos + Vector3.up * 1.0f, new Color(1f, 0.86f, 0.20f, 0.90f), 2.5f, 0.24f);
-                GameplayUiEvents.EmitFloatingText(clashPos + Vector3.up * 1.85f, Loc.Get("pop_parry"), new Color(1f, 0.88f, 0.22f), 32, 0.72f);
-                ExecuteSwapEntryMove(standbyId, isChain: false);
-                NotifyCallout(Loc.Get("call_parry"), new Color(1f, 0.88f, 0.24f));
-                return SwapActionKind.GoldParryAssist;
-            }
-
-            // 2. Red Unblockable Dodge-Swap Bullet-Time Assist!
-            EnemyActor2D redAttacker = ParryUnlocked ? FindNearestEnemyInWindow(pos, 4.2f, goldParry: false) : null;
-            if (redAttacker != null)
-            {
-                GrantCombatEnergy(luoRage: CombatTuning.TraitPerParry * 0.8f, xiaForge: CombatTuning.TraitPerParry * 0.8f, ultimate: CombatTuning.UltPerParry * 0.8f);
-                SwapCooldownRemaining = 1.50f;
-                int dir = redAttacker.transform.position.x >= pos.x ? 1 : -1;
-                ActivateSingleHero(standbyId, pos + Vector3.right * (-dir * 0.65f), dir, cancelRelayGhost: true);
-                GrantInvulnerability(CombatTuning.RedDodgeInvuln);
-                GameFeelDirector.Instance?.TriggerBulletTime(CombatTuning.RedBulletTimeDuration);
-                AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
-                ExecuteSwapEntryMove(standbyId, isChain: false);
-                NotifyCallout(Loc.Get("call_dodge"), new Color(1f, 0.36f, 0.36f));
-                return SwapActionKind.RedDodgeAssist;
-            }
-
-            // 3. Cooldown gate: cannot spam Tab infinitely!
-            if (SwapCooldownRemaining > 0f) return SwapActionKind.None;
-            SwapCooldownRemaining = CombatTuning.SwapCooldown;
-
-            // 4. Clean Partner Tag-In Swap (no messy ghost clutter!)
             ActivateSingleHero(standbyId, pos, facing, cancelRelayGhost: true);
-            GrantInvulnerability(CombatTuning.TagInInvuln);
+            GrantInvulnerability(0.15f);
             AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
             return SwapActionKind.NormalTag;
         }
@@ -914,7 +796,7 @@ namespace Luo2.Gameplay
 
         private void PerformNormalComboStep()
         {
-            var ms = CombatCatalog.GetMoveset(ActiveHeroId, CurrentWeapon, ActiveHeroId == HeroId.Luo && IsLuoRedHot);
+            var ms = CombatCatalog.GetMoveset(ActiveHeroId, EffectiveWeapon, false);
             int len = ms.NormalCombo.Length;
             var step = ms.NormalCombo[_comboStep % len];
             bool isFinisher = (_comboStep % len) == len - 1;
@@ -925,10 +807,7 @@ namespace Luo2.Gameplay
 
         public void PerformHoldSignatureSkill()
         {
-            if (CurrentAttackPhase != AttackPhase.None) return;
-            var ms = CombatCatalog.GetMoveset(ActiveHeroId, CurrentWeapon, ActiveHeroId == HeroId.Luo && IsLuoRedHot);
-            _comboStep = 0;
-            BeginAttackStateMachine(ActiveHeroId, ms.HoldSignatureMove, ms.SlashColor, isSignature: true, isFinisher: false);
+            // Disabled in V15
         }
 
         private void ExecuteMoveHitbox(HeroController2D actor, HeroId heroId, MoveStepSpec step, Color slashColor, bool isBonusRelay)
@@ -997,13 +876,13 @@ namespace Luo2.Gameplay
                 case AttackMotionStyle.Whirlwind360:
                     GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + Vector3.up * 0.9f, slashColor, step.Reach * 1.20f, 0.20f);
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + Vector3.up * 0.95f, dir, slashColor, 1.75f, 0f, isHeavy: true, isSpin: true);
-                    DealRadial360Area(heroPos + Vector3.up * 0.95f, step.Reach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, step.CausesWallBowling);
+                    DealRadial360Area(heroPos + Vector3.up * 0.95f, step.Reach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, false, step.ShieldDamage);
                     break;
 
                 case AttackMotionStyle.HookPull:
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 2.1f, 1.0f, 0f), -dir, slashColor, 1.85f, 0f, isHeavy: true);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 0.95f, 0f), step.Reach * 0.62f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage);
                     break;
 
                 case AttackMotionStyle.OverheadSmash:
@@ -1011,19 +890,19 @@ namespace Luo2.Gameplay
                     GameFeelDirector.Instance?.SpawnGroundCrater(heroPos + new Vector3(dir * 1.25f, 0.04f, 0f), 1.05f);
                     GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), slashColor, step.Reach * 1.15f, 0.24f, flatGround: true);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 0.85f, 0f), step.Reach * 0.78f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, step.CausesWallBowling);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage);
                     break;
 
                 case AttackMotionStyle.UppercutLaunch:
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.65f, 45f, isHeavy: step.BreaksShield);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 1.05f, 0f), step.Reach * 0.75f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage);
                     break;
 
                 default:
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.CausesWallBowling);
+                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.ShieldDamage > 0f);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), step.Reach * 0.75f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, step.CausesWallBowling);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage);
                     break;
             }
         }
@@ -1059,7 +938,7 @@ namespace Luo2.Gameplay
             NotifyCallout(Loc.Get("call_slam"), new Color(1f, 0.76f, 0.22f));
         }
 
-        private void DealMeleeArea(Vector3 center, float radius, float dmg, float poise, Vector2 knockVel, bool breaksShield, bool causesBowling)
+        private void DealMeleeArea(Vector3 center, float radius, float dmg, float poise, Vector2 knockVel, bool breaksShield, bool causesBowling, float shieldDamage = 0f)
         {
             int dir = knockVel.x >= 0f ? 1 : -1;
             float heroGroundY = ActiveHero != null ? ActiveHero.transform.position.y : center.y;
@@ -1074,14 +953,14 @@ namespace Luo2.Gameplay
                 float dy = Mathf.Abs(enemy.transform.position.y - heroGroundY);
                 if (dx <= radius && dy <= StreetBounds.LaneDepthHitTolerance)
                 {
-                    enemy.ApplyLaunchAndHit(dmg, poise, knockVel, breaksShield, startBowling: causesBowling);
+                    enemy.ApplyLaunchAndHit(dmg, poise, knockVel, breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage);
                     hits++;
                 }
             }
-            RegisterLandedHits(hits, breaksShield || causesBowling);
+            RegisterLandedHits(hits, breaksShield || shieldDamage > 0f);
         }
 
-        private void DealRadial360Area(Vector3 center, float radius, float dmg, float poise, Vector2 knockSpeed, bool breaksShield, bool causesBowling)
+        private void DealRadial360Area(Vector3 center, float radius, float dmg, float poise, Vector2 knockSpeed, bool breaksShield, bool causesBowling, float shieldDamage = 0f)
         {
             float heroGroundY = ActiveHero != null ? ActiveHero.transform.position.y : center.y;
             BreakableProp2D.HitPropsNear(new Vector3(center.x, heroGroundY, 0f), radius + 0.35f);
@@ -1097,11 +976,11 @@ namespace Luo2.Gameplay
                 {
                     int outDir = enemy.transform.position.x >= center.x ? 1 : -1;
                     enemy.ApplyLaunchAndHit(dmg, poise, new Vector2(outDir * Mathf.Abs(knockSpeed.x), knockSpeed.y),
-                        breaksShield, startBowling: causesBowling);
+                        breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage);
                     hits++;
                 }
             }
-            RegisterLandedHits(hits, breaksShield || causesBowling);
+            RegisterLandedHits(hits, breaksShield || shieldDamage > 0f);
         }
 
         private void RegisterLandedHits(int hits, bool heavyFeel)
@@ -1171,12 +1050,12 @@ namespace Luo2.Gameplay
             if (ActiveHeroId == HeroId.Luo)
             {
                 LuoHp = Mathf.Max(0f, LuoHp - amount);
-                GrantCombatEnergy(luoRage: CombatTuning.TraitPerHurt, xiaForge: 0f, ultimate: CombatTuning.UltPerHurt);
             }
             else
             {
-                XiaHp = Mathf.Max(0f, XiaHp - amount);
-                GrantCombatEnergy(luoRage: 0f, xiaForge: CombatTuning.TraitPerHurt * 0.5f, ultimate: CombatTuning.UltPerHurt);
+                bool protectXia = Chapter1StageDirector.Instance != null && Chapter1StageDirector.Instance.ShouldProtectXiaForPotionLesson;
+                float minHp = protectXia ? XiaMaxHp * 0.30f : 0f;
+                XiaHp = Mathf.Max(minHp, XiaHp - amount);
             }
 
             if (!luoSuperArmor)
@@ -1196,7 +1075,7 @@ namespace Luo2.Gameplay
             {
                 var otherId = ActiveHeroId == HeroId.Luo ? HeroId.Xia : HeroId.Luo;
                 float otherHp = otherId == HeroId.Luo ? LuoHp : XiaHp;
-                if (otherHp > 0f)
+                if (PartnerSwapUnlocked && otherHp > 0f)
                 {
                     ActivateSingleHero(otherId, ActiveHero.transform.position, ActiveHero.Facing, cancelRelayGhost: true);
                     GrantInvulnerability(0.85f);

@@ -41,13 +41,18 @@ namespace Luo2.UI
         public GameObject traitBarRoot;
         public GameObject ultBarRoot;
 
-        [Header("Top-Right Single Weapon Slot & Hero Moveset Tag")]
+        [Header("Top-Right Single Weapon Slot & Potion Slot")]
+        public GameObject weaponSlotRoot;
         public Image weaponIconImg;
         public Text weaponNameText;
         public Text movesetSummaryText;
         public GameObject weaponCycleBadge;
         public GameObject ammoBarRoot;
         public Text ammoCountText;
+        public GameObject potionSlotRoot;
+        public Image potionIconImg;
+        public Text potionCountText;
+        public Button potionHudButton;
         public Button pauseButton;
 
         [Header("Top-Center Sub-Stage, Boss Bar & Counter")]
@@ -75,6 +80,8 @@ namespace Luo2.UI
 
             if (pauseButton != null)
                 pauseButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchPause());
+            if (potionHudButton != null)
+                potionHudButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchHealPotion());
         }
 
         private void OnDestroy()
@@ -127,7 +134,7 @@ namespace Luo2.UI
             if (hpNumberText != null)
                 hpNumberText.text = $"{Mathf.CeilToInt(party.ActiveHp)} / {Mathf.RoundToInt(party.ActiveMaxHp)}";
 
-            int dashes = party.ActiveHero != null ? party.ActiveHero.DashCharges : 2;
+            int dashes = party.ActiveHero != null ? party.ActiveHero.DashCharges : 1;
             if (dashChargeImgs != null)
             {
                 for (int i = 0; i < dashChargeImgs.Length; i++)
@@ -139,130 +146,34 @@ namespace Luo2.UI
                 }
             }
 
-            // Ubisoft-Style Progressive HUD Visibility: only show widgets once unlocked!
-            if (traitBarRoot != null) traitBarRoot.SetActive(party.TraitGaugeUnlocked);
-            if (ultBarRoot != null) ultBarRoot.SetActive(party.UltimateUnlocked);
+            // V15 Clean HUD: Extra mechanic bars & weapon slot hidden until re-introduced by client!
+            if (traitBarRoot != null) traitBarRoot.SetActive(false);
+            if (ultBarRoot != null) ultBarRoot.SetActive(false);
             if (standbyPartnerRoot != null) standbyPartnerRoot.SetActive(party.PartnerSwapUnlocked);
-
-            // Unique Hero Trait Gauge (Luo Red-Hot Rage / Xia Dwarven Forge)
-            if (traitFillImg != null)
+            if (weaponSlotRoot != null) weaponSlotRoot.SetActive(false);
+            if (weaponCycleBadge != null) weaponCycleBadge.SetActive(false);
+            if (ammoBarRoot != null) ammoBarRoot.SetActive(false);
+            if (chainPulseBorder != null) chainPulseBorder.gameObject.SetActive(false);
+            if (assistPointImgs != null)
             {
-                traitFillImg.fillAmount = party.ActiveTraitRatio;
-                float pulse = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 10f);
-                if (isLuo)
-                {
-                    traitFillImg.color = party.IsLuoRedHot
-                        ? new Color(1f, 0.20f * pulse, 0.12f, 1f)
-                        : new Color(0.92f, 0.34f, 0.16f, 0.95f);
-                    traitFillImg.rectTransform.localScale = party.IsLuoRedHot
-                        ? new Vector3(1f, 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 12f), 1f)
-                        : Vector3.one;
-                }
-                else
-                {
-                    traitFillImg.color = party.IsXiaOverdrive
-                        ? new Color(0.42f, 0.98f * pulse, 1f, 1f)
-                        : new Color(0.22f, 0.72f, 0.95f, 0.95f);
-                    traitFillImg.rectTransform.localScale = party.IsXiaOverdrive
-                        ? new Vector3(1f, 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 12f), 1f)
-                        : Vector3.one;
-                }
-            }
-            if (traitLabelText != null)
-            {
-                if (isLuo)
-                    traitLabelText.text = Loc.Get(party.IsLuoRedHot ? "gauge_luo_active" : "gauge_luo_label");
-                else
-                    traitLabelText.text = Loc.Get(party.IsXiaOverdrive ? "gauge_xia_active" : "gauge_xia_label");
-            }
-
-            // Shared Ultimate Gauge
-            if (ultFillImg != null)
-            {
-                ultFillImg.fillAmount = party.UltimateRatio;
-                if (party.IsUltimateReady)
-                {
-                    float p = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 11f);
-                    ultFillImg.color = new Color(1f, 0.84f * p, 0.20f, 1f);
-                }
-                else
-                {
-                    ultFillImg.color = new Color(0.64f, 0.42f, 0.96f, 0.95f);
-                }
-            }
-            if (ultLabelText != null)
-            {
-                if (party.IsUltimateReady)
-                    ultLabelText.text = Loc.Get("ult_ready");
-                else
-                    ultLabelText.text = (Loc.IsZh ? "必杀 " : "ULT ") + $"{Mathf.FloorToInt(party.UltimateGauge)}%";
+                for (int i = 0; i < assistPointImgs.Length; i++)
+                    if (assistPointImgs[i] != null) assistPointImgs[i].gameObject.SetActive(false);
             }
 
             if (swapCooldownOverlay != null)
                 swapCooldownOverlay.fillAmount = party.SwapCooldownRatio;
 
-            if (chainPulseBorder != null)
+            // Potion Counter Slot (top-right next to Pause, shown once unlocked!)
+            if (potionSlotRoot != null)
             {
-                chainPulseBorder.gameObject.SetActive(party.IsChainReady);
-                if (party.IsChainReady)
+                potionSlotRoot.SetActive(party.PotionUnlocked);
+                if (party.PotionUnlocked)
                 {
-                    float s = 1.05f + 0.10f * Mathf.Sin(Time.unscaledTime * 12f);
-                    chainPulseBorder.rectTransform.localScale = new Vector3(s, s, 1f);
+                    if (potionCountText != null)
+                        potionCountText.text = $"[Q] x{party.PotionCount}";
+                    if (potionIconImg != null)
+                        potionIconImg.color = party.PotionCount > 0 ? Color.white : new Color(0.45f, 0.45f, 0.48f, 0.65f);
                 }
-            }
-
-            if (assistPointImgs != null)
-            {
-                for (int i = 0; i < assistPointImgs.Length; i++)
-                {
-                    if (assistPointImgs[i] == null) continue;
-                    assistPointImgs[i].gameObject.SetActive(party.PartnerSwapUnlocked);
-                    assistPointImgs[i].color = i < party.AssistPoints
-                        ? new Color(1f, 0.82f, 0.24f, 1f)
-                        : new Color(0.24f, 0.22f, 0.30f, 0.65f);
-                }
-            }
-
-            // Single Weapon Slot + Distinct Hero×Weapon Moveset Summary!
-            bool rageLocked = isLuo && party.IsLuoRedHot;
-            WeaponId wpn = party.EffectiveWeapon;
-            if (weaponNameText != null)
-                weaponNameText.text = rageLocked ? (Loc.IsZh ? "狂拳锁定" : "FIST LOCK") : Loc.WeaponName(wpn, false);
-            if (movesetSummaryText != null)
-                movesetSummaryText.text = party.GetCurrentMovesetBanner();
-
-            if (weaponIconImg != null)
-            {
-                if (rageLocked && luoRagePortrait != null)
-                {
-                    weaponIconImg.sprite = luoRagePortrait;
-                    weaponIconImg.enabled = true;
-                    weaponIconImg.color = new Color(1f, 0.86f, 0.72f, 1f);
-                }
-                else
-                {
-                    Sprite wSpr = wpn switch
-                    {
-                        WeaponId.Hammer => hammerSprite,
-                        WeaponId.Wrench => wrenchSprite,
-                        WeaponId.NailPistol => pistolSprite,
-                        _ => fistsIconSprite
-                    };
-                    weaponIconImg.sprite = wSpr;
-                    weaponIconImg.enabled = wSpr != null;
-                    weaponIconImg.color = wpn == WeaponId.None ? new Color(1f, 0.90f, 0.62f, 0.95f) : Color.white;
-                }
-            }
-
-            if (weaponCycleBadge != null)
-                weaponCycleBadge.SetActive(party.UnlockedWeapons.Count >= 2 && !rageLocked);
-
-            if (ammoBarRoot != null)
-            {
-                bool showAmmo = wpn == WeaponId.NailPistol;
-                ammoBarRoot.SetActive(showAmmo);
-                if (showAmmo && ammoCountText != null)
-                    ammoCountText.text = $"{party.NailAmmo} / {CombatTuning.NailPistolMaxAmmo}";
             }
 
             // Top-right Style Rank Letters permanently removed per client specification!
@@ -289,21 +200,14 @@ namespace Luo2.UI
             if (stage != null)
             {
                 if (subStageText != null)
-                {
-                    string stageKey = stage.CurrentSubStage <= 0 ? "stage_1_0"
-                        : (stage.CurrentSubStage == 1 ? "stage_1_1"
-                        : (stage.CurrentSubStage == 2 ? "stage_1_2" : "stage_1_3"));
-                    subStageText.text = Loc.Get(stageKey);
-                }
+                    subStageText.gameObject.SetActive(false); // Permanently removed per client spec!
 
                 if (hintText != null)
-                    hintText.text = Loc.Get(stage.CurrentHintKey);
+                    hintText.text = "";
 
                 bool bossUp = stage.IsBossActive && stage.ActiveBoss != null;
                 if (bossBarRoot != null)
                     bossBarRoot.SetActive(bossUp);
-                if (subStageText != null)
-                    subStageText.gameObject.SetActive(!bossUp);
                 if (patrolCounterRoot != null)
                     patrolCounterRoot.SetActive(false);
                 if (enemiesLeftText != null)

@@ -22,8 +22,8 @@ namespace Luo2.Gameplay
         public float jumpVelocity = 12.6f;
         public float doubleJumpMultiplier = 0.88f;
         public float gravity25D = 34.0f;
-        public float dashSpeed = 14.5f;
-        public float dashDuration = 0.20f;
+        public float dashSpeed = 9.2f;
+        public float dashDuration = 0.13f;
         public float slamDiveSpeed = 20.5f;
 
         public float Altitude { get; private set; }
@@ -31,8 +31,8 @@ namespace Luo2.Gameplay
         public bool IsCombatMovementLocked { get; private set; }
         public bool IsDashing => _dashTimer > 0f;
         public bool IsSlamDiving { get; private set; }
-        public int DashCharges { get; private set; } = 2;
-        public int MaxDashCharges => 2;
+        public int DashCharges { get; private set; } = 1;
+        public int MaxDashCharges => 1;
         public int Facing => anim != null ? anim.Facing : 1;
         public int SlamCount { get; private set; }
 
@@ -71,6 +71,12 @@ namespace Luo2.Gameplay
         public void SetCombatMovementLock(bool locked) => IsCombatMovementLocked = locked;
 
         public void ApplySlow(float duration) => _slowTimer = Mathf.Max(_slowTimer, duration);
+
+        public void ResetDashCharges()
+        {
+            DashCharges = MaxDashCharges;
+            _dashRechargeTimer = 0f;
+        }
 
         public void ConfigureBounds(float minX, float maxX, float floorY)
         {
@@ -155,7 +161,7 @@ namespace Luo2.Gameplay
             if (DashCharges < MaxDashCharges)
             {
                 _dashRechargeTimer += dt;
-                if (_dashRechargeTimer >= 0.72f)
+                if (_dashRechargeTimer >= 1.15f)
                 {
                     _dashRechargeTimer = 0f;
                     DashCharges++;
@@ -170,7 +176,7 @@ namespace Luo2.Gameplay
             float moveX = input != null ? input.MoveX : 0f;
             float moveY = input != null ? input.MoveY : 0f;
 
-            // Dash Dodge (along XY stick direction or facing!)
+            // Nerfed short evasive dodge hop (1 charge, brief burst & brief invuln, 1.15s cooldown!)
             if (input != null && input.DashPressed && DashCharges > 0 && !IsDashing)
             {
                 DashCharges--;
@@ -183,14 +189,12 @@ namespace Luo2.Gameplay
                 _lungeOverrideTimer = 0f;
                 IsSlamDiving = false;
                 _airHangTimer = 0f;
-                HeroPartyDirector.Instance?.GrantInvulnerability(0.24f);
+                HeroPartyDirector.Instance?.GrantInvulnerability(0.18f);
                 AudioDirector.Instance?.Play(SfxId.Dash);
                 GameFeelDirector.Instance?.EmitDustPuff(transform.position, 4);
             }
 
-            // Luo Xiang Air Down + Attack -> Meteor Slam Dive!
-            if (heroId == HeroId.Luo && !IsGrounded && !IsSlamDiving && input != null && input.DownHeld && input.AttackPressed)
-                StartMeteorSlamDive();
+            // Air Meteor Slam Dive disabled in V15
 
             if (_dashTimer > 0f)
             {
@@ -198,6 +202,11 @@ namespace Luo2.Gameplay
                 Vector2 dv = _dashDir * dashSpeed;
                 _rb.linearVelocity = dv;
                 ClampBounds();
+                if (_dashTimer <= 0f)
+                {
+                    // Stop crisply at end of short dodge hop (no slippery post-dash coasting!)
+                    _rb.linearVelocity = Vector2.zero;
+                }
                 anim?.TickLocomotion(dv.magnitude, moveSpeed, IsGrounded, dt, isDashing: true);
                 return;
             }

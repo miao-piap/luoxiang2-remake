@@ -25,7 +25,8 @@ namespace Luo2.Core
         public float LungeSpeed;
         public Vector2 KnockVelocity; // x = horizontal knockback, y = vertical launch!
         public bool BreaksShield;
-        public bool CausesWallBowling; // Sends enemy flying like a bowling ball into others!
+        public float ShieldDamage;
+        public bool CausesWallBowling; // Disabled in V15
         public float SwingStartDeg = 60f;
         public float SwingEndDeg = -35f;
     }
@@ -92,10 +93,10 @@ namespace Luo2.Core
                     HoldSignatureMove = new MoveStepSpec
                     {
                         Style = AttackMotionStyle.HorizontalStrike, Damage = 42f, PoiseDamage = 42f, Cooldown = 0.48f, Reach = 1.95f, LungeSpeed = 11.5f,
-                        KnockVelocity = new Vector2(13.5f, 3.2f), BreaksShield = true, CausesWallBowling = true
+                        KnockVelocity = new Vector2(13.5f, 3.2f), BreaksShield = true, CausesWallBowling = false
                     },
                     TagInMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 28f, PoiseDamage = 30f, Cooldown = 0.32f, Reach = 2.2f, KnockVelocity = new Vector2(5.5f, 4.5f), BreaksShield = true },
-                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 48f, PoiseDamage = 44f, Cooldown = 0.38f, Reach = 2.6f, KnockVelocity = new Vector2(12.5f, 4.8f), BreaksShield = true, CausesWallBowling = true }
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 48f, PoiseDamage = 44f, Cooldown = 0.38f, Reach = 2.6f, KnockVelocity = new Vector2(12.5f, 4.8f), BreaksShield = true, CausesWallBowling = false }
                 },
                 Xia = new HeroWeaponMoveset
                 {
@@ -139,7 +140,7 @@ namespace Luo2.Core
                         KnockVelocity = new Vector2(-8.5f, 4.2f), BreaksShield = true, SwingStartDeg = 35f, SwingEndDeg = -25f
                     },
                     TagInMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 34f, PoiseDamage = 42f, Cooldown = 0.34f, Reach = 2.4f, KnockVelocity = new Vector2(7.0f, 5.5f), BreaksShield = true },
-                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 56f, PoiseDamage = 54f, Cooldown = 0.40f, Reach = 2.8f, KnockVelocity = new Vector2(14.0f, 5.0f), BreaksShield = true, CausesWallBowling = true }
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 56f, PoiseDamage = 54f, Cooldown = 0.40f, Reach = 2.8f, KnockVelocity = new Vector2(14.0f, 5.0f), BreaksShield = true, CausesWallBowling = false }
                 },
                 Xia = new HeroWeaponMoveset
                 {
@@ -173,17 +174,17 @@ namespace Luo2.Core
                     SlashColor = new Color(1f, 0.74f, 0.16f),
                     NormalCombo = new[]
                     {
-                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 28f, PoiseDamage = 26f, Cooldown = 0.38f, Reach = 2.15f, LungeSpeed = 3.0f, KnockVelocity = new Vector2(3.2f, 0.5f), BreaksShield = false, SwingStartDeg = 80f, SwingEndDeg = -45f },
-                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 34f, PoiseDamage = 32f, Cooldown = 0.40f, Reach = 2.20f, LungeSpeed = 3.6f, KnockVelocity = new Vector2(3.0f, 1.0f), BreaksShield = false, SwingStartDeg = -70f, SwingEndDeg = 85f },
-                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 52f, PoiseDamage = 48f, Cooldown = 0.54f, Reach = 2.60f, LungeSpeed = 4.8f, KnockVelocity = new Vector2(4.2f, 1.2f), BreaksShield = false, CausesWallBowling = false, SwingStartDeg = 110f, SwingEndDeg = -60f }
+                        new MoveStepSpec { Style = AttackMotionStyle.HorizontalStrike, Damage = 28f, PoiseDamage = 26f, Cooldown = 0.38f, Reach = 2.15f, LungeSpeed = 3.0f, KnockVelocity = new Vector2(3.2f, 0.5f), BreaksShield = false, ShieldDamage = 35f, SwingStartDeg = 80f, SwingEndDeg = -45f },
+                        new MoveStepSpec { Style = AttackMotionStyle.UppercutLaunch,   Damage = 34f, PoiseDamage = 32f, Cooldown = 0.40f, Reach = 2.20f, LungeSpeed = 3.6f, KnockVelocity = new Vector2(3.0f, 1.0f), BreaksShield = false, ShieldDamage = 35f, SwingStartDeg = -70f, SwingEndDeg = 85f },
+                        new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash,    Damage = 52f, PoiseDamage = 48f, Cooldown = 0.54f, Reach = 2.60f, LungeSpeed = 4.8f, KnockVelocity = new Vector2(4.2f, 1.2f), BreaksShield = false, ShieldDamage = 45f, CausesWallBowling = false, SwingStartDeg = 110f, SwingEndDeg = -60f }
                     },
                     HoldSignatureMove = new MoveStepSpec
                     {
                         Style = AttackMotionStyle.HorizontalStrike, Damage = 64f, PoiseDamage = 72f, Cooldown = 0.58f, Reach = 2.70f, LungeSpeed = 8.5f,
-                        KnockVelocity = new Vector2(17.5f, 4.5f), BreaksShield = true, CausesWallBowling = true, SwingStartDeg = 105f, SwingEndDeg = -65f
+                        KnockVelocity = new Vector2(17.5f, 4.5f), BreaksShield = true, ShieldDamage = 60f, CausesWallBowling = false, SwingStartDeg = 105f, SwingEndDeg = -65f
                     },
                     TagInMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 44f, PoiseDamage = 56f, Cooldown = 0.38f, Reach = 2.65f, KnockVelocity = new Vector2(8.5f, 6.2f), BreaksShield = true },
-                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 72f, PoiseDamage = 75f, Cooldown = 0.45f, Reach = 3.1f, KnockVelocity = new Vector2(16.5f, 6.0f), BreaksShield = true, CausesWallBowling = true }
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 72f, PoiseDamage = 75f, Cooldown = 0.45f, Reach = 3.1f, KnockVelocity = new Vector2(16.5f, 6.0f), BreaksShield = true, CausesWallBowling = false }
                 },
                 Xia = new HeroWeaponMoveset
                 {
@@ -199,10 +200,10 @@ namespace Luo2.Core
                     HoldSignatureMove = new MoveStepSpec
                     {
                         Style = AttackMotionStyle.Whirlwind360, Damage = 54f, PoiseDamage = 54f, Cooldown = 0.44f, Reach = 2.55f, LungeSpeed = 13.5f,
-                        KnockVelocity = new Vector2(10.5f, 7.2f), BreaksShield = true, CausesWallBowling = true, SwingStartDeg = 180f, SwingEndDeg = -180f
+                        KnockVelocity = new Vector2(10.5f, 7.2f), BreaksShield = true, CausesWallBowling = false, SwingStartDeg = 180f, SwingEndDeg = -180f
                     },
                     TagInMove = new MoveStepSpec { Style = AttackMotionStyle.SlideCharge, Damage = 36f, PoiseDamage = 36f, Cooldown = 0.28f, Reach = 2.4f, LungeSpeed = 13.5f, KnockVelocity = new Vector2(5.0f, 6.5f), BreaksShield = true },
-                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360, Damage = 62f, PoiseDamage = 52f, Cooldown = 0.36f, Reach = 2.95f, KnockVelocity = new Vector2(12.0f, 7.5f), BreaksShield = true, CausesWallBowling = true }
+                    ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.Whirlwind360, Damage = 62f, PoiseDamage = 52f, Cooldown = 0.36f, Reach = 2.95f, KnockVelocity = new Vector2(12.0f, 7.5f), BreaksShield = true, CausesWallBowling = false }
                 }
             },
 
@@ -343,10 +344,10 @@ namespace Luo2.Core
             HoldSignatureMove = new MoveStepSpec
             {
                 Style = AttackMotionStyle.HorizontalStrike, Damage = 76f, PoiseDamage = 75f, Cooldown = 0.40f, Reach = 2.75f, LungeSpeed = 15.5f,
-                KnockVelocity = new Vector2(18.5f, 5.2f), BreaksShield = true, CausesWallBowling = true
+                KnockVelocity = new Vector2(18.5f, 5.2f), BreaksShield = true, CausesWallBowling = false
             },
             TagInMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 52f, PoiseDamage = 58f, Cooldown = 0.26f, Reach = 2.6f, KnockVelocity = new Vector2(9.5f, 6.5f), BreaksShield = true },
-            ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 84f, PoiseDamage = 85f, Cooldown = 0.32f, Reach = 3.2f, KnockVelocity = new Vector2(17.5f, 6.8f), BreaksShield = true, CausesWallBowling = true }
+            ChainFinisherMove = new MoveStepSpec { Style = AttackMotionStyle.OverheadSmash, Damage = 84f, PoiseDamage = 85f, Cooldown = 0.32f, Reach = 3.2f, KnockVelocity = new Vector2(17.5f, 6.8f), BreaksShield = true, CausesWallBowling = false }
         };
 
         public static HeroWeaponMoveset GetMoveset(HeroId hero, WeaponId weapon, bool luoRedHotActive = false)

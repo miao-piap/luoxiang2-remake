@@ -171,9 +171,10 @@ namespace Luo2.Editor
 
             var luoInst = (GameObject)PrefabUtility.InstantiatePrefab(luoPrefab);
             luoInst.transform.position = new Vector3(3.5f, StreetBounds.DefaultLaneY, 0f);
+            luoInst.SetActive(false);
             var xiaInst = (GameObject)PrefabUtility.InstantiatePrefab(xiaPrefab);
             xiaInst.transform.position = new Vector3(3.5f, StreetBounds.DefaultLaneY, 0f);
-            xiaInst.SetActive(false);
+            xiaInst.SetActive(true);
 
             var party = systemsGo.AddComponent<HeroPartyDirector>();
             party.luoHero = luoInst.GetComponent<HeroController2D>();
@@ -192,13 +193,7 @@ namespace Luo2.Editor
             HegangVillageGate2D entranceGate = CreateCompoundGate("HegangVillageGate", retractSpr, barrierArmSpr, barrierBoxSpr, softGlowSpr, additiveVfxMat,
                 new Vector3(-2.55f, -2.72f, 0f), interactablesRoot);
 
-            var pickupWrench = CreateWeaponPickup("Pickup_PipeWrench", WeaponId.Wrench, party.wrenchSprite, pickupGlintSpr, additiveVfxMat,
-                new Vector3(6.5f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
-            var pickupHammer = CreateWeaponPickup("Pickup_OctagonHammer", WeaponId.Hammer, party.hammerSprite, pickupGlintSpr, additiveVfxMat,
-                new Vector3(78.0f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
-            var pickupPistol = CreateWeaponPickup("Pickup_NailPistol", WeaponId.NailPistol, party.pistolSprite, pickupGlintSpr, additiveVfxMat,
-                new Vector3(112.0f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
-
+            // V15 Clean Street: ALL shared weapon pickups REMOVED per client spec!
             var bellSpr = LoadSprite("Assets/_Game/Art/Props/prop_bell_shrine.png");
             var bellCp1 = CreateCheckpointShrine("BellShrine_Checkpoint1", 1, bellSpr, softGlowSpr, additiveVfxMat,
                 new Vector3(68.0f, -3.15f, 0f), interactablesRoot);
@@ -221,7 +216,7 @@ namespace Luo2.Editor
             stage.fullStageMaxX = StreetBounds.WorldLength;
             stage.streetFloorY = StreetBounds.DefaultLaneY;
             stage.enemyPrefabs = new[] { dancerPrefab, guardPrefab, deliveryPrefab, wuShuruiPrefab, grandpaPrefab };
-            stage.weaponPickups = new[] { pickupWrench, pickupHammer, pickupPistol };
+            stage.weaponPickups = new WeaponPickup2D[0];
             stage.checkpoints = new[] { bellCp1, bellCp2 };
             stage.breakables = crates;
             stage.streetHazards = new StreetHazard2D[0];
@@ -298,7 +293,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V14 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V15 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -370,7 +365,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "14.0.0";
+            PlayerSettings.bundleVersion = "15.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -1037,6 +1032,7 @@ namespace Luo2.Editor
             Sprite iconSwap = LoadSprite("Assets/_Game/Art/UI/icon_swap.png");
             Sprite iconUlt = LoadSprite("Assets/_Game/Art/UI/icon_ult.png");
             Sprite iconWpn = LoadSprite("Assets/_Game/Art/UI/icon_wpn.png");
+            Sprite iconPotion = LoadSprite("Assets/_Game/Art/UI/icon_potion.png");
 
             var canvasGo = new GameObject("AdaptiveGameCanvas");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -1117,14 +1113,11 @@ namespace Luo2.Editor
             hpOl.effectColor = new Color(0.04f, 0.03f, 0.06f, 0.92f);
             hpOl.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // Sleek Dash charge pips
-            hud.dashChargeImgs = new Image[2];
-            for (int i = 0; i < 2; i++)
-            {
-                var dRt = CreateBeveledPanel($"DashPip_{i}", topLeft, barFillSpr, new Color(0.35f, 0.92f, 1f),
-                    new Vector2(0f, 1f), new Vector2(120f + i * 64f, -68f), new Vector2(56f, 8f), sliced: false);
-                hud.dashChargeImgs[i] = dRt.GetComponent<Image>();
-            }
+            // V15 Single nerfed short-dodge charge bar
+            hud.dashChargeImgs = new Image[1];
+            var dRt = CreateBeveledPanel("DashPip_0", topLeft, barFillSpr, new Color(0.35f, 0.92f, 1f),
+                new Vector2(0f, 1f), new Vector2(120f, -68f), new Vector2(88f, 9f), sliced: false);
+            hud.dashChargeImgs[0] = dRt.GetComponent<Image>();
 
             // Hero Unique Trait Gauge (Red-Hot Rage / Dwarven Forge)
             var traitBg = CreateBeveledPanel("TraitBarBg", topLeft, barBgSpr, Color.white,
@@ -1219,6 +1212,7 @@ namespace Luo2.Editor
             hud.subStageText = CreateUiText("SubStageLabel", hudGo, font, 20, TextAnchor.MiddleCenter, new Color(1f, 0.90f, 0.56f),
                 new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(680f, 26f));
             hud.subStageText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            hud.subStageText.gameObject.SetActive(false);
 
             var patrolPill = CreateBeveledPanel("PatrolCounterPill", hudGo, barBgSpr, Color.white,
                 new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(260f, 38f), sliced: true);
@@ -1290,6 +1284,32 @@ namespace Luo2.Editor
             var wpnSlot = CreateBeveledPanel("SingleWeaponSlot", hudGo, wpnSlotSpr, Color.white,
                 new Vector2(1f, 1f), new Vector2(-100f, -16f), new Vector2(116f, 116f), sliced: false);
             wpnSlot.pivot = new Vector2(1f, 1f);
+            hud.weaponSlotRoot = wpnSlot.gameObject;
+            wpnSlot.gameObject.SetActive(false);
+
+            // V15 Clean Potion Counter Slot next to Pause (visible only once unlocked!)
+            var potSlot = CreateBeveledPanel("PotionSlot", hudGo, wpnSlotSpr, Color.white,
+                new Vector2(1f, 1f), new Vector2(-100f, -16f), new Vector2(104f, 104f), sliced: false);
+            potSlot.pivot = new Vector2(1f, 1f);
+            var potSlotImg = potSlot.GetComponent<Image>();
+            potSlotImg.raycastTarget = true;
+            var potBtn = potSlot.gameObject.AddComponent<Button>();
+            potBtn.targetGraphic = potSlotImg;
+            hud.potionSlotRoot = potSlot.gameObject;
+            hud.potionHudButton = potBtn;
+
+            var potIconRt = CreateUiRect("PotionIcon", potSlot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(58f, 58f));
+            potIconRt.pivot = new Vector2(0.5f, 0.5f);
+            hud.potionIconImg = potIconRt.gameObject.AddComponent<Image>();
+            hud.potionIconImg.sprite = iconPotion;
+            hud.potionIconImg.preserveAspect = true;
+            hud.potionIconImg.raycastTarget = false;
+
+            hud.potionCountText = CreateUiText("PotionCount", potSlot, font, 16, TextAnchor.LowerCenter, new Color(0.56f, 1f, 0.68f),
+                new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(92f, 22f));
+            hud.potionCountText.rectTransform.pivot = new Vector2(0.5f, 0f);
+            hud.potionCountText.text = "[Q] x3";
+            potSlot.gameObject.SetActive(false);
 
             var wpnIconRt = CreateUiRect("WeaponIcon", wpnSlot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 11f), new Vector2(68f, 68f));
             wpnIconRt.pivot = new Vector2(0.5f, 0.5f);
@@ -1520,6 +1540,12 @@ namespace Luo2.Editor
             touchCtrl.ultReadyRing.color = new Color(1f, 0.82f, 0.18f, 0.98f);
             touchCtrl.ultReadyRing.raycastTarget = false;
             touchCtrl.ultReadyRing.enabled = false;
+            touchCtrl.weaponPad.gameObject.SetActive(false);
+            touchCtrl.ultPad.gameObject.SetActive(false);
+
+            touchCtrl.potionPad = CreateTouchPadButton("Pad_Potion", touchRoot, touchGlassSpr, iconPotion, font, "喝药",
+                new Vector2(-438f, 188f), 122f, new Color(0.18f, 0.66f, 0.36f, 0.86f), out touchCtrl.potionLabelText);
+            touchCtrl.potionPad.gameObject.SetActive(false);
 
             // Menus (9-sliced brass-bevel comic buttons!)
             var flow = canvasGo.AddComponent<GameFlowUiController>();

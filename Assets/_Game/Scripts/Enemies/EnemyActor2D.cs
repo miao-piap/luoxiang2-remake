@@ -40,7 +40,10 @@ namespace Luo2.Gameplay
         public bool IsPinned => _pinTimer > 0f;
         public bool IsAirborne => Altitude > 0.14f;
         public bool IsMiniBoss => _spec != null && _spec.IsMiniBoss;
-        public bool ShieldIntact { get; private set; }
+        public float ShieldHp { get; private set; }
+        public float MaxShieldHp { get; private set; }
+        public bool ShieldIntact => ShieldHp > 0f;
+        public bool IsTutorialShieldGuard { get; private set; }
         public bool ChainConsumed { get; private set; }
         public bool IsPacifiedNpc { get; private set; }
         public int EmbeddedNails { get; private set; }
@@ -96,6 +99,8 @@ namespace Luo2.Gameplay
 
         private Transform _hudRoot;
         private Transform _hpFill;
+        private Transform _shieldBg;
+        private Transform _shieldFill;
         private Transform _poiseFill;
         private SpriteRenderer _telegraphRing;
         private SpriteRenderer _dazeRing;
@@ -134,10 +139,24 @@ namespace Luo2.Gameplay
             MaxHp = Hp = _overrideMaxHp > 0f ? _overrideMaxHp : _spec.MaxHp;
             MaxPoise = _spec.MaxPoise;
             Poise = 0f;
-            ShieldIntact = _spec.HasFrontShield;
+            if (!IsTutorialShieldGuard)
+            {
+                MaxShieldHp = _spec.HasFrontShield ? 100f : 0f;
+                ShieldHp = MaxShieldHp;
+            }
             _attackCooldown = UnityEngine.Random.Range(0.25f, 0.65f);
             if (anim != null) anim.SetGroundReferenceY(_groundY);
             BuildOverheadBars();
+            UpdateOverheadBars();
+        }
+
+        public void ConfigureAsTutorialShieldGuard(float maxShieldHp = 100f)
+        {
+            IsTutorialShieldGuard = true;
+            MaxShieldHp = maxShieldHp;
+            ShieldHp = maxShieldHp;
+            _attackCooldown = 0.55f;
+            UpdateOverheadBars();
         }
 
         public void SetPacifiedNpc(bool pacified, float customMaxHp = -1f)
@@ -176,7 +195,14 @@ namespace Luo2.Gameplay
                 MakeBarPart("HpBg", Vector3.zero, new Vector2(w + 0.04f, 0.08f), new Color(0.06f, 0.05f, 0.08f, 0.78f), SortingOrder.TelegraphBadges);
                 _hpFill = MakeBarPart("HpFill", Vector3.zero, new Vector2(w, 0.055f),
                     new Color(0.90f, 0.22f, 0.22f, 0.94f), SortingOrder.TelegraphBadges + 1);
-                _hudRoot.gameObject.SetActive(false); // Hidden cleanly until damaged!
+                _shieldBg = MakeBarPart("ShieldBg", new Vector3(0f, -0.075f, 0f), new Vector2(w + 0.04f, 0.065f),
+                    new Color(0.05f, 0.06f, 0.12f, 0.82f), SortingOrder.TelegraphBadges);
+                _shieldFill = MakeBarPart("ShieldFill", new Vector3(0f, -0.075f, 0f), new Vector2(w, 0.044f),
+                    new Color(0.24f, 0.82f, 1.0f, 0.96f), SortingOrder.TelegraphBadges + 1);
+                bool showShield = MaxShieldHp > 0f && ShieldHp > 0f;
+                _shieldBg.gameObject.SetActive(showShield);
+                _shieldFill.gameObject.SetActive(showShield);
+                _hudRoot.gameObject.SetActive(showShield); // Show immediately for Riot Shield Guards!
             }
 
             if (parryGlintSprite != null)
@@ -718,7 +744,7 @@ namespace Luo2.Gameplay
         }
 
         public void ApplyLaunchAndHit(float damage, float poiseDmg, Vector2 launchVelocity,
-            bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true)
+            bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true, float shieldDamage = 0f)
         {
             if (IsDead || _awakenedFleeing) return;
 
@@ -727,44 +753,51 @@ namespace Luo2.Gameplay
 
             int hitDir = launchVelocity.x >= 0f ? 1 : -1;
 
-            // 1. Cross-Weapon Synergy: NAIL DETONATION!
-            if (canDetonateNails && EmbeddedNails >= CombatTuning.NailsForDetonation && breaksShield)
-            {
-                TriggerNailDetonation(hitDir);
-                damage += 40f;
-                poiseDmg += 55f;
-            }
-
-            // 2. Front Riot-Shield logic: blocks light hits cleanly with zero stagger & instant counter-windup!
+            // Riot-Shield HP logic: Xia's bare fists (shieldDamage <= 0) deal 0 shield dmg & bounce;
+            // Luo's Hammer (shieldDamage > 0) chunks ShieldHp until it shatters!
             bool blockedByShield = false;
             bool hitFromFront = anim != null && hitDir == -anim.Facing;
-            if (ShieldIntact && hitFromFront && !IsDazed && !IsAirborne)
+            bool shieldCoversHit = IsTutorialShieldGuard || (hitFromFront && !IsDazed && !IsAirborne);
+            if (ShieldIntact && shieldCoversHit)
             {
-                if (breaksShield)
+                if (breaksShield || shieldDamage > 0f)
                 {
-                    ShieldIntact = false;
-                    poiseDmg *= 1.35f;
-                    AudioDirector.Instance?.Play(SfxId.ShieldBreak);
-                    Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.22f, 0.25f);
-                    GameFeelDirector.Instance?.SpawnHitImpact(transform.position + Vector3.up * 1.1f, hitDir, new Color(0.55f, 0.92f, 1f, 1f), isHeavy: true, isCrit: true);
-                    GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 12);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.80f), 2.2f, 0.24f);
-                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.85f, Loc.Get("pop_shield_break"), new Color(1f, 0.88f, 0.24f), 32, 0.72f);
-                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_shield_break"), new Color(0.45f, 0.95f, 1f));
-                    Chapter1StageDirector.Instance?.NotifyShieldBroken();
+                    float sDmg = breaksShield ? ShieldHp : shieldDamage;
+                    ShieldHp = Mathf.Max(0f, ShieldHp - sDmg);
+                    damage *= 0.30f;
+                    if (ShieldHp <= 0f)
+                    {
+                        poiseDmg *= 1.35f;
+                        _hurtStaggerTimer = 0.65f;
+                        AudioDirector.Instance?.Play(SfxId.ShieldBreak);
+                        Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.22f, 0.25f);
+                        GameFeelDirector.Instance?.SpawnHitImpact(transform.position + Vector3.up * 1.1f, hitDir, new Color(0.55f, 0.92f, 1f, 1f), isHeavy: true, isCrit: true);
+                        GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 12);
+                        GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.80f), 2.2f, 0.24f);
+                        GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.85f, Loc.Get("pop_shield_break"), new Color(1f, 0.88f, 0.24f), 32, 0.72f);
+                        Chapter1StageDirector.Instance?.NotifyShieldBroken();
+                    }
+                    else
+                    {
+                        AudioDirector.Instance?.Play(SfxId.HitShield);
+                        GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + Vector3.up * 1.1f, -hitDir, new Color(0.42f, 0.90f, 1f, 1f), 8);
+                        anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
+                        GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.80f,
+                            $"-{Mathf.RoundToInt(sDmg)} {Loc.Get("pop_shield_dmg")}", new Color(0.32f, 0.86f, 1f), 26, 0.65f);
+                    }
                 }
                 else
                 {
                     blockedByShield = true;
-                    damage *= 0.10f;
-                    poiseDmg *= 0.10f;
+                    damage = 0f;
+                    poiseDmg = 0f;
                     launchVelocity = Vector2.zero;
-                    _attackCooldown = Mathf.Min(_attackCooldown, 0.12f);
+                    _attackCooldown = Mathf.Min(_attackCooldown, 0.22f);
                     AudioDirector.Instance?.Play(SfxId.HitShield);
                     GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 6);
                     GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + Vector3.up * 1.1f, -hitDir, new Color(0.55f, 0.92f, 1f, 1f), 8);
                     anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
-                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.78f, Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 24, 0.78f);
+                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.78f, Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 24, 0.72f);
                     HeroPartyDirector.Instance?.NotifyGuardBlockedLightHit();
                     Chapter1StageDirector.Instance?.NotifyShieldBlockedHero();
                 }
@@ -785,6 +818,8 @@ namespace Luo2.Gameplay
             int finalRoundedDmg = (!blockedByShield && damage >= 0.5f) ? Mathf.Max(1, Mathf.RoundToInt(damage)) : Mathf.RoundToInt(damage);
 
             TakeRawDamageOnly(finalRoundedDmg, poiseDmg);
+            if (IsTutorialShieldGuard && ShieldHp > 0f)
+                Hp = Mathf.Max(MaxHp * 0.75f, Hp);
             if (!blockedByShield && finalRoundedDmg >= 1)
             {
                 Color popCol = isCrit ? new Color(1f, 0.78f, 0.18f) : (breaksShield ? new Color(1f, 0.88f, 0.34f) : Color.white);
@@ -860,12 +895,7 @@ namespace Luo2.Gameplay
                             _verticalVel = launchVelocity.y;
                             Altitude = Mathf.Max(Altitude, 0.05f);
                         }
-                        if (startBowling || Mathf.Abs(launchVelocity.x) >= 10.5f)
-                        {
-                            _bowlingTimer = 0.85f;
-                            _wallBouncedThisFlight = false;
-                            _bowledVictimsThisFlight.Clear();
-                        }
+                        // Bowling/wall-bounce disabled in V15
                         anim?.PlayHurtPose(0.24f);
                     }
                 }
@@ -956,7 +986,9 @@ namespace Luo2.Gameplay
         {
             if (_hudRoot == null || IsMiniBoss) return;
             float hpFrac = MaxHp > 0f ? Mathf.Clamp01(Hp / MaxHp) : 0f;
-            bool shouldShow = hpFrac < 0.999f && !IsDead;
+            float shieldFrac = MaxShieldHp > 0f ? Mathf.Clamp01(ShieldHp / MaxShieldHp) : 0f;
+            bool hasShieldBar = MaxShieldHp > 0f && ShieldHp > 0f;
+            bool shouldShow = !IsDead && !IsPacifiedNpc && (hpFrac < 0.999f || hasShieldBar);
             if (_hudRoot.gameObject.activeSelf != shouldShow)
                 _hudRoot.gameObject.SetActive(shouldShow);
             if (!shouldShow) return;
@@ -966,6 +998,16 @@ namespace Luo2.Gameplay
             {
                 _hpFill.localScale = new Vector3(w * hpFrac, 0.055f, 1f);
                 _hpFill.localPosition = new Vector3(-w * 0.5f * (1f - hpFrac), 0f, 0f);
+            }
+            if (_shieldBg != null) _shieldBg.gameObject.SetActive(hasShieldBar);
+            if (_shieldFill != null)
+            {
+                _shieldFill.gameObject.SetActive(hasShieldBar);
+                if (hasShieldBar)
+                {
+                    _shieldFill.localScale = new Vector3(w * shieldFrac, 0.044f, 1f);
+                    _shieldFill.localPosition = new Vector3(-w * 0.5f * (1f - shieldFrac), -0.075f, 0f);
+                }
             }
         }
 
