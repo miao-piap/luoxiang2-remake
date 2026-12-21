@@ -692,7 +692,7 @@ namespace Luo2.Gameplay
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (hero != null)
             {
-                hero.TeleportTo(new Vector3(2.4f, StreetBounds.DefaultLaneY, 0f));
+                hero.TeleportTo(new Vector3(3.2f, StreetBounds.DefaultLaneY, 0f));
                 hero.anim?.SetFacing(1);
             }
             cameraRig?.SnapToHero();
@@ -700,134 +700,21 @@ namespace Luo2.Gameplay
             if (!PostGateWuIntroPlayed)
             {
                 PostGateWuIntroPlayed = true;
-                CleanupPostGateStory();
-                _postGateStoryRoutine = StartCoroutine(RunPostGateWuConfrontation());
+                IsStorySequenceActive = true;
+                if (InputIntentSource.Instance != null)
+                    InputIntentSource.Instance.ControlsEnabled = false;
+                GameplayUiEvents.EmitTutorialCard(false, "", "");
+                GameplayUiEvents.EmitPlayStoryCutscene("post_gate_wu", OnPostGateWuCutsceneFinished);
             }
         }
 
-        private IEnumerator RunPostGateWuConfrontation()
+        private void OnPostGateWuCutsceneFinished()
         {
-            IsStorySequenceActive = true;
-            if (InputIntentSource.Instance != null)
-                InputIntentSource.Instance.ControlsEnabled = false;
-            GameplayUiEvents.EmitTutorialCard(false, "", "");
-
-            var party = HeroPartyDirector.Instance;
-            if (party != null)
-            {
-                party.FreezeHeroForTutorial();
-                var active = party.ActiveHero;
-                if (active != null)
-                {
-                    active.TeleportTo(new Vector3(4.6f, StreetBounds.DefaultLaneY, 0f));
-                    active.anim?.SetFacing(1);
-                    active.anim?.TickLocomotion(0f, 5f, true, 0.02f);
-                }
-
-                var standby = party.StandbyHero;
-                if (standby != null && standby != active)
-                {
-                    _storyStandbyHero = standby;
-                    standby.gameObject.SetActive(true);
-                    standby.enabled = false;
-                    var sRb = standby.GetComponent<Rigidbody2D>();
-                    if (sRb != null) sRb.linearVelocity = Vector2.zero;
-                    float sy = StreetBounds.DefaultLaneY + 0.22f;
-                    standby.transform.position = new Vector3(3.1f, sy, 0f);
-                    standby.anim?.SetGroundReferenceY(sy);
-                    standby.anim?.SetFacing(1);
-                    standby.anim?.TickLocomotion(0f, 5f, true, 0.02f);
-                }
-            }
-            cameraRig?.SnapToHero();
-
-            // Wait for screen fade-in to finish revealing Hegang Village Street
-            yield return new WaitForSecondsRealtime(0.34f);
-
-            // Spawn Tiefling Wu Shurui cutscene puppet & walk in from the right
-            int wuIdx = (int)EnemyId.WuShuruiTieflingBoss;
-            if (enemyPrefabs != null && wuIdx >= 0 && wuIdx < enemyPrefabs.Length && enemyPrefabs[wuIdx] != null)
-            {
-                var wuGo = Instantiate(enemyPrefabs[wuIdx], new Vector3(15.8f, StreetBounds.DefaultLaneY, 0f), Quaternion.identity, transform);
-                wuGo.SetActive(true);
-                _cutsceneWuPuppet = wuGo.GetComponent<EnemyActor2D>();
-                if (_cutsceneWuPuppet != null)
-                {
-                    _cutsceneWuPuppet.SetCutscenePuppet(true);
-                    _cutsceneWuPuppet.anim?.SetGroundReferenceY(StreetBounds.DefaultLaneY);
-                    _cutsceneWuPuppet.anim?.SetFacing(-1);
-                }
-
-                float wuX = 15.8f;
-                const float stopX = 10.6f;
-                while (wuX > stopX && _cutsceneWuPuppet != null)
-                {
-                    float udt = Time.unscaledDeltaTime;
-                    wuX = Mathf.Max(stopX, wuX - 6.2f * udt);
-                    _cutsceneWuPuppet.transform.position = new Vector3(wuX, StreetBounds.DefaultLaneY, 0f);
-                    _cutsceneWuPuppet.anim?.SetFacing(-1);
-                    _cutsceneWuPuppet.anim?.TickLocomotion(-6.2f, 4.0f, true, udt);
-                    yield return null;
-                }
-                _cutsceneWuPuppet?.anim?.TickLocomotion(0f, 4.0f, true, 0.02f);
-            }
-
-            yield return new WaitForSecondsRealtime(0.18f);
-
-            // 5-beat mandatory confrontation dialogue (player clicks/presses Space to advance each line)
-            yield return ShowMandatoryLineAndWait(null, Loc.Get("spk_tiefling"), Loc.Get("dlg_wu_intro_1"));
-            yield return ShowMandatoryLineAndWait(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_wu_intro_2"));
-            yield return ShowMandatoryLineAndWait(null, Loc.Get("spk_wushurui"), Loc.Get("dlg_wu_intro_3"));
-            yield return ShowMandatoryLineAndWait(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_wu_intro_4"));
-            yield return ShowMandatoryLineAndWait(null, Loc.Get("spk_wushurui"), Loc.Get("dlg_wu_intro_5"));
-
-            // Wu turns and sprints off-screen right
-            if (_cutsceneWuPuppet != null)
-            {
-                float wuX = _cutsceneWuPuppet.transform.position.x;
-                _cutsceneWuPuppet.anim?.SetFacing(1);
-                while (wuX < 21.8f && _cutsceneWuPuppet != null)
-                {
-                    float udt = Time.unscaledDeltaTime;
-                    wuX += 9.2f * udt;
-                    _cutsceneWuPuppet.transform.position = new Vector3(wuX, StreetBounds.DefaultLaneY, 0f);
-                    _cutsceneWuPuppet.anim?.SetFacing(1);
-                    _cutsceneWuPuppet.anim?.TickLocomotion(9.2f, 4.5f, true, udt);
-                    yield return null;
-                }
-                if (_cutsceneWuPuppet != null)
-                {
-                    Destroy(_cutsceneWuPuppet.gameObject);
-                    _cutsceneWuPuppet = null;
-                }
-            }
-
-            // Restore standby hero & unlock controls
-            if (_storyStandbyHero != null)
-            {
-                _storyStandbyHero.enabled = true;
-                var active = party != null ? party.ActiveHero : null;
-                if (_storyStandbyHero != active)
-                    _storyStandbyHero.gameObject.SetActive(false);
-                _storyStandbyHero = null;
-            }
-
-            _postGateStoryRoutine = null;
             IsStorySequenceActive = false;
             var feel = GameFeelDirector.Instance;
             if (InputIntentSource.Instance != null && (feel == null || !feel.IsPaused))
                 InputIntentSource.Instance.ControlsEnabled = true;
-
             UpdateTutorialObjectiveCard();
-        }
-
-        private IEnumerator ShowMandatoryLineAndWait(HeroId? speakerHero, string speakerName, string body)
-        {
-            _waitingDialogueDismiss = true;
-            GameplayUiEvents.EmitDialogue(speakerHero, speakerName, body, 6.0f, isMandatory: true);
-            while (_waitingDialogueDismiss)
-                yield return null;
-            yield return new WaitForSecondsRealtime(0.08f);
         }
 
         private void ReturnToExteriorGate()

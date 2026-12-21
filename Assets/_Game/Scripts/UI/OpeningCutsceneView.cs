@@ -12,7 +12,9 @@ namespace Luo2.UI
         Luo = 1,
         Xia = 2,
         Trickster = 3,
-        Guard = 4
+        Guard = 4,
+        Tiefling = 5,
+        WuShurui = 6
     }
 
     public enum CutsceneFx
@@ -44,7 +46,7 @@ namespace Luo2.UI
             public Vector2 PanEnd;
         }
 
-        private static readonly CutsceneBeat[] Beats =
+        private static readonly CutsceneBeat[] OpeningBeats =
         {
             // Act 0: Previously (5 beats across CG 0..2)
             new CutsceneBeat { PanelIndex = 0, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_0", Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.055f, PanStart = new Vector2(-18f, 0f),  PanEnd = new Vector2(18f, 0f) },
@@ -63,13 +65,24 @@ namespace Luo2.UI
             new CutsceneBeat { PanelIndex = 5, ActKey = "cut_act_ch1",     Speaker = CutsceneSpeaker.Luo,       LineKey = "cut_line_9", Fx = CutsceneFx.GateCreak,   ZoomStart = 1.00f, ZoomEnd = 1.05f,  PanStart = new Vector2(0f, -6f),   PanEnd = new Vector2(10f, 6f) }
         };
 
+        private static readonly CutsceneBeat[] PostGateWuBeats =
+        {
+            new CutsceneBeat { PanelIndex = 6, ActKey = "cut_act_ch1_wu", Speaker = CutsceneSpeaker.Tiefling, LineKey = "dlg_wu_intro_1", Fx = CutsceneFx.FlashSoft,  ZoomStart = 1.00f, ZoomEnd = 1.06f,  PanStart = new Vector2(-16f, 0f),  PanEnd = new Vector2(18f, 4f) },
+            new CutsceneBeat { PanelIndex = 6, ActKey = "cut_act_ch1_wu", Speaker = CutsceneSpeaker.Xia,      LineKey = "dlg_wu_intro_2", Fx = CutsceneFx.ShakeFlash, ZoomStart = 1.05f, ZoomEnd = 1.09f,  PanStart = new Vector2(16f, 4f),   PanEnd = new Vector2(-18f, 0f) },
+            new CutsceneBeat { PanelIndex = 7, ActKey = "cut_act_ch1_wu", Speaker = CutsceneSpeaker.WuShurui, LineKey = "dlg_wu_intro_3", Fx = CutsceneFx.FlashSoft,  ZoomStart = 1.00f, ZoomEnd = 1.055f, PanStart = new Vector2(14f, -4f),  PanEnd = new Vector2(-12f, 6f) },
+            new CutsceneBeat { PanelIndex = 7, ActKey = "cut_act_ch1_wu", Speaker = CutsceneSpeaker.Luo,      LineKey = "dlg_wu_intro_4", Fx = CutsceneFx.ShakeFlash, ZoomStart = 1.05f, ZoomEnd = 1.10f,  PanStart = new Vector2(-12f, 6f),  PanEnd = new Vector2(14f, -2f) },
+            new CutsceneBeat { PanelIndex = 8, ActKey = "cut_act_ch1_wu", Speaker = CutsceneSpeaker.WuShurui, LineKey = "dlg_wu_intro_5", Fx = CutsceneFx.FlashSoft,  ZoomStart = 1.00f, ZoomEnd = 1.065f, PanStart = new Vector2(-10f, 0f),  PanEnd = new Vector2(22f, 6f) }
+        };
+
         [Header("Root & Panels")]
         public GameObject overlayRoot;
+        public GameObject hudRootToHide;
         public Sprite[] cgPanels;
         public Sprite luoPortrait;
         public Sprite xiaPortrait;
         public Sprite tricksterPortrait;
         public Sprite guardPortrait;
+        public Sprite wuShuruiPortrait;
 
         [Header("Stage Visuals")]
         public RectTransform panelShakeRoot;
@@ -96,8 +109,11 @@ namespace Luo2.UI
 
         public bool IsPlaying { get; private set; }
         public int CurrentBeatIndex { get; private set; }
-        public int TotalBeats => Beats.Length;
+        public int TotalBeats => _activeBeats != null ? _activeBeats.Length : 0;
 
+        private CutsceneBeat[] _activeBeats = OpeningBeats;
+        private bool _restoreHudOnComplete;
+        private bool _pausedTimeForCutscene;
         private Action _onComplete;
         private string _fullLine = "";
         private float _typeElapsed;
@@ -114,12 +130,22 @@ namespace Luo2.UI
             if (advanceButton != null) advanceButton.onClick.AddListener(AdvanceOrFinishTyping);
             if (skipButton != null) skipButton.onClick.AddListener(SkipCutscene);
             Loc.OnLanguageChanged += HandleLanguageChanged;
+            GameplayUiEvents.OnPlayStoryCutscene += HandlePlayStoryCutscene;
             if (!IsPlaying && overlayRoot != null) overlayRoot.SetActive(false);
         }
 
         private void OnDestroy()
         {
             Loc.OnLanguageChanged -= HandleLanguageChanged;
+            GameplayUiEvents.OnPlayStoryCutscene -= HandlePlayStoryCutscene;
+        }
+
+        private void HandlePlayStoryCutscene(string sceneId, Action onComplete)
+        {
+            if (sceneId == "post_gate_wu")
+                PlaySequence(PostGateWuBeats, onComplete, hideHudDuringPlay: true);
+            else
+                onComplete?.Invoke();
         }
 
         private void HandleLanguageChanged()
@@ -130,13 +156,41 @@ namespace Luo2.UI
 
         public void PlayOpening(Action onComplete)
         {
+            PlaySequence(OpeningBeats, onComplete, hideHudDuringPlay: false);
+        }
+
+        private void PlaySequence(CutsceneBeat[] beats, Action onComplete, bool hideHudDuringPlay)
+        {
+            _activeBeats = beats != null && beats.Length > 0 ? beats : OpeningBeats;
             _onComplete = onComplete;
             IsPlaying = true;
             CurrentBeatIndex = 0;
+
+            _restoreHudOnComplete = hideHudDuringPlay && hudRootToHide != null && hudRootToHide.activeSelf;
+            if (hideHudDuringPlay)
+            {
+                // Clear any leftover world dialogue / callout banners from before the cutscene!
+                DialogueBannerView.Instance?.DismissDialogue();
+                var hud = hudRootToHide != null ? hudRootToHide.GetComponent<HudView>() : null;
+                if (hud != null)
+                {
+                    if (hud.calloutRoot != null) hud.calloutRoot.SetActive(false);
+                    if (hud.calloutText != null) hud.calloutText.gameObject.SetActive(false);
+                }
+            }
+            if (_restoreHudOnComplete && hudRootToHide != null)
+                hudRootToHide.SetActive(false);
+
+            _pausedTimeForCutscene = hideHudDuringPlay;
+            if (_pausedTimeForCutscene)
+                GameFeelDirector.Instance?.SetTutorialPause(true);
+
             if (overlayRoot != null)
             {
                 overlayRoot.SetActive(true);
                 overlayRoot.transform.SetAsLastSibling();
+                var fade = overlayRoot.transform.parent != null ? overlayRoot.transform.parent.Find("ScreenFadeOverlay") : null;
+                if (fade != null) fade.SetAsLastSibling();
             }
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = false;
@@ -160,7 +214,7 @@ namespace Luo2.UI
                 AudioDirector.Instance?.Play(SfxId.UiConfirm, 0.04f);
                 return;
             }
-            if (CurrentBeatIndex + 1 < Beats.Length)
+            if (CurrentBeatIndex + 1 < _activeBeats.Length)
             {
                 CurrentBeatIndex++;
                 AudioDirector.Instance?.Play(SfxId.UiConfirm, 0.06f);
@@ -175,7 +229,7 @@ namespace Luo2.UI
         public void JumpToBeatForTest(int beatIndex)
         {
             if (!IsPlaying) return;
-            CurrentBeatIndex = Mathf.Clamp(beatIndex, 0, Beats.Length - 1);
+            CurrentBeatIndex = Mathf.Clamp(beatIndex, 0, _activeBeats.Length - 1);
             ApplyBeat(CurrentBeatIndex, triggerFx: true, instantReveal: true);
         }
 
@@ -196,6 +250,16 @@ namespace Luo2.UI
                 panelShakeRoot.localScale = Vector3.one;
             }
             HideGlitchStrips();
+            if (_pausedTimeForCutscene)
+            {
+                _pausedTimeForCutscene = false;
+                GameFeelDirector.Instance?.SetTutorialPause(false);
+            }
+            if (_restoreHudOnComplete && hudRootToHide != null)
+            {
+                _restoreHudOnComplete = false;
+                hudRootToHide.SetActive(true);
+            }
             var cb = _onComplete;
             _onComplete = null;
             cb?.Invoke();
@@ -203,7 +267,7 @@ namespace Luo2.UI
 
         private void ApplyBeat(int idx, bool triggerFx, bool instantReveal)
         {
-            var b = Beats[Mathf.Clamp(idx, 0, Beats.Length - 1)];
+            var b = _activeBeats[Mathf.Clamp(idx, 0, _activeBeats.Length - 1)];
             _beatElapsed = 0f;
             _typeElapsed = 0f;
             _isFullyTyped = instantReveal;
@@ -294,6 +358,16 @@ namespace Luo2.UI
                     portrait = guardPortrait;
                     color = new Color(1f, 0.84f, 0.30f);
                     break;
+                case CutsceneSpeaker.Tiefling:
+                    label = Loc.Get("spk_tiefling");
+                    portrait = wuShuruiPortrait;
+                    color = new Color(0.96f, 0.56f, 0.72f);
+                    break;
+                case CutsceneSpeaker.WuShurui:
+                    label = Loc.Get("spk_wushurui");
+                    portrait = wuShuruiPortrait;
+                    color = new Color(0.96f, 0.56f, 0.72f);
+                    break;
                 default:
                     label = Loc.Get("spk_narrator");
                     portrait = null;
@@ -352,7 +426,7 @@ namespace Luo2.UI
             }
 
             // Ken Burns smooth zoom/pan + screen shake
-            var b = Beats[Mathf.Clamp(CurrentBeatIndex, 0, Beats.Length - 1)];
+            var b = _activeBeats[Mathf.Clamp(CurrentBeatIndex, 0, _activeBeats.Length - 1)];
             float kbU = Mathf.Clamp01(_beatElapsed / 6.5f);
             float scale = Mathf.Lerp(b.ZoomStart, b.ZoomEnd, kbU);
             Vector2 pan = Vector2.Lerp(b.PanStart, b.PanEnd, kbU);

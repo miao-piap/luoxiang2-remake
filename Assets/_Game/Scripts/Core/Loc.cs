@@ -176,6 +176,7 @@ namespace Luo2.Core
             ["cut_act_recap"] = ("PREVIOUSLY", "往事回顾"),
             ["cut_act_opening"] = ("SUDDEN RETURN", "变故再起"),
             ["cut_act_ch1"] = ("CHAPTER 1 · HEGANG GATE", "第一章 · 何岗村门口"),
+            ["cut_act_ch1_wu"] = ("CHAPTER 1 · INTO HEGANG VILLAGE", "第一章 · 初入何岗村"),
             ["spk_narrator"] = ("NARRATOR", "旁白"),
             ["spk_trickster"] = ("TRICKSTER GOD", "恶作剧之神"),
             ["spk_guard"] = ("SECURITY GUARD", "保安大爷"),

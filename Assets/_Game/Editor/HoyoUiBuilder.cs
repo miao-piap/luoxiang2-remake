@@ -546,7 +546,7 @@ namespace Luo2.Editor
 
             flow.openingCutscene = BuildOpeningCutsceneOverlay(canvasGo.transform, uiFont, displayFont,
                 btnSlate, gradLeft, gradBottom, circleFill, ringSpr, starDiamond,
-                luoPort, xiaPort, tricksterPort, guardPort);
+                luoPort, xiaPort, tricksterPort, guardPort, wuPort, hudGo.gameObject);
 
             // --- 4A. Title Screen (Bespoke Sculpted Title Logo floating over open dusk street!) ---
             var titlePnl = CreateModalBackdrop("TitleOverlay", canvasGo.transform, new Color(0.04f, 0.05f, 0.10f, 0.14f));
@@ -767,7 +767,7 @@ namespace Luo2.Editor
 
         private static OpeningCutsceneView BuildOpeningCutsceneOverlay(Transform canvasTransform, Font uiFont, Font displayFont,
             Sprite btnSlate, Sprite gradLeft, Sprite gradBottom, Sprite circleFill, Sprite ringSpr, Sprite starDiamond,
-            Sprite luoPort, Sprite xiaPort, Sprite tricksterPort, Sprite guardPort)
+            Sprite luoPort, Sprite xiaPort, Sprite tricksterPort, Sprite guardPort, Sprite wuPort, GameObject hudRootObj)
         {
             var root = CreateRect("OpeningCutsceneOverlay", canvasTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var bg = root.gameObject.AddComponent<Image>();
@@ -861,6 +861,7 @@ namespace Luo2.Editor
 
             var view = root.gameObject.AddComponent<OpeningCutsceneView>();
             view.overlayRoot = root.gameObject;
+            view.hudRootToHide = hudRootObj;
             view.panelShakeRoot = shakeRoot;
             view.cgImage = cgImg;
             view.flashOverlay = flashImg;
@@ -882,6 +883,7 @@ namespace Luo2.Editor
             view.xiaPortrait = xiaPort;
             view.tricksterPortrait = tricksterPort;
             view.guardPortrait = guardPort;
+            view.wuShuruiPortrait = wuPort;
             view.cgPanels = new[]
             {
                 Load("Assets/_Game/Art/Cutscenes/cg_01_bus_isekai.png"),
@@ -889,7 +891,10 @@ namespace Luo2.Editor
                 Load("Assets/_Game/Art/Cutscenes/cg_03_return_home.png"),
                 Load("Assets/_Game/Art/Cutscenes/cg_04_genshin_home.png"),
                 Load("Assets/_Game/Art/Cutscenes/cg_05_transform_glitch.png"),
-                Load("Assets/_Game/Art/Cutscenes/cg_06_hegang_gate.png")
+                Load("Assets/_Game/Art/Cutscenes/cg_06_hegang_gate.png"),
+                Load("Assets/_Game/Art/Cutscenes/cg_07_wu_taunt.png"),
+                Load("Assets/_Game/Art/Cutscenes/cg_08_wu_confront.png"),
+                Load("Assets/_Game/Art/Cutscenes/cg_09_wu_flee_taunt.png")
             };
 
             root.gameObject.SetActive(false);

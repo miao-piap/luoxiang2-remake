@@ -148,3 +148,10 @@
 - [x] ~~**1. 首次跨过何岗村大门后自动触发双人同框对峙演出**~~ — 淡入村内后，夏威松与罗想双人同时现身左侧面朝右侧，提夫林（`EnemyActor2D.SetCutscenePuppet(true)`，无 AI/无血条/无碰撞）从右侧步行入场拦路对峙（目检 [v24_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV24/v24_01_wu_confrontation_line1.png)）。
 - [x] ~~**2. 5 句强制推进剧情对话（提夫林 → 认出吴书睿 → 逼问何尚聖 → 约战跑路）**~~ — 新增 `GameplayUiEvents.OnDialogueDismissed` 与 `IsStorySequenceActive` 剧情锁，逐句等待玩家确认，并在第 1 句匹配 `提夫林` 头像、第 2 句揭露其为昔日在学校跟着何尚聖霸凌二人的小弟吴书睿、末句放话“打败我就告诉你们”后转身向右疾跑离场（目检 [v24_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV24/v24_02_wu_reveal_dialogue.png)）。
 - [x] ~~**3. 村内常驻任务提示与存档防重播**~~ — 剧情结束解锁操作后，左上角任务追踪栏显示 **`当前目标 · 追上吴书睿`**（Boss 战切换为 **`当前目标 · 击败吴书睿`**，通关后隐藏），`SaveSlotEntry` 新增 `postGateWuIntroPlayed` 防止读档重复触发（`17 PASS, 0 FAIL`，目检 [v24_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV24/v24_03_chase_wu_objective.png)）。
+
+---
+
+## 十六、V25 进村剧情全面升级为开场同款全屏动漫分镜 CG（2026-12-21）
+
+- [x] ~~**1. 新绘 3 张 16:9 怒之铁拳 4 手绘厚涂动漫分镜 CG**~~ — `cg_07_wu_taunt.png`（提夫林拦路挑衅）、`cg_08_wu_confront.png`（认出吴书睿、罗想怒指对峙、推眼镜红杖发光）、`cg_09_wu_flee_taunt.png`（转身回头约战挑衅），统一导入为 `1920×1080` PNG 且零文字/零水印。
+- [x] ~~**2. 复用并泛化 `OpeningCutsceneView` 动漫剧场播放器**~~ — 新增 `GameplayUiEvents.OnPlayStoryCutscene` 事件桥、扩展 `CutsceneSpeaker`（`Tiefling` / `WuShurui` 配吴书睿头像）与 `PostGateWuBeats`（5 拍镜头推拉、震屏、打字机、`[跳过剧情 >>]`），进场自动清空门前残留旧台词与横幅，播完无缝恢复操作与 HUD 并弹出 **`当前目标 · 追上吴书睿`**（`17 PASS, 0 FAIL`，目检 [v25_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV25/v25_01_anime_cg_wu_taunt.png)～[v25_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV25/v25_04_after_cg_chase_objective.png)）。

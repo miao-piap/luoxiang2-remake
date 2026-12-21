@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV24");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV25");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -327,63 +327,57 @@ namespace Luo2.UI
                 $"brk={shieldBroken} altForm={guardAltForm} spr={(sg?.anim?.bodyRenderer?.sprite?.name ?? "null")} noHits={noComboText}");
             yield return CapturePng("v18_01_guard_shield_broken_form.png");
 
-            // 6. Open Gate -> Fade to Interior -> V24 Post-Gate Wu Shurui Confrontation Story Scene & Chase Objective!
+            // 6. Open Gate -> Fade to Interior -> V25 Post-Gate Anime CG Cutscene (Wu Shurui) & Chase Objective!
             if (sg != null && !sg.IsDead)
                 sg.ApplyLaunchAndHit(999f, 999f, Vector2.right * 6f, breaksShield: true);
             yield return new WaitForSecondsRealtime(0.65f);
             party.ActiveHero.TeleportTo(new Vector3(-3.3f, StreetBounds.DefaultLaneY, 0f));
 
-            // Wait for fade-in + Wu puppet walk-in + Line 1 ("提夫林")
+            // Wait for fade midpoint + anime CG cutscene to open
             float waitStory = 0f;
-            while (waitStory < 4.5f && (!stage.IsStorySequenceActive || !dlg.IsMandatoryDialogueActive))
+            while (waitStory < 4.5f && (cut == null || !cut.IsPlaying || !stage.IsStorySequenceActive))
             {
                 waitStory += Time.unscaledDeltaTime;
                 yield return null;
             }
-            yield return new WaitForSecondsRealtime(0.18f);
-            bool wuLine1Ok = stage.IsStorySequenceActive && stage.CutsceneWuPuppet != null
-                             && dlg.IsMandatoryDialogueActive
-                             && !input.ControlsEnabled
-                             && dlg.speakerNameText != null && dlg.speakerNameText.text == Loc.Get("spk_tiefling");
-            yield return CapturePng("v24_01_wu_confrontation_line1.png");
-
-            // Line 1 -> Line 2 (夏威松 recognizes 吴书睿)
-            dlg?.DismissDialogue();
+            yield return new WaitForSecondsRealtime(0.42f); // let fade-in finish revealing CG7!
+            cut?.JumpToBeatForTest(0);
             yield return new WaitForSecondsRealtime(0.20f);
-            bool wuLine2Ok = dlg.IsMandatoryDialogueActive && dlg.speakerNameText != null
-                             && dlg.speakerNameText.text == Loc.HeroName(HeroId.Xia)
-                             && dlg.dialogueBodyText != null && dlg.dialogueBodyText.text.Contains("吴书睿");
+            bool cg07Ok = cut != null && cut.IsPlaying && stage.IsStorySequenceActive
+                          && flowUi != null && flowUi.hudRoot != null && !flowUi.hudRoot.activeSelf
+                          && cut.speakerNameText != null && cut.speakerNameText.text == Loc.Get("spk_tiefling")
+                          && cut.cgImage != null && cut.cgImage.sprite != null && cut.cgImage.sprite.name.Contains("cg_07");
+            yield return CapturePng("v25_01_anime_cg_wu_taunt.png");
 
-            // Line 2 -> Line 3 (吴书睿 admits perks from Lord He)
-            dlg?.DismissDialogue();
+            cut?.JumpToBeatForTest(2);
             yield return new WaitForSecondsRealtime(0.20f);
-            bool wuLine3Ok = dlg.IsMandatoryDialogueActive && dlg.speakerNameText != null
-                             && dlg.speakerNameText.text == Loc.Get("spk_wushurui");
-            yield return CapturePng("v24_02_wu_reveal_dialogue.png");
+            bool cg08Ok = cut != null && cut.IsPlaying
+                          && cut.speakerNameText != null && cut.speakerNameText.text == Loc.Get("spk_wushurui")
+                          && cut.cgImage != null && cut.cgImage.sprite != null && cut.cgImage.sprite.name.Contains("cg_08");
+            yield return CapturePng("v25_02_anime_cg_wu_confront.png");
 
-            // Dismiss Lines 3, 4 (罗想), 5 (吴书睿)
-            for (int beat = 0; beat < 3; beat++)
-            {
-                dlg?.DismissDialogue();
-                yield return new WaitForSecondsRealtime(0.20f);
-            }
+            cut?.JumpToBeatForTest(4);
+            yield return new WaitForSecondsRealtime(0.20f);
+            bool cg09Ok = cut != null && cut.IsPlaying
+                          && cut.speakerNameText != null && cut.speakerNameText.text == Loc.Get("spk_wushurui")
+                          && cut.cgImage != null && cut.cgImage.sprite != null && cut.cgImage.sprite.name.Contains("cg_09");
+            yield return CapturePng("v25_03_anime_cg_wu_leave.png");
 
-            // Wait for Wu puppet to run off-screen right & story sequence to complete
-            float waitExit = 0f;
-            while (waitExit < 3.5f && stage.IsStorySequenceActive)
-            {
-                waitExit += Time.unscaledDeltaTime;
-                yield return null;
-            }
-            yield return new WaitForSecondsRealtime(0.22f);
-            bool chaseObjOk = !stage.IsStorySequenceActive && stage.CutsceneWuPuppet == null
-                              && input.ControlsEnabled
-                              && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
-                              && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V24 Post-Gate Wu Shurui Confrontation & Chase Objective",
-                wuLine1Ok && wuLine2Ok && wuLine3Ok && chaseObjOk,
-                $"l1={wuLine1Ok} l2={wuLine2Ok} l3={wuLine3Ok} chase={chaseObjOk} obj={(dlg?.tutorialTitleText?.text ?? "")}");
-            yield return CapturePng("v24_03_chase_wu_objective.png");
+            // Advance final beat to complete anime cutscene cleanly
+            cut?.AdvanceOrFinishTyping();
+            yield return new WaitForSecondsRealtime(0.28f);
+            bool afterCgOk = cut != null && !cut.IsPlaying && !stage.IsStorySequenceActive
+                             && Mathf.Approximately(Time.timeScale, 1f)
+                             && input.ControlsEnabled
+                             && flowUi != null && flowUi.hudRoot != null && flowUi.hudRoot.activeSelf
+                             && (dlg == null || !dlg.IsDialogueVisible)
+                             && (hud == null || hud.calloutRoot == null || !hud.calloutRoot.activeSelf)
+                             && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
+                             && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
+            AssertCheck("V25 Post-Gate Anime CG Cutscene & Chase Objective",
+                cg07Ok && cg08Ok && cg09Ok && afterCgOk,
+                $"cg07={cg07Ok} cg08={cg08Ok} cg09={cg09Ok} after={afterCgOk} hud={flowUi?.hudRoot?.activeSelf} ts={Time.timeScale:F1}");
+            yield return CapturePng("v25_04_after_cg_chase_objective.png");
 
             GameObject streetLayerObj = GameObject.Find("StreetMain_Layer");
             bool allTilesWhite = streetLayerObj != null;
@@ -477,8 +471,8 @@ namespace Luo2.UI
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V24 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v24_report.txt"), summary);
+            string summary = $"VERIFY V25 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v25_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);
