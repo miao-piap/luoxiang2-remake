@@ -290,6 +290,13 @@ namespace Luo2.Gameplay
             ApplyFrame(ActiveIdle, ActiveIdleFinger, idleGrip, idleShoulder);
         }
 
+        public void CancelAnticipation()
+        {
+            _anticipationTimer = 0f;
+            if (_poseLockTimer > 0f && CurrentPose == PoseState.Idle)
+                _poseLockTimer = 0f;
+        }
+
         public void TriggerLandingSquash(float duration = 0.10f)
         {
             _landingSquashDuration = Mathf.Max(0.05f, duration);
@@ -390,9 +397,13 @@ namespace Luo2.Gameplay
                 {
                     _anticipationTimer -= dt;
                     float wt = 1f - Mathf.Clamp01(_anticipationTimer / _anticipationDuration);
-                    bodyTiltDeg = Mathf.Lerp(0f, -8f, Ease.OutCubic(wt)) * -Facing;
-                    sx *= Mathf.Lerp(1f, 0.94f, wt);
-                    sy *= Mathf.Lerp(1f, 1.05f, wt);
+                    float eCoil = Ease.OutCubic(wt);
+                    bodyTiltDeg = Mathf.Lerp(0f, -11f, eCoil) * -Facing;
+                    localPos.x = -Facing * 0.14f * eCoil;
+                    if (wt > 0.70f)
+                        localPos.x += Mathf.Sin(Time.unscaledTime * 68f) * 0.025f;
+                    sx *= Mathf.Lerp(1f, 1.05f, eCoil);
+                    sy *= Mathf.Lerp(1f, 0.94f, eCoil);
                 }
                 else if (_swingTimer >= 0f && (CurrentPose == PoseState.AttackA || CurrentPose == PoseState.AttackB))
                 {

@@ -293,7 +293,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V18 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V19 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -365,7 +365,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "18.0.0";
+            PlayerSettings.bundleVersion = "19.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -825,6 +825,7 @@ namespace Luo2.Editor
             actor.bellIntactSprite = bellIntactSpr;
             actor.bellShatterSprite = bellShatterSpr;
             actor.parryGlintSprite = parryGlintSpr;
+            actor.attackAlertSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_attack_alert.png");
             actor.hellfireOrbSprite = hellfireOrbSpr;
             actor.additiveVfxMaterial = additiveVfxMat;
 

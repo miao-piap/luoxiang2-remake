@@ -26,6 +26,7 @@ namespace Luo2.Gameplay
         public Sprite bellIntactSprite;
         public Sprite bellShatterSprite;
         public Sprite parryGlintSprite;
+        public Sprite attackAlertSprite;
         public Sprite nailStuckSprite;
         public Sprite hellfireOrbSprite;
         public Material additiveVfxMaterial;
@@ -76,6 +77,7 @@ namespace Luo2.Gameplay
         private bool _wallBouncedThisFlight;
         private float _attackCooldown;
         private float _windupRemaining;
+        private float _windupTotal = 0.62f;
         private float _auraBuffTimer;
         private float _hasteBuffTimer;
         private float _shieldChargeTimer;
@@ -103,6 +105,8 @@ namespace Luo2.Gameplay
         private Transform _shieldFill;
         private Transform _poiseFill;
         private SpriteRenderer _telegraphRing;
+        private SpriteRenderer _alertBadge;
+        private SpriteRenderer _chargeLaneIndicator;
         private SpriteRenderer _dazeRing;
         private SpriteRenderer _bellBadgeRenderer;
         private readonly List<GameObject> _stuckNailVisuals = new List<GameObject>();
@@ -205,16 +209,28 @@ namespace Luo2.Gameplay
                 _hudRoot.gameObject.SetActive(showShield); // Show immediately for Riot Shield Guards!
             }
 
-            if (parryGlintSprite != null)
+            // V19 Clean Comic "!" Alert Badge above head (ZERO giant spinning star blocking enemy body!)
+            if (attackAlertSprite != null)
             {
-                var tgGo = new GameObject("TelegraphFlash");
-                tgGo.transform.SetParent(transform, false);
-                tgGo.transform.localPosition = new Vector3(0.15f, 1.18f, 0f);
-                _telegraphRing = tgGo.AddComponent<SpriteRenderer>();
-                _telegraphRing.sprite = parryGlintSprite;
-                if (additiveVfxMaterial != null) _telegraphRing.sharedMaterial = additiveVfxMaterial;
-                _telegraphRing.sortingOrder = SortingOrder.TelegraphBadges + 3;
-                _telegraphRing.enabled = false;
+                var abGo = new GameObject("AttackAlertBadge");
+                abGo.transform.SetParent(transform, false);
+                abGo.transform.localPosition = new Vector3(0f, IsMiniBoss ? 2.75f : 2.66f, 0f);
+                _alertBadge = abGo.AddComponent<SpriteRenderer>();
+                _alertBadge.sprite = attackAlertSprite;
+                _alertBadge.sortingOrder = SortingOrder.TelegraphBadges + 3;
+                _alertBadge.enabled = false;
+            }
+
+            // Flat asphalt lane indicator strictly for straight-line Riot Guard Shield Charge
+            if (enemyId == EnemyId.Guard)
+            {
+                var laneGo = new GameObject("ChargeLaneIndicator");
+                laneGo.transform.SetParent(transform, false);
+                laneGo.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+                _chargeLaneIndicator = laneGo.AddComponent<SpriteRenderer>();
+                _chargeLaneIndicator.sprite = Texture2DSpriteCache.WhiteSquare;
+                _chargeLaneIndicator.sortingOrder = SortingOrder.GroundDecals + 3;
+                _chargeLaneIndicator.enabled = false;
             }
             // DazeHalo removed in V16 (stun/daze cancelled!)
         }
@@ -502,9 +518,9 @@ namespace Luo2.Gameplay
                 if (doRedInfernal)
                     anim?.PlayAttackPose(_windupRemaining, useSecondaryPose: true, 25f, 45f);
             }
-            else if (enemyId == EnemyId.Guard && UnityEngine.Random.value < 0.45f)
+            else if (enemyId == EnemyId.Guard && ShieldIntact && UnityEngine.Random.value < 0.45f)
             {
-                // Riot Guard alternates Gold baton swing with Red Unblockable straight shield-charge!
+                // Riot Guard alternates Gold baton swing with Red Unblockable straight shield-charge (only while shield intact!)
                 ActiveTelegraph = TelegraphType.RedUnblockable;
                 _windupRemaining = CombatTuning.RedWindup;
             }
@@ -520,9 +536,14 @@ namespace Luo2.Gameplay
                     ? CombatTuning.RedWindup
                     : CombatTuning.YellowWindup;
             }
+            _windupTotal = Mathf.Max(0.1f, _windupRemaining);
+            anim?.PlayAnticipationPose(_windupRemaining,
+                ActiveTelegraph == TelegraphType.RedUnblockable ? AttackMotionStyle.SlideCharge : AttackMotionStyle.HorizontalStrike);
+            // ONE clean brief highlight pulse at start of windup (NO continuous neon red face tint!)
+            anim?.TriggerFlash(new Color(1f, 0.96f, 0.84f, 1f), 0.09f);
             UpdateTelegraphVisual();
             if (ActiveTelegraph == TelegraphType.GoldParry)
-                AudioDirector.Instance?.Play(SfxId.ParryClang, 0.28f);
+                AudioDirector.Instance?.Play(SfxId.SwingLight, 0.25f);
             else if (ActiveTelegraph == TelegraphType.RedUnblockable)
                 AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.22f);
             Chapter1StageDirector.Instance?.NotifyEnemyWindupStarted(this);
@@ -530,24 +551,47 @@ namespace Luo2.Gameplay
 
         private void UpdateTelegraphVisual()
         {
-            if (_telegraphRing == null) return;
             if (ActiveTelegraph == TelegraphType.None)
             {
-                _telegraphRing.enabled = false;
+                if (_alertBadge != null) _alertBadge.enabled = false;
+                if (_chargeLaneIndicator != null) _chargeLaneIndicator.enabled = false;
                 return;
             }
-            _telegraphRing.enabled = true;
-            bool gold = ActiveTelegraph == TelegraphType.GoldParry;
-            _telegraphRing.color = gold
-                ? new Color(1f, 0.84f, 0.18f, 0.96f)
-                : new Color(1f, 0.20f, 0.22f, 0.96f);
 
-            float total = gold ? CombatTuning.YellowWindup : CombatTuning.RedWindup;
-            float frac = Mathf.Clamp01(_windupRemaining / total);
-            float sc = Mathf.Lerp(0.45f, 0.25f, frac);
-            _telegraphRing.transform.localScale = Vector3.one * sc;
-            _telegraphRing.transform.localRotation = Quaternion.Euler(0f, 0f, (1f - frac) * 90f);
-            anim?.TriggerFlash(gold ? new Color(1f, 0.90f, 0.48f, 1f) : new Color(1f, 0.42f, 0.42f, 1f), 0.06f);
+            bool isHeavy = ActiveTelegraph == TelegraphType.RedUnblockable;
+            float elapsed = Mathf.Max(0f, _windupTotal - _windupRemaining);
+            float popT = Mathf.Clamp01(elapsed / 0.11f);
+            // Crisp elastic pop-in (0 -> 0.44 -> 0.36) cleanly above head/HP bar with extra breathing room
+            float badgeScale = popT < 0.65f
+                ? Mathf.Lerp(0.05f, 0.44f, popT / 0.65f)
+                : Mathf.Lerp(0.44f, 0.36f, (popT - 0.65f) / 0.35f);
+            float floatY = (IsMiniBoss ? 2.86f : 2.74f) + Mathf.Lerp(0f, 0.08f, Ease.OutCubic(popT));
+
+            if (_alertBadge != null)
+            {
+                _alertBadge.enabled = true;
+                _alertBadge.color = isHeavy
+                    ? new Color(1f, 0.30f, 0.20f, 1f)
+                    : new Color(1f, 0.84f, 0.24f, 1f);
+                _alertBadge.transform.localPosition = new Vector3(0f, floatY, 0f);
+                _alertBadge.transform.localScale = Vector3.one * badgeScale;
+                _alertBadge.transform.localRotation = Quaternion.identity;
+            }
+
+            if (_chargeLaneIndicator != null)
+            {
+                bool showLane = enemyId == EnemyId.Guard && isHeavy && ShieldIntact;
+                _chargeLaneIndicator.enabled = showLane;
+                if (showLane)
+                {
+                    int dir = anim != null ? anim.Facing : 1;
+                    float len = 4.2f;
+                    float pulse = 0.22f + 0.16f * Mathf.Clamp01(elapsed / Mathf.Max(0.1f, _windupTotal));
+                    _chargeLaneIndicator.color = new Color(0.95f, 0.22f, 0.18f, pulse);
+                    _chargeLaneIndicator.transform.localPosition = new Vector3(dir * len * 0.5f, 0.04f, 0f);
+                    _chargeLaneIndicator.transform.localScale = new Vector3(len, 0.34f, 1f);
+                }
+            }
         }
 
         private void ExecuteAttack(HeroController2D hero, int dir)
@@ -672,7 +716,9 @@ namespace Luo2.Gameplay
         {
             ActiveTelegraph = TelegraphType.None;
             _windupRemaining = 0f;
-            if (_telegraphRing != null) _telegraphRing.enabled = false;
+            if (_alertBadge != null) _alertBadge.enabled = false;
+            if (_chargeLaneIndicator != null) _chargeLaneIndicator.enabled = false;
+            anim?.CancelAnticipation();
             CombatTokenPool.Release(this);
         }
 

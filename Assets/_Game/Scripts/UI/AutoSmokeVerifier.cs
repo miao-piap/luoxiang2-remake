@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV18");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV19");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -172,6 +172,24 @@ namespace Luo2.UI
             var sg = stage.TutorialShieldGuard;
             active.TeleportTo(new Vector3(sg.transform.position.x - 1.35f, sg.transform.position.y, 0f));
             active.anim?.SetFacing(1);
+            // V19 Clean Enemy Attack Windup Check (no TelegraphFlash star, no neon red face tint, crisp comic "!" above head)
+            bool noOldStar = sg != null && sg.transform.Find("TelegraphFlash") == null;
+            Transform alertTf = sg != null ? sg.transform.Find("AttackAlertBadge") : null;
+            bool alertExists = alertTf != null;
+            float waitWindup = 0f;
+            while (waitWindup < 2.2f && sg != null && sg.ActiveTelegraph == TelegraphType.None)
+            {
+                waitWindup += Time.deltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.14f);
+            var alertSr = alertTf != null ? alertTf.GetComponent<SpriteRenderer>() : null;
+            bool alertShown = sg != null && sg.ActiveTelegraph != TelegraphType.None && alertSr != null && alertSr.enabled;
+            bool noNeonRedTint = sg != null && sg.anim != null && sg.anim.bodyRenderer != null && sg.anim.bodyRenderer.color.g >= 0.80f;
+            AssertCheck("V19 Clean Attack Telegraph (Comic !, No Spinning Star, No Red Tint)",
+                noOldStar && alertExists && alertShown && noNeonRedTint,
+                $"noStar={noOldStar} exists={alertExists} shown={alertShown} noRed={noNeonRedTint} type={sg?.ActiveTelegraph} col={sg?.anim?.bodyRenderer?.color}");
+            yield return CapturePng("v19_01_clean_enemy_windup_telegraph.png");
             input.ScriptAttack();
             yield return new WaitForSecondsRealtime(0.32f);
             bool xiaBlocked = sg != null && Mathf.Approximately(sg.ShieldHp, 100f);
@@ -292,8 +310,8 @@ namespace Luo2.UI
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V18 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v18_report.txt"), summary);
+            string summary = $"VERIFY V19 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v19_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

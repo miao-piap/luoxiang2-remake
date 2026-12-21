@@ -96,3 +96,10 @@
 ## 九、V18 实装持盾保安·破盾后（无盾）8 帧一体立绘（2026-12-21）
 
 - [x] ~~**1. 实装 `GuardBroken` 8 帧无盾动作表**~~ — 通过 2D 连通域提取全部 8 帧（无白边、无裁切、统一缩放对齐原 `guard_idle.png` `412px` 身高、脚底 `y=496`）；破盾瞬间真实切换为无盾形态 `guardbroken_idle`（`8 PASS, 0 FAIL`，目检 [v18_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV18/v18_01_guard_shield_broken_form.png)）。
+
+---
+
+## 十、V19 攻击预警重构：移除旋转星芒与红脸染光，改为头顶漫画 `!` + 蓄力后撤 + 盾冲地面导引（2026-12-21）
+
+- [x] ~~**1. 删除碍眼旋转星芒 `TelegraphFlash` 与持续红脸染光**~~ — 完全移除身体正中的巨大旋转红/金四角星与连续红脸闪烁（`noStar=True noRed=True col=RGBA(1,1,1,1)`）。
+- [x] ~~**2. 重做更自然易读的攻击前摇表现**~~ — 新增头顶粗黑描边漫画 `!` 弹跳图标（`vfx_attack_alert.png`，普攻琥珀金 / 重击或盾冲猩红橙，不遮挡人物）、物理后撤弯腰蓄力及尾段轻颤（`CharacterAnimator2D.PlayAnticipationPose`），以及仅在持盾保安发起直线盾冲时贴地显示的淡红方向带（`9 PASS, 0 FAIL`，目检 [v19_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV19/v19_01_clean_enemy_windup_telegraph.png)）。
