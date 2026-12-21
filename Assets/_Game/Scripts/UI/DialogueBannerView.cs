@@ -16,10 +16,13 @@ namespace Luo2.UI
 
         [Header("Dialogue Banner")]
         public GameObject dialogueRoot;
+        public GameObject speakerFrameRoot;
         public Image speakerPortraitImg;
+        public RectTransform dialogueTextBlockRect;
         public Text speakerNameText;
         public Text dialogueBodyText;
         public Text dialogueSkipText;
+        public Graphic dialogueContinueStar;
         public Button tutorialClickCatcherButton;
         public Sprite luoPortrait;
         public Sprite luoRagePortrait;
@@ -49,6 +52,7 @@ namespace Luo2.UI
         public Image screenFadeOverlay;
 
         public bool IsBossCardVisible => bossCardRoot != null && bossCardRoot.activeSelf;
+        public bool IsDialogueVisible => dialogueRoot != null && dialogueRoot.activeSelf;
         public bool IsMandatoryDialogueActive { get; private set; }
 
         private float _dialogueTimer;
@@ -174,6 +178,18 @@ namespace Luo2.UI
                 }
                 speakerPortraitImg.sprite = sp;
                 speakerPortraitImg.enabled = sp != null;
+                if (speakerFrameRoot != null) speakerFrameRoot.SetActive(sp != null);
+                if (dialogueTextBlockRect != null)
+                {
+                    float leftOffset = sp != null ? 120f : 0f;
+                    dialogueTextBlockRect.offsetMin = new Vector2(leftOffset, dialogueTextBlockRect.offsetMin.y);
+                }
+            }
+            else if (speakerFrameRoot != null)
+            {
+                speakerFrameRoot.SetActive(false);
+                if (dialogueTextBlockRect != null)
+                    dialogueTextBlockRect.offsetMin = new Vector2(0f, dialogueTextBlockRect.offsetMin.y);
             }
 
             if (isMandatory)
@@ -294,6 +310,12 @@ namespace Luo2.UI
 
             if (dialogueRoot != null && dialogueRoot.activeSelf)
             {
+                if (dialogueContinueStar != null)
+                {
+                    Color sc = dialogueContinueStar.color;
+                    sc.a = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 5.2f);
+                    dialogueContinueStar.color = sc;
+                }
                 if (IsMandatoryDialogueActive)
                 {
                     // Mandatory tutorial: freeze until player explicitly presses Space/Enter/J or clicks!

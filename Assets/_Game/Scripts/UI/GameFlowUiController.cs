@@ -38,6 +38,12 @@ namespace Luo2.UI
 
         [Header("Pause Panel")]
         public GameObject pausePanel;
+        public Image pauseHeroPortraitImg;
+        public Text pauseHeroNameText;
+        public Text pauseLocationText;
+        public Sprite luoPortrait;
+        public Sprite luoRagePortrait;
+        public Sprite xiaPortrait;
         public Text pauseTitleText;
         public Button resumeButton;
         public Text resumeBtnText;
@@ -59,14 +65,17 @@ namespace Luo2.UI
         public Text settingsTitleText;
         public Button bgmVolButton;
         public Text bgmVolBtnText;
+        public Image bgmVolFillImg;
         public Button sfxVolButton;
         public Text sfxVolBtnText;
+        public Image sfxVolFillImg;
         public Button displayModeButton;
         public Text displayModeBtnText;
         public Button settingsTouchButton;
         public Text settingsTouchBtnText;
         public Button settingsBackButton;
         public Text settingsBackBtnText;
+        public Button settingsCloseButton;
 
         [Header("Save Slots Panel (3 Persistent Slots)")]
         public GameObject saveSlotsPanel;
@@ -80,6 +89,7 @@ namespace Luo2.UI
         public Text[] slotDelBtnTexts;
         public Button saveSlotsBackButton;
         public Text saveSlotsBackBtnText;
+        public Button saveSlotsCloseButton;
 
         [Header("Defeat Panel")]
         public GameObject defeatPanel;
@@ -130,8 +140,10 @@ namespace Luo2.UI
             displayModeButton?.onClick.AddListener(OnClickToggleDisplayMode);
             settingsTouchButton?.onClick.AddListener(OnClickToggleTouch);
             settingsBackButton?.onClick.AddListener(OnClickSubPanelBack);
+            settingsCloseButton?.onClick.AddListener(OnClickSubPanelBack);
 
             saveSlotsBackButton?.onClick.AddListener(OnClickSubPanelBack);
+            saveSlotsCloseButton?.onClick.AddListener(OnClickSubPanelBack);
             for (int i = 0; i < 3; i++)
             {
                 int slotIdx = i;
@@ -291,6 +303,9 @@ namespace Luo2.UI
         public void ShowPauseScreen()
         {
             AudioDirector.Instance?.Play(SfxId.UiCancel);
+            if (hudRoot != null) hudRoot.SetActive(false);
+            if (touchControls != null && touchControls.touchLayerRoot != null)
+                touchControls.touchLayerRoot.SetActive(false);
             SetActivePanel(pausePanel);
             GameFeelDirector.Instance?.SetMenuPause(true);
             RefreshAllLabels();
@@ -300,6 +315,7 @@ namespace Luo2.UI
         {
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
             SetActivePanel(null);
+            if (hudRoot != null) hudRoot.SetActive(true);
             GameFeelDirector.Instance?.SetMenuPause(false);
             touchControls?.RefreshVisibility();
         }
@@ -438,12 +454,22 @@ namespace Luo2.UI
                 if (slotLoadButtons != null && i < slotLoadButtons.Length && slotLoadButtons[i] != null)
                     slotLoadButtons[i].interactable = occ;
                 if (slotLoadBtnTexts != null && i < slotLoadBtnTexts.Length && slotLoadBtnTexts[i] != null)
+                {
                     slotLoadBtnTexts[i].text = Loc.Get("btn_slot_load");
+                    slotLoadBtnTexts[i].color = occ
+                        ? new Color(0.36f, 0.87f, 0.99f, 1f)
+                        : new Color(0.55f, 0.62f, 0.72f, 0.48f);
+                }
 
                 if (slotDelButtons != null && i < slotDelButtons.Length && slotDelButtons[i] != null)
                     slotDelButtons[i].interactable = occ;
                 if (slotDelBtnTexts != null && i < slotDelBtnTexts.Length && slotDelBtnTexts[i] != null)
+                {
                     slotDelBtnTexts[i].text = Loc.Get("btn_slot_del");
+                    slotDelBtnTexts[i].color = occ
+                        ? new Color(0.96f, 0.60f, 0.56f, 1f)
+                        : new Color(0.68f, 0.54f, 0.54f, 0.45f);
+                }
             }
         }
 
@@ -467,6 +493,19 @@ namespace Luo2.UI
             SetText(titleQuitBtnText, Loc.Get("btn_quit"));
 
             SetText(pauseTitleText, Loc.Get("pause_title"));
+            var party = HeroPartyDirector.Instance;
+            if (party != null)
+            {
+                bool isLuo = party.ActiveHeroId == HeroId.Luo;
+                if (pauseHeroPortraitImg != null)
+                    pauseHeroPortraitImg.sprite = isLuo
+                        ? ((party.IsLuoRedHot && luoRagePortrait != null) ? luoRagePortrait : luoPortrait)
+                        : xiaPortrait;
+                SetText(pauseHeroNameText, Loc.HeroName(party.ActiveHeroId, party.IsActiveHeroTransformed));
+            }
+            var stage = Chapter1StageDirector.Instance;
+            if (stage != null)
+                SetText(pauseLocationText, Loc.Get(stage.InExteriorGateZone ? "loc_gate_out" : "loc_village_in"));
             SetText(resumeBtnText, Loc.Get("btn_resume"));
             SetText(pauseRestartBtnText, Loc.Get("btn_restart"));
             SetText(pauseSettingsBtnText, Loc.Get("btn_settings"));
@@ -474,10 +513,14 @@ namespace Luo2.UI
             SetText(pauseQuitBtnText, Loc.Get("btn_quit"));
 
             SetText(settingsTitleText, Loc.Get("settings_title"));
-            SetText(bgmVolBtnText, $"{Loc.Get("set_bgm")}：{Mathf.RoundToInt(SaveService.Data.bgmVolume * 100f)}%");
-            SetText(sfxVolBtnText, $"{Loc.Get("set_sfx")}：{Mathf.RoundToInt(SaveService.Data.sfxVolume * 100f)}%");
-            SetText(displayModeBtnText, Loc.Get(isFull ? "set_display_full" : "set_display_win"));
-            SetText(settingsTouchBtnText, touchLabel);
+            int bgmPct = Mathf.RoundToInt(SaveService.Data.bgmVolume * 100f);
+            int sfxPct = Mathf.RoundToInt(SaveService.Data.sfxVolume * 100f);
+            SetText(bgmVolBtnText, $"{bgmPct}%");
+            SetText(sfxVolBtnText, $"{sfxPct}%");
+            if (bgmVolFillImg != null) bgmVolFillImg.fillAmount = Mathf.Clamp01(SaveService.Data.bgmVolume);
+            if (sfxVolFillImg != null) sfxVolFillImg.fillAmount = Mathf.Clamp01(SaveService.Data.sfxVolume);
+            SetText(displayModeBtnText, Loc.IsZh ? (isFull ? "全屏" : "窗口") : (isFull ? "FULLSCREEN" : "WINDOWED"));
+            SetText(settingsTouchBtnText, Loc.IsZh ? (touchOn ? "开启" : "关闭") : (touchOn ? "ON" : "OFF"));
             SetText(settingsBackBtnText, Loc.Get("btn_back"));
 
             SetText(saveSlotsTitleText, Loc.Get("saves_title"));

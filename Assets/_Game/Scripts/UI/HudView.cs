@@ -6,9 +6,12 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// Pure uGUI HUD (1920x1080 CanvasScaler + SafeAreaFitter):
-    /// Shows Active Hero + Standby Partner, Single Weapon Slot + per-hero live Moveset Style Tag,
-    /// Style Rank Badge (C -> SSS), Boss HP & Poise Banner at top-center, and contextual hints!
+    /// V22 Genshin Impact × Honkai: Star Rail inspired HUD:
+    /// - Top-left: Circular menu/pause medallion + zone ribbon.
+    /// - Top-center: Sleek borderless boss HP bar + transient callout ribbon.
+    /// - Bottom-center: Active character name, emerald HP bar & cyan stamina/dodge bar (auto-hides during dialogue).
+    /// - Right-center: Vertical party roster (Xia / Luo) with circular masked portraits, live HP & [Tab] swap badge.
+    /// - Bottom-right: Desktop medallion action dock (Potion [Q], Dodge [K], Attack [J]) hidden when Touch UI is visible.
     /// </summary>
     public sealed class HudView : MonoBehaviour
     {
@@ -16,62 +19,62 @@ namespace Luo2.UI
         public Sprite luoPortrait;
         public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
-        public Sprite hammerSprite;
-        public Sprite wrenchSprite;
-        public Sprite pistolSprite;
-        public Sprite fistsIconSprite;
 
-        [Header("Top-Left Party Widgets")]
-        public Image activePortraitImg;
+        [Header("Top-Left Nav & Zone")]
+        public Button pauseButton;
+        public Text locationNameText;
+
+        [Header("Bottom-Center Active Vitality")]
+        public GameObject activeVitalsRoot;
         public Text activeHeroNameText;
         public Image hpGhostFillImg;
         public Image hpFillImg;
         public Text hpNumberText;
+        public GameObject dashBarRoot;
         public Image[] dashChargeImgs;
-        public Image traitFillImg;
-        public Text traitLabelText;
-        public Image ultFillImg;
-        public Text ultLabelText;
 
-        public GameObject standbyPartnerRoot;
-        public Image standbyPortraitImg;
-        public Image swapCooldownOverlay;
-        public Image chainPulseBorder;
-        public Image[] assistPointImgs;
-        public GameObject traitBarRoot;
-        public GameObject ultBarRoot;
+        [Header("Right-Center Party Roster (Row 0 = Xia, Row 1 = Luo)")]
+        public GameObject partyListRoot;
+        public Button[] partyRowButtons;
+        public Image[] partyPortraits;
+        public Image[] partyRingBorders;
+        public GameObject[] partyActiveMarkers;
+        public Text[] partyNameTexts;
+        public Image[] partyHpFillImgs;
+        public Image[] partySwapCdOverlays;
+        public GameObject[] partyTabKeyBadges;
 
-        [Header("Top-Right Single Weapon Slot & Potion Slot")]
-        public GameObject weaponSlotRoot;
-        public Image weaponIconImg;
-        public Text weaponNameText;
-        public Text movesetSummaryText;
-        public GameObject weaponCycleBadge;
-        public GameObject ammoBarRoot;
-        public Text ammoCountText;
+        [Header("Bottom-Right Desktop Medallion Action Dock")]
+        public TouchControlsView touchControlsRef;
+        public GameObject desktopActionDockRoot;
         public GameObject potionSlotRoot;
         public Image potionIconImg;
         public Text potionCountText;
         public Button potionHudButton;
-        public Button pauseButton;
+        public GameObject dodgeSkillRoot;
+        public Image dodgeCdOverlay;
+        public GameObject attackSkillRoot;
 
-        [Header("Top-Center Sub-Stage, Boss Bar & Counter")]
-        public Text subStageText;
+        [Header("Top-Center Boss Bar & Callout")]
         public GameObject bossBarRoot;
         public Text bossNameText;
+        public Image bossHpGhostFillImg;
         public Image bossHpFillImg;
-        public Image bossPoiseFillImg;
-        public GameObject patrolCounterRoot;
-        public Text enemiesLeftText;
-
-        [Header("Style Rank, Combo & Callouts")]
-        public Text styleRankText;
-        public Text comboText;
+        public GameObject calloutRoot;
         public Text calloutText;
-        public Text hintText;
+        // Kept null for AutoSmokeVerifier compatibility (legacy combo counter permanently removed)
+        public Text comboText;
 
         private float _ghostHpFrac = 1f;
+        private float _bossGhostHpFrac = 1f;
         private float _calloutTimer;
+
+        private static readonly Color ActiveRingColor = new Color(0.94f, 0.84f, 0.54f, 1f);
+        private static readonly Color StandbyRingColor = new Color(0.66f, 0.72f, 0.84f, 0.65f);
+        private static readonly Color ActiveNameColor = new Color(0.96f, 0.94f, 0.86f, 1f);
+        private static readonly Color StandbyNameColor = new Color(0.82f, 0.86f, 0.92f, 0.88f);
+        private static readonly Color HealthyHpColor = new Color(0.52f, 0.88f, 0.32f, 1f);
+        private static readonly Color LowHpColor = new Color(0.91f, 0.33f, 0.31f, 1f);
 
         private void Start()
         {
@@ -82,6 +85,21 @@ namespace Luo2.UI
                 pauseButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchPause());
             if (potionHudButton != null)
                 potionHudButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchHealPotion());
+
+            if (partyRowButtons != null)
+            {
+                for (int i = 0; i < partyRowButtons.Length; i++)
+                {
+                    if (partyRowButtons[i] == null) continue;
+                    HeroId targetHero = i == 0 ? HeroId.Xia : HeroId.Luo;
+                    partyRowButtons[i].onClick.AddListener(() =>
+                    {
+                        var p = HeroPartyDirector.Instance;
+                        if (p != null && p.PartnerSwapUnlocked && p.ActiveHeroId != targetHero)
+                            InputIntentSource.Instance?.TouchSwap();
+                    });
+                }
+            }
         }
 
         private void OnDestroy()
@@ -93,13 +111,13 @@ namespace Luo2.UI
         public void ShowCallout(string message, Color color)
         {
             if (calloutText == null) return;
-            // Presentation Mutex: never overlap transient callout on top of Boss Title Card!
             if (DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsBossCardVisible)
                 return;
             calloutText.text = message;
             calloutText.color = color;
-            calloutText.gameObject.SetActive(true);
-            _calloutTimer = 1.65f;
+            if (calloutRoot != null) calloutRoot.SetActive(true);
+            else calloutText.gameObject.SetActive(true);
+            _calloutTimer = 1.75f;
         }
 
         private void LateUpdate()
@@ -107,13 +125,16 @@ namespace Luo2.UI
             var party = HeroPartyDirector.Instance;
             if (party == null) return;
 
-            bool isLuo = party.ActiveHeroId == HeroId.Luo;
-            Sprite luoCurrentPort = (party.IsLuoRedHot && luoRagePortrait != null) ? luoRagePortrait : luoPortrait;
-            if (activePortraitImg != null)
-                activePortraitImg.sprite = isLuo ? luoCurrentPort : xiaPortrait;
-            if (standbyPortraitImg != null)
-                standbyPortraitImg.sprite = isLuo ? xiaPortrait : luoCurrentPort;
+            var stage = Chapter1StageDirector.Instance;
+            if (locationNameText != null && stage != null)
+                locationNameText.text = Loc.Get(stage.InExteriorGateZone ? "loc_gate_out" : "loc_village_in");
 
+            // Hide bottom-center active vitals while Genshin borderless dialogue scrim is showing
+            bool dialogueOpen = DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsDialogueVisible;
+            if (activeVitalsRoot != null)
+                activeVitalsRoot.SetActive(!dialogueOpen);
+
+            // Active hero vitals
             if (activeHeroNameText != null)
                 activeHeroNameText.text = Loc.HeroName(party.ActiveHeroId, party.IsActiveHeroTransformed);
 
@@ -124,9 +145,7 @@ namespace Luo2.UI
             if (hpFillImg != null)
             {
                 hpFillImg.fillAmount = hpFrac;
-                hpFillImg.color = hpFrac < 0.3f
-                    ? new Color(0.95f, 0.32f, 0.30f)
-                    : new Color(0.24f, 0.86f, 0.48f);
+                hpFillImg.color = hpFrac < 0.30f ? LowHpColor : HealthyHpColor;
             }
             if (hpGhostFillImg != null)
                 hpGhostFillImg.fillAmount = _ghostHpFrac;
@@ -135,6 +154,8 @@ namespace Luo2.UI
                 hpNumberText.text = $"{Mathf.CeilToInt(party.ActiveHp)} / {Mathf.RoundToInt(party.ActiveMaxHp)}";
 
             float dashFill = party.ActiveHero != null ? party.ActiveHero.DashChargeFill01 : 1f;
+            if (dashBarRoot != null)
+                dashBarRoot.SetActive(party.AttackAndDodgeUnlocked);
             if (dashChargeImgs != null)
             {
                 for (int i = 0; i < dashChargeImgs.Length; i++)
@@ -145,82 +166,107 @@ namespace Luo2.UI
                     dashChargeImgs[i].fillMethod = Image.FillMethod.Horizontal;
                     dashChargeImgs[i].fillAmount = i == 0 ? dashFill : 0f;
                     dashChargeImgs[i].color = dashFill >= 0.999f
-                        ? new Color(0.35f, 0.90f, 1f, 0.96f)
-                        : new Color(0.36f, 0.56f, 0.68f, 0.78f);
+                        ? new Color(0.36f, 0.87f, 0.99f, 0.98f)
+                        : new Color(0.32f, 0.62f, 0.78f, 0.82f);
                 }
             }
 
-            // V15 Clean HUD: Extra mechanic bars & weapon slot hidden until re-introduced by client!
-            if (traitBarRoot != null) traitBarRoot.SetActive(false);
-            if (ultBarRoot != null) ultBarRoot.SetActive(false);
-            if (standbyPartnerRoot != null) standbyPartnerRoot.SetActive(party.PartnerSwapUnlocked);
-            if (weaponSlotRoot != null) weaponSlotRoot.SetActive(false);
-            if (weaponCycleBadge != null) weaponCycleBadge.SetActive(false);
-            if (ammoBarRoot != null) ammoBarRoot.SetActive(false);
-            if (chainPulseBorder != null) chainPulseBorder.gameObject.SetActive(false);
-            if (assistPointImgs != null)
+            // Right-Center Genshin Vertical Party Roster (Row 0 = Xia, Row 1 = Luo)
+            if (partyListRoot != null)
             {
-                for (int i = 0; i < assistPointImgs.Length; i++)
-                    if (assistPointImgs[i] != null) assistPointImgs[i].gameObject.SetActive(false);
+                partyListRoot.SetActive(party.PartnerSwapUnlocked);
+                if (party.PartnerSwapUnlocked)
+                {
+                    Sprite luoPort = (party.IsLuoRedHot && luoRagePortrait != null) ? luoRagePortrait : luoPortrait;
+                    UpdatePartyRow(0, HeroId.Xia, xiaPortrait, party.XiaHp / Mathf.Max(1f, party.XiaMaxHp),
+                        party.ActiveHeroId == HeroId.Xia, party.SwapCooldownRatio, false);
+                    UpdatePartyRow(1, HeroId.Luo, luoPort, party.LuoHp / Mathf.Max(1f, party.LuoMaxHp),
+                        party.ActiveHeroId == HeroId.Luo, party.SwapCooldownRatio, party.IsLuoRedHot);
+                }
             }
 
-            if (swapCooldownOverlay != null)
-                swapCooldownOverlay.fillAmount = party.SwapCooldownRatio;
+            // Bottom-Right Desktop Medallion Dock (auto-hide when Touch UI overlay is active)
+            bool touchActive = touchControlsRef != null
+                               && touchControlsRef.touchLayerRoot != null
+                               && touchControlsRef.touchLayerRoot.activeSelf;
+            if (desktopActionDockRoot != null)
+                desktopActionDockRoot.SetActive(!touchActive && !dialogueOpen);
 
-            // Potion Counter Slot (top-right next to Pause, shown once unlocked!)
             if (potionSlotRoot != null)
             {
                 potionSlotRoot.SetActive(party.PotionUnlocked);
                 if (party.PotionUnlocked)
                 {
                     if (potionCountText != null)
-                        potionCountText.text = $"[Q] x{party.PotionCount}";
+                        potionCountText.text = $"x{party.PotionCount}";
                     if (potionIconImg != null)
-                        potionIconImg.color = party.PotionCount > 0 ? Color.white : new Color(0.45f, 0.45f, 0.48f, 0.65f);
+                        potionIconImg.color = party.PotionCount > 0 ? Color.white : new Color(0.45f, 0.48f, 0.54f, 0.62f);
                 }
             }
+            if (dodgeSkillRoot != null)
+                dodgeSkillRoot.SetActive(party.AttackAndDodgeUnlocked);
+            if (dodgeCdOverlay != null)
+                dodgeCdOverlay.fillAmount = Mathf.Clamp01(1f - dashFill);
+            if (attackSkillRoot != null)
+                attackSkillRoot.SetActive(party.AttackAndDodgeUnlocked);
 
-            // Top-right Style Rank Letters permanently removed per client specification!
-            if (styleRankText != null)
-                styleRankText.gameObject.SetActive(false);
-
-            if (comboText != null)
-                comboText.gameObject.SetActive(false); // Permanently removed per client spec (V17)
-
+            // Callout timer
             if (_calloutTimer > 0f)
             {
                 _calloutTimer -= Time.unscaledDeltaTime;
-                if (_calloutTimer <= 0f && calloutText != null)
-                    calloutText.gameObject.SetActive(false);
+                if (_calloutTimer <= 0f)
+                {
+                    if (calloutRoot != null) calloutRoot.SetActive(false);
+                    else if (calloutText != null) calloutText.gameObject.SetActive(false);
+                }
             }
 
-            // Top-Center Sub-Stage Banner, Boss Bar vs Patrol Counter
-            var stage = Chapter1StageDirector.Instance;
+            // Top-Center Boss Bar
             if (stage != null)
             {
-                if (subStageText != null)
-                    subStageText.gameObject.SetActive(false); // Permanently removed per client spec!
-
-                if (hintText != null)
-                    hintText.text = "";
-
                 bool bossUp = stage.IsBossActive && stage.ActiveBoss != null;
                 if (bossBarRoot != null)
                     bossBarRoot.SetActive(bossUp);
-                if (patrolCounterRoot != null)
-                    patrolCounterRoot.SetActive(false);
-                if (enemiesLeftText != null)
-                    enemiesLeftText.gameObject.SetActive(false);
-
                 if (bossUp)
                 {
                     var b = stage.ActiveBoss;
+                    float bossFrac = Mathf.Clamp01(b.Hp / Mathf.Max(1f, b.MaxHp));
+                    _bossGhostHpFrac = Mathf.MoveTowards(_bossGhostHpFrac, bossFrac, Time.unscaledDeltaTime * 0.45f);
+                    if (_bossGhostHpFrac < bossFrac) _bossGhostHpFrac = bossFrac;
                     if (bossNameText != null) bossNameText.text = Loc.Get("boss_wushurui");
-                    if (bossHpFillImg != null) bossHpFillImg.fillAmount = Mathf.Clamp01(b.Hp / Mathf.Max(1f, b.MaxHp));
-                    if (bossPoiseFillImg != null && bossPoiseFillImg.transform.parent != null)
-                        bossPoiseFillImg.transform.parent.gameObject.SetActive(false);
+                    if (bossHpFillImg != null) bossHpFillImg.fillAmount = bossFrac;
+                    if (bossHpGhostFillImg != null) bossHpGhostFillImg.fillAmount = _bossGhostHpFrac;
                 }
             }
+        }
+
+        private void UpdatePartyRow(int index, HeroId heroId, Sprite portrait, float hpFrac,
+            bool isActive, float swapCdRatio, bool traitActive)
+        {
+            if (partyPortraits != null && index < partyPortraits.Length && partyPortraits[index] != null)
+            {
+                partyPortraits[index].sprite = portrait;
+                partyPortraits[index].color = isActive ? Color.white : new Color(0.84f, 0.88f, 0.94f, 0.92f);
+            }
+            if (partyRingBorders != null && index < partyRingBorders.Length && partyRingBorders[index] != null)
+                partyRingBorders[index].color = isActive ? ActiveRingColor : StandbyRingColor;
+            if (partyActiveMarkers != null && index < partyActiveMarkers.Length && partyActiveMarkers[index] != null)
+                partyActiveMarkers[index].SetActive(isActive);
+            if (partyNameTexts != null && index < partyNameTexts.Length && partyNameTexts[index] != null)
+            {
+                partyNameTexts[index].text = Loc.HeroName(heroId, traitActive);
+                partyNameTexts[index].color = isActive ? ActiveNameColor : StandbyNameColor;
+            }
+            if (partyHpFillImgs != null && index < partyHpFillImgs.Length && partyHpFillImgs[index] != null)
+            {
+                float c = Mathf.Clamp01(hpFrac);
+                partyHpFillImgs[index].fillAmount = c;
+                partyHpFillImgs[index].color = c < 0.30f ? LowHpColor : HealthyHpColor;
+            }
+            if (partySwapCdOverlays != null && index < partySwapCdOverlays.Length && partySwapCdOverlays[index] != null)
+                partySwapCdOverlays[index].fillAmount = isActive ? 0f : swapCdRatio;
+            if (partyTabKeyBadges != null && index < partyTabKeyBadges.Length && partyTabKeyBadges[index] != null)
+                partyTabKeyBadges[index].SetActive(!isActive);
         }
     }
 }

@@ -117,8 +117,8 @@ namespace Luo2.UI
                 {
                     potionPad.gameObject.SetActive(party.PotionUnlocked);
                     Color c = party.PotionCount > 0
-                        ? new Color(0.18f, 0.66f, 0.36f, 0.86f)
-                        : new Color(0.28f, 0.30f, 0.32f, 0.65f);
+                        ? new Color(0.14f, 0.24f, 0.22f, 0.88f)
+                        : new Color(0.12f, 0.14f, 0.20f, 0.65f);
                     potionPad.idleColor = c;
                     if (potionPad.backgroundImg != null) potionPad.backgroundImg.color = c;
                 }

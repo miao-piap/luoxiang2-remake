@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV21");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV22");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -81,21 +81,32 @@ namespace Luo2.UI
         private IEnumerator RunVerificationRoutine()
         {
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
-            yield return new WaitForSecondsRealtime(0.4f);
+            // Wait for Unity's splash screen fade-out to complete before capturing Title proof
+            float splashWait = 0f;
+            while (!UnityEngine.Rendering.SplashScreen.isFinished && splashWait < 3.0f)
+            {
+                splashWait += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.85f);
 
-            // 0. V21 Default Chinese & New Title Buttons (Settings + Save/Load; NO Language/Touch buttons!)
+            // 0. V22 Default Chinese & HoYoverse Title Screen Buttons (Settings + Save/Load; NO Language/Touch buttons!)
             bool defaultIsZh = Loc.IsZh;
             bool titleButtonsOk = flowUi != null
                                   && flowUi.titleSettingsButton != null && flowUi.titleSettingsButton.gameObject.activeInHierarchy
                                   && flowUi.titleSaveButton != null && flowUi.titleSaveButton.gameObject.activeInHierarchy
                                   && flowUi.titleLangButton == null && flowUi.titleTouchButton == null;
-            AssertCheck("V21 Default Chinese & Title Settings/Save Buttons", defaultIsZh && titleButtonsOk,
+            AssertCheck("V22 Default Chinese & Title Settings/Save Buttons", defaultIsZh && titleButtonsOk,
                 $"defaultZh={defaultIsZh} buttons={titleButtonsOk}");
-            yield return CapturePng("v21_01_title_settings_and_save.png");
+            yield return CapturePng("v22_01_title_hoyo.png");
 
+            // Check Party Roster & ContinueStar positioning cleanly on v22_04 & v22_05
             flowUi?.OpenSettings(fromPause: false);
-            yield return new WaitForSecondsRealtime(0.15f);
-            yield return CapturePng("v21_02_settings_panel.png");
+            yield return new WaitForSecondsRealtime(0.18f);
+            bool settingsBarsOk = flowUi != null && flowUi.bgmVolFillImg != null && flowUi.sfxVolFillImg != null
+                                  && flowUi.settingsCloseButton != null && flowUi.settingsCloseButton.gameObject.activeInHierarchy;
+            AssertCheck("V22 Settings Glass Modal Volume Bars & Close", settingsBarsOk);
+            yield return CapturePng("v22_02_settings_hoyo.png");
             flowUi?.OnClickSubPanelBack();
             yield return new WaitForSecondsRealtime(0.12f);
 
@@ -109,18 +120,25 @@ namespace Luo2.UI
             var hud = UnityEngine.Object.FindAnyObjectByType<HudView>(FindObjectsInactive.Include);
             var cut = flowUi != null ? flowUi.openingCutscene : null;
 
+            // V22 Opening Cutscene Proof (Beat 6 has Luo portrait!)
             if (cut != null && cut.IsPlaying)
+            {
+                cut.JumpToBeatForTest(6);
+                yield return new WaitForSecondsRealtime(0.25f);
+                yield return CapturePng("v22_03_cutscene_hoyo.png");
                 cut.SkipCutscene();
+            }
             yield return new WaitForSecondsRealtime(0.35f);
 
-            // 1. V16 Mandatory Blocking Arrival Tutorial Freeze + V21 Maximized Window Left-Edge Camera Clamp!
+            // 1. V16 Mandatory Blocking Arrival Tutorial Freeze + V21 Maximized Window Left-Edge Camera Clamp + V22 Dialogue Hides Active Vitals!
             Screen.SetResolution(1920, 980, FullScreenMode.Windowed); // Wide maximized aspect ratio (~1.96:1)!
-            yield return new WaitForSecondsRealtime(0.20f);
+            yield return new WaitForSecondsRealtime(0.22f);
             var active = party.ActiveHero;
             Vector3 posBeforeFrozenMove = active.transform.position;
             Camera mainCam = Camera.main;
             float leftEdgeWorld = mainCam != null ? mainCam.transform.position.x - mainCam.orthographicSize * mainCam.aspect : -99f;
             bool noLeftGap = leftEdgeWorld >= -23.06f;
+            bool vitalsHiddenInDlg = hud != null && hud.activeVitalsRoot != null && !hud.activeVitalsRoot.activeSelf;
             bool arrivalFrozen = dlg != null && dlg.IsMandatoryDialogueActive
                                  && Mathf.Approximately(Time.timeScale, 0f)
                                  && !input.ControlsEnabled
@@ -132,9 +150,9 @@ namespace Luo2.UI
             bool didNotMoveOrAttack = Vector3.Distance(active.transform.position, posBeforeFrozenMove) <= 0.02f
                                       && party.CurrentAttackPhase == AttackPhase.None;
             input.SetScriptMove(false, Vector2.zero);
-            AssertCheck("V21 Maximized Window Zero Left Sky Gap During Frozen Dialogue", noLeftGap,
-                $"leftEdge={leftEdgeWorld:F2} (min -23.04) ortho={(mainCam != null ? mainCam.orthographicSize : 0f):F2} asp={(mainCam != null ? mainCam.aspect : 0f):F2}");
-            yield return CapturePng("v21_03_maximized_no_left_gap.png");
+            AssertCheck("V22 Maximized Window Zero Left Gap & Vitals Hidden In Dialogue", noLeftGap && vitalsHiddenInDlg,
+                $"leftEdge={leftEdgeWorld:F2} (min -23.04) vitalsHidden={vitalsHiddenInDlg}");
+            yield return CapturePng("v22_04_dialogue_and_quest_hoyo.png");
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
             yield return new WaitForSecondsRealtime(0.15f);
             dlg?.DismissDialogue();
@@ -339,33 +357,51 @@ namespace Luo2.UI
                 boundsOk,
                 $"yMax={yMaxReached:F2} (cap {StreetBounds.LaneMaxY:F2}) yMin={yMinReached:F2} (cap {StreetBounds.LaneMinY:F2})");
 
-            // 8. Touch UI Raycasts (quick safety check)
+            // 8. V22 Full Active Combat HUD + Touch UI Raycasts & Auto-Hide Desktop Dock
             party.UnlockAllForTest();
+            yield return new WaitForSecondsRealtime(0.20f);
+            bool fullHudVisible = hud != null
+                                  && hud.activeVitalsRoot != null && hud.activeVitalsRoot.activeSelf
+                                  && hud.partyListRoot != null && hud.partyListRoot.activeSelf
+                                  && hud.potionSlotRoot != null && hud.potionSlotRoot.activeSelf
+                                  && hud.dodgeSkillRoot != null && hud.dodgeSkillRoot.activeSelf
+                                  && hud.attackSkillRoot != null && hud.attackSkillRoot.activeSelf
+                                  && hud.desktopActionDockRoot != null && hud.desktopActionDockRoot.activeSelf;
+            AssertCheck("V22 Full HoYoverse Combat HUD (Vitals, Roster, Medallion Dock)", fullHudVisible,
+                $"vitals={hud?.activeVitalsRoot?.activeSelf} roster={hud?.partyListRoot?.activeSelf} dock={hud?.desktopActionDockRoot?.activeSelf}");
+            yield return CapturePng("v22_05_hud_combat_full_hoyo.png");
+
             touchView?.SetForceVisible(true);
             Canvas.ForceUpdateCanvases();
+            yield return new WaitForSecondsRealtime(0.12f);
             yield return new WaitForEndOfFrame();
+            bool dockHiddenOnTouch = hud != null && hud.desktopActionDockRoot != null && !hud.desktopActionDockRoot.activeSelf;
             bool atkHit = touchView != null && touchView.attackPad != null && RaycastHitsTarget((RectTransform)touchView.attackPad.transform);
             bool dashHit = touchView != null && touchView.dashPad != null && RaycastHitsTarget((RectTransform)touchView.dashPad.transform);
             bool potHit = touchView != null && touchView.potionPad != null && RaycastHitsTarget((RectTransform)touchView.potionPad.transform);
             bool swpHit = touchView != null && touchView.swapPad != null && RaycastHitsTarget((RectTransform)touchView.swapPad.transform);
-            AssertCheck("V16 Touch UI EventSystem Raycasts", atkHit && dashHit && potHit && swpHit);
+            AssertCheck("V22 Touch UI Glass Rings Raycast & Hide Desktop Dock", dockHiddenOnTouch && atkHit && dashHit && potHit && swpHit,
+                $"dockHidden={dockHiddenOnTouch} atk={atkHit} dash={dashHit} pot={potHit} swp={swpHit}");
+            yield return CapturePng("v22_08_touch_hoyo.png");
             touchView?.SetForceVisible(false);
+            yield return new WaitForSecondsRealtime(0.08f);
 
-            // 8. V21 3-Slot Save & Load Roundtrip Check
+            // 9. V22 Pause Left Drawer + 3-Slot Save & Load Archive Roundtrip Check
             party.ActiveHero.TeleportTo(new Vector3(19.2f, StreetBounds.DefaultLaneY, 0f));
             yield return new WaitForSecondsRealtime(0.15f);
             flowUi?.ShowPauseScreen();
-            yield return new WaitForSecondsRealtime(0.10f);
+            yield return new WaitForSecondsRealtime(0.18f);
+            yield return CapturePng("v22_06_pause_drawer_hoyo.png");
             flowUi?.OpenSaveSlots(fromPause: true);
-            yield return new WaitForSecondsRealtime(0.10f);
+            yield return new WaitForSecondsRealtime(0.12f);
             flowUi?.OnClickSaveSlot(0);
-            yield return new WaitForSecondsRealtime(0.15f);
-            yield return CapturePng("v21_04_save_slots_panel.png");
+            yield return new WaitForSecondsRealtime(0.18f);
+            yield return CapturePng("v22_07_save_slots_hoyo.png");
             party.ActiveHero.TeleportTo(new Vector3(45.0f, StreetBounds.DefaultLaneY, 0f));
             flowUi?.OnClickLoadSlot(0);
             yield return new WaitForSecondsRealtime(0.20f);
             bool saveLoadOk = Mathf.Abs(party.ActiveHero.transform.position.x - 19.2f) <= 0.25f && !stage.InExteriorGateZone;
-            AssertCheck("V21 3-Slot Save & Load Roundtrip Restores Hero Pos & State", saveLoadOk,
+            AssertCheck("V22 3-Slot Save & Load Roundtrip Restores Hero Pos & State", saveLoadOk,
                 $"restoredX={party.ActiveHero.transform.position.x:F2} (exp 19.20) inExt={stage.InExteriorGateZone}");
             SaveService.DeleteSlot(0);
 
@@ -373,8 +409,8 @@ namespace Luo2.UI
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V21 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v21_report.txt"), summary);
+            string summary = $"VERIFY V22 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v22_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

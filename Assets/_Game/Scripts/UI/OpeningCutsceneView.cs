@@ -92,6 +92,7 @@ namespace Luo2.UI
         public Text speakerNameText;
         public Text bodyText;
         public Text continuePromptText;
+        public Graphic continueStarGraphic;
 
         public bool IsPlaying { get; private set; }
         public int CurrentBeatIndex { get; private set; }
@@ -145,6 +146,13 @@ namespace Luo2.UI
         public void AdvanceOrFinishTyping()
         {
             if (!IsPlaying) return;
+            if (continueStarGraphic != null)
+            {
+                Color sc = continueStarGraphic.color;
+                sc.a = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 5.2f);
+                continueStarGraphic.color = sc;
+            }
+
             if (!_isFullyTyped)
             {
                 _isFullyTyped = true;
@@ -223,14 +231,14 @@ namespace Luo2.UI
                 speakerPortraitImg.sprite = spkSpr;
                 speakerPortraitImg.enabled = spkSpr != null;
             }
-            float textLeft = spkSpr != null ? 174f : 52f;
-            float bodyWidth = spkSpr != null ? 1240f : 1362f;
+            float textLeft = spkSpr != null ? 140f : 0f;
+            float bodyWidth = spkSpr != null ? 1040f : 1180f;
             if (speakerNameText != null)
-                speakerNameText.rectTransform.anchoredPosition = new Vector2(textLeft, -24f);
+                speakerNameText.rectTransform.anchoredPosition = new Vector2(textLeft, 0f);
             if (bodyText != null)
             {
-                bodyText.rectTransform.anchoredPosition = new Vector2(textLeft, -66f);
-                bodyText.rectTransform.sizeDelta = new Vector2(bodyWidth, 82f);
+                bodyText.rectTransform.anchoredPosition = new Vector2(textLeft, -48f);
+                bodyText.rectTransform.sizeDelta = new Vector2(bodyWidth, 84f);
             }
 
             if (triggerFx)
@@ -319,6 +327,13 @@ namespace Luo2.UI
                     AdvanceOrFinishTyping();
                     return;
                 }
+            }
+
+            if (continueStarGraphic != null)
+            {
+                Color sc = continueStarGraphic.color;
+                sc.a = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 5.2f);
+                continueStarGraphic.color = sc;
             }
 
             if (!_isFullyTyped)

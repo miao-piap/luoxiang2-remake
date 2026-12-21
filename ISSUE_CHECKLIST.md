@@ -118,3 +118,16 @@
 - [x] ~~**1. 修复窗口最大化并在冻结教学对话时左侧露出天空边**~~ — `ParallaxCameraRig2D` 在 `LateUpdate` 每帧强制执行 `ClampCameraX`（即使 `Time.timeScale == 0`），并在 `UpdateAspectOrthoSize` 按当前窗口宽高比自动限制视野不越界（`1920x980` 实测 `leftEdge=-23.00`，目检 [v21_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV21/v21_03_maximized_no_left_gap.png)）。
 - [x] ~~**2. 默认简体中文并移除标题/暂停页的 `EN / 中文` 与 `触屏按键` 按钮**~~ — `SaveData` 升级至 v2 默认 `"zh"`，删除首页与暂停页旧按钮（`defaultZh=True buttons=True`，目检 [v21_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV21/v21_01_title_settings_and_save.png)）。
 - [x] ~~**3. 新增「游戏设置」与「3 槽存档管理」面板**~~ — `SettingsOverlay` 支持调节背景音乐/游戏音效音量、窗口/全屏切换及触屏开关（目检 [v21_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV21/v21_02_settings_panel.png)）；`SaveSlotsOverlay` 支持 3 槽持久化保存/读取/删除并完整恢复位置/角色/血量/药水/解锁进度（`restoredX=19.20`，`13 PASS, 0 FAIL`，目检 [v21_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV21/v21_04_save_slots_panel.png)）。
+
+---
+
+## 十三、V22 全面推翻重做 UI 与布局：仿《原神》×《崩坏：星穹铁道》星穹玻璃体系（2026-12-21）
+
+- [x] ~~**1. 彻底废弃旧版深紫铜铆钉漫画 UI 与斜体 `SmileySans`**~~ — 切换端正现代无衬线中文 **`Dengb.ttf`**，移除粗黑 `Outline` 改用柔和投影，并全新生成 18 张 4× 超采样抗锯齿 UI 套件（`Assets/_Game/Art/UI/Hoyo/`：星穹磨砂玻璃面板、暖象牙白胶囊按钮、星穹深板岩描边按钮、圆形头像遮罩与金环、极细香槟金分割线与锐利四角星钻、无边框三向渐变遮罩与极简按键图标），新增独立 `HoyoUiBuilder.cs` 彻底清除 `Chapter1ProjectBuilder.cs` 中的旧版 UI 构建代码。
+- [x] ~~**2. 重构全部界面空间布局与视觉层次**~~：
+  - **主标题页**：暮色街景全景通透展示，顶部星钻分割线白金主标题，下方象牙白「开始新游戏」主胶囊，右下角竖排「设置 / 存档 / 退出游戏」磨砂胶囊（目检 [v22_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_01_title_hoyo.png)）。
+  - **游戏设置 & 3 槽存档弹窗**：星穹磨砂玻璃窗、右上圆形 `×`、左侧四角星标题、香槟金音量进度条与象牙白数值胶囊；存档卡带 `01/02/03` 金环徽章，空存档禁用按钮文字自动置灰（目检 [v22_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_02_settings_hoyo.png)、[v22_07](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_07_save_slots_hoyo.png)）。
+  - **开场剧情 & 门前对话**：全宽底部渐隐无边框字幕幕布、圆形金环说话人头像、香槟金细分割线、呼吸闪烁四角星继续提示；对话期间自动隐藏底部血条避免视觉遮挡（目检 [v22_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_03_cutscene_hoyo.png)、[v22_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_04_dialogue_and_quest_hoyo.png)）。
+  - **战斗主 HUD**：左上圆形菜单按钮 + `[ESC]` + 渐隐区域条 + 金线无边框任务追踪栏；底部居中当前角色翠绿血条与星穹青闪避条；右侧原神式竖排双人队伍栏（圆形头像遮罩、当前星钻高亮、`[Tab]` 角标、独立血条）；右下桌面圆形技能徽章坞 `[Q][K][J]`（目检 [v22_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_05_hud_combat_full_hoyo.png)）。
+  - **暂停抽屉**：原神/星铁标志性左侧停靠磨砂玻璃抽屉，带金色右边框、当前角色圆形头像与地点副标，打开时隐藏战斗 HUD 零文字透底（目检 [v22_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_06_pause_drawer_hoyo.png)）。
+  - **触屏按键**：极简星穹半透明玻璃圆环与左侧同心浮摇杆，启用时自动隐藏桌面端 `[Q][K][J]` 徽章坞且全部通过 `EventSystem` 射线检测（`15 PASS, 0 FAIL`，目检 [v22_08](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_08_touch_hoyo.png)）。
