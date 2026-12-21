@@ -28,8 +28,9 @@ namespace Luo2.Core
     [Serializable]
     public sealed class SaveData
     {
-        public int version = 2;
+        public int version = 3;
         public string language = "zh"; // Default Simplified Chinese (V21)
+        public bool fullscreen = true; // Default Borderless Fullscreen (V23)
         public bool showTouchOnDesktop = false;
         public float bgmVolume = 1.0f;
         public float sfxVolume = 1.0f;
@@ -73,6 +74,11 @@ namespace Luo2.Core
                         {
                             _current.version = 2;
                             _current.language = "zh";
+                        }
+                        if (_current.version < 3)
+                        {
+                            _current.version = 3;
+                            _current.fullscreen = true;
                         }
                         if (string.IsNullOrEmpty(_current.language))
                             _current.language = "zh";
@@ -131,6 +137,12 @@ namespace Luo2.Core
         public static void SetLanguage(string langCode)
         {
             Data.language = langCode == "zh" ? "zh" : "en";
+            Save();
+        }
+
+        public static void SetFullscreen(bool full)
+        {
+            Data.fullscreen = full;
             Save();
         }
 

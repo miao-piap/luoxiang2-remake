@@ -110,10 +110,25 @@ namespace Luo2.UI
 
         private void Start()
         {
+            ApplyDisplayMode(SaveService.Data.fullscreen);
             WireEvents();
             Loc.OnLanguageChanged += RefreshAllLabels;
             RefreshAllLabels();
             ShowTitleScreen();
+        }
+
+        public static void ApplyDisplayMode(bool fullscreen)
+        {
+            if (fullscreen)
+            {
+                int w = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : Screen.currentResolution.width;
+                int h = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : Screen.currentResolution.height;
+                Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+            }
+            else
+            {
+                Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            }
         }
 
         private void OnDestroy()
@@ -394,8 +409,9 @@ namespace Luo2.UI
         private void OnClickToggleDisplayMode()
         {
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
-            bool isFull = Screen.fullScreenMode != FullScreenMode.Windowed;
-            Screen.fullScreenMode = isFull ? FullScreenMode.Windowed : FullScreenMode.FullScreenWindow;
+            bool next = !SaveService.Data.fullscreen;
+            SaveService.SetFullscreen(next);
+            ApplyDisplayMode(next);
             RefreshAllLabels();
         }
 
@@ -477,7 +493,7 @@ namespace Luo2.UI
         {
             bool touchOn = Application.isMobilePlatform || SaveService.Data.showTouchOnDesktop;
             string touchLabel = Loc.Get(touchOn ? "btn_touch_on" : "btn_touch_off");
-            bool isFull = Screen.fullScreenMode != FullScreenMode.Windowed;
+            bool isFull = SaveService.Data.fullscreen;
 
             SetText(titleMainText, Loc.Get("game_title"));
             string sub = Loc.Get("game_subtitle");

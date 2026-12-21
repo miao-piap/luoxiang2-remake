@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV22");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV23");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -80,6 +80,12 @@ namespace Luo2.UI
 
         private IEnumerator RunVerificationRoutine()
         {
+            // Check V23 Default Fullscreen right after startup (BEFORE overriding resolution for screenshot framing!)
+            yield return new WaitForSecondsRealtime(0.25f);
+            bool defaultFullscreenOk = SaveService.Data.fullscreen && Screen.fullScreenMode == FullScreenMode.FullScreenWindow;
+            AssertCheck("V23 Default Borderless Fullscreen On Launch", defaultFullscreenOk,
+                $"saveFull={SaveService.Data.fullscreen} mode={Screen.fullScreenMode} res={Screen.width}x{Screen.height}");
+
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
             // Wait for Unity's splash screen fade-out to complete before capturing Title proof
             float splashWait = 0f;
@@ -90,23 +96,31 @@ namespace Luo2.UI
             }
             yield return new WaitForSecondsRealtime(0.85f);
 
-            // 0. V22 Default Chinese & HoYoverse Title Screen Buttons (Settings + Save/Load; NO Language/Touch buttons!)
+            // 0. V23 Default Chinese, Stylized Font, Bespoke Title Logo & Buttons
             bool defaultIsZh = Loc.IsZh;
+            Transform logoTf = flowUi != null && flowUi.titlePanel != null ? flowUi.titlePanel.transform.Find("TitleLogoGraphic") : null;
+            bool logoActive = logoTf != null && logoTf.gameObject.activeInHierarchy;
+            var hudInit = UnityEngine.Object.FindAnyObjectByType<HudView>(FindObjectsInactive.Include);
+            string heroFontName = hudInit != null && hudInit.activeHeroNameText != null && hudInit.activeHeroNameText.font != null
+                ? hudInit.activeHeroNameText.font.name : "";
+            bool hasStyledGradient = hudInit != null && hudInit.activeHeroNameText != null
+                                     && hudInit.activeHeroNameText.GetComponent<HoyoTextStyle>() != null;
+            bool stylizedFontOk = !string.IsNullOrEmpty(heroFontName) && !heroFontName.ToLower().Contains("dengb") && hasStyledGradient;
             bool titleButtonsOk = flowUi != null
                                   && flowUi.titleSettingsButton != null && flowUi.titleSettingsButton.gameObject.activeInHierarchy
                                   && flowUi.titleSaveButton != null && flowUi.titleSaveButton.gameObject.activeInHierarchy
                                   && flowUi.titleLangButton == null && flowUi.titleTouchButton == null;
-            AssertCheck("V22 Default Chinese & Title Settings/Save Buttons", defaultIsZh && titleButtonsOk,
-                $"defaultZh={defaultIsZh} buttons={titleButtonsOk}");
-            yield return CapturePng("v22_01_title_hoyo.png");
+            AssertCheck("V23 Stylized Fonts, Title Logo & Gradient Effect", defaultIsZh && titleButtonsOk && logoActive && stylizedFontOk,
+                $"logo={logoActive} font={heroFontName} grad={hasStyledGradient}");
+            yield return CapturePng("v23_01_title_hoyo.png");
 
-            // Check Party Roster & ContinueStar positioning cleanly on v22_04 & v22_05
+            // Check Party Roster & ContinueStar positioning cleanly on v23_04 & v23_05
             flowUi?.OpenSettings(fromPause: false);
             yield return new WaitForSecondsRealtime(0.18f);
             bool settingsBarsOk = flowUi != null && flowUi.bgmVolFillImg != null && flowUi.sfxVolFillImg != null
                                   && flowUi.settingsCloseButton != null && flowUi.settingsCloseButton.gameObject.activeInHierarchy;
             AssertCheck("V22 Settings Glass Modal Volume Bars & Close", settingsBarsOk);
-            yield return CapturePng("v22_02_settings_hoyo.png");
+            yield return CapturePng("v23_02_settings_hoyo.png");
             flowUi?.OnClickSubPanelBack();
             yield return new WaitForSecondsRealtime(0.12f);
 
@@ -120,12 +134,12 @@ namespace Luo2.UI
             var hud = UnityEngine.Object.FindAnyObjectByType<HudView>(FindObjectsInactive.Include);
             var cut = flowUi != null ? flowUi.openingCutscene : null;
 
-            // V22 Opening Cutscene Proof (Beat 6 has Luo portrait!)
+            // V23 Opening Cutscene Proof (Beat 6 has Luo portrait!)
             if (cut != null && cut.IsPlaying)
             {
                 cut.JumpToBeatForTest(6);
                 yield return new WaitForSecondsRealtime(0.25f);
-                yield return CapturePng("v22_03_cutscene_hoyo.png");
+                yield return CapturePng("v23_03_cutscene_hoyo.png");
                 cut.SkipCutscene();
             }
             yield return new WaitForSecondsRealtime(0.35f);
@@ -152,7 +166,7 @@ namespace Luo2.UI
             input.SetScriptMove(false, Vector2.zero);
             AssertCheck("V22 Maximized Window Zero Left Gap & Vitals Hidden In Dialogue", noLeftGap && vitalsHiddenInDlg,
                 $"leftEdge={leftEdgeWorld:F2} (min -23.04) vitalsHidden={vitalsHiddenInDlg}");
-            yield return CapturePng("v22_04_dialogue_and_quest_hoyo.png");
+            yield return CapturePng("v23_04_dialogue_and_quest_hoyo.png");
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
             yield return new WaitForSecondsRealtime(0.15f);
             dlg?.DismissDialogue();
@@ -369,7 +383,7 @@ namespace Luo2.UI
                                   && hud.desktopActionDockRoot != null && hud.desktopActionDockRoot.activeSelf;
             AssertCheck("V22 Full HoYoverse Combat HUD (Vitals, Roster, Medallion Dock)", fullHudVisible,
                 $"vitals={hud?.activeVitalsRoot?.activeSelf} roster={hud?.partyListRoot?.activeSelf} dock={hud?.desktopActionDockRoot?.activeSelf}");
-            yield return CapturePng("v22_05_hud_combat_full_hoyo.png");
+            yield return CapturePng("v23_05_hud_combat_full_hoyo.png");
 
             touchView?.SetForceVisible(true);
             Canvas.ForceUpdateCanvases();
@@ -382,7 +396,7 @@ namespace Luo2.UI
             bool swpHit = touchView != null && touchView.swapPad != null && RaycastHitsTarget((RectTransform)touchView.swapPad.transform);
             AssertCheck("V22 Touch UI Glass Rings Raycast & Hide Desktop Dock", dockHiddenOnTouch && atkHit && dashHit && potHit && swpHit,
                 $"dockHidden={dockHiddenOnTouch} atk={atkHit} dash={dashHit} pot={potHit} swp={swpHit}");
-            yield return CapturePng("v22_08_touch_hoyo.png");
+            yield return CapturePng("v23_08_touch_hoyo.png");
             touchView?.SetForceVisible(false);
             yield return new WaitForSecondsRealtime(0.08f);
 
@@ -391,12 +405,12 @@ namespace Luo2.UI
             yield return new WaitForSecondsRealtime(0.15f);
             flowUi?.ShowPauseScreen();
             yield return new WaitForSecondsRealtime(0.18f);
-            yield return CapturePng("v22_06_pause_drawer_hoyo.png");
+            yield return CapturePng("v23_06_pause_drawer_hoyo.png");
             flowUi?.OpenSaveSlots(fromPause: true);
             yield return new WaitForSecondsRealtime(0.12f);
             flowUi?.OnClickSaveSlot(0);
             yield return new WaitForSecondsRealtime(0.18f);
-            yield return CapturePng("v22_07_save_slots_hoyo.png");
+            yield return CapturePng("v23_07_save_slots_hoyo.png");
             party.ActiveHero.TeleportTo(new Vector3(45.0f, StreetBounds.DefaultLaneY, 0f));
             flowUi?.OnClickLoadSlot(0);
             yield return new WaitForSecondsRealtime(0.20f);
@@ -409,8 +423,8 @@ namespace Luo2.UI
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V22 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v22_report.txt"), summary);
+            string summary = $"VERIFY V23 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v23_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

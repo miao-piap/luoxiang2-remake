@@ -91,9 +91,14 @@ namespace Luo2.UI
             txt.verticalOverflow = VerticalWrapMode.Overflow;
             txt.raycastTarget = false;
 
+            var grad = go.AddComponent<HoyoTextStyle>();
+            grad.topColor = Color.white;
+            grad.bottomColor = new Color(0.94f, 0.80f, 0.54f, 1f);
+            grad.perGlyphGradient = true;
+
             var outline = go.AddComponent<Outline>();
-            outline.effectColor = new Color(0.04f, 0.03f, 0.06f, 0.95f);
-            outline.effectDistance = new Vector2(2f, -2f);
+            outline.effectColor = new Color(0.04f, 0.06f, 0.12f, 0.90f);
+            outline.effectDistance = new Vector2(1.4f, -1.4f);
             return txt;
         }
 

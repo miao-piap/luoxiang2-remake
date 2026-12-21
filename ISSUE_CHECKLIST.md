@@ -131,3 +131,11 @@
   - **战斗主 HUD**：左上圆形菜单按钮 + `[ESC]` + 渐隐区域条 + 金线无边框任务追踪栏；底部居中当前角色翠绿血条与星穹青闪避条；右侧原神式竖排双人队伍栏（圆形头像遮罩、当前星钻高亮、`[Tab]` 角标、独立血条）；右下桌面圆形技能徽章坞 `[Q][K][J]`（目检 [v22_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_05_hud_combat_full_hoyo.png)）。
   - **暂停抽屉**：原神/星铁标志性左侧停靠磨砂玻璃抽屉，带金色右边框、当前角色圆形头像与地点副标，打开时隐藏战斗 HUD 零文字透底（目检 [v22_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_06_pause_drawer_hoyo.png)）。
   - **触屏按键**：极简星穹半透明玻璃圆环与左侧同心浮摇杆，启用时自动隐藏桌面端 `[Q][K][J]` 徽章坞且全部通过 `EventSystem` 射线检测（`15 PASS, 0 FAIL`，目检 [v22_08](file:///D:/luoxiang2-remake/Logs/VerifyShotsV22/v22_08_touch_hoyo.png)）。
+
+---
+
+## 十四、V23 全界面游戏化字体设计、定制书法标题 Logo 与默认无边框全屏（2026-12-21）
+
+- [x] ~~**1. 替换板正 `Dengb.ttf` 为零缺字游戏字体组合 + 三套材质渐变预设**~~ — 拉取并全量校验 `Loc.cs` 518 个非 ASCII 字符（含 `·` 与 `聖`），确认 **`LXGWWenKai-Medium.ttf`**（`HoyoDisplayFont.ttf`）与 **`LXGWWenKai-Regular.ttf`**（`HoyoUiFont.ttf`）均为 **46,926 字形、0 缺字**；新增零 GC 顶点渐变组件 `HoyoTextStyle.cs`，全界面统一应用三套设计预设（标题/角色名/弹窗名：白金金属渐变 + 细描边微阴影；正文/对话/列表：象牙珠光渐变 + 柔影；暖象牙胶囊按钮：深古铜炭黑压凹高光；浮动伤害字同样接入渐变）（`logo=True font=HoyoDisplayFont grad=True`）。
+- [x] ~~**2. 设计主标题定制艺术 Logo (`hoyo_title_logo.png`)**~~ — 融合 `MaShanZheng` 毛笔书法「罗想与夏威松」、微倾熔金「2」与星钻高光、香槟金锥形羽翼分割线及 `ZCOOLXiaoWei` 幻想衬线宽字距「勇闯何岗村」，背景仅保留淡星盘光环且零方框遮挡（目检 [v23_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV23/v23_01_title_hoyo.png)）。
+- [x] ~~**3. 游戏默认无边框全屏启动并持久化**~~ — `PlayerSettings` 设为 `FullScreenWindow` + `defaultIsNativeResolution = true`；`SaveData` 升级至 v3 默认 `fullscreen = true`（自动迁移旧存档），`GameFlowUiController` 启动即应用并在设置页提供实时窗口/全屏切换与持久化（`saveFull=True mode=FullScreenWindow res=1920x1080`，`16 PASS, 0 FAIL`，全套目检 [v23_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV23/v23_01_title_hoyo.png)～[v23_08](file:///D:/luoxiang2-remake/Logs/VerifyShotsV23/v23_08_touch_hoyo.png)）。

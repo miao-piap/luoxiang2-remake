@@ -284,18 +284,22 @@ namespace Luo2.Editor
             };
             stage.spawnTable = new EnemySpawnPoint[0];
 
-            Font font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/Dengb.ttf");
-            if (font == null)
-                font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/SmileySans-Oblique.ttf");
-            if (font == null)
-                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font uiFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/HoyoUiFont.ttf");
+            if (uiFont == null)
+                uiFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/Dengb.ttf");
+            if (uiFont == null)
+                uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-            HoyoUiBuilder.BuildAdaptiveCanvasUi(systemsGo, font, circleSpr, ringSpr, softGlowSpr, additiveVfxMat, party);
+            Font displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/HoyoDisplayFont.ttf");
+            if (displayFont == null)
+                displayFont = uiFont;
+
+            HoyoUiBuilder.BuildAdaptiveCanvasUi(systemsGo, uiFont, displayFont, circleSpr, ringSpr, softGlowSpr, additiveVfxMat, party);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V22 HoYoverse UI Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V23 Stylized Typography & Fullscreen Scene built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -367,15 +371,14 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "22.0.0";
+            PlayerSettings.bundleVersion = "23.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.defaultScreenWidth = 1600;
-            PlayerSettings.defaultScreenHeight = 900;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;
         }
 
