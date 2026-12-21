@@ -150,10 +150,10 @@ namespace Luo2.Editor
             var envRoot = new GameObject("Environment_2DParallax");
             var skyLayer = BuildTiledBackgroundStrip("SkyFar_Layer", "Assets/_Game/Art/Backgrounds/bg_sky_far.png",
                 SortingOrder.SkyFar, 8, 38.4f, 0.35f, envRoot.transform, zoneTint: true, startIndex: -1);
-            // Dedicated Chinese Residential Compound Exterior Map (x = -28..0, 何岗村小区大门外!)
+            // Dedicated AI-painted Chinese Residential Compound Exterior Map (2304x1080 -> x = -23.04..0.00!)
             var extGo = new GameObject("EntranceOutside_Layer");
             extGo.transform.SetParent(envRoot.transform, false);
-            extGo.transform.position = new Vector3(-14.0f, 0f, 0f);
+            extGo.transform.position = new Vector3(-11.52f, 0f, 0f);
             var extSr = extGo.AddComponent<SpriteRenderer>();
             extSr.sprite = LoadSprite("Assets/_Game/Art/Backgrounds/bg_hegang_gate_outside.png");
             extSr.sortingOrder = SortingOrder.StreetMain;
@@ -185,12 +185,12 @@ namespace Luo2.Editor
             party.runeBoltSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_rune_bolt.png");
 
             var interactablesRoot = new GameObject("StageInteractables").transform;
-            // Exterior Compound Entrance Gate (电动伸缩门 + 道闸起落杆 at driveway opening x = -5.76..-1.32)
+            // Exterior Compound Entrance Gate (电动伸缩门 + 道闸起落杆 aligned flush inside AI archway -5.92..-2.55!)
             Sprite retractSpr = LoadSprite("Assets/_Game/Art/Props/prop_retractable_gate.png");
             Sprite barrierArmSpr = LoadSprite("Assets/_Game/Art/Props/prop_barrier_arm.png");
             Sprite barrierBoxSpr = LoadSprite("Assets/_Game/Art/Props/prop_barrier_box.png");
             HegangVillageGate2D entranceGate = CreateCompoundGate("HegangVillageGate", retractSpr, barrierArmSpr, barrierBoxSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(-1.32f, -2.32f, 0f), interactablesRoot);
+                new Vector3(-2.55f, -2.72f, 0f), interactablesRoot);
 
             var pickupWrench = CreateWeaponPickup("Pickup_PipeWrench", WeaponId.Wrench, party.wrenchSprite, pickupGlintSpr, additiveVfxMat,
                 new Vector3(6.5f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
@@ -298,7 +298,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V13 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V14 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -370,7 +370,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "13.0.0";
+            PlayerSettings.bundleVersion = "14.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -917,31 +917,31 @@ namespace Luo2.Editor
             var retractGo = new GameObject("RetractableGatePivot");
             retractGo.transform.SetParent(go.transform, false);
             retractGo.transform.localPosition = Vector3.zero;
-            retractGo.transform.localScale = new Vector3(0.97f, 1.0f, 1f);
+            retractGo.transform.localScale = new Vector3(0.74f, 0.85f, 1f);
             var rSr = retractGo.AddComponent<SpriteRenderer>();
             rSr.sprite = retractSpr;
             rSr.sortingOrder = SortingOrder.StageProps + 4;
 
             var boxGo = new GameObject("BarrierBox");
             boxGo.transform.SetParent(go.transform, false);
-            boxGo.transform.localPosition = new Vector3(-0.10f, -0.04f, 0f);
-            boxGo.transform.localScale = Vector3.one * 0.78f;
+            boxGo.transform.localPosition = new Vector3(-0.08f, -0.02f, 0f);
+            boxGo.transform.localScale = Vector3.one * 0.68f;
             var boxSr = boxGo.AddComponent<SpriteRenderer>();
             boxSr.sprite = barrierBoxSpr;
             boxSr.sortingOrder = SortingOrder.StageProps + 5;
 
             var armGo = new GameObject("BarrierArmPivot");
             armGo.transform.SetParent(go.transform, false);
-            armGo.transform.localPosition = new Vector3(-0.10f, 0.86f, 0f);
-            armGo.transform.localScale = new Vector3(1.10f, 1.0f, 1f);
+            armGo.transform.localPosition = new Vector3(-0.08f, 0.72f, 0f);
+            armGo.transform.localScale = new Vector3(0.88f, 0.90f, 1f);
             var armSr = armGo.AddComponent<SpriteRenderer>();
             armSr.sprite = barrierArmSpr;
             armSr.sortingOrder = SortingOrder.StageProps + 6;
 
             var barrierGo = new GameObject("LockBarrierGlow");
             barrierGo.transform.SetParent(go.transform, false);
-            barrierGo.transform.localPosition = new Vector3(-4.12f, 1.78f, 0f);
-            barrierGo.transform.localScale = new Vector3(0.35f, 0.25f, 1f);
+            barrierGo.transform.localPosition = new Vector3(-3.15f, 1.48f, 0f);
+            barrierGo.transform.localScale = new Vector3(0.28f, 0.20f, 1f);
             var bSr = barrierGo.AddComponent<SpriteRenderer>();
             bSr.sprite = glowSpr;
             if (additiveMat != null) bSr.sharedMaterial = additiveMat;
@@ -1443,6 +1443,15 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(676f, 36f));
             dlgView.parryPromptBodyText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             parryCard.gameObject.SetActive(false);
+
+            // Full-screen fade-to-black doorway transition overlay (prevents exterior/interior seam ever showing!)
+            var fadeRt = CreateUiRect("ScreenFadeOverlay", canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            fadeRt.SetAsLastSibling();
+            var fadeImg = fadeRt.gameObject.AddComponent<Image>();
+            fadeImg.color = new Color(0f, 0f, 0f, 0f);
+            fadeImg.raycastTarget = false;
+            fadeRt.gameObject.SetActive(false);
+            dlgView.screenFadeOverlay = fadeImg;
 
             // Glass Action Touch Controls Layer (Translucent dark obsidian glass + crisp white comic icons!)
             var touchRoot = CreateUiRect("TouchControlsLayer", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);

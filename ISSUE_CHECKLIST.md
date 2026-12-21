@@ -35,12 +35,7 @@
 - [x] ~~**开场漫画分镜播放器 (`OpeningCutsceneView`) 与剧情串接**~~ — 12 拍双语 EN/ZH 演出：前情提要（公交被何霸凌→异界三年后→无限轮回与恶作剧之神→放归现实）→ 居家打《原神》→ 弹窗故障虚影恶作剧之神突袭与兽人/矮人再变身 → 何岗村铁门紧闭。支持镜头推拉、故障闪烁、震屏、逐字打字机、`[空格/点击]` 推进与右上角 `[跳过剧情 >>]`（`12 PASS, 0 FAIL`，已目检 [v12_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_01_cutscene_recap.png)、[v12_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_03_cutscene_glitch_trickster.png)、[v12_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_04_cutscene_hegang_gate.png)）。
 - [x] ~~**实装何岗村紧闭大门与失控保安大爷新手教学**~~ — 进关默认大门上锁（边界锁在 `x = 12.6`），走近 `x >= 6.8` 触发保安大爷金光失控暴起并解锁蓄力破盾；击败保安大爷后恢复神智、大门升起半透开启并放通全长 `220` 街区，紧接拾取门内【重型管钳】（已目检 [v12_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_05_hegang_gate_locked.png)、[v12_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_06_guard_tutorial_fight.png)、[v12_07](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_07_gate_unlocked_go.png)）。
 - [x] ~~**已通过 AI 精绘与目检的 V12 美术资产**~~ — `cg_01_bus_isekai.png`、`cg_02_loop_deaths.png`、`portrait_trickster.png`（恶作剧之神圆形故障鬼火头像）、`portrait_guard.png`（保安大爷圆形头像，由 `guard_idle.png` 精准裁切对齐）。
-- [ ] **待生图额度恢复后（预计今日 `15:18` 后）精绘替换的 5 张 V12 临时合成美术**（当前已用高对比漫画风合成/矢量化版本保证流程可玩且无错位）：
-  - `Assets/_Game/Art/Cutscenes/cg_03_return_home.png`（恶作剧之神踢开回家传送门）
-  - `Assets/_Game/Art/Cutscenes/cg_04_genshin_home.png`（居家打《原神》出金，当前为简洁矢量分镜）
-  - `Assets/_Game/Art/Cutscenes/cg_05_transform_glitch.png`（显示器故障弹窗+兽人/矮人再变身）
-  - `Assets/_Game/Art/Cutscenes/cg_06_hegang_gate.png`（暮色何岗村大门与金眼保安远景）
-  - `Assets/_Game/Art/Props/prop_hegang_gate.png`（旧铁门道具，V13 已替换为电动伸缩门+道闸杆）
+- [x] ~~**V12–V14 开场剧情 CG（全部 6 张均已替换为怒之铁拳 4 级手绘精绘）**~~ — `cg_01_bus_isekai.png`、`cg_02_loop_deaths.png`、`cg_03_return_home.png`、`cg_04_genshin_home.png`、`cg_05_transform_glitch.png`、`cg_06_hegang_gate.png` + `portrait_trickster.png` + `portrait_guard.png` 全部就位并目检通过。
 
 ---
 
@@ -50,4 +45,14 @@
 - [x] ~~**2–6. 全面重写开场与门卫文案（去游戏术语、去比喻尬词、去多余描写、去谜语人）**~~ — 精简为 10 拍自然直白的口语与叙述（移除「第一部 / 第二季 / 第N次 / 重开 / 保底 / 电子斗蛐蛐 / 撕碎的卡牌 / 打手柄的手 / 括号动作提示」），并隐藏左上角 `11 / 12` 计数文字（`noCounter=True beats=10`，目检 [v13_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_01_cutscene_recap.png)、[v13_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_02_cutscene_trickster.png)、[v13_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_03_cutscene_hegang_gate.png)）。
 - [x] ~~**7. 新建独立「何岗村小区大门外」外景地图（`x = -28..0`）**~~ — 彻底脱离村内老街，新建 `bg_hegang_gate_outside.png`（小区铁艺围墙、行道树、减速带、蓝玻璃「保安室」、石柱门楼「何岗村」招牌）与可动道具（不锈钢电动伸缩门 `prop_retractable_gate.png` + 黄黑道闸起落杆 `prop_barrier_arm.png`）；制服保安后电动门缩回（`gateSx=0.14`）、道闸杆抬起（`-82°`），放通走进何岗村内街（`13 PASS, 0 FAIL`，目检 [v13_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_04_outside_gate_map.png)、[v13_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_06_gate_retracted_open.png)）。
 - [x] ~~**8. 新建 60 岁社区「保安大爷」独立角色（`EnemyId.GuardGrandpa`）**~~ — 移除年轻防暴盾警设定，重绘 8 帧白发花白胡子、微驼腰腹、淡蓝短袖制服、黑布鞋、橡胶棍保安大爷及圆形头像 `portrait_guard.png`（无防暴盾 `shield=False`，仅教学走位/基础拳脚/闪避，目检 [v13_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_05_grandpa_tutorial_fight.png)）。
-- [ ] **待生图额度恢复后（今日 `15:18` 后）精绘升级清单** — 将 V13 临时矢量绘制的 `bg_hegang_gate_outside.png`、`GuardGrandpa` 8 帧与 V12 的 `cg_03..05`、以及 `#1` 三段长街背景与 `#10` 武器一体化动作表统一重绘为怒之铁拳 4 级手绘质感。
+- [ ] **后续待精绘清单（仅剩 2 项）** — `#1` 村内三段长街差异化全景背景（`1-1` / `1-2` / `1-3`）与 `#10` 主角 6 套武器一体化动作表。
+
+---
+
+## 五、V14 标题/姓名极净化、黑屏切图与 AI Studio 全手绘升级（2026-12-21）
+
+- [x] ~~**1. 删除标题副标题与多余括号后缀**~~ — 标题页仅保留主标题与 `开始新游戏`（目检 [v14_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_01_title_clean.png)），并固定标题镜头在村内老街消除拼缝。
+- [x] ~~**2. 修正开场第一句穿越时间差表述**~~ — 按原意明确“三人都穿越了，但罗想与夏威松落地时已是何尚聖穿越后的三年后”。
+- [x] ~~**3. 全员去掉名字后缀，只留原名**~~ — `罗想`、`夏威松`、`吴书睿`、`保安大爷`、`恶作剧之神`（`names=罗想/夏威松/吴书睿`）。
+- [x] ~~**4. 门外 ↔ 村内改为黑屏淡入淡出过场**~~ — 彻底消除外景与内街同屏竖缝；击败大爷后电动伸缩门缩回（`gateSx=0.10`）、道闸杆抬起，走入门洞黑屏淡入至 `1-1` 暮色街口（`15 PASS, 0 FAIL`，目检 [v14_07](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_07_gate_open_outside.png)、[v14_08](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_08_inside_village_after_fade.png)）。
+- [x] ~~**5. 实装用户 AI Studio 精绘的 6 张核心美术**~~ — `bg_hegang_gate_outside.png`（套印清晰「何岗村 / 保安室」牌匾）、`GuardGrandpa` 8 帧精切统一比例 + 配套 `portrait_guard.png`、`cg_03..06`（目检 [v14_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_02_cutscene_genshin.png)、[v14_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_03_cutscene_glitch.png)、[v14_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_05_outside_gate_ai.png)、[v14_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV14/v14_06_grandpa_fight_ai.png)）。

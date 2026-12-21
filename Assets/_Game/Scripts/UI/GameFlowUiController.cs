@@ -123,6 +123,14 @@ namespace Luo2.UI
                 InputIntentSource.Instance.ControlsEnabled = false;
             GameFeelDirector.Instance?.SetMenuPause(false);
 
+            // Keep Title Screen camera strictly inside the dusk alley backdrop (zero exterior/interior seam!)
+            var camRig = Chapter1StageDirector.Instance != null ? Chapter1StageDirector.Instance.cameraRig : null;
+            if (camRig != null)
+            {
+                camRig.SetStageBounds(0f, StreetBounds.WorldLength);
+                camRig.SnapToHero();
+            }
+
             if (continueButton != null)
             {
                 bool hasProgress = SaveService.Data.checkpointIndex > 0 || SaveService.Data.unlockedWeaponIds.Count > 0;
@@ -249,7 +257,12 @@ namespace Luo2.UI
             string touchLabel = Loc.Get(touchOn ? "btn_touch_on" : "btn_touch_off");
 
             SetText(titleMainText, Loc.Get("game_title"));
-            SetText(titleSubText, Loc.Get("game_subtitle"));
+            string sub = Loc.Get("game_subtitle");
+            if (titleSubText != null)
+            {
+                titleSubText.text = sub;
+                titleSubText.gameObject.SetActive(!string.IsNullOrEmpty(sub));
+            }
             SetText(startNewBtnText, Loc.Get("btn_start"));
             SetText(continueBtnText, Loc.Get("btn_continue"));
             SetText(titleLangBtnText, Loc.Get("btn_lang"));

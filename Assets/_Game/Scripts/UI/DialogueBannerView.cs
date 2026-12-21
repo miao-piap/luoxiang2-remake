@@ -44,12 +44,16 @@ namespace Luo2.UI
         public Text parryPromptTitleText;
         public Text parryPromptBodyText;
 
+        [Header("Screen Fade Transition")]
+        public Image screenFadeOverlay;
+
         public bool IsBossCardVisible => bossCardRoot != null && bossCardRoot.activeSelf;
 
         private float _dialogueTimer;
         private float _parryFreezeTimeout;
         private bool _parryFreezeActive;
         private Coroutine _bossIntroRoutine;
+        private Coroutine _fadeRoutine;
 
         private void Awake()
         {
@@ -59,6 +63,7 @@ namespace Luo2.UI
             GameplayUiEvents.OnShowBossIntro += ShowBossIntroCinematic;
             GameplayUiEvents.OnSetTutorialCard += SetTutorialCard;
             GameplayUiEvents.OnTriggerParryFreeze += TriggerInteractiveParryFreeze;
+            GameplayUiEvents.OnScreenFadeTransition += StartScreenFadeTransition;
         }
 
         private void OnDestroy()
@@ -67,6 +72,47 @@ namespace Luo2.UI
             GameplayUiEvents.OnShowBossIntro -= ShowBossIntroCinematic;
             GameplayUiEvents.OnSetTutorialCard -= SetTutorialCard;
             GameplayUiEvents.OnTriggerParryFreeze -= TriggerInteractiveParryFreeze;
+            GameplayUiEvents.OnScreenFadeTransition -= StartScreenFadeTransition;
+        }
+
+        public void StartScreenFadeTransition(float fadeOutSec, float fadeInSec, System.Action onMidpoint)
+        {
+            if (screenFadeOverlay == null)
+            {
+                onMidpoint?.Invoke();
+                return;
+            }
+            if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
+            _fadeRoutine = StartCoroutine(RunScreenFadeTransition(fadeOutSec, fadeInSec, onMidpoint));
+        }
+
+        private IEnumerator RunScreenFadeTransition(float fadeOutSec, float fadeInSec, System.Action onMidpoint)
+        {
+            screenFadeOverlay.gameObject.SetActive(true);
+            screenFadeOverlay.raycastTarget = true;
+            float t = 0f;
+            float fo = Mathf.Max(0.05f, fadeOutSec);
+            while (t < fo)
+            {
+                t += Time.unscaledDeltaTime;
+                screenFadeOverlay.color = new Color(0f, 0f, 0f, Mathf.Clamp01(t / fo));
+                yield return null;
+            }
+            screenFadeOverlay.color = Color.black;
+            onMidpoint?.Invoke();
+            yield return null;
+            t = 0f;
+            float fi = Mathf.Max(0.05f, fadeInSec);
+            while (t < fi)
+            {
+                t += Time.unscaledDeltaTime;
+                screenFadeOverlay.color = new Color(0f, 0f, 0f, 1f - Mathf.Clamp01(t / fi));
+                yield return null;
+            }
+            screenFadeOverlay.color = new Color(0f, 0f, 0f, 0f);
+            screenFadeOverlay.raycastTarget = false;
+            screenFadeOverlay.gameObject.SetActive(false);
+            _fadeRoutine = null;
         }
 
         public void HideAllInstant()

@@ -93,7 +93,7 @@ namespace Luo2.Core
         public const float DefaultLaneY = -3.25f;
         public const float LaneDepthHitTolerance = 0.78f;
         public const float LaneWideHitTolerance = 1.18f;
-        public const float EntranceMinX = -26.5f;
+        public const float EntranceMinX = -23.0f;
         public const float WorldLength = 220f;
     }
 

@@ -29,8 +29,8 @@ namespace Luo2.Core
             new Dictionary<string, (string en, string zh)>
         {
             ["game_title"] = ("LUO XIANG & XIA WEISONG 2", "罗想与夏威松2：勇闯何岗村"),
-            ["game_subtitle"] = ("CHAPTER 1: DUSK STREET BREAKTHROUGH (STAGES 1-1 ~ 1-3)", "第一章：暮色街区突围（1-1 新手关 ~ 1-3 决战吴书睿）"),
-            ["btn_start"] = ("NEW GAME (1-1 TUTORIAL)", "开始新游戏（1-1 新手关）"),
+            ["game_subtitle"] = ("", ""),
+            ["btn_start"] = ("NEW GAME", "开始新游戏"),
             ["btn_continue"] = ("CONTINUE", "继续闯关"),
             ["btn_lang"] = ("中文 / EN", "EN / 中文"),
             ["btn_touch_on"] = ("TOUCH UI: ON", "触屏按键：开"),
@@ -40,10 +40,10 @@ namespace Luo2.Core
             ["btn_respawn"] = ("RETRY CURRENT STAGE", "重战当前小关"),
             ["btn_quit"] = ("QUIT", "退出游戏"),
 
-            ["hero_luo"] = ("LUO XIANG (ORC)", "罗想 · 狂战兽人"),
-            ["hero_luo_rage"] = ("LUO XIANG · RED-HOT BERSERK!", "罗想 · 红温爆衣狂暴！"),
-            ["hero_xia"] = ("XIA WEISONG (DWARF)", "夏威松 · 符文矮人"),
-            ["hero_xia_over"] = ("XIA WEISONG · FORGE OVERDRIVE!", "夏威松 · 锻炉肩炮过载！"),
+            ["hero_luo"] = ("LUO XIANG", "罗想"),
+            ["hero_luo_rage"] = ("LUO XIANG", "罗想"),
+            ["hero_xia"] = ("XIA WEISONG", "夏威松"),
+            ["hero_xia_over"] = ("XIA WEISONG", "夏威松"),
 
             ["wpn_none"] = ("BARE FISTS", "赤手重拳"),
             ["wpn_rage_fists"] = ("RED-HOT SAVAGE FISTS [LOCKED]", "红温爆衣铁拳【形态锁定】"),
@@ -56,8 +56,8 @@ namespace Luo2.Core
             ["stage_1_2"] = ("STAGE 1-2 · NEON NIGHT MARKET", "第 1-2 关 · 霓虹夜市"),
             ["stage_1_3"] = ("STAGE 1-3 · HEGANG PLAZA BOSS", "第 1-3 关 · 何岗广场"),
 
-            ["boss_wushurui"] = ("WU SHURUI · TIEFLING LACKEY OF HE SHANGSHENG", "吴书睿 · 斯文败类提夫林（何尚聖走狗）"),
-            ["boss_taunt_1"] = ("\"Brute beasts have no business meddling in He Shangsheng's affairs.\"", "“粗鄙的兽人和矮子，也敢坏何尚聖大人的好事？”"),
+            ["boss_wushurui"] = ("WU SHURUI", "吴书睿"),
+            ["boss_taunt_1"] = ("\"You two think you can ruin He Shangsheng's plans?\"", "“就凭你们两个，也敢坏何尚聖的好事？”"),
             ["boss_taunt_2"] = ("\"Tch—my suit! Taste Tiefling Hellfire!\"", "“啧，弄脏我的西装了……尝尝提夫林的魔铃业火！”"),
             ["call_boss_summon"] = ("WU SHURUI: \"Guards! Deal with these pests!\"", "吴书睿：“保安！给我拦住这两个野蛮人！”"),
             ["call_go_next"] = ("AREA CLEAR · GO >>", "本波肃清 · 继续前进 >>"),
@@ -79,8 +79,8 @@ namespace Luo2.Core
             ["tut_card_2_b"] = ("Flat [J] bounces off shields! HOLD [J] (0.3s) to shatter the Guard's riot shield!", "平 A 会被防暴盾弹刀反击！必须【长按 J】蓄力重击破盾！"),
             ["tut_card_3_t"] = ("LESSON 4 · PARRY & DODGE", "新手课 4 · 金闪弹反"),
             ["tut_card_3_b"] = ("When an enemy weapon glints GOLD, press [Tab] to Parry or [K] to Dodge!", "看到武器金光预警时，按 [Tab] 弹反或按 [K] 闪避！"),
-            ["boss_intro_title"] = ("CHAPTER 1 BOSS · WU SHURUI", "第一章头目 · 吴书睿"),
-            ["boss_intro_sub"] = ("TIEFLING LACKEY OF HE SHANGSHENG", "斯文败类提夫林 · 何尚聖走狗"),
+            ["boss_intro_title"] = ("WU SHURUI", "吴书睿"),
+            ["boss_intro_sub"] = ("", ""),
 
             ["tut_1_move_pickup"] = ("TUTORIAL 1/3: Move [A/D] or Joystick, Double-Jump [Space], and pick up the glowing Pipe Wrench!",
                                      "【新手引导 1/3】用 [A/D] 或摇杆移动，[空格] 二段跳，走过去拾取发光的【重型管钳】！"),
@@ -145,8 +145,8 @@ namespace Luo2.Core
             ["spk_trickster"] = ("TRICKSTER GOD", "恶作剧之神"),
             ["spk_guard"] = ("SECURITY GUARD", "保安大爷"),
 
-            ["cut_line_0"] = ("Luo Xiang and Xia Weisong were once bullied by He Shangsheng on a bus. Out of nowhere, they were pulled into another world—three years after He Shangsheng had arrived there.",
-                              "从前在公交车上，罗想和夏威松遭到何尚聖霸凌。两人莫名其妙穿越到了异世界，而那里已是何尚聖提前到来三年后的地方。"),
+            ["cut_line_0"] = ("Back on a city bus, Luo Xiang and Xia Weisong were bullied by He Shangsheng. Suddenly all three were pulled into another world—except Luo and Xia arrived three years after He Shangsheng did.",
+                              "从前在公交车上，罗想和夏威松遭到何尚聖霸凌。突发异变，三人都穿越到了异世界——但罗想和夏威松穿越过去的时间点，已是何尚聖穿越后的三年后。"),
             ["cut_line_1"] = ("He Shangsheng had become the ruthless Goblin Viceroy, while Luo and Xia turned into an orc and a dwarf. They fought hard and defeated him.",
                               "何尚聖成了无恶不作的哥布林总督，罗想和夏威松则分别变成了兽人和矮人。两人拼尽全力，终于打败了何尚聖。"),
             ["cut_line_2"] = ("Yet each time they won, something killed them in an instant and threw them back to the day they arrived.",

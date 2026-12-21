@@ -13,6 +13,7 @@ namespace Luo2.Core
         public static event Action<string, string, string> OnShowBossIntro;
         public static event Action<bool, string, string> OnSetTutorialCard;
         public static event Action OnTriggerParryFreeze;
+        public static event Action<float, float, Action> OnScreenFadeTransition;
 
         public static void EmitFloatingText(Vector3 worldPos, string label, Color color, int fontSize = 26, float duration = 0.65f)
             => OnFloatingText?.Invoke(worldPos, label, color, fontSize, duration);
@@ -28,5 +29,8 @@ namespace Luo2.Core
 
         public static void EmitParryFreeze()
             => OnTriggerParryFreeze?.Invoke();
+
+        public static void EmitScreenFadeTransition(float fadeOutSec, float fadeInSec, Action onMidpoint)
+            => OnScreenFadeTransition?.Invoke(fadeOutSec, fadeInSec, onMidpoint);
     }
 }

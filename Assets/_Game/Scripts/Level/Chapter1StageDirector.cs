@@ -64,6 +64,7 @@ namespace Luo2.Gameplay
         public EnemyActor2D GateTutorialGuard { get; private set; }
         public bool IsGateTutorialActive { get; private set; }
         public bool GateGuardTriggered { get; private set; }
+        public bool InExteriorGateZone { get; private set; }
         public bool IsEntranceGateOpen => entranceGate == null || !entranceGate.IsLocked;
         public int TotalEnemiesRemaining => _spawnedEnemies.Count;
         public float CurrentMinX => _currentMinX;
@@ -81,6 +82,8 @@ namespace Luo2.Gameplay
         private bool _zone2DialogueShown;
         private bool _zone3DialogueShown;
         private bool _arenaLocked;
+        private bool _isTransitioningZone;
+        private float _zoneTransitionCooldown;
         private float _unlockedMaxX = StreetBounds.WorldLength;
         private float _currentMinX = 0f;
         private Coroutine _gateTutDialogueRoutine;
@@ -120,24 +123,30 @@ namespace Luo2.Gameplay
             }
             if (entranceGate != null)
             {
+                InExteriorGateZone = true;
+                _isTransitioningZone = false;
+                _zoneTransitionCooldown = 0f;
                 CurrentSubStage = 0;
                 entranceGate.ResetLocked();
-                _currentMinX = fullStageMinX;
-                _unlockedMaxX = -5.8f;
+                _currentMinX = StreetBounds.EntranceMinX;
+                _unlockedMaxX = -5.5f;
                 ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
-                HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(-18.5f, StreetBounds.DefaultLaneY, 0f));
+                HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(-16.8f, StreetBounds.DefaultLaneY, 0f));
                 IsGateTutorialActive = true;
                 GateGuardTriggered = false;
-                GateTutorialGuard = SpawnSingleEnemy(EnemyId.GuardGrandpa, -8.2f, StreetBounds.DefaultLaneY);
+                GateTutorialGuard = SpawnSingleEnemy(EnemyId.GuardGrandpa, -6.90f, StreetBounds.DefaultLaneY);
                 GateTutorialGuard?.SetPacifiedNpc(true, customMaxHp: 70f);
             }
             else
             {
+                InExteriorGateZone = false;
+                _isTransitioningZone = false;
+                _zoneTransitionCooldown = 0f;
                 CurrentSubStage = 1;
-                _currentMinX = fullStageMinX;
+                _currentMinX = 0f;
                 _unlockedMaxX = fullStageMaxX;
                 ApplyArenaBounds(_currentMinX, _unlockedMaxX);
-                HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(-18.5f, StreetBounds.DefaultLaneY, 0f));
+                HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(2.4f, StreetBounds.DefaultLaneY, 0f));
                 IsGateTutorialActive = false;
                 GateGuardTriggered = true;
                 GateTutorialGuard = null;
@@ -181,6 +190,9 @@ namespace Luo2.Gameplay
             ClearGroundZones();
 
             float startX = CurrentSubStage == 1 ? 3.5f : (CurrentSubStage == 2 ? 75.0f : 150.0f);
+            InExteriorGateZone = false;
+            _isTransitioningZone = false;
+            _zoneTransitionCooldown = 0.5f;
             if (CurrentSubStage >= 2)
             {
                 IsGateTutorialActive = false;
@@ -188,7 +200,7 @@ namespace Luo2.Gameplay
                 GateTutorialGuard = null;
                 entranceGate?.UnlockAndOpen(silent: true);
             }
-            _currentMinX = fullStageMinX; // Always freely backtrackable!
+            _currentMinX = 0f; // Interior zones strictly clamp left at x=0 (fade to go back outside!)
             _unlockedMaxX = fullStageMaxX;
 
             var party = HeroPartyDirector.Instance;
@@ -418,9 +430,10 @@ namespace Luo2.Gameplay
                     _gateTutDialogueRoutine = null;
                 }
                 entranceGate?.UnlockAndOpen();
-                _currentMinX = fullStageMinX;
-                _unlockedMaxX = fullStageMaxX;
-                ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                // Keep camera strictly locked to Exterior Gate [-23.0, 0.0] while letting player step into the archway to fade inside!
+                _currentMinX = StreetBounds.EntranceMinX;
+                _unlockedMaxX = -2.2f;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
                 HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_gate_open"), new Color(0.45f, 0.96f, 0.65f));
                 GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_opened"), 4.0f);
                 return;
@@ -440,8 +453,8 @@ namespace Luo2.Gameplay
                 {
                     _arenaLocked = false;
                     ClearedWaveCount++;
-                    // TRUE FREE BACKTRACKING: once wave clears, left wall ALWAYS re-opens to x=0!
-                    _currentMinX = fullStageMinX;
+                    // TRUE FREE BACKTRACKING inside the village: left wall re-opens to x=0!
+                    _currentMinX = 0f;
                     _unlockedMaxX = fullStageMaxX;
                     ApplyArenaBounds(_currentMinX, _unlockedMaxX);
                     HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_go_next"), new Color(0.45f, 0.96f, 0.65f));
@@ -489,7 +502,7 @@ namespace Luo2.Gameplay
 
             if (IsGateTutorialActive)
             {
-                if (!GateGuardTriggered && hx >= -11.5f)
+                if (!GateGuardTriggered && hx >= -10.2f)
                     TriggerGateGuardEncounter();
                 return;
             }
@@ -513,9 +526,66 @@ namespace Luo2.Gameplay
                 SpawnBossEncounter();
         }
 
+        private void EnterInteriorVillage()
+        {
+            InExteriorGateZone = false;
+            CurrentSubStage = 1;
+            _currentMinX = 0f;
+            _unlockedMaxX = fullStageMaxX;
+            ApplyArenaBounds(0f, fullStageMaxX);
+            var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
+            if (hero != null)
+            {
+                hero.TeleportTo(new Vector3(2.4f, StreetBounds.DefaultLaneY, 0f));
+                hero.anim?.SetFacing(1);
+            }
+            cameraRig?.SnapToHero();
+            _isTransitioningZone = false;
+            HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("stage_1_1"), new Color(1f, 0.88f, 0.30f));
+        }
+
+        private void ReturnToExteriorGate()
+        {
+            InExteriorGateZone = true;
+            CurrentSubStage = 0;
+            _currentMinX = StreetBounds.EntranceMinX;
+            _unlockedMaxX = -2.2f;
+            ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
+            var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
+            if (hero != null)
+            {
+                hero.TeleportTo(new Vector3(-4.8f, StreetBounds.DefaultLaneY, 0f));
+                hero.anim?.SetFacing(-1);
+            }
+            cameraRig?.SnapToHero();
+            _isTransitioningZone = false;
+        }
+
         private void Update()
         {
             if (!IsPlaying || IsChapterCleared) return;
+            if (_zoneTransitionCooldown > 0f) _zoneTransitionCooldown -= Time.unscaledDeltaTime;
+
+            var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
+            if (hero != null && !_isTransitioningZone && _zoneTransitionCooldown <= 0f)
+            {
+                float hx = hero.transform.position.x;
+                if (InExteriorGateZone && IsEntranceGateOpen && hx >= -3.8f)
+                {
+                    _isTransitioningZone = true;
+                    _zoneTransitionCooldown = 1.0f;
+                    GameplayUiEvents.EmitScreenFadeTransition(0.28f, 0.28f, EnterInteriorVillage);
+                    return;
+                }
+                if (!InExteriorGateZone && !_arenaLocked && hx <= 0.65f)
+                {
+                    _isTransitioningZone = true;
+                    _zoneTransitionCooldown = 1.0f;
+                    GameplayUiEvents.EmitScreenFadeTransition(0.28f, 0.28f, ReturnToExteriorGate);
+                    return;
+                }
+            }
+
             CheckZoneAndWaveTriggers();
             // No permanent corner tutorial card clutter — onboarding flows through short dialogue & world cues!
             GameplayUiEvents.EmitTutorialCard(false, "", "");
