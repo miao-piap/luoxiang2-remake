@@ -129,6 +129,7 @@ namespace Luo2.UI
             ReleaseMandatoryLock();
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             if (bossCardRoot != null) bossCardRoot.SetActive(false);
+            if (tutorialCardRoot != null) tutorialCardRoot.SetActive(false);
             if (parryPromptRoot != null) parryPromptRoot.SetActive(false);
             if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(false);
             if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, 0f);
@@ -140,8 +141,9 @@ namespace Luo2.UI
         public void SetTutorialCard(bool visible, string title, string body)
         {
             if (tutorialCardRoot == null) return;
-            tutorialCardRoot.SetActive(visible);
-            if (visible)
+            bool show = visible && !IsBossCardVisible;
+            tutorialCardRoot.SetActive(show);
+            if (show)
             {
                 if (tutorialTitleText != null) tutorialTitleText.text = title;
                 if (tutorialBodyText != null) tutorialBodyText.text = body;

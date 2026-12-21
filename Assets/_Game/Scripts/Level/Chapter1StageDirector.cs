@@ -179,6 +179,7 @@ namespace Luo2.Gameplay
                 _unlockedMaxX = fullStageMaxX;
                 ApplyArenaBounds(_currentMinX, _unlockedMaxX);
                 HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(2.4f, StreetBounds.DefaultLaneY, 0f));
+                HeroPartyDirector.Instance?.UnlockCombatBasics();
                 IsGateTutorialActive = false;
                 GateGuardTriggered = true;
                 TutorialPhase = GateTutorialPhase.Completed;
@@ -242,6 +243,7 @@ namespace Luo2.Gameplay
             {
                 if (CurrentSubStage >= 1)
                 {
+                    party.UnlockCombatBasics();
                     party.UnlockPotion();
                     party.UnlockPartnerSwap();
                 }
@@ -388,6 +390,7 @@ namespace Luo2.Gameplay
             _gateTutDialogueRoutine = null;
             if (IsGateTutorialActive && TutorialPhase == GateTutorialPhase.FightGrandpa && GateTutorialGuard != null && !GateTutorialGuard.IsDead)
             {
+                HeroPartyDirector.Instance?.UnlockCombatBasics();
                 GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f, isMandatory: true);
             }
         }
@@ -602,8 +605,69 @@ namespace Luo2.Gameplay
             }
 
             CheckZoneAndWaveTriggers();
-            // No permanent corner tutorial card clutter — onboarding flows through short dialogue & world cues!
-            GameplayUiEvents.EmitTutorialCard(false, "", "");
+            UpdateTutorialObjectiveCard();
+        }
+
+        private void UpdateTutorialObjectiveCard()
+        {
+            if (!InExteriorGateZone)
+            {
+                GameplayUiEvents.EmitTutorialCard(false, "", "");
+                return;
+            }
+
+            string tKey;
+            string bKey;
+            if (IsEntranceGateOpen || TutorialPhase == GateTutorialPhase.Completed)
+            {
+                tKey = "tut_obj_enter_t";
+                bKey = "tut_obj_enter_b";
+            }
+            else
+            {
+                switch (TutorialPhase)
+                {
+                    case GateTutorialPhase.ApproachGrandpa:
+                        tKey = "tut_obj_approach_t";
+                        bKey = "tut_obj_approach_b";
+                        break;
+                    case GateTutorialPhase.FightGrandpa:
+                        tKey = "tut_obj_grandpa_t";
+                        bKey = "tut_obj_grandpa_b";
+                        break;
+                    case GateTutorialPhase.FightShieldGuardWait60Hp:
+                        tKey = "tut_obj_shield_wait_t";
+                        bKey = "tut_obj_shield_wait_b";
+                        break;
+                    case GateTutorialPhase.TeachPotion:
+                        tKey = "tut_obj_potion_t";
+                        bKey = "tut_obj_potion_b";
+                        break;
+                    case GateTutorialPhase.TeachSwapAndBreakShield:
+                        var party = HeroPartyDirector.Instance;
+                        if (party != null && party.ActiveHeroId != HeroId.Luo)
+                        {
+                            tKey = "tut_obj_swap_t";
+                            bKey = "tut_obj_swap_b";
+                        }
+                        else if (TutorialShieldGuard != null && TutorialShieldGuard.ShieldIntact)
+                        {
+                            tKey = "tut_obj_break_t";
+                            bKey = "tut_obj_break_b";
+                        }
+                        else
+                        {
+                            tKey = "tut_obj_finish_guard_t";
+                            bKey = "tut_obj_finish_guard_b";
+                        }
+                        break;
+                    default:
+                        GameplayUiEvents.EmitTutorialCard(false, "", "");
+                        return;
+                }
+            }
+
+            GameplayUiEvents.EmitTutorialCard(true, Loc.Get(tKey), Loc.Get(bKey));
         }
     }
 }

@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV19");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV20");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -123,7 +123,41 @@ namespace Luo2.UI
                 arrivalFrozen && didNotMoveOrAttack && resumedClean,
                 $"frozen={arrivalFrozen} locked={didNotMoveOrAttack} resumed={resumedClean}");
 
-            // 2. V16 Retuned Useful Dodge Check (~2.9u burst, 0.36s i-frames, 0.70s recharge)
+            // 2. V20 Pre-Tutorial Combat Lock + Hidden Dodge Bar + Live Objective Card Check!
+            active.TeleportTo(new Vector3(-16.0f, StreetBounds.DefaultLaneY, 0f));
+            active.anim?.SetFacing(1);
+            yield return new WaitForSecondsRealtime(0.10f);
+            float preLockX = active.transform.position.x;
+            bool lockedBeforeTut = !party.AttackAndDodgeUnlocked
+                                   && (hud == null || hud.dashChargeImgs == null || hud.dashChargeImgs.Length == 0 || !hud.dashChargeImgs[0].gameObject.activeSelf)
+                                   && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf;
+            input.ScriptAttack();
+            input.ScriptDash();
+            yield return new WaitForSecondsRealtime(0.28f);
+            bool noAtkOrDash = party.CurrentAttackPhase == AttackPhase.None
+                               && Mathf.Abs(active.transform.position.x - preLockX) <= 0.25f
+                               && active.DashCharges == active.MaxDashCharges;
+            AssertCheck("V20 Attack & Dodge Locked Before Luo Combat Tutorial + Quest Card Visible",
+                lockedBeforeTut && noAtkOrDash,
+                $"locked={lockedBeforeTut} noAtkDash={noAtkOrDash} card={(dlg?.tutorialCardRoot?.activeSelf ?? false)} title={(dlg?.tutorialTitleText?.text ?? "")}");
+            yield return CapturePng("v20_01_before_combat_locked_and_quest_card.png");
+
+            // 3. V16 Grandpa Mandatory Tutorial -> Unlocks Attack & Dodge!
+            active.TeleportTo(new Vector3(-9.4f, StreetBounds.DefaultLaneY, 0f));
+            active.anim?.SetFacing(1);
+            yield return new WaitForSecondsRealtime(1.35f);
+            bool grandpaTutFrozen = stage.GateGuardTriggered && stage.TutorialPhase == GateTutorialPhase.FightGrandpa
+                                    && dlg.IsMandatoryDialogueActive && Mathf.Approximately(Time.timeScale, 0f)
+                                    && party.AttackAndDodgeUnlocked
+                                    && (hud == null || hud.dashChargeImgs == null || hud.dashChargeImgs.Length == 0 || hud.dashChargeImgs[0].gameObject.activeSelf)
+                                    && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf;
+            AssertCheck("V20 Grandpa Mandatory Tutorial Unlocks Combat & Updates Quest Card", grandpaTutFrozen,
+                $"phase={stage.TutorialPhase} unlocked={party.AttackAndDodgeUnlocked} mand={dlg.IsMandatoryDialogueActive} title={(dlg?.tutorialTitleText?.text ?? "")}");
+            yield return CapturePng("v20_02_grandpa_quest_card_and_unlocked.png");
+            dlg?.DismissDialogue();
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            // 4. V16 Retuned Useful Dodge Check (now unlocked!)
             active.TeleportTo(new Vector3(-16.0f, StreetBounds.DefaultLaneY, 0f));
             active.anim?.SetFacing(1);
             yield return new WaitForSecondsRealtime(0.10f);
@@ -140,17 +174,6 @@ namespace Luo2.UI
             AssertCheck("V16 Retuned Useful Dodge (2.2-3.6u burst & 0.70s CD)",
                 dodgeSpecOk && dashDist >= 2.2f && dashDist <= 3.6f && recharged,
                 $"dur={active.dashDuration:F2} spd={active.dashSpeed:F1} dist={dashDist:F2} recharged={recharged}");
-
-            // 3. V16 Grandpa Mandatory Tutorial & Fight
-            active.TeleportTo(new Vector3(-9.4f, StreetBounds.DefaultLaneY, 0f));
-            active.anim?.SetFacing(1);
-            yield return new WaitForSecondsRealtime(1.35f);
-            bool grandpaTutFrozen = stage.GateGuardTriggered && stage.TutorialPhase == GateTutorialPhase.FightGrandpa
-                                    && dlg.IsMandatoryDialogueActive && Mathf.Approximately(Time.timeScale, 0f);
-            AssertCheck("V16 Grandpa Tutorial Triggers Mandatory Pause", grandpaTutFrozen,
-                $"phase={stage.TutorialPhase} mand={dlg.IsMandatoryDialogueActive} ts={Time.timeScale:F1}");
-            dlg?.DismissDialogue();
-            yield return new WaitForSecondsRealtime(0.15f);
 
             // 4. V16 Zero Stun/Daze Check (massive poise hit does NOT trigger IsDazed or DazeHalo!)
             var grandpa = stage.GateTutorialGuard;
@@ -201,7 +224,7 @@ namespace Luo2.UI
             }
             yield return new WaitForSecondsRealtime(0.20f);
             bool potFrozen = dlg.IsMandatoryDialogueActive && party.PotionUnlocked && stage.TutorialPhase == GateTutorialPhase.TeachPotion;
-            yield return CapturePng("v16_03_potion_tutorial_frozen.png");
+            yield return CapturePng("v20_03_potion_quest_card.png");
             dlg?.DismissDialogue();
             yield return new WaitForSecondsRealtime(0.15f);
 
@@ -273,9 +296,10 @@ namespace Luo2.UI
             party.ActiveHero.TeleportTo(new Vector3(19.2f, StreetBounds.DefaultLaneY, 0f));
             stage.cameraRig?.SnapToHero();
             yield return new WaitForSecondsRealtime(0.25f);
-            AssertCheck("V17 New Non-Mirrored Street Backdrop (12x19.2u, ZERO Color Seam)",
-                allTilesWhite && !stage.InExteriorGateZone,
-                $"allWhite={allTilesWhite} inExt={stage.InExteriorGateZone}");
+            bool cardHiddenInside = dlg == null || dlg.tutorialCardRoot == null || !dlg.tutorialCardRoot.activeSelf;
+            AssertCheck("V20 New Non-Mirrored Street & Quest Card Auto-Hidden Inside",
+                allTilesWhite && !stage.InExteriorGateZone && cardHiddenInside,
+                $"allWhite={allTilesWhite} inExt={stage.InExteriorGateZone} cardHidden={cardHiddenInside}");
             yield return CapturePng("v17_03_new_street_no_mirror_junction.png");
 
             // 7. V17 Walkable Street Y Bounds Clamp Check (NEVER climbs shop walls!)
@@ -310,8 +334,8 @@ namespace Luo2.UI
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V19 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v19_report.txt"), summary);
+            string summary = $"VERIFY V20 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v20_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

@@ -180,7 +180,7 @@ namespace Luo2.Gameplay
             }
             else
             {
-                _attackCooldown = 0.45f;
+                _attackCooldown = 1.25f;
             }
         }
 

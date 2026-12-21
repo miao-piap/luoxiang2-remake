@@ -75,6 +75,7 @@ namespace Luo2.Gameplay
         public float UltimateRatio => Mathf.Clamp01(UltimateGauge / CombatTuning.MaxUltimateGauge);
         // Ubisoft-Style Progressive Feature Unlocks (gradual reveal across Chapter 1!)
         public bool HeavyChargeUnlocked { get; private set; }
+        public bool AttackAndDodgeUnlocked { get; private set; }
         public bool PartnerSwapUnlocked { get; private set; }
         public bool PotionUnlocked { get; private set; }
         public int PotionCount { get; private set; } = 3;
@@ -180,6 +181,7 @@ namespace Luo2.Gameplay
             XiaForgeGauge = 0f;
             UltimateGauge = 0f;
             HeavyChargeUnlocked = false;
+            AttackAndDodgeUnlocked = false;
             PartnerSwapUnlocked = false;
             PotionUnlocked = false;
             PotionCount = MaxPotions;
@@ -195,6 +197,11 @@ namespace Luo2.Gameplay
             xiaHero?.ResetDashCharges();
             ActivateSingleHero(HeroId.Xia, spawnPos, 1, cancelRelayGhost: true);
             RefreshHeldWeaponVisuals();
+        }
+
+        public void UnlockCombatBasics()
+        {
+            AttackAndDodgeUnlocked = true;
         }
 
         public void UnlockPotion()
@@ -232,6 +239,7 @@ namespace Luo2.Gameplay
         {
             switch (feature)
             {
+                case "combat": AttackAndDodgeUnlocked = true; break;
                 case "swap": PartnerSwapUnlocked = true; break;
                 case "potion": UnlockPotion(); break;
                 // All other mechanics (heavy, parry, trait, ult) stay disabled in V15!
@@ -240,6 +248,7 @@ namespace Luo2.Gameplay
 
         public void UnlockAllForTest()
         {
+            AttackAndDodgeUnlocked = true;
             PartnerSwapUnlocked = true;
             UnlockPotion();
         }
@@ -611,7 +620,7 @@ namespace Luo2.Gameplay
 
             TickAttackStateMachine(dt);
 
-            if (!ActiveHero.IsSlamDiving)
+            if (!ActiveHero.IsSlamDiving && AttackAndDodgeUnlocked)
             {
                 if (input.AttackPressed)
                 {

@@ -140,6 +140,7 @@ namespace Luo2.UI
                 for (int i = 0; i < dashChargeImgs.Length; i++)
                 {
                     if (dashChargeImgs[i] == null) continue;
+                    dashChargeImgs[i].gameObject.SetActive(party.AttackAndDodgeUnlocked);
                     dashChargeImgs[i].type = Image.Type.Filled;
                     dashChargeImgs[i].fillMethod = Image.FillMethod.Horizontal;
                     dashChargeImgs[i].fillAmount = i == 0 ? dashFill : 0f;

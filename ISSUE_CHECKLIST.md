@@ -103,3 +103,10 @@
 
 - [x] ~~**1. 删除碍眼旋转星芒 `TelegraphFlash` 与持续红脸染光**~~ — 完全移除身体正中的巨大旋转红/金四角星与连续红脸闪烁（`noStar=True noRed=True col=RGBA(1,1,1,1)`）。
 - [x] ~~**2. 重做更自然易读的攻击前摇表现**~~ — 新增头顶粗黑描边漫画 `!` 弹跳图标（`vfx_attack_alert.png`，普攻琥珀金 / 重击或盾冲猩红橙，不遮挡人物）、物理后撤弯腰蓄力及尾段轻颤（`CharacterAnimator2D.PlayAnticipationPose`），以及仅在持盾保安发起直线盾冲时贴地显示的淡红方向带（`9 PASS, 0 FAIL`，目检 [v19_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV19/v19_01_clean_enemy_windup_telegraph.png)）。
+
+---
+
+## 十一、V20 教学前锁定攻击/闪避 + 启用左上角动态教程任务栏（2026-12-21）
+
+- [x] ~~**1. 罗想战斗教学出现前禁止攻击与闪避**~~ — 新增 `HeroPartyDirector.AttackAndDodgeUnlocked`；开局仅开放移动与跳跃，左上角闪避条及触屏 `ATK/DASH` 同步隐藏，直到保安大爷惊醒并弹出罗想强制教学对话时才正式解锁（`locked=True noAtkDash=True unlocked=True`）；同时将大爷惊醒首击冷却延至 `1.25s` 防止教学前偷袭。
+- [x] ~~**2. 新增左上角动态教程任务栏 (`TutorialObjectiveCard`)**~~ — 实时显示门口教学各阶段目标（询问门卫 → 制服保安大爷 → 应对持盾保安 → 喝药回血 → 切换罗想 → 击碎防暴盾 → 击败保安 → 进入何岗村），进村后自动隐藏（`10 PASS, 0 FAIL`，目检 [v20_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV20/v20_01_before_combat_locked_and_quest_card.png)、[v20_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV20/v20_02_grandpa_quest_card_and_unlocked.png)、[v20_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV20/v20_03_potion_quest_card.png)）。

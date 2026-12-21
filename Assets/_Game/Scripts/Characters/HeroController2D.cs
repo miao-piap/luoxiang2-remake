@@ -187,8 +187,9 @@ namespace Luo2.Gameplay
             float moveX = input != null ? input.MoveX : 0f;
             float moveY = input != null ? input.MoveY : 0f;
 
-            // V16 Balanced Responsive Dodge (1 charge, ~2.9u burst, 0.36s i-frames, 0.70s CD)
-            if (input != null && input.DashPressed && DashCharges > 0 && !IsDashing)
+            // V16 Balanced Responsive Dodge (1 charge, ~2.9u burst, 0.36s i-frames, 0.70s CD; locked until combat tutorial!)
+            bool canDodge = HeroPartyDirector.Instance == null || HeroPartyDirector.Instance.AttackAndDodgeUnlocked;
+            if (canDodge && input != null && input.DashPressed && DashCharges > 0 && !IsDashing)
             {
                 DashCharges--;
                 _dashRechargeTimer = 0f;

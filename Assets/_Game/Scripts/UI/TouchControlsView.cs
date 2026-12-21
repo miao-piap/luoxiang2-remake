@@ -100,6 +100,8 @@ namespace Luo2.UI
 
                 if (weaponPad != null) weaponPad.gameObject.SetActive(false);
                 if (ultPad != null) ultPad.gameObject.SetActive(false);
+                if (attackPad != null) attackPad.gameObject.SetActive(party.AttackAndDodgeUnlocked);
+                if (dashPad != null) dashPad.gameObject.SetActive(party.AttackAndDodgeUnlocked);
                 if (swapHighlightRing != null) swapHighlightRing.enabled = false;
                 if (ultReadyRing != null) ultReadyRing.enabled = false;
 

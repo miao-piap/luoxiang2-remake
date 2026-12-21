@@ -293,7 +293,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V19 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V20 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -365,7 +365,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "19.0.0";
+            PlayerSettings.bundleVersion = "20.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -1464,13 +1464,14 @@ namespace Luo2.Editor
             bossCard.gameObject.SetActive(false);
 
             var tutCard = CreateBeveledPanel("TutorialObjectiveCard", dlgRt, framePanelSpr, Color.white,
-                new Vector2(0f, 1f), new Vector2(16f, -174f), new Vector2(424f, 108f), sliced: true);
+                new Vector2(0f, 1f), new Vector2(16f, -134f), new Vector2(448f, 120f), sliced: true);
             tutCard.pivot = new Vector2(0f, 1f);
             dlgView.tutorialCardRoot = tutCard.gameObject;
             dlgView.tutorialTitleText = CreateUiText("TutTitle", tutCard, font, 20, TextAnchor.UpperLeft, new Color(1f, 0.86f, 0.30f),
-                new Vector2(0f, 1f), new Vector2(28f, -20f), new Vector2(368f, 26f));
-            dlgView.tutorialBodyText = CreateUiText("TutBody", tutCard, font, 16, TextAnchor.UpperLeft, new Color(0.94f, 0.94f, 0.90f),
-                new Vector2(0f, 1f), new Vector2(28f, -50f), new Vector2(368f, 44f));
+                new Vector2(0f, 1f), new Vector2(36f, -24f), new Vector2(380f, 26f));
+            dlgView.tutorialBodyText = CreateUiText("TutBody", tutCard, font, 17, TextAnchor.UpperLeft, new Color(0.94f, 0.94f, 0.90f),
+                new Vector2(0f, 1f), new Vector2(36f, -54f), new Vector2(380f, 52f));
+            dlgView.tutorialBodyText.lineSpacing = 1.18f;
             tutCard.gameObject.SetActive(false);
 
             var tutClickRt = CreateUiRect("TutorialClickCatcher", dlgRt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
