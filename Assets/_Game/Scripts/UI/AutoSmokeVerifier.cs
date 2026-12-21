@@ -36,7 +36,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV12");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV13");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -109,40 +109,44 @@ namespace Luo2.UI
 
             if (cut != null && cut.IsPlaying)
             {
+                bool noCounter = cut.panelProgressText == null || !cut.panelProgressText.gameObject.activeSelf;
                 cut.JumpToBeatForTest(0);
                 yield return new WaitForSecondsRealtime(0.20f);
-                yield return CapturePng("v12_01_cutscene_recap.png");
-
-                cut.JumpToBeatForTest(5);
-                yield return new WaitForSecondsRealtime(0.20f);
-                yield return CapturePng("v12_02_cutscene_genshin.png");
+                AssertCheck("V13 Cutscene Panel Counter Removed (10 clean beats)", noCounter && cut.TotalBeats == 10,
+                    $"noCounter={noCounter} beats={cut.TotalBeats}");
+                yield return CapturePng("v13_01_cutscene_recap.png");
 
                 cut.JumpToBeatForTest(7);
                 yield return new WaitForSecondsRealtime(0.20f);
-                yield return CapturePng("v12_03_cutscene_glitch_trickster.png");
+                yield return CapturePng("v13_02_cutscene_trickster.png");
 
-                cut.JumpToBeatForTest(10);
+                cut.JumpToBeatForTest(9);
                 yield return new WaitForSecondsRealtime(0.20f);
-                yield return CapturePng("v12_04_cutscene_hegang_gate.png");
+                yield return CapturePng("v13_03_cutscene_hegang_gate.png");
 
                 cut.SkipCutscene();
             }
             yield return new WaitForSecondsRealtime(0.35f);
 
-            // 0b. V12 Locked Hegang Village Gate & Pacified Security Guard Tutorial Trigger
+            // 0b. V13 New Exterior Compound Gate Map & Pacified 60yo GuardGrandpa
             bool gateLockedStart = stage != null && !stage.IsEntranceGateOpen
                                    && stage.IsGateTutorialActive
-                                   && stage.CurrentMaxX < 13.5f
+                                   && stage.CurrentSubStage == 0
+                                   && stage.CurrentMaxX < -4.0f
                                    && stage.GateTutorialGuard != null
+                                   && stage.GateTutorialGuard.enemyId == EnemyId.GuardGrandpa
                                    && stage.GateTutorialGuard.IsPacifiedNpc
                                    && stage.entranceGate != null
-                                   && stage.entranceGate.gateRenderer != null
-                                   && stage.entranceGate.gateRenderer.sprite != null;
-            AssertCheck("V12 Locked Hegang Gate & Pacified Guard On Entry", gateLockedStart,
-                $"open={(stage != null && stage.IsEntranceGateOpen)} maxX={(stage != null ? stage.CurrentMaxX : -1f):F1} pacified={(stage?.GateTutorialGuard?.IsPacifiedNpc ?? false)}");
-            yield return CapturePng("v12_05_hegang_gate_locked.png");
+                                   && stage.entranceGate.retractableGatePivot != null
+                                   && stage.entranceGate.barrierArmPivot != null;
+            AssertCheck("V13 Outside Compound Gate Map & Pacified GuardGrandpa", gateLockedStart,
+                $"sub={stage?.CurrentSubStage} open={(stage != null && stage.IsEntranceGateOpen)} maxX={(stage != null ? stage.CurrentMaxX : 0f):F1} id={stage?.GateTutorialGuard?.enemyId} pacified={(stage?.GateTutorialGuard?.IsPacifiedNpc ?? false)}");
+            // Frame the right side of the exterior map so the compound gate, barrier arm, electric gate, 保安室 & grandpa are all clearly shown!
+            party.ActiveHero.TeleportTo(new Vector3(-13.8f, StreetBounds.DefaultLaneY, 0f));
+            yield return new WaitForSecondsRealtime(0.20f);
+            yield return CapturePng("v13_04_outside_gate_map.png");
 
-            // 1. Clean Minimalist Start & Ubisoft Progressive Unlocks (NO StyleRank, NO PatrolPill, NO StreetHazards, NO Platforms!)
+            // 1. Clean Minimalist Start & Ubisoft Progressive Unlocks
             bool noHazards = UnityEngine.Object.FindObjectsByType<StreetHazard2D>(FindObjectsSortMode.None).Length == 0;
             bool noAwnings = GameObject.Find("AwningPlatform_1") == null;
             bool noRankLetters = hud == null || hud.styleRankText == null || !hud.styleRankText.gameObject.activeSelf;
@@ -156,24 +160,26 @@ namespace Luo2.UI
                 noHazards && noAwnings && noRankLetters && noPatrolBox && noCornerTut && lockedAtStart && hudBarsHidden,
                 $"haz={noHazards} awn={noAwnings} noRank={noRankLetters} noPatrol={noPatrolBox} locked={lockedAtStart} hidden={hudBarsHidden}");
 
-            // Walk Luo up to trigger the Security Guard Grandpa trance attack!
-            party.ActiveHero.TeleportTo(new Vector3(7.4f, StreetBounds.DefaultLaneY, 0f));
+            // Walk Luo up to trigger GuardGrandpa trance attack (no riot shield!)
+            party.ActiveHero.TeleportTo(new Vector3(-11.0f, StreetBounds.DefaultLaneY, 0f));
             party.ActiveHero.anim.SetFacing(1);
-            yield return new WaitForSecondsRealtime(0.40f);
+            yield return new WaitForSecondsRealtime(0.35f);
             bool guardWoke = stage.GateGuardTriggered && stage.GateTutorialGuard != null
-                             && !stage.GateTutorialGuard.IsPacifiedNpc && party.HeavyChargeUnlocked;
-            AssertCheck("V12 Guard Grandpa Snaps & Unlocks Heavy Charge", guardWoke,
-                $"trig={stage.GateGuardTriggered} pacified={(stage.GateTutorialGuard?.IsPacifiedNpc ?? false)} heavy={party.HeavyChargeUnlocked}");
-            yield return CapturePng("v12_06_guard_tutorial_fight.png");
+                             && !stage.GateTutorialGuard.IsPacifiedNpc && !stage.GateTutorialGuard.ShieldIntact;
+            AssertCheck("V13 GuardGrandpa Snaps & Has No Riot Shield", guardWoke,
+                $"trig={stage.GateGuardTriggered} pacified={(stage.GateTutorialGuard?.IsPacifiedNpc ?? false)} shield={(stage.GateTutorialGuard?.ShieldIntact ?? true)}");
+            yield return CapturePng("v13_05_grandpa_tutorial_fight.png");
 
-            // Defeat Gate Guard Grandpa -> gate opens and street maxX expands to 220!
+            // Defeat GuardGrandpa -> electric gate retracts & barrier arm lifts!
             if (stage.GateTutorialGuard != null)
                 stage.GateTutorialGuard.ApplyLaunchAndHit(999f, 999f, Vector2.right * 6f, breaksShield: true);
-            yield return new WaitForSecondsRealtime(0.65f);
-            bool gateOpened = stage.IsEntranceGateOpen && !stage.IsGateTutorialActive && stage.CurrentMaxX >= 219f;
-            AssertCheck("V12 Defeating Guard Opens Hegang Village Gate", gateOpened,
-                $"open={stage.IsEntranceGateOpen} tut={stage.IsGateTutorialActive} maxX={stage.CurrentMaxX:F0}");
-            yield return CapturePng("v12_07_gate_unlocked_go.png");
+            yield return new WaitForSecondsRealtime(0.85f);
+            float gateSx = stage.entranceGate != null && stage.entranceGate.retractableGatePivot != null
+                ? stage.entranceGate.retractableGatePivot.localScale.x : 1f;
+            bool gateOpened = stage.IsEntranceGateOpen && !stage.IsGateTutorialActive && stage.CurrentMaxX >= 219f && gateSx < 0.30f;
+            AssertCheck("V13 Compound Gate Retracts & Barrier Lifts Open", gateOpened,
+                $"open={stage.IsEntranceGateOpen} tut={stage.IsGateTutorialActive} maxX={stage.CurrentMaxX:F0} gateSx={gateSx:F2}");
+            yield return CapturePng("v13_06_gate_retracted_open.png");
             yield return null;
             yield return null;
 
@@ -278,13 +284,13 @@ namespace Luo2.UI
             stage.LoadSubStage(2, repositionHero: true);
             yield return new WaitForSecondsRealtime(0.25f);
             bool z2Unlocked = party.PartnerSwapUnlocked && party.ParryUnlocked && !party.TraitGaugeUnlocked;
-            bool backtrackOpen = Mathf.Approximately(stage.CurrentMinX, 0f) && stage.fullStageMaxX >= 219f;
+            bool backtrackOpen = stage.CurrentMinX <= -26f && stage.fullStageMaxX >= 219f;
             party.UnlockAndEquipWeapon(WeaponId.Hammer);
             input.ScriptSwap();
             yield return new WaitForSecondsRealtime(0.20f);
-            AssertCheck("V11 Zone 1-2 Seamless Unlocks & Free Backtracking (minX=0, length=220)",
+            AssertCheck("V11 Zone 1-2 Seamless Unlocks & Free Backtracking (minX=-26.5, length=220)",
                 z2Unlocked && backtrackOpen && party.ActiveHeroId == HeroId.Xia,
-                $"z2={z2Unlocked} minX={stage.CurrentMinX:F0} maxX={stage.fullStageMaxX:F0} active={party.ActiveHeroId}");
+                $"z2={z2Unlocked} minX={stage.CurrentMinX:F1} maxX={stage.fullStageMaxX:F0} active={party.ActiveHeroId}");
             yield return CapturePng("v11_03_zone2_night_market_swap.png");
 
             // 8. Zone 1-3 Boss Wu Shurui + Presentation Mutex (ZERO overlapping dialogue/callout/parry freeze!)
@@ -316,8 +322,8 @@ namespace Luo2.UI
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V12 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v12_report.txt"), summary);
+            string summary = $"VERIFY V13 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v13_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

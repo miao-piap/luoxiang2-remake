@@ -22,7 +22,8 @@ namespace Luo2.Core
         Dancer = 0,
         Guard = 1,
         Delivery = 2,
-        WuShuruiTieflingBoss = 3
+        WuShuruiTieflingBoss = 3,
+        GuardGrandpa = 4
     }
 
     public enum PoseState
@@ -92,6 +93,7 @@ namespace Luo2.Core
         public const float DefaultLaneY = -3.25f;
         public const float LaneDepthHitTolerance = 0.78f;
         public const float LaneWideHitTolerance = 1.18f;
+        public const float EntranceMinX = -26.5f;
         public const float WorldLength = 220f;
     }
 

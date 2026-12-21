@@ -40,4 +40,14 @@
   - `Assets/_Game/Art/Cutscenes/cg_04_genshin_home.png`（居家打《原神》出金，当前为简洁矢量分镜）
   - `Assets/_Game/Art/Cutscenes/cg_05_transform_glitch.png`（显示器故障弹窗+兽人/矮人再变身）
   - `Assets/_Game/Art/Cutscenes/cg_06_hegang_gate.png`（暮色何岗村大门与金眼保安远景）
-  - `Assets/_Game/Art/Props/prop_hegang_gate.png`（何岗村水泥牌坊+铁链大锁铁门道具）
+  - `Assets/_Game/Art/Props/prop_hegang_gate.png`（旧铁门道具，V13 已替换为电动伸缩门+道闸杆）
+
+---
+
+## 四、V13 文案去梗化、新做小区大门外地图与 60 岁保安大爷（2026-12-21）
+
+- [x] ~~**1. 称呼统一为全名「何尚聖」**~~ — `Loc.cs` 全部剧情、吴书睿简介与挑衅台词统一改为「何尚聖」。
+- [x] ~~**2–6. 全面重写开场与门卫文案（去游戏术语、去比喻尬词、去多余描写、去谜语人）**~~ — 精简为 10 拍自然直白的口语与叙述（移除「第一部 / 第二季 / 第N次 / 重开 / 保底 / 电子斗蛐蛐 / 撕碎的卡牌 / 打手柄的手 / 括号动作提示」），并隐藏左上角 `11 / 12` 计数文字（`noCounter=True beats=10`，目检 [v13_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_01_cutscene_recap.png)、[v13_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_02_cutscene_trickster.png)、[v13_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_03_cutscene_hegang_gate.png)）。
+- [x] ~~**7. 新建独立「何岗村小区大门外」外景地图（`x = -28..0`）**~~ — 彻底脱离村内老街，新建 `bg_hegang_gate_outside.png`（小区铁艺围墙、行道树、减速带、蓝玻璃「保安室」、石柱门楼「何岗村」招牌）与可动道具（不锈钢电动伸缩门 `prop_retractable_gate.png` + 黄黑道闸起落杆 `prop_barrier_arm.png`）；制服保安后电动门缩回（`gateSx=0.14`）、道闸杆抬起（`-82°`），放通走进何岗村内街（`13 PASS, 0 FAIL`，目检 [v13_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_04_outside_gate_map.png)、[v13_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_06_gate_retracted_open.png)）。
+- [x] ~~**8. 新建 60 岁社区「保安大爷」独立角色（`EnemyId.GuardGrandpa`）**~~ — 移除年轻防暴盾警设定，重绘 8 帧白发花白胡子、微驼腰腹、淡蓝短袖制服、黑布鞋、橡胶棍保安大爷及圆形头像 `portrait_guard.png`（无防暴盾 `shield=False`，仅教学走位/基础拳脚/闪避，目检 [v13_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV13/v13_05_grandpa_tutorial_fight.png)）。
+- [ ] **待生图额度恢复后（今日 `15:18` 后）精绘升级清单** — 将 V13 临时矢量绘制的 `bg_hegang_gate_outside.png`、`GuardGrandpa` 8 帧与 V12 的 `cg_03..05`、以及 `#1` 三段长街背景与 `#10` 武器一体化动作表统一重绘为怒之铁拳 4 级手绘质感。

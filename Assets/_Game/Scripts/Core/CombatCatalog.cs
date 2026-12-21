@@ -309,6 +309,20 @@ namespace Luo2.Core
                 HasFrontShield = false,
                 ThrowsProjectiles = true,
                 IsMiniBoss = true
+            },
+            [EnemyId.GuardGrandpa] = new EnemySpec
+            {
+                Id = EnemyId.GuardGrandpa,
+                NameEn = "Security Guard Grandpa",
+                NameZh = "保安大爷",
+                MaxHp = 70f,
+                MaxPoise = 40f,
+                MoveSpeed = 2.35f,
+                AttackRange = 1.85f,
+                PreferredRange = 1.40f,
+                Damage = 12f,
+                PrimaryTelegraph = TelegraphType.GoldParry,
+                HasFrontShield = false
             }
         };
 

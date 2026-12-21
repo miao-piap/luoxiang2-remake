@@ -37,11 +37,11 @@ namespace Luo2.Gameplay
         public static Chapter1StageDirector Instance { get; private set; }
 
         public ParallaxCameraRig2D cameraRig;
-        public float fullStageMinX = 0f;
+        public float fullStageMinX = StreetBounds.EntranceMinX;
         public float fullStageMaxX = StreetBounds.WorldLength;
         public float streetFloorY = StreetBounds.DefaultLaneY;
 
-        public GameObject[] enemyPrefabs; // 0 Dancer, 1 Guard, 2 Delivery, 3 WuShuruiTieflingBoss
+        public GameObject[] enemyPrefabs; // 0 Dancer, 1 Guard, 2 Delivery, 3 WuShuruiTieflingBoss, 4 GuardGrandpa
         public WaveZoneSpec[] waveZones;
         public EnemySpawnPoint[] spawnTable;
         public float bossTriggerX = 192.0f;
@@ -118,27 +118,30 @@ namespace Luo2.Gameplay
                 StopCoroutine(_gateTutDialogueRoutine);
                 _gateTutDialogueRoutine = null;
             }
-            HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(3.2f, StreetBounds.DefaultLaneY, 0f));
-
-            CurrentSubStage = 1;
-            _currentMinX = fullStageMinX;
             if (entranceGate != null)
             {
+                CurrentSubStage = 0;
                 entranceGate.ResetLocked();
-                _unlockedMaxX = 12.6f;
+                _currentMinX = fullStageMinX;
+                _unlockedMaxX = -5.8f;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
+                HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(-18.5f, StreetBounds.DefaultLaneY, 0f));
                 IsGateTutorialActive = true;
                 GateGuardTriggered = false;
-                GateTutorialGuard = SpawnSingleEnemy(EnemyId.Guard, 10.6f, StreetBounds.DefaultLaneY);
-                GateTutorialGuard?.SetPacifiedNpc(true, customMaxHp: 75f);
+                GateTutorialGuard = SpawnSingleEnemy(EnemyId.GuardGrandpa, -8.2f, StreetBounds.DefaultLaneY);
+                GateTutorialGuard?.SetPacifiedNpc(true, customMaxHp: 70f);
             }
             else
             {
+                CurrentSubStage = 1;
+                _currentMinX = fullStageMinX;
                 _unlockedMaxX = fullStageMaxX;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(-18.5f, StreetBounds.DefaultLaneY, 0f));
                 IsGateTutorialActive = false;
                 GateGuardTriggered = true;
                 GateTutorialGuard = null;
             }
-            ApplyArenaBounds(_currentMinX, _unlockedMaxX);
             cameraRig?.SnapToHero();
 
             GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo),
@@ -234,7 +237,7 @@ namespace Luo2.Gameplay
                 if (z != null) Destroy(z.gameObject);
         }
 
-        private void ApplyArenaBounds(float minX, float maxX)
+        private void ApplyArenaBounds(float minX, float maxX, float camMaxXOverride = -9999f)
         {
             var party = HeroPartyDirector.Instance;
             if (party != null)
@@ -242,7 +245,7 @@ namespace Luo2.Gameplay
                 party.luoHero?.ConfigureBounds(minX + 0.9f, maxX - 0.9f, streetFloorY);
                 party.xiaHero?.ConfigureBounds(minX + 0.9f, maxX - 0.9f, streetFloorY);
             }
-            cameraRig?.SetStageBounds(minX, maxX);
+            cameraRig?.SetStageBounds(minX, camMaxXOverride > -9000f ? camMaxXOverride : maxX);
         }
 
         private void ActivateWave(int idx)
@@ -328,7 +331,6 @@ namespace Luo2.Gameplay
             if (GateGuardTriggered || !IsGateTutorialActive) return;
             GateGuardTriggered = true;
 
-            HeroPartyDirector.Instance?.UnlockFeature("heavy");
             if (GateTutorialGuard != null)
             {
                 GateTutorialGuard.SetPacifiedNpc(false);
@@ -337,8 +339,8 @@ namespace Luo2.Gameplay
                     new Color(0.82f, 0.34f, 1f, 0.92f), 2.8f, 0.32f);
             }
             AudioDirector.Instance?.Play(SfxId.GuardRage, 0.05f);
-            GameFeelDirector.Instance?.TriggerShake(0.22f, 0.20f);
-            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 2.4f);
+            GameFeelDirector.Instance?.TriggerShake(0.20f, 0.18f);
+            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 2.2f);
 
             if (_gateTutDialogueRoutine != null) StopCoroutine(_gateTutDialogueRoutine);
             _gateTutDialogueRoutine = StartCoroutine(DelayedGateGuardTutorialTip());
@@ -346,11 +348,10 @@ namespace Luo2.Gameplay
 
         private IEnumerator DelayedGateGuardTutorialTip()
         {
-            yield return new WaitForSeconds(2.2f);
+            yield return new WaitForSeconds(2.0f);
             _gateTutDialogueRoutine = null;
             if (IsGateTutorialActive && GateTutorialGuard != null && !GateTutorialGuard.IsDead)
             {
-                _shieldWarnDialogueShown = true;
                 GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 4.2f);
             }
         }
@@ -464,7 +465,7 @@ namespace Luo2.Gameplay
             float hx = hero.transform.position.x;
 
             // Seamless atmospheric zone tracking (works walking BOTH forward & backward!)
-            int zone = hx >= 148f ? 3 : (hx >= 74f ? 2 : 1);
+            int zone = hx < 0f ? 0 : (hx >= 148f ? 3 : (hx >= 74f ? 2 : 1));
             if (zone != CurrentSubStage)
             {
                 CurrentSubStage = zone;
@@ -488,7 +489,7 @@ namespace Luo2.Gameplay
 
             if (IsGateTutorialActive)
             {
-                if (!GateGuardTriggered && hx >= 6.8f)
+                if (!GateGuardTriggered && hx >= -11.5f)
                     TriggerGateGuardEncounter();
                 return;
             }

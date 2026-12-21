@@ -35,7 +35,10 @@ namespace Luo2.Editor
             ["luo_arm_weapon.png"] = new Vector2(0.16f, 0.52f),
             ["luo_arm_weapon_fingers.png"] = new Vector2(0.16f, 0.52f),
             ["xia_arm_weapon.png"] = new Vector2(0.16f, 0.52f),
-            ["xia_arm_weapon_fingers.png"] = new Vector2(0.16f, 0.52f)
+            ["xia_arm_weapon_fingers.png"] = new Vector2(0.16f, 0.52f),
+            ["prop_retractable_gate.png"] = new Vector2(1.0f, 0.03f),
+            ["prop_barrier_arm.png"] = new Vector2(0.92f, 0.5f),
+            ["prop_barrier_box.png"] = new Vector2(0.5f, 0.03f)
         };
 
         [MenuItem("LuoXiang2/1. Import Art & Rebuild Chapter 1 Scene")]
@@ -87,6 +90,7 @@ namespace Luo2.Editor
             GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
             GameObject deliveryPrefab = CreateEnemyPrefab("Enemy_Delivery", EnemyId.Delivery, "Delivery", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
             GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, hellfireOrbSpr, additiveVfxMat);
+            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
 
             // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
             GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, 13.0f, shadowSpr, anchorJson);
@@ -138,16 +142,24 @@ namespace Luo2.Editor
 
             var camRig = camGo.AddComponent<ParallaxCameraRig2D>();
             camRig.targetCamera = cam;
-            camRig.minWorldX = 0f;
+            camRig.minWorldX = StreetBounds.EntranceMinX;
             camRig.maxWorldX = StreetBounds.WorldLength;
             camRig.fixedCameraY = 0f;
             camRig.baseOrthoSize = 5.4f;
 
             var envRoot = new GameObject("Environment_2DParallax");
             var skyLayer = BuildTiledBackgroundStrip("SkyFar_Layer", "Assets/_Game/Art/Backgrounds/bg_sky_far.png",
-                SortingOrder.SkyFar, 7, 38.4f, 0.35f, envRoot.transform, zoneTint: true);
+                SortingOrder.SkyFar, 8, 38.4f, 0.35f, envRoot.transform, zoneTint: true, startIndex: -1);
+            // Dedicated Chinese Residential Compound Exterior Map (x = -28..0, 何岗村小区大门外!)
+            var extGo = new GameObject("EntranceOutside_Layer");
+            extGo.transform.SetParent(envRoot.transform, false);
+            extGo.transform.position = new Vector3(-14.0f, 0f, 0f);
+            var extSr = extGo.AddComponent<SpriteRenderer>();
+            extSr.sprite = LoadSprite("Assets/_Game/Art/Backgrounds/bg_hegang_gate_outside.png");
+            extSr.sortingOrder = SortingOrder.StreetMain;
+            // Inner Village Shop Street starts strictly at x = 0.0f!
             var streetLayer = BuildTiledBackgroundStrip("StreetMain_Layer", "Assets/_Game/Art/Backgrounds/bg_street_main.png",
-                SortingOrder.StreetMain, 7, 38.4f, 0f, envRoot.transform, zoneTint: true);
+                SortingOrder.StreetMain, 6, 38.4f, 0f, envRoot.transform, zoneTint: true, startIndex: 0);
 
             camRig.layers = new[]
             {
@@ -173,13 +185,15 @@ namespace Luo2.Editor
             party.runeBoltSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_rune_bolt.png");
 
             var interactablesRoot = new GameObject("StageInteractables").transform;
-            // Zone 1-1: Hegang Gate Entrance + Pipe Wrench + Dusk Street (0..74)
-            Sprite gateSpr = LoadSprite("Assets/_Game/Art/Props/prop_hegang_gate.png");
-            HegangVillageGate2D entranceGate = CreateHegangVillageGate("HegangVillageGate", gateSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(13.8f, -3.15f, 0f), interactablesRoot);
+            // Exterior Compound Entrance Gate (电动伸缩门 + 道闸起落杆 at driveway opening x = -5.76..-1.32)
+            Sprite retractSpr = LoadSprite("Assets/_Game/Art/Props/prop_retractable_gate.png");
+            Sprite barrierArmSpr = LoadSprite("Assets/_Game/Art/Props/prop_barrier_arm.png");
+            Sprite barrierBoxSpr = LoadSprite("Assets/_Game/Art/Props/prop_barrier_box.png");
+            HegangVillageGate2D entranceGate = CreateCompoundGate("HegangVillageGate", retractSpr, barrierArmSpr, barrierBoxSpr, softGlowSpr, additiveVfxMat,
+                new Vector3(-1.32f, -2.32f, 0f), interactablesRoot);
 
             var pickupWrench = CreateWeaponPickup("Pickup_PipeWrench", WeaponId.Wrench, party.wrenchSprite, pickupGlintSpr, additiveVfxMat,
-                new Vector3(16.5f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
+                new Vector3(6.5f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
             var pickupHammer = CreateWeaponPickup("Pickup_OctagonHammer", WeaponId.Hammer, party.hammerSprite, pickupGlintSpr, additiveVfxMat,
                 new Vector3(78.0f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
             var pickupPistol = CreateWeaponPickup("Pickup_NailPistol", WeaponId.NailPistol, party.pistolSprite, pickupGlintSpr, additiveVfxMat,
@@ -203,10 +217,10 @@ namespace Luo2.Editor
             // V11 Clean Street: ALL 10 street hazards (fire hydrants, power boxes, scooters) REMOVED per client spec!
             var stage = systemsGo.AddComponent<Chapter1StageDirector>();
             stage.cameraRig = camRig;
-            stage.fullStageMinX = 0f;
+            stage.fullStageMinX = StreetBounds.EntranceMinX;
             stage.fullStageMaxX = StreetBounds.WorldLength;
             stage.streetFloorY = StreetBounds.DefaultLaneY;
-            stage.enemyPrefabs = new[] { dancerPrefab, guardPrefab, deliveryPrefab, wuShuruiPrefab };
+            stage.enemyPrefabs = new[] { dancerPrefab, guardPrefab, deliveryPrefab, wuShuruiPrefab, grandpaPrefab };
             stage.weaponPickups = new[] { pickupWrench, pickupHammer, pickupPistol };
             stage.checkpoints = new[] { bellCp1, bellCp2 };
             stage.breakables = crates;
@@ -216,25 +230,25 @@ namespace Luo2.Editor
             stage.bossSpawnX = 204.0f;
             stage.waveZones = new[]
             {
-                // Zone 1-1: Dusk Street (0..74) — starts cleanly past Hegang Village locked entrance gate!
+                // Zone 1-1: Dusk Street (0..74) — starts cleanly inside Hegang Village past the compound gate!
                 new WaveZoneSpec
                 {
-                    subStage = 1, triggerX = 21f, lockMinX = 14f, lockMaxX = 42f,
+                    subStage = 1, triggerX = 14f, lockMinX = 4f, lockMaxX = 36f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 29.0f, worldY = -2.85f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 33.5f, worldY = -3.60f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 37.0f, worldY = -3.15f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 23.0f, worldY = -2.85f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 27.0f, worldY = -3.60f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 31.0f, worldY = -3.15f, subStage = 1 }
                     }
                 },
                 new WaveZoneSpec
                 {
-                    subStage = 1, triggerX = 48f, lockMinX = 40f, lockMaxX = 68f,
+                    subStage = 1, triggerX = 44f, lockMinX = 36f, lockMaxX = 66f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 55.0f, worldY = -3.10f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 59.0f, worldY = -2.65f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 63.0f, worldY = -3.85f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 52.0f, worldY = -3.10f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 56.0f, worldY = -2.65f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 60.0f, worldY = -3.85f, subStage = 1 }
                     }
                 },
                 // Zone 1-2: Neon Night Market (74..148)
@@ -284,7 +298,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V12 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V13 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -356,7 +370,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "12.0.0";
+            PlayerSettings.bundleVersion = "13.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -802,15 +816,16 @@ namespace Luo2.Editor
         }
 
         private static Transform BuildTiledBackgroundStrip(string name, string spritePath, int order,
-            int count, float tileWidthUnits, float worldY, Transform parent, bool zoneTint = false)
+            int count, float tileWidthUnits, float worldY, Transform parent, bool zoneTint = false, int startIndex = 0)
         {
             var root = new GameObject(name).transform;
             root.SetParent(parent, false);
             Sprite spr = LoadSprite(spritePath);
-            for (int i = 0; i < count; i++)
+            for (int k = 0; k < count; k++)
             {
-                float worldX = (i - 0.5f) * tileWidthUnits + 19.2f;
-                var tile = new GameObject($"Tile_{i}");
+                int i = startIndex + k;
+                float worldX = i * tileWidthUnits + tileWidthUnits * 0.5f;
+                var tile = new GameObject($"Tile_{k}");
                 tile.transform.SetParent(root, false);
                 tile.transform.localPosition = new Vector3(worldX, worldY, 0f);
                 var sr = tile.AddComponent<SpriteRenderer>();
@@ -892,32 +907,51 @@ namespace Luo2.Editor
             return cp;
         }
 
-        private static HegangVillageGate2D CreateHegangVillageGate(string name, Sprite gateSpr, Sprite glowSpr, Material additiveMat,
-            Vector3 pos, Transform parent)
+        private static HegangVillageGate2D CreateCompoundGate(string name, Sprite retractSpr, Sprite barrierArmSpr, Sprite barrierBoxSpr,
+            Sprite glowSpr, Material additiveMat, Vector3 pos, Transform parent)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
 
-            var visGo = new GameObject("GateVisual");
-            visGo.transform.SetParent(go.transform, false);
-            visGo.transform.localScale = Vector3.one * 0.96f;
-            var sr = visGo.AddComponent<SpriteRenderer>();
-            sr.sprite = gateSpr;
-            sr.sortingOrder = SortingOrder.StageProps + 4;
+            var retractGo = new GameObject("RetractableGatePivot");
+            retractGo.transform.SetParent(go.transform, false);
+            retractGo.transform.localPosition = Vector3.zero;
+            retractGo.transform.localScale = new Vector3(0.97f, 1.0f, 1f);
+            var rSr = retractGo.AddComponent<SpriteRenderer>();
+            rSr.sprite = retractSpr;
+            rSr.sortingOrder = SortingOrder.StageProps + 4;
+
+            var boxGo = new GameObject("BarrierBox");
+            boxGo.transform.SetParent(go.transform, false);
+            boxGo.transform.localPosition = new Vector3(-0.10f, -0.04f, 0f);
+            boxGo.transform.localScale = Vector3.one * 0.78f;
+            var boxSr = boxGo.AddComponent<SpriteRenderer>();
+            boxSr.sprite = barrierBoxSpr;
+            boxSr.sortingOrder = SortingOrder.StageProps + 5;
+
+            var armGo = new GameObject("BarrierArmPivot");
+            armGo.transform.SetParent(go.transform, false);
+            armGo.transform.localPosition = new Vector3(-0.10f, 0.86f, 0f);
+            armGo.transform.localScale = new Vector3(1.10f, 1.0f, 1f);
+            var armSr = armGo.AddComponent<SpriteRenderer>();
+            armSr.sprite = barrierArmSpr;
+            armSr.sortingOrder = SortingOrder.StageProps + 6;
 
             var barrierGo = new GameObject("LockBarrierGlow");
             barrierGo.transform.SetParent(go.transform, false);
-            barrierGo.transform.localPosition = new Vector3(-0.35f, 1.55f, 0f);
-            barrierGo.transform.localScale = new Vector3(0.45f, 3.3f, 1f);
+            barrierGo.transform.localPosition = new Vector3(-4.12f, 1.78f, 0f);
+            barrierGo.transform.localScale = new Vector3(0.35f, 0.25f, 1f);
             var bSr = barrierGo.AddComponent<SpriteRenderer>();
             bSr.sprite = glowSpr;
             if (additiveMat != null) bSr.sharedMaterial = additiveMat;
-            bSr.color = new Color(1f, 0.34f, 0.24f, 0.38f);
-            bSr.sortingOrder = SortingOrder.StageProps + 5;
+            bSr.color = new Color(1f, 0.34f, 0.24f, 0.36f);
+            bSr.sortingOrder = SortingOrder.StageProps + 7;
 
             var gate = go.AddComponent<HegangVillageGate2D>();
-            gate.gateRenderer = sr;
+            gate.gateRenderer = rSr;
+            gate.retractableGatePivot = retractGo.transform;
+            gate.barrierArmPivot = armGo.transform;
             gate.barrierGlowRenderer = bSr;
             return gate;
         }

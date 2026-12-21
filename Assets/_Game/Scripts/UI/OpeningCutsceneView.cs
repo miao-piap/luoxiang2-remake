@@ -46,23 +46,21 @@ namespace Luo2.UI
 
         private static readonly CutsceneBeat[] Beats =
         {
-            // Act 0: 3-Panel Recap of Game 1
-            new CutsceneBeat { PanelIndex = 0, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_0",  Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.055f, PanStart = new Vector2(-18f, 0f),  PanEnd = new Vector2(18f, 0f) },
-            new CutsceneBeat { PanelIndex = 0, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_1",  Fx = CutsceneFx.None,        ZoomStart = 1.05f, ZoomEnd = 1.08f,  PanStart = new Vector2(18f, 4f),   PanEnd = new Vector2(-12f, -4f) },
-            new CutsceneBeat { PanelIndex = 1, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_2",  Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.05f,  PanStart = new Vector2(0f, -10f),  PanEnd = new Vector2(0f, 12f) },
-            new CutsceneBeat { PanelIndex = 1, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_3",  Fx = CutsceneFx.GlitchBurst, ZoomStart = 1.05f, ZoomEnd = 1.09f,  PanStart = new Vector2(0f, 10f),   PanEnd = new Vector2(0f, 22f) },
-            new CutsceneBeat { PanelIndex = 2, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_4",  Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.055f, PanStart = new Vector2(-14f, 0f),  PanEnd = new Vector2(16f, 0f) },
+            // Act 0: Previously (5 beats across CG 0..2)
+            new CutsceneBeat { PanelIndex = 0, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_0", Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.055f, PanStart = new Vector2(-18f, 0f),  PanEnd = new Vector2(18f, 0f) },
+            new CutsceneBeat { PanelIndex = 0, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_1", Fx = CutsceneFx.None,        ZoomStart = 1.05f, ZoomEnd = 1.08f,  PanStart = new Vector2(18f, 4f),   PanEnd = new Vector2(-12f, -4f) },
+            new CutsceneBeat { PanelIndex = 1, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_2", Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.05f,  PanStart = new Vector2(0f, -10f),  PanEnd = new Vector2(0f, 12f) },
+            new CutsceneBeat { PanelIndex = 1, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_3", Fx = CutsceneFx.GlitchBurst, ZoomStart = 1.05f, ZoomEnd = 1.09f,  PanStart = new Vector2(0f, 10f),   PanEnd = new Vector2(0f, 22f) },
+            new CutsceneBeat { PanelIndex = 2, ActKey = "cut_act_recap",   Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_4", Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.055f, PanStart = new Vector2(-14f, 0f),  PanEnd = new Vector2(16f, 0f) },
 
-            // Act 1: Home Genshin Impact & Sudden Re-Transformation
-            new CutsceneBeat { PanelIndex = 3, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Luo,       LineKey = "cut_line_5",  Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.05f,  PanStart = new Vector2(-12f, 0f),  PanEnd = new Vector2(10f, 6f) },
-            new CutsceneBeat { PanelIndex = 4, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Luo,       LineKey = "cut_line_6",  Fx = CutsceneFx.ShakeFlash,  ZoomStart = 1.03f, ZoomEnd = 1.08f,  PanStart = new Vector2(0f, 0f),    PanEnd = new Vector2(-12f, 6f) },
-            new CutsceneBeat { PanelIndex = 4, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Trickster, LineKey = "cut_line_7",  Fx = CutsceneFx.GlitchBurst, ZoomStart = 1.05f, ZoomEnd = 1.10f,  PanStart = new Vector2(0f, 8f),    PanEnd = new Vector2(0f, 18f) },
-            new CutsceneBeat { PanelIndex = 4, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Xia,       LineKey = "cut_line_8",  Fx = CutsceneFx.GlitchBurst, ZoomStart = 1.06f, ZoomEnd = 1.03f,  PanStart = new Vector2(14f, -4f),  PanEnd = new Vector2(-8f, 0f) },
-            new CutsceneBeat { PanelIndex = 4, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Trickster, LineKey = "cut_line_9",  Fx = CutsceneFx.ShakeFlash,  ZoomStart = 1.04f, ZoomEnd = 1.11f,  PanStart = new Vector2(0f, 12f),   PanEnd = new Vector2(0f, 20f) },
+            // Act 1: Home & Sudden Return (4 beats across CG 3..4)
+            new CutsceneBeat { PanelIndex = 3, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Luo,       LineKey = "cut_line_5", Fx = CutsceneFx.FlashSoft,   ZoomStart = 1.00f, ZoomEnd = 1.05f,  PanStart = new Vector2(-12f, 0f),  PanEnd = new Vector2(10f, 6f) },
+            new CutsceneBeat { PanelIndex = 4, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Luo,       LineKey = "cut_line_6", Fx = CutsceneFx.ShakeFlash,  ZoomStart = 1.03f, ZoomEnd = 1.08f,  PanStart = new Vector2(0f, 0f),    PanEnd = new Vector2(-12f, 6f) },
+            new CutsceneBeat { PanelIndex = 4, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Trickster, LineKey = "cut_line_7", Fx = CutsceneFx.GlitchBurst, ZoomStart = 1.05f, ZoomEnd = 1.10f,  PanStart = new Vector2(0f, 8f),    PanEnd = new Vector2(0f, 18f) },
+            new CutsceneBeat { PanelIndex = 4, ActKey = "cut_act_opening", Speaker = CutsceneSpeaker.Xia,       LineKey = "cut_line_8", Fx = CutsceneFx.ShakeFlash,  ZoomStart = 1.06f, ZoomEnd = 1.03f,  PanStart = new Vector2(14f, -4f),  PanEnd = new Vector2(-8f, 0f) },
 
-            // Act 2: Arrival at Locked Hegang Village Gate
-            new CutsceneBeat { PanelIndex = 5, ActKey = "cut_act_ch1",     Speaker = CutsceneSpeaker.Narrator,  LineKey = "cut_line_10", Fx = CutsceneFx.GateCreak,   ZoomStart = 1.00f, ZoomEnd = 1.05f,  PanStart = new Vector2(0f, -8f),   PanEnd = new Vector2(0f, 10f) },
-            new CutsceneBeat { PanelIndex = 5, ActKey = "cut_act_ch1",     Speaker = CutsceneSpeaker.Luo,       LineKey = "cut_line_11", Fx = CutsceneFx.None,        ZoomStart = 1.04f, ZoomEnd = 1.08f,  PanStart = new Vector2(8f, 6f),    PanEnd = new Vector2(20f, 10f) }
+            // Act 2: Arrival Outside Hegang Village Gate (1 beat on CG 5)
+            new CutsceneBeat { PanelIndex = 5, ActKey = "cut_act_ch1",     Speaker = CutsceneSpeaker.Luo,       LineKey = "cut_line_9", Fx = CutsceneFx.GateCreak,   ZoomStart = 1.00f, ZoomEnd = 1.05f,  PanStart = new Vector2(0f, -6f),   PanEnd = new Vector2(10f, 6f) }
         };
 
         [Header("Root & Panels")]
@@ -206,7 +204,7 @@ namespace Luo2.UI
                 cgImage.sprite = cgPanels[b.PanelIndex];
 
             if (actBadgeText != null) actBadgeText.text = Loc.Get(b.ActKey);
-            if (panelProgressText != null) panelProgressText.text = $"{idx + 1} / {Beats.Length}";
+            if (panelProgressText != null) panelProgressText.gameObject.SetActive(false);
             if (skipButtonText != null) skipButtonText.text = Loc.Get("cut_skip");
             if (continuePromptText != null) continuePromptText.text = Loc.Get("cut_next");
 

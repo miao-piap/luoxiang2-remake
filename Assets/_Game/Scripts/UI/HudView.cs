@@ -290,8 +290,9 @@ namespace Luo2.UI
             {
                 if (subStageText != null)
                 {
-                    string stageKey = stage.CurrentSubStage == 1 ? "stage_1_1"
-                        : (stage.CurrentSubStage == 2 ? "stage_1_2" : "stage_1_3");
+                    string stageKey = stage.CurrentSubStage <= 0 ? "stage_1_0"
+                        : (stage.CurrentSubStage == 1 ? "stage_1_1"
+                        : (stage.CurrentSubStage == 2 ? "stage_1_2" : "stage_1_3"));
                     subStageText.text = Loc.Get(stageKey);
                 }
 
