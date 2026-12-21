@@ -125,15 +125,6 @@ namespace Luo2.Editor
 
             CreateKeycap(hudGo, keycapPill, displayFont, "ESC", new Vector2(0f, 1f), new Vector2(43f, -72f), new Vector2(46f, 20f));
 
-            var zoneRibbon = CreateImageRect("ZoneRibbon", hudGo, gradLeft, Color.white,
-                new Vector2(0f, 1f), new Vector2(82f, -20f), new Vector2(290f, 42f), sliced: false);
-            zoneRibbon.pivot = new Vector2(0f, 1f);
-            AddIcon(zoneRibbon, "ZoneStar", starDiamond, new Vector2(14f, 14f), new Vector2(-124f, 0f), ChampagneGold);
-            hud.locationNameText = CreateIvoryText("LocationName", zoneRibbon, displayFont, 20, TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(246f, 34f));
-            hud.locationNameText.rectTransform.pivot = new Vector2(0f, 0.5f);
-            hud.locationNameText.text = Loc.Get("loc_gate_out");
-
             // --- 1B. Top-Center Borderless Genshin Boss Bar ---
             var bossRoot = CreateRect("BossHudRoot", hudGo, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(680f, 70f));
             bossRoot.pivot = new Vector2(0.5f, 1f);

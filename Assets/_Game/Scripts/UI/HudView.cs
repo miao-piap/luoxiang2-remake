@@ -20,9 +20,8 @@ namespace Luo2.UI
         public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
 
-        [Header("Top-Left Nav & Zone")]
+        [Header("Top-Left Nav")]
         public Button pauseButton;
-        public Text locationNameText;
 
         [Header("Bottom-Center Active Vitality")]
         public GameObject activeVitalsRoot;
@@ -126,8 +125,6 @@ namespace Luo2.UI
             if (party == null) return;
 
             var stage = Chapter1StageDirector.Instance;
-            if (locationNameText != null && stage != null)
-                locationNameText.text = Loc.Get(stage.InExteriorGateZone ? "loc_gate_out" : "loc_village_in");
 
             // Hide bottom-center active vitals while Genshin borderless dialogue scrim is showing
             bool dialogueOpen = DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsDialogueVisible;

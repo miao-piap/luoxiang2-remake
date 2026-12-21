@@ -106,12 +106,13 @@ namespace Luo2.UI
             bool hasStyledGradient = hudInit != null && hudInit.activeHeroNameText != null
                                      && hudInit.activeHeroNameText.GetComponent<HoyoTextStyle>() != null;
             bool stylizedFontOk = !string.IsNullOrEmpty(heroFontName) && !heroFontName.ToLower().Contains("dengb") && hasStyledGradient;
+            bool noZoneRibbon = GameObject.Find("ZoneRibbon") == null;
             bool titleButtonsOk = flowUi != null
                                   && flowUi.titleSettingsButton != null && flowUi.titleSettingsButton.gameObject.activeInHierarchy
                                   && flowUi.titleSaveButton != null && flowUi.titleSaveButton.gameObject.activeInHierarchy
                                   && flowUi.titleLangButton == null && flowUi.titleTouchButton == null;
-            AssertCheck("V23 Stylized Fonts, Title Logo & Gradient Effect", defaultIsZh && titleButtonsOk && logoActive && stylizedFontOk,
-                $"logo={logoActive} font={heroFontName} grad={hasStyledGradient}");
+            AssertCheck("V23 Stylized Fonts, Title Logo, Gradient & No ZoneRibbon", defaultIsZh && titleButtonsOk && logoActive && stylizedFontOk && noZoneRibbon,
+                $"logo={logoActive} font={heroFontName} grad={hasStyledGradient} noRibbon={noZoneRibbon}");
             yield return CapturePng("v23_01_title_hoyo.png");
 
             // Check Party Roster & ContinueStar positioning cleanly on v23_04 & v23_05
@@ -380,7 +381,8 @@ namespace Luo2.UI
                                   && hud.potionSlotRoot != null && hud.potionSlotRoot.activeSelf
                                   && hud.dodgeSkillRoot != null && hud.dodgeSkillRoot.activeSelf
                                   && hud.attackSkillRoot != null && hud.attackSkillRoot.activeSelf
-                                  && hud.desktopActionDockRoot != null && hud.desktopActionDockRoot.activeSelf;
+                                  && hud.desktopActionDockRoot != null && hud.desktopActionDockRoot.activeSelf
+                                  && hud.transform.Find("ZoneRibbon") == null;
             AssertCheck("V22 Full HoYoverse Combat HUD (Vitals, Roster, Medallion Dock)", fullHudVisible,
                 $"vitals={hud?.activeVitalsRoot?.activeSelf} roster={hud?.partyListRoot?.activeSelf} dock={hud?.desktopActionDockRoot?.activeSelf}");
             yield return CapturePng("v23_05_hud_combat_full_hoyo.png");
