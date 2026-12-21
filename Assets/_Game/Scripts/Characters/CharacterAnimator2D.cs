@@ -78,6 +78,7 @@ namespace Luo2.Gameplay
             !IsAlternateFormActive && weaponArmPivot != null && weaponArmRenderer != null && _assignedWeaponSprite != null;
 
         [Header("Locomotion Stride Style")]
+        public bool scaleBoostOnAlternateForm = false;
         public float strideRateMultiplier = 1.28f;
         public float strideBobHeight = 0.05f;
         public float runForwardLeanDeg = 4.5f;
@@ -380,8 +381,8 @@ namespace Luo2.Gameplay
 
             if (visualRoot != null)
             {
-                float sx = _baseScale.x * (IsAlternateFormActive ? 1.06f : 1f);
-                float sy = _baseScale.y * (IsAlternateFormActive ? 1.05f : 1f);
+                float sx = _baseScale.x * (scaleBoostOnAlternateForm && IsAlternateFormActive ? 1.06f : 1f);
+                float sy = _baseScale.y * (scaleBoostOnAlternateForm && IsAlternateFormActive ? 1.05f : 1f);
                 Vector3 localPos = Vector3.zero;
                 float bodyTiltDeg = 0f;
 

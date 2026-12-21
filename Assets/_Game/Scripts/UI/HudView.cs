@@ -184,12 +184,7 @@ namespace Luo2.UI
                 styleRankText.gameObject.SetActive(false);
 
             if (comboText != null)
-            {
-                bool showCombo = party.ComboHits >= 3;
-                comboText.gameObject.SetActive(showCombo);
-                if (showCombo)
-                    comboText.text = $"{party.ComboHits} HITS";
-            }
+                comboText.gameObject.SetActive(false); // Permanently removed per client spec (V17)
 
             if (_calloutTimer > 0f)
             {

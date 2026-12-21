@@ -214,24 +214,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f8be174d3d26ff47963e3554220a5a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Luo2.Gameplay::Luo2.Gameplay.CharacterAnimator2D
-  idleSprite: {fileID: 21300000, guid: 1486df5157da4d04cb81c845cbe96f76, type: 3}
+  idleSprite: {fileID: 21300000, guid: 91a72f6023d49b84a906ff331ce4b2d2, type: 3}
   runFrames:
-  - {fileID: 21300000, guid: 94ad85095c907574bbb1ec4c3206d1ed, type: 3}
-  - {fileID: 21300000, guid: 415d0eeb886e53a4a87286ea63df862e, type: 3}
-  - {fileID: 21300000, guid: 99584b67ea732ed4e9f96745974ae60b, type: 3}
-  - {fileID: 21300000, guid: 4809e507477669f4ebc74d6b2a58070c, type: 3}
-  attackSprite: {fileID: 21300000, guid: 795cbdad8f9d4424ca324aa9252258d8, type: 3}
-  attack2Sprite: {fileID: 21300000, guid: e889a59c7a3fa414cac0977007f17cac, type: 3}
-  hurtSprite: {fileID: 21300000, guid: bddefc2b218f47849a1e7a346ba46e01, type: 3}
-  armedIdleSprite: {fileID: 21300000, guid: 0d5ae6bc7286eb143a1a4862d68628b9, type: 3}
-  armedRunFrames:
-  - {fileID: 21300000, guid: b535f105aa9f63540aef1e9fb0af9430, type: 3}
-  - {fileID: 21300000, guid: 0bb1bba768630644589863613620a43a, type: 3}
-  - {fileID: 21300000, guid: 6e8466e0c1b051b448460f5625eaad81, type: 3}
-  - {fileID: 21300000, guid: 74186e471551d4a469e3cf8c50582d57, type: 3}
-  armedAttackSprite: {fileID: 21300000, guid: 0854309a3ad611a479d0146cb47aea4a, type: 3}
-  armedAttack2Sprite: {fileID: 21300000, guid: 6d5fd6bb90da96044b6806155fcb4938, type: 3}
-  armedHurtSprite: {fileID: 21300000, guid: 52c766d48b4e78244ad8f523017b288d, type: 3}
+  - {fileID: 21300000, guid: e60dd2bf600c1d746b951ea201c4d56c, type: 3}
+  - {fileID: 21300000, guid: 85861f0484f21ee42ad9d9545f6ef72d, type: 3}
+  - {fileID: 21300000, guid: 316f6d131ee7b884cb7ff737e823c30c, type: 3}
+  - {fileID: 21300000, guid: faaf4fe864e2cca468627d6b10d4a0c4, type: 3}
+  attackSprite: {fileID: 21300000, guid: cf651530bec42974a89d63bd8447a17a, type: 3}
+  attack2Sprite: {fileID: 21300000, guid: 9a0e66a6a0c687844be36170104b7d57, type: 3}
+  hurtSprite: {fileID: 21300000, guid: be7dd37759e72f942b4c864bedde85c8, type: 3}
+  armedIdleSprite: {fileID: 0}
+  armedRunFrames: []
+  armedAttackSprite: {fileID: 0}
+  armedAttack2Sprite: {fileID: 0}
+  armedHurtSprite: {fileID: 0}
   altIdleSprite: {fileID: 21300000, guid: fb5f3c28d458bd549abc80c920ecbe3d, type: 3}
   altRunFrames:
   - {fileID: 21300000, guid: 7a8d93cb9b8606a4292a0b253f6fc1f0, type: 3}
@@ -280,6 +276,7 @@ MonoBehaviour:
   shoulderCannonPivot: {fileID: 0}
   shoulderCannonRenderer: {fileID: 0}
   shadowTransform: {fileID: 795809880285706516}
+  scaleBoostOnAlternateForm: 1
   strideRateMultiplier: 1.25
   strideBobHeight: 0.06
   runForwardLeanDeg: 5.5
@@ -388,7 +385,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 25
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 1486df5157da4d04cb81c845cbe96f76, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 91a72f6023d49b84a906ff331ce4b2d2, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

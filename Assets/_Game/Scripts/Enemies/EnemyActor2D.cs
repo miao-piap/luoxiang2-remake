@@ -735,6 +735,7 @@ namespace Luo2.Gameplay
                     damage *= 0.30f;
                     if (ShieldHp <= 0f)
                     {
+                        anim?.SetAlternateForm(true); // Switch to GuardBroken sprites automatically when present!
                         poiseDmg *= 1.35f;
                         _hurtStaggerTimer = 0.65f;
                         AudioDirector.Instance?.Play(SfxId.ShieldBreak);

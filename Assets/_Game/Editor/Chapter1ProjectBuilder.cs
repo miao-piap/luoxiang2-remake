@@ -157,9 +157,9 @@ namespace Luo2.Editor
             var extSr = extGo.AddComponent<SpriteRenderer>();
             extSr.sprite = LoadSprite("Assets/_Game/Art/Backgrounds/bg_hegang_gate_outside.png");
             extSr.sortingOrder = SortingOrder.StreetMain;
-            // Inner Village Shop Street starts strictly at x = 0.0f! (zoneTint: false eliminates razor-sharp tile color seam!)
+            // Inner Village Shop Street starts strictly at x = 0.0f! (12 x 19.2u non-mirrored asymmetric tiles!)
             var streetLayer = BuildTiledBackgroundStrip("StreetMain_Layer", "Assets/_Game/Art/Backgrounds/bg_street_main.png",
-                SortingOrder.StreetMain, 6, 38.4f, 0f, envRoot.transform, zoneTint: false, startIndex: 0);
+                SortingOrder.StreetMain, 12, 19.2f, 0f, envRoot.transform, zoneTint: false, startIndex: 0);
 
             camRig.layers = new[]
             {
@@ -196,17 +196,17 @@ namespace Luo2.Editor
             // V15 Clean Street: ALL shared weapon pickups REMOVED per client spec!
             var bellSpr = LoadSprite("Assets/_Game/Art/Props/prop_bell_shrine.png");
             var bellCp1 = CreateCheckpointShrine("BellShrine_Checkpoint1", 1, bellSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(68.0f, -3.02f, 0f), interactablesRoot);
+                new Vector3(68.0f, -3.18f, 0f), interactablesRoot);
             var bellCp2 = CreateCheckpointShrine("BellShrine_Checkpoint2", 2, bellSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(142.0f, -3.02f, 0f), interactablesRoot);
+                new Vector3(142.0f, -3.18f, 0f), interactablesRoot);
 
             var crateSpr = LoadSprite("Assets/_Game/Art/Props/prop_crate.png");
             var crates = new[]
             {
-                CreateBreakableCrate("Crate_01", crateSpr, new Vector3(30.0f, -3.45f, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_02", crateSpr, new Vector3(96.0f, -3.45f, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_03", crateSpr, new Vector3(132.0f, -3.45f, 0f), interactablesRoot),
-                CreateBreakableCrate("Crate_04", crateSpr, new Vector3(178.0f, -3.45f, 0f), interactablesRoot)
+                CreateBreakableCrate("Crate_01", crateSpr, new Vector3(30.0f, -3.60f, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_02", crateSpr, new Vector3(96.0f, -3.60f, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_03", crateSpr, new Vector3(132.0f, -3.60f, 0f), interactablesRoot),
+                CreateBreakableCrate("Crate_04", crateSpr, new Vector3(178.0f, -3.60f, 0f), interactablesRoot)
             };
 
             // V11 Clean Street: ALL 10 street hazards (fire hydrants, power boxes, scooters) REMOVED per client spec!
@@ -231,9 +231,9 @@ namespace Luo2.Editor
                     subStage = 1, triggerX = 14f, lockMinX = 4f, lockMaxX = 36f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 23.0f, worldY = -3.18f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 27.0f, worldY = -3.85f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 31.0f, worldY = -3.55f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 23.0f, worldY = -3.30f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 27.0f, worldY = -3.95f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 31.0f, worldY = -3.65f, subStage = 1 }
                     }
                 },
                 new WaveZoneSpec
@@ -241,9 +241,9 @@ namespace Luo2.Editor
                     subStage = 1, triggerX = 44f, lockMinX = 36f, lockMaxX = 66f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 52.0f, worldY = -3.45f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 56.0f, worldY = -3.12f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 60.0f, worldY = -4.25f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 52.0f, worldY = -3.55f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 56.0f, worldY = -3.25f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 60.0f, worldY = -4.35f, subStage = 1 }
                     }
                 },
                 // Zone 1-2: Neon Night Market (74..148)
@@ -252,10 +252,10 @@ namespace Luo2.Editor
                     subStage = 2, triggerX = 84f, lockMinX = 76f, lockMaxX = 108f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 95.0f,  worldY = -3.15f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 98.5f,  worldY = -3.95f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 102.0f, worldY = -3.50f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 105.0f, worldY = -4.35f, subStage = 2 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 95.0f,  worldY = -3.30f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 98.5f,  worldY = -4.00f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 102.0f, worldY = -3.60f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 105.0f, worldY = -4.40f, subStage = 2 }
                     }
                 },
                 new WaveZoneSpec
@@ -263,10 +263,10 @@ namespace Luo2.Editor
                     subStage = 2, triggerX = 118f, lockMinX = 110f, lockMaxX = 142f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 128.0f, worldY = -3.20f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 132.5f, worldY = -4.20f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 136.0f, worldY = -3.10f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 139.0f, worldY = -3.80f, subStage = 2 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 128.0f, worldY = -3.35f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 132.5f, worldY = -4.25f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 136.0f, worldY = -3.25f, subStage = 2 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 139.0f, worldY = -3.90f, subStage = 2 }
                     }
                 },
                 // Zone 1-3: Hegang Plaza Elite Wave (148..220)
@@ -275,10 +275,10 @@ namespace Luo2.Editor
                     subStage = 3, triggerX = 160f, lockMinX = 152f, lockMaxX = 184f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 170.0f, worldY = -3.15f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 174.0f, worldY = -4.30f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 177.5f, worldY = -3.65f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 180.5f, worldY = -4.00f, subStage = 3 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 170.0f, worldY = -3.30f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 174.0f, worldY = -4.35f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 177.5f, worldY = -3.70f, subStage = 3 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 180.5f, worldY = -4.10f, subStage = 3 }
                     }
                 }
             };
@@ -293,7 +293,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V16 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V17 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -365,7 +365,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "16.0.0";
+            PlayerSettings.bundleVersion = "17.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -606,6 +606,7 @@ namespace Luo2.Editor
 
             if (id == HeroId.Luo)
             {
+                anim.scaleBoostOnAlternateForm = true;
                 // V16 Integrated Form Support: if LuoHammer 8-frame sheet is imported, use it directly (no cutout arm!)
                 string hammerPrefix = "Assets/_Game/Art/Characters/LuoHammer/luohammer";
                 Sprite hammerIdle = LoadSprite($"{hammerPrefix}_idle.png");
@@ -767,6 +768,25 @@ namespace Luo2.Editor
             anim.attackSprite = LoadSprite($"{prefix}_attack.png");
             anim.attack2Sprite = LoadSprite($"{prefix}_attack2.png");
             anim.hurtSprite = LoadSprite($"{prefix}_hurt.png");
+            if (id == EnemyId.Guard)
+            {
+                string brokenPrefix = "Assets/_Game/Art/Characters/GuardBroken/guardbroken";
+                Sprite brkIdle = LoadSprite($"{brokenPrefix}_idle.png");
+                if (brkIdle != null)
+                {
+                    anim.altIdleSprite = brkIdle;
+                    anim.altRunFrames = new[]
+                    {
+                        LoadSprite($"{brokenPrefix}_run0.png"),
+                        LoadSprite($"{brokenPrefix}_run1.png"),
+                        LoadSprite($"{brokenPrefix}_run2.png"),
+                        LoadSprite($"{brokenPrefix}_run3.png")
+                    };
+                    anim.altAttackSprite = LoadSprite($"{brokenPrefix}_attack.png");
+                    anim.altAttack2Sprite = LoadSprite($"{brokenPrefix}_attack2.png");
+                    anim.altHurtSprite = LoadSprite($"{brokenPrefix}_hurt.png");
+                }
+            }
             anim.visualRoot = visGo.transform;
             anim.bodyRenderer = bodySr;
             anim.shadowTransform = shadowGo.transform;
@@ -1374,6 +1394,7 @@ namespace Luo2.Editor
             hud.comboText = CreateUiText("ComboCounter", hudGo, font, 40, TextAnchor.MiddleRight, new Color(1f, 0.88f, 0.36f),
                 new Vector2(1f, 1f), new Vector2(-24f, -268f), new Vector2(340f, 52f));
             hud.comboText.rectTransform.pivot = new Vector2(1f, 1f);
+            hud.comboText.gameObject.SetActive(false);
 
             hud.calloutText = CreateUiText("CombatCallout", hudGo, font, 44, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.28f),
                 new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(1060f, 64f));

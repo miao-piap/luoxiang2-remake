@@ -89,8 +89,8 @@ namespace Luo2.Core
     public static class StreetBounds
     {
         public const float LaneMinY = -4.75f;
-        public const float LaneMaxY = -2.92f;
-        public const float DefaultLaneY = -3.75f;
+        public const float LaneMaxY = -3.12f;
+        public const float DefaultLaneY = -3.85f;
         public const float LaneDepthHitTolerance = 0.78f;
         public const float LaneWideHitTolerance = 1.18f;
         public const float EntranceMinX = -23.0f;

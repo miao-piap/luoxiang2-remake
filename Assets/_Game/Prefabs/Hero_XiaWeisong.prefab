@@ -310,6 +310,7 @@ MonoBehaviour:
   shoulderCannonPivot: {fileID: 7688557354593889900}
   shoulderCannonRenderer: {fileID: 7114693701714058095}
   shadowTransform: {fileID: 759658875269292482}
+  scaleBoostOnAlternateForm: 0
   strideRateMultiplier: 1.32
   strideBobHeight: 0.045
   runForwardLeanDeg: 4

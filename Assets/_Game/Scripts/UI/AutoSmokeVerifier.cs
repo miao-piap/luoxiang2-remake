@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV16");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV17");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -196,19 +196,36 @@ namespace Luo2.UI
 
             input.ScriptSwap();
             yield return new WaitForSecondsRealtime(0.20f);
-            bool luoHammerOk = party.ActiveHeroId == HeroId.Luo && party.EffectiveWeapon == WeaponId.Hammer;
+            bool luoHammerOk = party.ActiveHeroId == HeroId.Luo
+                               && party.EffectiveWeapon == WeaponId.Hammer
+                               && party.luoHero != null && party.luoHero.anim != null
+                               && party.luoHero.anim.armedIdleSprite == null
+                               && !party.luoHero.anim.IsUsingModularArm
+                               && party.luoHero.anim.idleSprite != null
+                               && party.luoHero.anim.idleSprite.name.Contains("luohammer");
             for (int k = 0; k < 3 && sg != null && sg.ShieldHp > 0f; k++)
             {
                 party.ActiveHero.TeleportTo(new Vector3(sg.transform.position.x - 1.55f, sg.transform.position.y, 0f));
                 party.ActiveHero.anim?.SetFacing(1);
                 input.ScriptAttack();
-                yield return new WaitForSecondsRealtime(0.75f);
+                if (k == 0)
+                {
+                    yield return new WaitForSecondsRealtime(0.22f);
+                    yield return CapturePng("v17_01_luo_hammer_integrated_swing.png");
+                    yield return new WaitForSecondsRealtime(0.55f);
+                }
+                else
+                {
+                    yield return new WaitForSecondsRealtime(0.75f);
+                }
             }
             bool shieldBroken = sg != null && sg.ShieldHp <= 0f;
-            AssertCheck("V16 Full Mandatory Gate Tutorial + Potion + Swap + Hammer Break",
-                sgFrozen && xiaBlocked && potFrozen && swapFrozen && luoHammerOk && shieldBroken,
-                $"sgF={sgFrozen} blk={xiaBlocked} potF={potFrozen} swpF={swapFrozen} luoH={luoHammerOk} brk={shieldBroken}");
-            yield return CapturePng("v16_04_luo_shield_shattered.png");
+            bool guardAltForm = sg != null && sg.anim != null && sg.anim.IsAlternateFormActive;
+            bool noComboText = hud == null || hud.comboText == null || !hud.comboText.gameObject.activeSelf;
+            AssertCheck("V17 Integrated LuoHammer, No HITS Counter & GuardBroken Form Trigger",
+                sgFrozen && xiaBlocked && potFrozen && swapFrozen && luoHammerOk && shieldBroken && guardAltForm && noComboText,
+                $"luoInt={luoHammerOk} brk={shieldBroken} altForm={guardAltForm} noHits={noComboText}");
+            yield return CapturePng("v17_02_shield_broken_no_hits.png");
 
             // 6. Open Gate -> Fade to Interior -> Test Tile Boundary (x=76.8) ZERO Color Seam!
             if (sg != null && !sg.IsDead)
@@ -230,19 +247,19 @@ namespace Luo2.UI
                     }
                 }
             }
-            party.ActiveHero.TeleportTo(new Vector3(76.8f, StreetBounds.DefaultLaneY, 0f));
+            party.ActiveHero.TeleportTo(new Vector3(19.2f, StreetBounds.DefaultLaneY, 0f));
             stage.cameraRig?.SnapToHero();
             yield return new WaitForSecondsRealtime(0.25f);
-            AssertCheck("V16 Zero Vertical Tile Color Seam at x=76.8",
+            AssertCheck("V17 New Non-Mirrored Street Backdrop (12x19.2u, ZERO Color Seam)",
                 allTilesWhite && !stage.InExteriorGateZone,
                 $"allWhite={allTilesWhite} inExt={stage.InExteriorGateZone}");
-            yield return CapturePng("v16_05_tile_boundary_no_seam.png");
+            yield return CapturePng("v17_03_new_street_no_mirror_junction.png");
 
-            // 7. V16 Walkable Street Y Bounds Clamp Check (NEVER climbs shop walls!)
+            // 7. V17 Walkable Street Y Bounds Clamp Check (NEVER climbs shop walls!)
             input.SetScriptMove(true, new Vector2(0f, 1f));
             yield return new WaitForSecondsRealtime(0.75f);
             float yMaxReached = party.ActiveHero.transform.position.y;
-            yield return CapturePng("v16_06_walkable_bounds_clamped.png");
+            yield return CapturePng("v17_04_new_street_bounds_clamped.png");
             input.SetScriptMove(true, new Vector2(0f, -1f));
             yield return new WaitForSecondsRealtime(0.95f);
             float yMinReached = party.ActiveHero.transform.position.y;
@@ -250,7 +267,7 @@ namespace Luo2.UI
             bool boundsOk = yMaxReached <= StreetBounds.LaneMaxY + 0.02f
                             && yMinReached >= StreetBounds.LaneMinY - 0.02f
                             && (yMaxReached - yMinReached) >= 1.2f;
-            AssertCheck("V16 Walkable Street Y Bounds Clamped [-4.75, -2.92]",
+            AssertCheck("V17 Walkable Street Y Bounds Clamped [-4.75, -3.12]",
                 boundsOk,
                 $"yMax={yMaxReached:F2} (cap {StreetBounds.LaneMaxY:F2}) yMin={yMinReached:F2} (cap {StreetBounds.LaneMinY:F2})");
 
@@ -270,8 +287,8 @@ namespace Luo2.UI
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V16 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v16_report.txt"), summary);
+            string summary = $"VERIFY V17 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v17_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

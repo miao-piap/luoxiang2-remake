@@ -81,3 +81,12 @@
 - [x] ~~**3. 形态立绘管线就绪（`LuoHammer` 一体化动作表自动切换）**~~ — `Chapter1ProjectBuilder.cs` 与 `HeroPartyDirector.cs` 已支持检测并直接加载 `Assets/_Game/Art/Characters/LuoHammer/luohammer_{idle,run0..3,attack,attack2,hurt}.png`（自动停用拼接手臂）；待甲方用 AI Studio 提示词生成回传。
 - [x] ~~**4. 闪避重调为实用手感 + 取消敌人眩晕与黄圈**~~ — 短闪调至 `dashSpeed=13.8`、`dashDuration=0.21s`（实测 `dist=3.31`）、`0.36s` 无敌帧、`0.70s` 冷却并加蓝白闪光/气浪环/平滑充能条（目检 [v16_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV16/v16_02_dodge_flash_and_bar.png)）；彻底移除敌人 `DazeHalo`、眩晕逻辑与 Boss 韧性条（`isDazed=False noHalo=True`）。
 - [x] ~~**5. 教程改为强制暂停观看（锁死移动和攻击）**~~ — 新增 `DialogueBannerView.IsMandatoryDialogueActive` + `GameFeelDirector.SetTutorialPause(true)`（`Time.timeScale = 0`）+ `ControlsEnabled = false`，取消自动消失，必须按 `[空格 / 回车 / J]` 或点击屏幕确认后才能恢复（`frozen=True locked=True resumed=True`，目检 [v16_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV16/v16_01_mandatory_tutorial_frozen.png)、[v16_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV16/v16_03_potion_tutorial_frozen.png)）。
+
+---
+
+## 八、V17 实装罗想·八角锤 8 帧一体立绘、新无镜像村内街景、删除 `HITS` 连击、预接保安破盾形态（2026-12-21）
+
+- [x] ~~**1. 实装「罗想·八角锤形态」8 帧一体化手绘动作表**~~ — 使用 2D 连通域提取全部 8 帧（无白边、无裁切、统一缩放、脚底对齐 `y=496`），自动停用拼接手臂（`luoInt=True`，目检 [v17_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_01_luo_hammer_integrated_swing.png)、[v17_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_02_shield_broken_no_hits.png)、[v17_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_03_new_street_no_mirror_junction.png)）。
+- [x] ~~**2. 更换为无镜像村内长街背景（12 × 19.2u）**~~ — 替换 `bg_street_main.png` 并对齐可行走上限 `StreetBounds.LaneMaxY = -3.12f`（`DefaultLaneY = -3.85f`），无左右对称镜像与色差滤镜（目检 [v17_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_03_new_street_no_mirror_junction.png)、[v17_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_04_new_street_bounds_clamped.png)）。注：单张街景首尾建筑高度略有差异，后续如需彻底消除拼接缝可再生成宽幅首尾衔接图。
+- [x] ~~**3. 删除右上角 `5 HITS` 连击计数**~~ — 永久隐藏 `HudView.comboText`（`noHits=True`，目检 [v17_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_02_shield_broken_no_hits.png)）。
+- [x] ~~**4. 预接「持盾保安·破盾后（无盾）」切换管线**~~ — 破盾瞬间调用 `anim.SetAlternateForm(true)`（`altForm=True`），`Chapter1ProjectBuilder.cs` 已支持自动加载 `Assets/_Game/Art/Characters/GuardBroken/guardbroken_{idle,run0..3,attack,attack2,hurt}.png`（保持 1.0× 体型不放大）；待甲方用 AI Studio 生成回传。
