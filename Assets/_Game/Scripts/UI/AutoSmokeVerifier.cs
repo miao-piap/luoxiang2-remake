@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV17");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV18");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -220,12 +220,17 @@ namespace Luo2.UI
                 }
             }
             bool shieldBroken = sg != null && sg.ShieldHp <= 0f;
-            bool guardAltForm = sg != null && sg.anim != null && sg.anim.IsAlternateFormActive;
+            yield return new WaitForSecondsRealtime(0.45f);
+            bool guardAltForm = sg != null && sg.anim != null && sg.anim.IsAlternateFormActive
+                                && sg.anim.altIdleSprite != null
+                                && sg.anim.bodyRenderer != null
+                                && sg.anim.bodyRenderer.sprite != null
+                                && sg.anim.bodyRenderer.sprite.name.Contains("guardbroken");
             bool noComboText = hud == null || hud.comboText == null || !hud.comboText.gameObject.activeSelf;
-            AssertCheck("V17 Integrated LuoHammer, No HITS Counter & GuardBroken Form Trigger",
+            AssertCheck("V18 GuardBroken Shieldless Sprite Swaps On Break",
                 sgFrozen && xiaBlocked && potFrozen && swapFrozen && luoHammerOk && shieldBroken && guardAltForm && noComboText,
-                $"luoInt={luoHammerOk} brk={shieldBroken} altForm={guardAltForm} noHits={noComboText}");
-            yield return CapturePng("v17_02_shield_broken_no_hits.png");
+                $"brk={shieldBroken} altForm={guardAltForm} spr={(sg?.anim?.bodyRenderer?.sprite?.name ?? "null")} noHits={noComboText}");
+            yield return CapturePng("v18_01_guard_shield_broken_form.png");
 
             // 6. Open Gate -> Fade to Interior -> Test Tile Boundary (x=76.8) ZERO Color Seam!
             if (sg != null && !sg.IsDead)
@@ -287,8 +292,8 @@ namespace Luo2.UI
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V17 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v17_report.txt"), summary);
+            string summary = $"VERIFY V18 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v18_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

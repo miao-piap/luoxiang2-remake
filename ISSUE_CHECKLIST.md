@@ -89,4 +89,10 @@
 - [x] ~~**1. 实装「罗想·八角锤形态」8 帧一体化手绘动作表**~~ — 使用 2D 连通域提取全部 8 帧（无白边、无裁切、统一缩放、脚底对齐 `y=496`），自动停用拼接手臂（`luoInt=True`，目检 [v17_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_01_luo_hammer_integrated_swing.png)、[v17_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_02_shield_broken_no_hits.png)、[v17_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_03_new_street_no_mirror_junction.png)）。
 - [x] ~~**2. 更换为无镜像村内长街背景（12 × 19.2u）**~~ — 替换 `bg_street_main.png` 并对齐可行走上限 `StreetBounds.LaneMaxY = -3.12f`（`DefaultLaneY = -3.85f`），无左右对称镜像与色差滤镜（目检 [v17_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_03_new_street_no_mirror_junction.png)、[v17_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_04_new_street_bounds_clamped.png)）。注：单张街景首尾建筑高度略有差异，后续如需彻底消除拼接缝可再生成宽幅首尾衔接图。
 - [x] ~~**3. 删除右上角 `5 HITS` 连击计数**~~ — 永久隐藏 `HudView.comboText`（`noHits=True`，目检 [v17_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV17/v17_02_shield_broken_no_hits.png)）。
-- [x] ~~**4. 预接「持盾保安·破盾后（无盾）」切换管线**~~ — 破盾瞬间调用 `anim.SetAlternateForm(true)`（`altForm=True`），`Chapter1ProjectBuilder.cs` 已支持自动加载 `Assets/_Game/Art/Characters/GuardBroken/guardbroken_{idle,run0..3,attack,attack2,hurt}.png`（保持 1.0× 体型不放大）；待甲方用 AI Studio 生成回传。
+- [x] ~~**4. 预接「持盾保安·破盾后（无盾）」切换管线**~~ — 破盾瞬间调用 `anim.SetAlternateForm(true)`（`altForm=True`），`Chapter1ProjectBuilder.cs` 已支持自动加载 `Assets/_Game/Art/Characters/GuardBroken/guardbroken_{idle,run0..3,attack,attack2,hurt}.png`（保持 1.0× 体型不放大）；已于 V18 实装。
+
+---
+
+## 九、V18 实装持盾保安·破盾后（无盾）8 帧一体立绘（2026-12-21）
+
+- [x] ~~**1. 实装 `GuardBroken` 8 帧无盾动作表**~~ — 通过 2D 连通域提取全部 8 帧（无白边、无裁切、统一缩放对齐原 `guard_idle.png` `412px` 身高、脚底 `y=496`）；破盾瞬间真实切换为无盾形态 `guardbroken_idle`（`8 PASS, 0 FAIL`，目检 [v18_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV18/v18_01_guard_shield_broken_form.png)）。

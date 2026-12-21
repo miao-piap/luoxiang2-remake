@@ -320,11 +320,15 @@ MonoBehaviour:
   armedAttackSprite: {fileID: 0}
   armedAttack2Sprite: {fileID: 0}
   armedHurtSprite: {fileID: 0}
-  altIdleSprite: {fileID: 0}
-  altRunFrames: []
-  altAttackSprite: {fileID: 0}
-  altAttack2Sprite: {fileID: 0}
-  altHurtSprite: {fileID: 0}
+  altIdleSprite: {fileID: 21300000, guid: e1ce010700a674849a880f060a07a299, type: 3}
+  altRunFrames:
+  - {fileID: 21300000, guid: 1cb4cbeca2357d84ea94810c3d021059, type: 3}
+  - {fileID: 21300000, guid: d725e561159c0b84f9ac7b51a78e7894, type: 3}
+  - {fileID: 21300000, guid: accbd497d12f1c241abe4d58ba9aeb55, type: 3}
+  - {fileID: 21300000, guid: 71bff377604671043bd3cdf4c53f8f8b, type: 3}
+  altAttackSprite: {fileID: 21300000, guid: 57ed2195fc8e3c548b05650995417e7b, type: 3}
+  altAttack2Sprite: {fileID: 21300000, guid: 25184e4721ea93f4e884423d9b25b16e, type: 3}
+  altHurtSprite: {fileID: 21300000, guid: 92320c3526cca134f8f8c91d03a1cf51, type: 3}
   idleFingerSprite: {fileID: 0}
   runFingerSprites: []
   attackFingerSprite: {fileID: 0}
