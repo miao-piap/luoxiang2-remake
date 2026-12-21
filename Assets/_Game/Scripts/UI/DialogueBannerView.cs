@@ -24,6 +24,8 @@ namespace Luo2.UI
         public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
         public Sprite wuShuruiPortrait;
+        public Sprite tricksterPortrait;
+        public Sprite guardPortrait;
 
         [Header("Cinematic Letterbox & Boss Title Card")]
         public RectTransform topLetterboxBar;
@@ -101,10 +103,14 @@ namespace Luo2.UI
             {
                 Sprite sp = speakerHero == HeroId.Xia ? xiaPortrait
                     : (speakerHero == HeroId.Luo ? luoPortrait : null);
-                if (sp == null && !string.IsNullOrEmpty(speakerName)
-                    && (speakerName.Contains("吴书睿") || speakerName.Contains("Wu Shurui")))
+                if (sp == null && !string.IsNullOrEmpty(speakerName))
                 {
-                    sp = wuShuruiPortrait;
+                    if (speakerName.Contains("吴书睿") || speakerName.Contains("Wu Shurui"))
+                        sp = wuShuruiPortrait;
+                    else if (speakerName.Contains("保安") || speakerName.Contains("Guard"))
+                        sp = guardPortrait;
+                    else if (speakerName.Contains("恶作剧") || speakerName.Contains("Trickster"))
+                        sp = tricksterPortrait;
                 }
                 speakerPortraitImg.sprite = sp;
                 speakerPortraitImg.enabled = sp != null;

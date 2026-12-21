@@ -12,6 +12,7 @@ namespace Luo2.UI
     {
         public GameObject hudRoot;
         public TouchControlsView touchControls;
+        public OpeningCutsceneView openingCutscene;
 
         [Header("Title Panel")]
         public GameObject titlePanel;
@@ -79,15 +80,15 @@ namespace Luo2.UI
             titleQuitButton?.onClick.AddListener(OnClickQuit);
 
             resumeButton?.onClick.AddListener(OnClickResume);
-            pauseRestartButton?.onClick.AddListener(OnClickNewGame);
+            pauseRestartButton?.onClick.AddListener(OnClickRestartGameplayDirect);
             pauseLangButton?.onClick.AddListener(OnClickToggleLanguage);
             pauseTouchButton?.onClick.AddListener(OnClickToggleTouch);
             pauseQuitButton?.onClick.AddListener(OnClickQuit);
 
             respawnBellButton?.onClick.AddListener(OnClickContinue);
-            defeatRestartButton?.onClick.AddListener(OnClickNewGame);
+            defeatRestartButton?.onClick.AddListener(OnClickRestartGameplayDirect);
 
-            victoryReplayButton?.onClick.AddListener(OnClickNewGame);
+            victoryReplayButton?.onClick.AddListener(OnClickRestartGameplayDirect);
 
             if (HeroPartyDirector.Instance != null)
                 HeroPartyDirector.Instance.OnBothHeroesDown += ShowDefeatScreen;
@@ -100,6 +101,7 @@ namespace Luo2.UI
             var input = InputIntentSource.Instance;
             if (input != null && input.PausePressed)
             {
+                if (openingCutscene != null && openingCutscene.IsPlaying) return;
                 if (titlePanel != null && titlePanel.activeSelf) return;
                 if (defeatPanel != null && defeatPanel.activeSelf) return;
                 if (victoryPanel != null && victoryPanel.activeSelf) return;
@@ -133,6 +135,31 @@ namespace Luo2.UI
         {
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
             SetActivePanel(null);
+            if (openingCutscene != null)
+            {
+                if (hudRoot != null) hudRoot.SetActive(false);
+                if (touchControls != null && touchControls.touchLayerRoot != null)
+                    touchControls.touchLayerRoot.SetActive(false);
+                if (InputIntentSource.Instance != null)
+                    InputIntentSource.Instance.ControlsEnabled = false;
+                GameFeelDirector.Instance?.SetMenuPause(false);
+                openingCutscene.PlayOpening(StartGameplayAfterCutscene);
+            }
+            else
+            {
+                StartGameplayAfterCutscene();
+            }
+        }
+
+        public void OnClickRestartGameplayDirect()
+        {
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            SetActivePanel(null);
+            StartGameplayAfterCutscene();
+        }
+
+        private void StartGameplayAfterCutscene()
+        {
             if (hudRoot != null) hudRoot.SetActive(true);
             touchControls?.RefreshVisibility();
             Chapter1StageDirector.Instance?.BeginNewGame();

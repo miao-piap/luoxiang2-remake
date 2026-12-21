@@ -53,6 +53,8 @@ namespace Luo2.Gameplay
         public bool UltimatePressed { get; private set; }
         public bool InteractPressed { get; private set; }
         public bool PausePressed { get; private set; }
+        public bool RawCutsceneAdvancePressed { get; private set; }
+        public bool RawCutsceneSkipPressed { get; private set; }
 
         public bool ControlsEnabled { get; set; } = true;
 
@@ -75,6 +77,8 @@ namespace Luo2.Gameplay
             bool kbUlt = false;
             bool kbInt = false;
             bool kbPause = false;
+            bool kbCutAdv = false;
+            bool kbCutSkip = false;
 
             var kb = Keyboard.current;
             if (kb != null)
@@ -94,8 +98,12 @@ namespace Luo2.Gameplay
                 kbUlt = kb.uKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame;
                 kbInt = kb.eKey.wasPressedThisFrame;
                 kbPause = kb.escapeKey.wasPressedThisFrame;
+                kbCutAdv = kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame;
+                kbCutSkip = kb.escapeKey.wasPressedThisFrame;
             }
 
+            RawCutsceneAdvancePressed = kbCutAdv;
+            RawCutsceneSkipPressed = kbCutSkip;
             PausePressed = kbPause || _touchPauseQueued;
             _touchPauseQueued = false;
 

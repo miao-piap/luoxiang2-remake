@@ -42,6 +42,7 @@ namespace Luo2.Gameplay
         public bool IsMiniBoss => _spec != null && _spec.IsMiniBoss;
         public bool ShieldIntact { get; private set; }
         public bool ChainConsumed { get; private set; }
+        public bool IsPacifiedNpc { get; private set; }
         public int EmbeddedNails { get; private set; }
         public TelegraphType ActiveTelegraph { get; private set; } = TelegraphType.None;
 
@@ -88,6 +89,7 @@ namespace Luo2.Gameplay
         private int _airJuggleHits;
         private float _staggerResetTimer;
         private float _counterArmorTimer;
+        private float _overrideMaxHp = -1f;
         private bool _awakenedFleeing;
         private float _fleeTimer;
         private int _fleeDir = 1;
@@ -129,13 +131,34 @@ namespace Luo2.Gameplay
         private void Start()
         {
             _spec = CombatCatalog.GetEnemy(enemyId);
-            MaxHp = Hp = _spec.MaxHp;
+            MaxHp = Hp = _overrideMaxHp > 0f ? _overrideMaxHp : _spec.MaxHp;
             MaxPoise = _spec.MaxPoise;
             Poise = 0f;
             ShieldIntact = _spec.HasFrontShield;
             _attackCooldown = UnityEngine.Random.Range(0.25f, 0.65f);
             if (anim != null) anim.SetGroundReferenceY(_groundY);
             BuildOverheadBars();
+        }
+
+        public void SetPacifiedNpc(bool pacified, float customMaxHp = -1f)
+        {
+            IsPacifiedNpc = pacified;
+            if (customMaxHp > 0f)
+            {
+                _overrideMaxHp = customMaxHp;
+                MaxHp = Hp = customMaxHp;
+                UpdateOverheadBars();
+            }
+            if (pacified)
+            {
+                CancelWindup();
+                if (_rb != null) _rb.linearVelocity = Vector2.zero;
+                anim?.SetFacing(-1);
+            }
+            else
+            {
+                _attackCooldown = 0.45f;
+            }
         }
 
         private void BuildOverheadBars()
@@ -217,6 +240,14 @@ namespace Luo2.Gameplay
             }
 
             if (IsDead) return;
+
+            if (IsPacifiedNpc)
+            {
+                if (_rb != null) _rb.linearVelocity = Vector2.zero;
+                anim?.SetFacing(-1);
+                anim?.TickLocomotion(0f, _spec != null ? _spec.MoveSpeed : 2f, true, dt);
+                return;
+            }
 
             // Integrate 2.5D knockup / air-juggle altitude cleanly on visualRoot (ground Y stays on street lane!)
             if (Altitude > 0f || _verticalVel > 0f)
@@ -690,6 +721,9 @@ namespace Luo2.Gameplay
             bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true)
         {
             if (IsDead || _awakenedFleeing) return;
+
+            if (IsPacifiedNpc)
+                Chapter1StageDirector.Instance?.TriggerGateGuardEncounter();
 
             int hitDir = launchVelocity.x >= 0f ? 1 : -1;
 

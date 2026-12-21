@@ -76,7 +76,10 @@ namespace Luo2.Core
         CrateBreak,
         WrenchHit,
         HammerHit,
-        PistolFire
+        PistolFire,
+        DoorLocked,
+        DoorOpen,
+        GuardRage
     }
 
     /// <summary>

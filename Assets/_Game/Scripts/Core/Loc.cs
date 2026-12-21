@@ -131,7 +131,56 @@ namespace Luo2.Core
             ["defeat_title"] = ("BOTH HEROES DOWN", "双人倒地"),
             ["victory_title"] = ("CHAPTER 1 CLEARED · WU SHURUI ROUTED!", "第一章通关 · 痛扁走狗吴书睿！"),
             ["victory_desc"] = ("Wu Shurui's spectacles cracked as he fled toward the alley rooftops! Chapter 2 awaits: Cross-Weapon Grappling & Rooftop Parkour!",
-                                "提夫林走狗吴书睿眼镜碎裂、狼狈逃向巷道天台！下一章将解锁全新章节机制，继续杀向何岗村！")
+                                "提夫林走狗吴书睿眼镜碎裂、狼狈逃向巷道天台！下一章将解锁全新章节机制，继续杀向何岗村！"),
+
+            // V12 Opening Cutscene & Hegang Village Gate Entrance
+            ["btn_replay_intro"] = ("REPLAY INTRO", "重看开场剧情"),
+            ["cut_skip"] = ("SKIP >>", "跳过剧情 >>"),
+            ["cut_next"] = ("[Space / Click] NEXT", "[空格 / 点击] 继续"),
+            ["cut_act_recap"] = ("RECAP · PART 1", "前情提要 · 第一部"),
+            ["cut_act_opening"] = ("PROLOGUE · HOME", "开场 · 居家开黑"),
+            ["cut_act_ch1"] = ("CHAPTER 1 · HEGANG GATE", "第一章 · 何岗村口"),
+            ["spk_narrator"] = ("NARRATOR", "旁白"),
+            ["spk_trickster"] = ("TRICKSTER GOD", "恶作剧之神（虚影）"),
+            ["spk_guard"] = ("SECURITY GUARD", "保安大爷"),
+
+            ["cut_line_0"] = ("Back in Part 1, Luo Xiang and Xia Weisong were bullied by He on a city bus—until a rift dragged them three years after He'd arrived.",
+                              "前情提要：第一部里，罗想和夏威松在公交车上惨遭“何”霸凌；一阵异界裂隙突然将两人卷入——"),
+            ["cut_line_1"] = ("They landed in He's tyrannical world as an Orc and a Dwarf, fighting past the evil Goblin Viceroy He... only to die the instant they won.",
+                              "等他们落地，已是何穿越的三年后。何成了邪恶的哥布林总督，两人变成了兽人与矮人；拼死击败何，却瞬间被未知力量抹杀！"),
+            ["cut_line_2"] = ("Again and again the world rewound like torn cards. Through countless deaths, they finally exposed the culprit behind the loop.",
+                              "世界像被撕碎的卡牌一次次强行倒带。历经无数次死亡轮回，两人终于揪出了幕后黑手——"),
+            ["cut_line_3"] = ("It was the Trickster God—trapping them in endless loops purely for laughs!",
+                              "竟是把他们当成电子斗蛐蛐、纯粹为了找乐子的【恶作剧之神】！"),
+            ["cut_line_4"] = ("After the N-th victory and N-th death, the Trickster God finally got bored... and flicked them straight back home.",
+                              "第 N 次打爆何、又第 N 次重开之后，恶作剧之神终于玩腻了，打了个响指把他们放回了现实世界。"),
+
+            ["cut_line_5"] = ("Peace at last! Back in their cozy apartment, Luo and Xia celebrate the ultimate reward: grinding Genshin Impact together.",
+                              "总算熬出头了！回到现实世界的两人瘫在家里打《原神》，金光一闪——“稳了！这把十连绝对出金！”"),
+            ["cut_line_6"] = ("Wait a second—why is the screen freezing?! And why did my hands just turn bright green—?!",
+                              "“等等，怎么卡出雪花屏了？！我这双打手柄的手怎么又变绿了——？！”"),
+            ["cut_line_7"] = ("\"Missed me, boys? Season 2 just booted up! Hope you saved some primogems for the rerun!\"",
+                              "“嘿嘿，想我没呀？第二季开机啦！顺便提醒一句，这回可没有保底哦~”"),
+            ["cut_line_8"] = ("\"You glitching floating bastard! Send us back—my controller! My noodle soup!\"",
+                              "“你这只闪烁弹窗的贱鬼火！快把我们变回去——我刚捏爆的手柄！我的泡面啊！”"),
+            ["cut_line_9"] = ("\"Boring world, boring lives! Come find me at Hegang Village if you want to return to normal. See ya!\"",
+                              "“想变回人类？行啊，来【何岗村】找本神玩吧~ 村里大家可是热情得很呢，拜拜！”"),
+
+            ["cut_line_10"] = ("Before the static cleared, dusk fell around them. Towering ahead stood Hegang Village—its iron entrance gate chained shut.",
+                               "刺眼的雪花闪过，暮色骤然降临。一座被铁链死死锁住的【何岗村】大门，矗立在两人眼前。"),
+            ["cut_line_11"] = ("Look—a Security Guard Grandpa is right by the booth. Let's go ask him to unlock the gate... wait, why are his eyes glowing?!",
+                               "“门口站着位保安大爷，先去问问他能不能开门吧……不对，他眼睛怎么在发光？！”"),
+
+            ["dlg_gate_arrive"] = ("The Hegang Village gate is locked tight! Walk up [D] and ask the Security Guard Grandpa to open it.",
+                                   "何岗村大门紧闭！按 [D] 走过去，找保安大爷问问能不能开门。"),
+            ["dlg_gate_guard_snap"] = ("\"INTRUDERS! STAY BACK—...Heg-gang... MUST OBEY...!!\"",
+                                       "“何岗村……闲人免入！！（双目金光暴涨，举起防暴盾直接砸来！）”"),
+            ["dlg_gate_guard_tut"] = ("His eyes are glazed over—the whole village is mind-controlled! Light hits bounce off shields: HOLD [J] to break it, or use [W/S] to flank behind!",
+                                      "不好！他眼神不对劲，全村人都被控制了！正面盾牌会弹开平 A——【长按 J 蓄力】破盾，或按 [W/S] 上下绕后！"),
+            ["dlg_gate_opened"] = ("\"Wh-what happened to me? The whole village lost its mind... Run! Grab the Pipe Wrench inside!\"",
+                                   "“哎哟……我刚才怎么了？全村人都发疯了！大门给你们打开了，里面有把【重型管钳】，你们千万小心！”"),
+            ["call_gate_open"] = ("HEGANG GATE OPENED · ADVANCE >>", "何岗村大门已开启 · 继续前进 >>"),
+            ["call_gate_locked"] = ("GATE LOCKED · DEFEAT THE GUARD!", "大门紧闭 · 先制服失控保安！")
         };
 
         public static string Get(string key)

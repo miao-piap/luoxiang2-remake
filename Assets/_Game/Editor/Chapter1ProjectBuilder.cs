@@ -173,8 +173,13 @@ namespace Luo2.Editor
             party.runeBoltSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_rune_bolt.png");
 
             var interactablesRoot = new GameObject("StageInteractables").transform;
+            // Zone 1-1: Hegang Gate Entrance + Pipe Wrench + Dusk Street (0..74)
+            Sprite gateSpr = LoadSprite("Assets/_Game/Art/Props/prop_hegang_gate.png");
+            HegangVillageGate2D entranceGate = CreateHegangVillageGate("HegangVillageGate", gateSpr, softGlowSpr, additiveVfxMat,
+                new Vector3(13.8f, -3.15f, 0f), interactablesRoot);
+
             var pickupWrench = CreateWeaponPickup("Pickup_PipeWrench", WeaponId.Wrench, party.wrenchSprite, pickupGlintSpr, additiveVfxMat,
-                new Vector3(8.5f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
+                new Vector3(16.5f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
             var pickupHammer = CreateWeaponPickup("Pickup_OctagonHammer", WeaponId.Hammer, party.hammerSprite, pickupGlintSpr, additiveVfxMat,
                 new Vector3(78.0f, StreetBounds.DefaultLaneY, 0f), interactablesRoot);
             var pickupPistol = CreateWeaponPickup("Pickup_NailPistol", WeaponId.NailPistol, party.pistolSprite, pickupGlintSpr, additiveVfxMat,
@@ -206,29 +211,30 @@ namespace Luo2.Editor
             stage.checkpoints = new[] { bellCp1, bellCp2 };
             stage.breakables = crates;
             stage.streetHazards = new StreetHazard2D[0];
+            stage.entranceGate = entranceGate;
             stage.bossTriggerX = 192.0f;
             stage.bossSpawnX = 204.0f;
             stage.waveZones = new[]
             {
-                // Zone 1-1: Dusk Street (0..74)
+                // Zone 1-1: Dusk Street (0..74) — starts cleanly past Hegang Village locked entrance gate!
                 new WaveZoneSpec
                 {
-                    subStage = 1, triggerX = 12f, lockMinX = 4f, lockMaxX = 32f,
+                    subStage = 1, triggerX = 21f, lockMinX = 14f, lockMaxX = 42f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 21.0f, worldY = -2.85f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 25.5f, worldY = -3.60f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 29.0f, worldY = -3.15f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 29.0f, worldY = -2.85f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 33.5f, worldY = -3.60f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 37.0f, worldY = -3.15f, subStage = 1 }
                     }
                 },
                 new WaveZoneSpec
                 {
-                    subStage = 1, triggerX = 42f, lockMinX = 34f, lockMaxX = 64f,
+                    subStage = 1, triggerX = 48f, lockMinX = 40f, lockMaxX = 68f,
                     spawns = new[]
                     {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 50.0f, worldY = -3.10f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 54.5f, worldY = -2.65f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 58.0f, worldY = -3.85f, subStage = 1 }
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 55.0f, worldY = -3.10f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 59.0f, worldY = -2.65f, subStage = 1 },
+                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 63.0f, worldY = -3.85f, subStage = 1 }
                     }
                 },
                 // Zone 1-2: Neon Night Market (74..148)
@@ -278,7 +284,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V11 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V12 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -350,7 +356,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "11.0.0";
+            PlayerSettings.bundleVersion = "12.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -373,7 +379,9 @@ namespace Luo2.Editor
                 if (imp == null) continue;
 
                 bool isChar = path.Contains("/Characters/");
+                bool isCutscene = path.Contains("/Cutscenes/");
                 bool isBottomProp = path.Contains("prop_bell_shrine") || path.Contains("prop_crate")
+                                    || path.Contains("prop_hegang_gate")
                                     || path.Contains("hazard_hydrant") || path.Contains("vfx_water_geyser")
                                     || path.Contains("hazard_powerbox") || path.Contains("hazard_scooter");
 
@@ -425,7 +433,7 @@ namespace Luo2.Editor
                 imp.spritePixelsPerUnit = ppu;
                 imp.spriteBorder = border;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
-                imp.maxTextureSize = 4096;
+                imp.maxTextureSize = isCutscene ? 2048 : 4096;
                 imp.SaveAndReimport();
             }
             AssetDatabase.Refresh();
@@ -884,6 +892,36 @@ namespace Luo2.Editor
             return cp;
         }
 
+        private static HegangVillageGate2D CreateHegangVillageGate(string name, Sprite gateSpr, Sprite glowSpr, Material additiveMat,
+            Vector3 pos, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+
+            var visGo = new GameObject("GateVisual");
+            visGo.transform.SetParent(go.transform, false);
+            visGo.transform.localScale = Vector3.one * 0.96f;
+            var sr = visGo.AddComponent<SpriteRenderer>();
+            sr.sprite = gateSpr;
+            sr.sortingOrder = SortingOrder.StageProps + 4;
+
+            var barrierGo = new GameObject("LockBarrierGlow");
+            barrierGo.transform.SetParent(go.transform, false);
+            barrierGo.transform.localPosition = new Vector3(-0.35f, 1.55f, 0f);
+            barrierGo.transform.localScale = new Vector3(0.45f, 3.3f, 1f);
+            var bSr = barrierGo.AddComponent<SpriteRenderer>();
+            bSr.sprite = glowSpr;
+            if (additiveMat != null) bSr.sharedMaterial = additiveMat;
+            bSr.color = new Color(1f, 0.34f, 0.24f, 0.38f);
+            bSr.sortingOrder = SortingOrder.StageProps + 5;
+
+            var gate = go.AddComponent<HegangVillageGate2D>();
+            gate.gateRenderer = sr;
+            gate.barrierGlowRenderer = bSr;
+            return gate;
+        }
+
         private static BreakableProp2D CreateBreakableCrate(string name, Sprite crateSpr, Vector3 pos, Transform parent)
         {
             var go = new GameObject(name);
@@ -936,7 +974,10 @@ namespace Luo2.Editor
                 MakeEntry(SfxId.CrateBreak, 0.85f, "BreakablesCollectibles/sfx_break_cardboard_break_01.wav"),
                 MakeEntry(SfxId.WrenchHit, 0.92f, "Weapons/sfx_pipe_hit_01.wav", "Weapons/sfx_pipe_hit_02.wav", "Weapons/sfx_pipe_hit_03.wav"),
                 MakeEntry(SfxId.HammerHit, 0.96f, "Weapons/sfx_roadsign_slam_01.wav", "Weapons/sfx_roadsign_slam_02.wav", "Weapons/sfx_roadsign_slam_03.wav"),
-                MakeEntry(SfxId.PistolFire, 0.88f, "Weapons/sfx_pistol_fire_01.wav", "Weapons/sfx_pistol_fire_02.wav")
+                MakeEntry(SfxId.PistolFire, 0.88f, "Weapons/sfx_pistol_fire_01.wav", "Weapons/sfx_pistol_fire_02.wav"),
+                MakeEntry(SfxId.DoorLocked, 0.92f, "Door/sfx_door_locked_rattle_01.wav", "Door/sfx_door_locked_rattle_02.wav"),
+                MakeEntry(SfxId.DoorOpen, 0.96f, "Door/sfx_door_creak_open_01.wav", "Door/sfx_door_open_bump_01.wav"),
+                MakeEntry(SfxId.GuardRage, 0.95f, "Telegraph/sfx_guard_rage_start_01.wav", "Telegraph/sfx_guard_rage_start_02.wav")
             };
         }
 
@@ -946,6 +987,8 @@ namespace Luo2.Editor
             Sprite luoRagePort = LoadSprite("Assets/_Game/Art/UI/portrait_luo_rage.png");
             Sprite xiaPort = LoadSprite("Assets/_Game/Art/UI/portrait_xia.png");
             Sprite wuPort = LoadSprite("Assets/_Game/Art/UI/portrait_wushurui.png");
+            Sprite tricksterPort = LoadSprite("Assets/_Game/Art/UI/portrait_trickster.png");
+            Sprite guardPort = LoadSprite("Assets/_Game/Art/UI/portrait_guard.png");
             Sprite framePanelSpr = LoadSprite("Assets/_Game/Art/UI/ui_frame_panel.png");
             Sprite barBgSpr = LoadSprite("Assets/_Game/Art/UI/ui_bar_bg.png");
             Sprite barFillSpr = LoadSprite("Assets/_Game/Art/UI/ui_bar_fill.png");
@@ -1287,6 +1330,8 @@ namespace Luo2.Editor
             dlgView.luoRagePortrait = luoRagePort;
             dlgView.xiaPortrait = xiaPort;
             dlgView.wuShuruiPortrait = wuPort;
+            dlgView.tricksterPortrait = tricksterPort;
+            dlgView.guardPortrait = guardPort;
 
             var topBar = CreateUiPanel("LetterboxTop", canvasGo.transform, new Color(0.02f, 0.02f, 0.04f, 0.96f),
                 new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
@@ -1438,6 +1483,10 @@ namespace Luo2.Editor
             flow.hudRoot = hudGo.gameObject;
             flow.touchControls = touchCtrl;
 
+            var cutView = BuildOpeningCutsceneOverlay(canvasGo.transform, font, framePanelSpr, portFrameSpr,
+                luoPort, xiaPort, tricksterPort, guardPort);
+            flow.openingCutscene = cutView;
+
             var titlePnl = CreateModalBackdrop("TitleOverlay", canvasGo.transform, new Color(0.06f, 0.06f, 0.10f, 0.68f));
             flow.titlePanel = titlePnl.gameObject;
             flow.titleMainText = CreateUiText("TitleMain", titlePnl, font, 72, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.30f),
@@ -1499,6 +1548,130 @@ namespace Luo2.Editor
             var verifier = systemsGo.AddComponent<AutoSmokeVerifier>();
             verifier.flowUi = flow;
             verifier.touchView = touchCtrl;
+        }
+
+        private static OpeningCutsceneView BuildOpeningCutsceneOverlay(Transform canvasTransform, Font font,
+            Sprite framePanelSpr, Sprite portFrameSpr, Sprite luoPort, Sprite xiaPort, Sprite tricksterPort, Sprite guardPort)
+        {
+            var root = CreateUiRect("OpeningCutsceneOverlay", canvasTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var bg = root.gameObject.AddComponent<Image>();
+            bg.color = new Color(0.03f, 0.03f, 0.06f, 1f);
+            bg.raycastTarget = true;
+
+            var shakeRoot = CreateUiRect("PanelShakeRoot", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var cgRt = CreateUiRect("CgImage", shakeRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var cgImg = cgRt.gameObject.AddComponent<Image>();
+            cgImg.color = Color.white;
+            cgImg.preserveAspect = true;
+            cgImg.raycastTarget = false;
+
+            var glitchARt = CreateUiRect("GlitchStripA", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 20f));
+            glitchARt.pivot = new Vector2(0.5f, 0.5f);
+            var glitchA = glitchARt.gameObject.AddComponent<Image>();
+            glitchA.color = new Color(0.18f, 0.96f, 1f, 0.30f);
+            glitchA.raycastTarget = false;
+            glitchA.enabled = false;
+
+            var glitchBRt = CreateUiRect("GlitchStripB", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 16f));
+            glitchBRt.pivot = new Vector2(0.5f, 0.5f);
+            var glitchB = glitchBRt.gameObject.AddComponent<Image>();
+            glitchB.color = new Color(1f, 0.22f, 0.80f, 0.28f);
+            glitchB.raycastTarget = false;
+            glitchB.enabled = false;
+
+            var flashRt = CreateUiRect("FlashOverlay", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var flashImg = flashRt.gameObject.AddComponent<Image>();
+            flashImg.color = new Color(1f, 1f, 1f, 0f);
+            flashImg.raycastTarget = false;
+            flashImg.enabled = false;
+
+            // Full-screen click-to-advance invisible button behind Skip & Dialogue box text
+            var advRt = CreateUiRect("AdvanceClickArea", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var advImg = advRt.gameObject.AddComponent<Image>();
+            advImg.color = new Color(0f, 0f, 0f, 0f);
+            advImg.raycastTarget = true;
+            var advBtn = advRt.gameObject.AddComponent<Button>();
+            advBtn.transition = Selectable.Transition.None;
+
+            // Top-left Act badge & progress counter
+            var actBadge = CreateBeveledPanel("ActBadge", root, framePanelSpr, new Color(0.18f, 0.14f, 0.26f, 0.92f),
+                new Vector2(0f, 1f), new Vector2(36f, -26f), new Vector2(340f, 54f), sliced: true);
+            actBadge.pivot = new Vector2(0f, 1f);
+            var actTxt = CreateUiText("ActBadgeText", actBadge, font, 21, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.34f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(300f, 34f));
+            actTxt.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            var progTxt = CreateUiText("PanelProgress", root, font, 20, TextAnchor.MiddleLeft, new Color(0.90f, 0.92f, 0.98f),
+                new Vector2(0f, 1f), new Vector2(392f, -36f), new Vector2(140f, 34f));
+            progTxt.rectTransform.pivot = new Vector2(0f, 1f);
+
+            // Top-right Skip Button
+            var skipBtn = CreateMenuButton("BtnSkipCutscene", root, framePanelSpr, font, "SKIP >>",
+                new Vector2(1f, 1f), new Vector2(-132f, -54f), new Vector2(196f, 58f),
+                new Color(0.88f, 0.42f, 0.34f, 0.94f), out Text skipTxt);
+
+            // Bottom 9-slice comic subtitle box (padded >=22px inside sliced 36px brass frame!)
+            var dlgPanel = CreateBeveledPanel("CutsceneDialogueBox", root, framePanelSpr, new Color(0.96f, 0.96f, 1f, 0.98f),
+                new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(1480f, 184f), sliced: true);
+            dlgPanel.pivot = new Vector2(0.5f, 0f);
+
+            var spkFrame = CreateUiRect("SpeakerFrameRoot", dlgPanel, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(96f, 0f), new Vector2(116f, 116f));
+            spkFrame.pivot = new Vector2(0.5f, 0.5f);
+            var spkBg = CreateUiPanel("SpkBg", spkFrame, new Color(0.08f, 0.07f, 0.12f, 0.95f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 104f));
+            spkBg.pivot = new Vector2(0.5f, 0.5f);
+            var spkImgRt = CreateUiRect("Portrait", spkFrame, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100f, 100f));
+            spkImgRt.pivot = new Vector2(0.5f, 0.5f);
+            var spkImg = spkImgRt.gameObject.AddComponent<Image>();
+            spkImg.preserveAspect = true;
+            spkImg.raycastTarget = false;
+            var spkRingRt = CreateUiRect("Ring", spkFrame, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var spkRing = spkRingRt.gameObject.AddComponent<Image>();
+            spkRing.sprite = portFrameSpr;
+            spkRing.raycastTarget = false;
+
+            var spkName = CreateUiText("SpeakerName", dlgPanel, font, 28, TextAnchor.MiddleLeft, new Color(1f, 0.86f, 0.34f),
+                new Vector2(0f, 1f), new Vector2(174f, -24f), new Vector2(980f, 36f));
+            var bodyTxt = CreateUiText("CutsceneBody", dlgPanel, font, 26, TextAnchor.UpperLeft, Color.white,
+                new Vector2(0f, 1f), new Vector2(174f, -66f), new Vector2(1240f, 82f));
+            bodyTxt.lineSpacing = 1.24f;
+            var nextTxt = CreateUiText("ContinuePrompt", dlgPanel, font, 19, TextAnchor.LowerRight, new Color(1f, 0.90f, 0.52f),
+                new Vector2(1f, 0f), new Vector2(-34f, 22f), new Vector2(280f, 28f));
+
+            var view = root.gameObject.AddComponent<OpeningCutsceneView>();
+            view.overlayRoot = root.gameObject;
+            view.panelShakeRoot = shakeRoot;
+            view.cgImage = cgImg;
+            view.flashOverlay = flashImg;
+            view.glitchStripA = glitchA;
+            view.glitchStripB = glitchB;
+            view.actBadgeText = actTxt;
+            view.panelProgressText = progTxt;
+            view.advanceButton = advBtn;
+            view.skipButton = skipBtn;
+            view.skipButtonText = skipTxt;
+            view.dialoguePanel = dlgPanel.gameObject;
+            view.speakerFrameRoot = spkFrame.gameObject;
+            view.speakerPortraitImg = spkImg;
+            view.speakerNameText = spkName;
+            view.bodyText = bodyTxt;
+            view.continuePromptText = nextTxt;
+            view.luoPortrait = luoPort;
+            view.xiaPortrait = xiaPort;
+            view.tricksterPortrait = tricksterPort;
+            view.guardPortrait = guardPort;
+            view.cgPanels = new[]
+            {
+                LoadSprite("Assets/_Game/Art/Cutscenes/cg_01_bus_isekai.png"),
+                LoadSprite("Assets/_Game/Art/Cutscenes/cg_02_loop_deaths.png"),
+                LoadSprite("Assets/_Game/Art/Cutscenes/cg_03_return_home.png"),
+                LoadSprite("Assets/_Game/Art/Cutscenes/cg_04_genshin_home.png"),
+                LoadSprite("Assets/_Game/Art/Cutscenes/cg_05_transform_glitch.png"),
+                LoadSprite("Assets/_Game/Art/Cutscenes/cg_06_hegang_gate.png")
+            };
+
+            root.gameObject.SetActive(false);
+            return view;
         }
 
         private static RectTransform CreateUiRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax,

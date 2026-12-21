@@ -51,6 +51,7 @@ namespace Luo2.Gameplay
         public CheckpointBell2D[] checkpoints;
         public BreakableProp2D[] breakables;
         public StreetHazard2D[] streetHazards;
+        public HegangVillageGate2D entranceGate;
 
         public int CurrentSubStage { get; private set; } = 1;
         public int TutorialStep { get; private set; }
@@ -60,6 +61,10 @@ namespace Luo2.Gameplay
         public bool IsChapterCleared { get; private set; }
         public bool IsBossActive => ActiveBoss != null && !ActiveBoss.IsDead;
         public EnemyActor2D ActiveBoss { get; private set; }
+        public EnemyActor2D GateTutorialGuard { get; private set; }
+        public bool IsGateTutorialActive { get; private set; }
+        public bool GateGuardTriggered { get; private set; }
+        public bool IsEntranceGateOpen => entranceGate == null || !entranceGate.IsLocked;
         public int TotalEnemiesRemaining => _spawnedEnemies.Count;
         public float CurrentMinX => _currentMinX;
         public float CurrentMaxX => _unlockedMaxX;
@@ -78,6 +83,7 @@ namespace Luo2.Gameplay
         private bool _arenaLocked;
         private float _unlockedMaxX = StreetBounds.WorldLength;
         private float _currentMinX = 0f;
+        private Coroutine _gateTutDialogueRoutine;
 
         private void Awake()
         {
@@ -107,15 +113,36 @@ namespace Luo2.Gameplay
 
             ClearSpawnedEnemies();
             ClearGroundZones();
-            HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(3.5f, StreetBounds.DefaultLaneY, 0f));
+            if (_gateTutDialogueRoutine != null)
+            {
+                StopCoroutine(_gateTutDialogueRoutine);
+                _gateTutDialogueRoutine = null;
+            }
+            HeroPartyDirector.Instance?.ResetForNewRun(new Vector3(3.2f, StreetBounds.DefaultLaneY, 0f));
 
             CurrentSubStage = 1;
             _currentMinX = fullStageMinX;
-            _unlockedMaxX = fullStageMaxX;
+            if (entranceGate != null)
+            {
+                entranceGate.ResetLocked();
+                _unlockedMaxX = 12.6f;
+                IsGateTutorialActive = true;
+                GateGuardTriggered = false;
+                GateTutorialGuard = SpawnSingleEnemy(EnemyId.Guard, 10.6f, StreetBounds.DefaultLaneY);
+                GateTutorialGuard?.SetPacifiedNpc(true, customMaxHp: 75f);
+            }
+            else
+            {
+                _unlockedMaxX = fullStageMaxX;
+                IsGateTutorialActive = false;
+                GateGuardTriggered = true;
+                GateTutorialGuard = null;
+            }
             ApplyArenaBounds(_currentMinX, _unlockedMaxX);
             cameraRig?.SnapToHero();
 
-            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_open_luo"), 3.6f);
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo),
+                Loc.Get(IsGateTutorialActive ? "dlg_gate_arrive" : "dlg_open_luo"), 4.2f);
 
             GameFeelDirector.Instance?.SetMenuPause(false);
             if (InputIntentSource.Instance != null)
@@ -151,6 +178,13 @@ namespace Luo2.Gameplay
             ClearGroundZones();
 
             float startX = CurrentSubStage == 1 ? 3.5f : (CurrentSubStage == 2 ? 75.0f : 150.0f);
+            if (CurrentSubStage >= 2)
+            {
+                IsGateTutorialActive = false;
+                GateGuardTriggered = true;
+                GateTutorialGuard = null;
+                entranceGate?.UnlockAndOpen(silent: true);
+            }
             _currentMinX = fullStageMinX; // Always freely backtrackable!
             _unlockedMaxX = fullStageMaxX;
 
@@ -289,6 +323,38 @@ namespace Luo2.Gameplay
             HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_boss_summon"), new Color(1f, 0.52f, 0.68f));
         }
 
+        public void TriggerGateGuardEncounter()
+        {
+            if (GateGuardTriggered || !IsGateTutorialActive) return;
+            GateGuardTriggered = true;
+
+            HeroPartyDirector.Instance?.UnlockFeature("heavy");
+            if (GateTutorialGuard != null)
+            {
+                GateTutorialGuard.SetPacifiedNpc(false);
+                Vector3 gp = GateTutorialGuard.transform.position;
+                GameFeelDirector.Instance?.SpawnShockwaveRing(gp + Vector3.up * 1.15f,
+                    new Color(0.82f, 0.34f, 1f, 0.92f), 2.8f, 0.32f);
+            }
+            AudioDirector.Instance?.Play(SfxId.GuardRage, 0.05f);
+            GameFeelDirector.Instance?.TriggerShake(0.22f, 0.20f);
+            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 2.4f);
+
+            if (_gateTutDialogueRoutine != null) StopCoroutine(_gateTutDialogueRoutine);
+            _gateTutDialogueRoutine = StartCoroutine(DelayedGateGuardTutorialTip());
+        }
+
+        private IEnumerator DelayedGateGuardTutorialTip()
+        {
+            yield return new WaitForSeconds(2.2f);
+            _gateTutDialogueRoutine = null;
+            if (IsGateTutorialActive && GateTutorialGuard != null && !GateTutorialGuard.IsDead)
+            {
+                _shieldWarnDialogueShown = true;
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 4.2f);
+            }
+        }
+
         public void NotifyShieldBlockedHero()
         {
             HeroPartyDirector.Instance?.UnlockFeature("heavy");
@@ -339,6 +405,25 @@ namespace Luo2.Gameplay
         {
             _spawnedEnemies.Remove(enemy);
             if (!IsPlaying || IsChapterCleared) return;
+
+            if (IsGateTutorialActive && enemy == GateTutorialGuard)
+            {
+                IsGateTutorialActive = false;
+                GateTutorialGuard = null;
+                TutorialStep = 1;
+                if (_gateTutDialogueRoutine != null)
+                {
+                    StopCoroutine(_gateTutDialogueRoutine);
+                    _gateTutDialogueRoutine = null;
+                }
+                entranceGate?.UnlockAndOpen();
+                _currentMinX = fullStageMinX;
+                _unlockedMaxX = fullStageMaxX;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_gate_open"), new Color(0.45f, 0.96f, 0.65f));
+                GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_opened"), 4.0f);
+                return;
+            }
 
             if (_spawnedEnemies.Count == 0)
             {
@@ -399,6 +484,13 @@ namespace Luo2.Gameplay
                     party?.NotifyCallout(Loc.Get("stage_1_3"), new Color(1f, 0.56f, 0.36f));
                     GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_zone3_trait"), 3.6f);
                 }
+            }
+
+            if (IsGateTutorialActive)
+            {
+                if (!GateGuardTriggered && hx >= 6.8f)
+                    TriggerGateGuardEncounter();
+                return;
             }
 
             if (_arenaLocked) return;

@@ -36,7 +36,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV11");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV12");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -84,13 +84,63 @@ namespace Luo2.UI
             Loc.SetLanguage("zh");
             flowUi?.RefreshAllLabels();
             flowUi?.OnClickNewGame();
-            yield return new WaitForSecondsRealtime(0.30f);
+            yield return new WaitForSecondsRealtime(0.40f);
 
             var party = HeroPartyDirector.Instance;
             var input = InputIntentSource.Instance;
             var stage = Chapter1StageDirector.Instance;
             var dlg = DialogueBannerView.Instance;
-            var hud = UnityEngine.Object.FindAnyObjectByType<HudView>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<HudView>(FindObjectsInactive.Include);
+            var cut = flowUi != null ? flowUi.openingCutscene : null;
+
+            // 0. V12 Opening Comic Cutscene Playback, All 6 CGs Loaded & Skip Transition
+            bool allCgsLoaded = cut != null && cut.cgPanels != null && cut.cgPanels.Length == 6;
+            if (allCgsLoaded)
+            {
+                foreach (var sp in cut.cgPanels)
+                    if (sp == null) allCgsLoaded = false;
+            }
+            bool cutStartedClean = cut != null && cut.IsPlaying
+                                   && cut.overlayRoot != null && cut.overlayRoot.activeInHierarchy
+                                   && (flowUi.hudRoot == null || !flowUi.hudRoot.activeSelf)
+                                   && !input.ControlsEnabled;
+            AssertCheck("V12 Opening Cutscene Starts Clean & All 6 CGs Loaded", allCgsLoaded && cutStartedClean,
+                $"cgs={allCgsLoaded} playing={(cut != null && cut.IsPlaying)} active={(cut?.overlayRoot?.activeInHierarchy ?? false)} ctrlOff={!input.ControlsEnabled}");
+
+            if (cut != null && cut.IsPlaying)
+            {
+                cut.JumpToBeatForTest(0);
+                yield return new WaitForSecondsRealtime(0.20f);
+                yield return CapturePng("v12_01_cutscene_recap.png");
+
+                cut.JumpToBeatForTest(5);
+                yield return new WaitForSecondsRealtime(0.20f);
+                yield return CapturePng("v12_02_cutscene_genshin.png");
+
+                cut.JumpToBeatForTest(7);
+                yield return new WaitForSecondsRealtime(0.20f);
+                yield return CapturePng("v12_03_cutscene_glitch_trickster.png");
+
+                cut.JumpToBeatForTest(10);
+                yield return new WaitForSecondsRealtime(0.20f);
+                yield return CapturePng("v12_04_cutscene_hegang_gate.png");
+
+                cut.SkipCutscene();
+            }
+            yield return new WaitForSecondsRealtime(0.35f);
+
+            // 0b. V12 Locked Hegang Village Gate & Pacified Security Guard Tutorial Trigger
+            bool gateLockedStart = stage != null && !stage.IsEntranceGateOpen
+                                   && stage.IsGateTutorialActive
+                                   && stage.CurrentMaxX < 13.5f
+                                   && stage.GateTutorialGuard != null
+                                   && stage.GateTutorialGuard.IsPacifiedNpc
+                                   && stage.entranceGate != null
+                                   && stage.entranceGate.gateRenderer != null
+                                   && stage.entranceGate.gateRenderer.sprite != null;
+            AssertCheck("V12 Locked Hegang Gate & Pacified Guard On Entry", gateLockedStart,
+                $"open={(stage != null && stage.IsEntranceGateOpen)} maxX={(stage != null ? stage.CurrentMaxX : -1f):F1} pacified={(stage?.GateTutorialGuard?.IsPacifiedNpc ?? false)}");
+            yield return CapturePng("v12_05_hegang_gate_locked.png");
 
             // 1. Clean Minimalist Start & Ubisoft Progressive Unlocks (NO StyleRank, NO PatrolPill, NO StreetHazards, NO Platforms!)
             bool noHazards = UnityEngine.Object.FindObjectsByType<StreetHazard2D>(FindObjectsSortMode.None).Length == 0;
@@ -105,7 +155,25 @@ namespace Luo2.UI
             AssertCheck("V11 Minimalist UI & Zero Clutter (no letters/hazards/awnings/locked bars)",
                 noHazards && noAwnings && noRankLetters && noPatrolBox && noCornerTut && lockedAtStart && hudBarsHidden,
                 $"haz={noHazards} awn={noAwnings} noRank={noRankLetters} noPatrol={noPatrolBox} locked={lockedAtStart} hidden={hudBarsHidden}");
-            yield return CapturePng("v11_01_clean_start_minimal_ui.png");
+
+            // Walk Luo up to trigger the Security Guard Grandpa trance attack!
+            party.ActiveHero.TeleportTo(new Vector3(7.4f, StreetBounds.DefaultLaneY, 0f));
+            party.ActiveHero.anim.SetFacing(1);
+            yield return new WaitForSecondsRealtime(0.40f);
+            bool guardWoke = stage.GateGuardTriggered && stage.GateTutorialGuard != null
+                             && !stage.GateTutorialGuard.IsPacifiedNpc && party.HeavyChargeUnlocked;
+            AssertCheck("V12 Guard Grandpa Snaps & Unlocks Heavy Charge", guardWoke,
+                $"trig={stage.GateGuardTriggered} pacified={(stage.GateTutorialGuard?.IsPacifiedNpc ?? false)} heavy={party.HeavyChargeUnlocked}");
+            yield return CapturePng("v12_06_guard_tutorial_fight.png");
+
+            // Defeat Gate Guard Grandpa -> gate opens and street maxX expands to 220!
+            if (stage.GateTutorialGuard != null)
+                stage.GateTutorialGuard.ApplyLaunchAndHit(999f, 999f, Vector2.right * 6f, breaksShield: true);
+            yield return new WaitForSecondsRealtime(0.65f);
+            bool gateOpened = stage.IsEntranceGateOpen && !stage.IsGateTutorialActive && stage.CurrentMaxX >= 219f;
+            AssertCheck("V12 Defeating Guard Opens Hegang Village Gate", gateOpened,
+                $"open={stage.IsEntranceGateOpen} tut={stage.IsGateTutorialActive} maxX={stage.CurrentMaxX:F0}");
+            yield return CapturePng("v12_07_gate_unlocked_go.png");
             yield return null;
             yield return null;
 
@@ -248,8 +316,8 @@ namespace Luo2.UI
             Loc.SetLanguage("en");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V11 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v11_report.txt"), summary);
+            string summary = $"VERIFY V12 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v12_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

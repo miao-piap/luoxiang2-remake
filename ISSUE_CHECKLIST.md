@@ -27,3 +27,17 @@
   - 待生图额度恢复（预计 `04:05` 后）：彻底下线抠图直臂拼接系统，重绘 **罗想/夏威松 × 管钳/八角锤/射钉枪** 6 套一体化动作表（含双手扛锤、曲肘垂持、侧身架枪 + 3 帧发力/残影攻击帧），并补齐其余 5 角色自然交替跑步帧。
 - [x] ~~**11. 演出弹窗叠罗汉挡住角色**~~ — V11 上线演出互斥调度：Boss 登场横幅期间自动隐藏对话框、金闪教学框与顶部播报（`card=True noDlg=True noParry=True noCallout=True`），黑边特写结束后再接 Boss 台词。
 - [x] ~~**12. 武器打击音效干瘪无差异**~~ — V11 接入项目内置真实武器 `.wav` 音效：管钳铁击 `sfx_pipe_hit_01~03`、重锤重砸 `sfx_roadsign_slam_01~03`、射钉枪实音 `sfx_pistol_fire_01~02`。
+
+---
+
+## 三、V12 开场剧情与何岗村大门新手引导（2026-12-21）
+
+- [x] ~~**开场漫画分镜播放器 (`OpeningCutsceneView`) 与剧情串接**~~ — 12 拍双语 EN/ZH 演出：前情提要（公交被何霸凌→异界三年后→无限轮回与恶作剧之神→放归现实）→ 居家打《原神》→ 弹窗故障虚影恶作剧之神突袭与兽人/矮人再变身 → 何岗村铁门紧闭。支持镜头推拉、故障闪烁、震屏、逐字打字机、`[空格/点击]` 推进与右上角 `[跳过剧情 >>]`（`12 PASS, 0 FAIL`，已目检 [v12_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_01_cutscene_recap.png)、[v12_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_03_cutscene_glitch_trickster.png)、[v12_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_04_cutscene_hegang_gate.png)）。
+- [x] ~~**实装何岗村紧闭大门与失控保安大爷新手教学**~~ — 进关默认大门上锁（边界锁在 `x = 12.6`），走近 `x >= 6.8` 触发保安大爷金光失控暴起并解锁蓄力破盾；击败保安大爷后恢复神智、大门升起半透开启并放通全长 `220` 街区，紧接拾取门内【重型管钳】（已目检 [v12_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_05_hegang_gate_locked.png)、[v12_06](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_06_guard_tutorial_fight.png)、[v12_07](file:///D:/luoxiang2-remake/Logs/VerifyShotsV12/v12_07_gate_unlocked_go.png)）。
+- [x] ~~**已通过 AI 精绘与目检的 V12 美术资产**~~ — `cg_01_bus_isekai.png`、`cg_02_loop_deaths.png`、`portrait_trickster.png`（恶作剧之神圆形故障鬼火头像）、`portrait_guard.png`（保安大爷圆形头像，由 `guard_idle.png` 精准裁切对齐）。
+- [ ] **待生图额度恢复后（预计今日 `15:18` 后）精绘替换的 5 张 V12 临时合成美术**（当前已用高对比漫画风合成/矢量化版本保证流程可玩且无错位）：
+  - `Assets/_Game/Art/Cutscenes/cg_03_return_home.png`（恶作剧之神踢开回家传送门）
+  - `Assets/_Game/Art/Cutscenes/cg_04_genshin_home.png`（居家打《原神》出金，当前为简洁矢量分镜）
+  - `Assets/_Game/Art/Cutscenes/cg_05_transform_glitch.png`（显示器故障弹窗+兽人/矮人再变身）
+  - `Assets/_Game/Art/Cutscenes/cg_06_hegang_gate.png`（暮色何岗村大门与金眼保安远景）
+  - `Assets/_Game/Art/Props/prop_hegang_gate.png`（何岗村水泥牌坊+铁链大锁铁门道具）
