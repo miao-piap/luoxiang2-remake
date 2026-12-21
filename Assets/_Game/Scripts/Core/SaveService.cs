@@ -6,15 +6,38 @@ using UnityEngine;
 namespace Luo2.Core
 {
     [Serializable]
+    public sealed class SaveSlotEntry
+    {
+        public bool occupied;
+        public string timestamp = "";
+        public string locationLabel = "";
+        public bool inExteriorGate;
+        public int subStage = 1;
+        public bool gateOpened;
+        public int activeHeroId = (int)HeroId.Xia;
+        public float heroX = 2.4f;
+        public float heroY = StreetBounds.DefaultLaneY;
+        public float luoHp = 220f;
+        public float xiaHp = 180f;
+        public int potionCount = 3;
+        public bool attackUnlocked = true;
+        public bool potionUnlocked;
+        public bool swapUnlocked;
+    }
+
+    [Serializable]
     public sealed class SaveData
     {
-        public int version = 1;
-        public string language = "en"; // Default English per project spec
+        public int version = 2;
+        public string language = "zh"; // Default Simplified Chinese (V21)
         public bool showTouchOnDesktop = false;
+        public float bgmVolume = 1.0f;
+        public float sfxVolume = 1.0f;
         public int checkpointIndex = 0;
         public float checkpointX = 2.0f;
         public List<int> unlockedWeaponIds = new List<int>();
         public int equippedWeaponId = (int)WeaponId.None;
+        public SaveSlotEntry[] slots = new SaveSlotEntry[3];
     }
 
     /// <summary>
@@ -46,10 +69,18 @@ namespace Luo2.Core
                     if (parsed != null)
                     {
                         _current = parsed;
+                        if (_current.version < 2)
+                        {
+                            _current.version = 2;
+                            _current.language = "zh";
+                        }
                         if (string.IsNullOrEmpty(_current.language))
-                            _current.language = "en";
+                            _current.language = "zh";
                         if (_current.unlockedWeaponIds == null)
                             _current.unlockedWeaponIds = new List<int>();
+                        _current.bgmVolume = Mathf.Clamp01(_current.bgmVolume);
+                        _current.sfxVolume = Mathf.Clamp01(_current.sfxVolume);
+                        EnsureSlotsArray(_current);
                         return;
                     }
                 }
@@ -60,6 +91,23 @@ namespace Luo2.Core
             }
 
             _current = new SaveData();
+            EnsureSlotsArray(_current);
+        }
+
+        private static void EnsureSlotsArray(SaveData d)
+        {
+            if (d.slots == null || d.slots.Length != 3)
+            {
+                var next = new SaveSlotEntry[3];
+                if (d.slots != null)
+                {
+                    for (int i = 0; i < Mathf.Min(3, d.slots.Length); i++)
+                        next[i] = d.slots[i];
+                }
+                d.slots = next;
+            }
+            for (int i = 0; i < 3; i++)
+                if (d.slots[i] == null) d.slots[i] = new SaveSlotEntry();
         }
 
         public static void Save()
@@ -90,6 +138,58 @@ namespace Luo2.Core
         {
             Data.showTouchOnDesktop = show;
             Save();
+        }
+
+        public static void SetBgmVolume(float vol)
+        {
+            Data.bgmVolume = Mathf.Clamp01(vol);
+            Save();
+        }
+
+        public static void SetSfxVolume(float vol)
+        {
+            Data.sfxVolume = Mathf.Clamp01(vol);
+            Save();
+        }
+
+        public static SaveSlotEntry GetSlot(int index)
+        {
+            EnsureSlotsArray(Data);
+            if (index < 0 || index >= 3) return null;
+            return Data.slots[index];
+        }
+
+        public static void SaveSlot(int index, SaveSlotEntry entry)
+        {
+            EnsureSlotsArray(Data);
+            if (index < 0 || index >= 3 || entry == null) return;
+            entry.occupied = true;
+            Data.slots[index] = entry;
+            Save();
+        }
+
+        public static void DeleteSlot(int index)
+        {
+            EnsureSlotsArray(Data);
+            if (index < 0 || index >= 3) return;
+            Data.slots[index] = new SaveSlotEntry();
+            Save();
+        }
+
+        public static bool HasAnySaveSlot()
+        {
+            EnsureSlotsArray(Data);
+            for (int i = 0; i < 3; i++)
+                if (Data.slots[i] != null && Data.slots[i].occupied) return true;
+            return false;
+        }
+
+        public static int FindFirstOccupiedSlot()
+        {
+            EnsureSlotsArray(Data);
+            for (int i = 0; i < 3; i++)
+                if (Data.slots[i] != null && Data.slots[i].occupied) return i;
+            return -1;
         }
 
         public static void RecordCheckpoint(int index, float worldX)

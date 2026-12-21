@@ -110,3 +110,11 @@
 
 - [x] ~~**1. 罗想战斗教学出现前禁止攻击与闪避**~~ — 新增 `HeroPartyDirector.AttackAndDodgeUnlocked`；开局仅开放移动与跳跃，左上角闪避条及触屏 `ATK/DASH` 同步隐藏，直到保安大爷惊醒并弹出罗想强制教学对话时才正式解锁（`locked=True noAtkDash=True unlocked=True`）；同时将大爷惊醒首击冷却延至 `1.25s` 防止教学前偷袭。
 - [x] ~~**2. 新增左上角动态教程任务栏 (`TutorialObjectiveCard`)**~~ — 实时显示门口教学各阶段目标（询问门卫 → 制服保安大爷 → 应对持盾保安 → 喝药回血 → 切换罗想 → 击碎防暴盾 → 击败保安 → 进入何岗村），进村后自动隐藏（`10 PASS, 0 FAIL`，目检 [v20_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV20/v20_01_before_combat_locked_and_quest_card.png)、[v20_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV20/v20_02_grandpa_quest_card_and_unlocked.png)、[v20_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV20/v20_03_potion_quest_card.png)）。
+
+---
+
+## 十二、V21 修复最大化窗口左侧露底、默认中文、主界面/暂停页替换为「设置」与「3 槽存档」（2026-12-21）
+
+- [x] ~~**1. 修复窗口最大化并在冻结教学对话时左侧露出天空边**~~ — `ParallaxCameraRig2D` 在 `LateUpdate` 每帧强制执行 `ClampCameraX`（即使 `Time.timeScale == 0`），并在 `UpdateAspectOrthoSize` 按当前窗口宽高比自动限制视野不越界（`1920x980` 实测 `leftEdge=-23.00`，目检 [v21_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV21/v21_03_maximized_no_left_gap.png)）。
+- [x] ~~**2. 默认简体中文并移除标题/暂停页的 `EN / 中文` 与 `触屏按键` 按钮**~~ — `SaveData` 升级至 v2 默认 `"zh"`，删除首页与暂停页旧按钮（`defaultZh=True buttons=True`，目检 [v21_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV21/v21_01_title_settings_and_save.png)）。
+- [x] ~~**3. 新增「游戏设置」与「3 槽存档管理」面板**~~ — `SettingsOverlay` 支持调节背景音乐/游戏音效音量、窗口/全屏切换及触屏开关（目检 [v21_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV21/v21_02_settings_panel.png)）；`SaveSlotsOverlay` 支持 3 槽持久化保存/读取/删除并完整恢复位置/角色/血量/药水/解锁进度（`restoredX=19.20`，`13 PASS, 0 FAIL`，目检 [v21_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV21/v21_04_save_slots_panel.png)）。

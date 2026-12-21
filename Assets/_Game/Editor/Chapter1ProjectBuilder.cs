@@ -293,7 +293,7 @@ namespace Luo2.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[Chapter1ProjectBuilder] V20 Scene & Prefabs built cleanly: " + ScenePath);
+            Debug.Log("[Chapter1ProjectBuilder] V21 Scene & Prefabs built cleanly: " + ScenePath);
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -365,7 +365,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "20.0.0";
+            PlayerSettings.bundleVersion = "21.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -1626,10 +1626,10 @@ namespace Luo2.Editor
                 new Vector2(0f, 30f), new Vector2(420f, 76f), new Color(1f, 0.66f, 0.44f, 0.98f), out flow.startNewBtnText);
             flow.continueButton = CreateMenuButton("BtnContinue", titlePnl, framePanelSpr, font, "CONTINUE", new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -56f), new Vector2(420f, 70f), new Color(0.62f, 0.84f, 1f, 0.96f), out flow.continueBtnText);
-            flow.titleLangButton = CreateMenuButton("BtnTitleLang", titlePnl, framePanelSpr, font, "中文 / EN", new Vector2(0.5f, 0.5f),
-                new Vector2(-115f, -142f), new Vector2(204f, 64f), Color.white, out flow.titleLangBtnText);
-            flow.titleTouchButton = CreateMenuButton("BtnTitleTouch", titlePnl, framePanelSpr, font, "TOUCH PAD", new Vector2(0.5f, 0.5f),
-                new Vector2(115f, -142f), new Vector2(224f, 64f), Color.white, out flow.titleTouchBtnText);
+            flow.titleSettingsButton = CreateMenuButton("BtnTitleSettings", titlePnl, framePanelSpr, font, "设置", new Vector2(0.5f, 0.5f),
+                new Vector2(-108f, -142f), new Vector2(204f, 64f), Color.white, out flow.titleSettingsBtnText);
+            flow.titleSaveButton = CreateMenuButton("BtnTitleSaves", titlePnl, framePanelSpr, font, "存档", new Vector2(0.5f, 0.5f),
+                new Vector2(108f, -142f), new Vector2(204f, 64f), Color.white, out flow.titleSaveBtnText);
             flow.titleQuitButton = CreateMenuButton("BtnTitleQuit", titlePnl, framePanelSpr, font, "QUIT", new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -226f), new Vector2(260f, 60f), new Color(0.82f, 0.80f, 0.88f, 0.94f), out flow.titleQuitBtnText);
 
@@ -1642,12 +1642,79 @@ namespace Luo2.Editor
                 new Vector2(0f, 82f), new Vector2(390f, 70f), new Color(0.64f, 1f, 0.76f, 0.96f), out flow.resumeBtnText);
             flow.pauseRestartButton = CreateMenuButton("BtnPauseRestart", pausePnl, framePanelSpr, font, "RESTART", new Vector2(0.5f, 0.5f),
                 new Vector2(0f, 0f), new Vector2(390f, 66f), new Color(1f, 0.72f, 0.52f, 0.96f), out flow.pauseRestartBtnText);
-            flow.pauseLangButton = CreateMenuButton("BtnPauseLang", pausePnl, framePanelSpr, font, "中文 / EN", new Vector2(0.5f, 0.5f),
-                new Vector2(-105f, -82f), new Vector2(190f, 62f), Color.white, out flow.pauseLangBtnText);
-            flow.pauseTouchButton = CreateMenuButton("BtnPauseTouch", pausePnl, framePanelSpr, font, "TOUCH", new Vector2(0.5f, 0.5f),
-                new Vector2(105f, -82f), new Vector2(210f, 62f), Color.white, out flow.pauseTouchBtnText);
+            flow.pauseSettingsButton = CreateMenuButton("BtnPauseSettings", pausePnl, framePanelSpr, font, "设置", new Vector2(0.5f, 0.5f),
+                new Vector2(-102f, -82f), new Vector2(190f, 62f), Color.white, out flow.pauseSettingsBtnText);
+            flow.pauseSaveButton = CreateMenuButton("BtnPauseSaves", pausePnl, framePanelSpr, font, "存档", new Vector2(0.5f, 0.5f),
+                new Vector2(102f, -82f), new Vector2(190f, 62f), Color.white, out flow.pauseSaveBtnText);
             flow.pauseQuitButton = CreateMenuButton("BtnPauseQuit", pausePnl, framePanelSpr, font, "QUIT", new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -165f), new Vector2(280f, 60f), new Color(0.82f, 0.80f, 0.88f, 0.94f), out flow.pauseQuitBtnText);
+
+            // V21 Settings Modal Panel
+            var setBackdrop = CreateModalBackdrop("SettingsOverlay", canvasGo.transform, new Color(0.05f, 0.05f, 0.09f, 0.82f));
+            flow.settingsPanel = setBackdrop.gameObject;
+            var setBox = CreateBeveledPanel("SettingsBox", setBackdrop, framePanelSpr, new Color(0.96f, 0.96f, 1f, 0.98f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 520f), sliced: true);
+            setBox.pivot = new Vector2(0.5f, 0.5f);
+            flow.settingsTitleText = CreateUiText("SettingsTitle", setBox, font, 44, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.30f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -48f), new Vector2(560f, 56f));
+            flow.settingsTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            flow.bgmVolButton = CreateMenuButton("BtnBgmVol", setBox, framePanelSpr, font, "背景音乐：100%", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 110f), new Vector2(460f, 64f), Color.white, out flow.bgmVolBtnText);
+            flow.sfxVolButton = CreateMenuButton("BtnSfxVol", setBox, framePanelSpr, font, "游戏音效：100%", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 34f), new Vector2(460f, 64f), Color.white, out flow.sfxVolBtnText);
+            flow.displayModeButton = CreateMenuButton("BtnDisplayMode", setBox, framePanelSpr, font, "显示模式：窗口", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -42f), new Vector2(460f, 64f), Color.white, out flow.displayModeBtnText);
+            flow.settingsTouchButton = CreateMenuButton("BtnSettingsTouch", setBox, framePanelSpr, font, "触屏按键：关", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -118f), new Vector2(460f, 64f), Color.white, out flow.settingsTouchBtnText);
+            flow.settingsBackButton = CreateMenuButton("BtnSettingsBack", setBox, framePanelSpr, font, "返回", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -200f), new Vector2(260f, 58f), new Color(0.84f, 0.80f, 0.88f, 0.96f), out flow.settingsBackBtnText);
+            setBackdrop.gameObject.SetActive(false);
+
+            // V21 3-Slot Save/Load Modal Panel
+            var savBackdrop = CreateModalBackdrop("SaveSlotsOverlay", canvasGo.transform, new Color(0.05f, 0.05f, 0.09f, 0.82f));
+            flow.saveSlotsPanel = savBackdrop.gameObject;
+            var savBox = CreateBeveledPanel("SaveSlotsBox", savBackdrop, framePanelSpr, new Color(0.96f, 0.96f, 1f, 0.98f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(940f, 540f), sliced: true);
+            savBox.pivot = new Vector2(0.5f, 0.5f);
+            flow.saveSlotsTitleText = CreateUiText("SaveSlotsTitle", savBox, font, 44, TextAnchor.MiddleCenter, new Color(1f, 0.86f, 0.30f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -48f), new Vector2(680f, 56f));
+            flow.saveSlotsTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            flow.slotSummaryTexts = new Text[3];
+            flow.slotSaveButtons = new Button[3];
+            flow.slotSaveBtnTexts = new Text[3];
+            flow.slotLoadButtons = new Button[3];
+            flow.slotLoadBtnTexts = new Text[3];
+            flow.slotDelButtons = new Button[3];
+            flow.slotDelBtnTexts = new Text[3];
+
+            for (int i = 0; i < 3; i++)
+            {
+                float rowY = 104f - i * 108f;
+                var rowBg = CreateBeveledPanel($"SlotRow_{i}", savBox, framePanelSpr, new Color(0.18f, 0.16f, 0.24f, 0.92f),
+                    new Vector2(0.5f, 0.5f), new Vector2(0f, rowY), new Vector2(840f, 92f), sliced: true);
+                rowBg.pivot = new Vector2(0.5f, 0.5f);
+
+                var sumTxt = CreateUiText($"SlotSummary_{i}", rowBg, font, 21, TextAnchor.MiddleLeft, new Color(0.96f, 0.94f, 0.88f),
+                    new Vector2(0f, 0.5f), new Vector2(34f, 0f), new Vector2(420f, 64f));
+                sumTxt.rectTransform.pivot = new Vector2(0f, 0.5f);
+                sumTxt.lineSpacing = 1.22f;
+                flow.slotSummaryTexts[i] = sumTxt;
+
+                flow.slotSaveButtons[i] = CreateMenuButton($"BtnSlotSave_{i}", rowBg, framePanelSpr, font, "保存",
+                    new Vector2(1f, 0.5f), new Vector2(-288f, 0f), new Vector2(106f, 56f),
+                    new Color(0.60f, 0.96f, 0.72f, 0.96f), out flow.slotSaveBtnTexts[i]);
+                flow.slotLoadButtons[i] = CreateMenuButton($"BtnSlotLoad_{i}", rowBg, framePanelSpr, font, "读取",
+                    new Vector2(1f, 0.5f), new Vector2(-174f, 0f), new Vector2(106f, 56f),
+                    new Color(0.62f, 0.84f, 1f, 0.96f), out flow.slotLoadBtnTexts[i]);
+                flow.slotDelButtons[i] = CreateMenuButton($"BtnSlotDel_{i}", rowBg, framePanelSpr, font, "删除",
+                    new Vector2(1f, 0.5f), new Vector2(-60f, 0f), new Vector2(102f, 56f),
+                    new Color(0.96f, 0.56f, 0.52f, 0.94f), out flow.slotDelBtnTexts[i]);
+            }
+
+            flow.saveSlotsBackButton = CreateMenuButton("BtnSaveSlotsBack", savBox, framePanelSpr, font, "返回", new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -210f), new Vector2(260f, 58f), new Color(0.84f, 0.80f, 0.88f, 0.96f), out flow.saveSlotsBackBtnText);
+            savBackdrop.gameObject.SetActive(false);
 
             var defeatPnl = CreateModalBackdrop("DefeatOverlay", canvasGo.transform, new Color(0.14f, 0.04f, 0.05f, 0.82f));
             flow.defeatPanel = defeatPnl.gameObject;

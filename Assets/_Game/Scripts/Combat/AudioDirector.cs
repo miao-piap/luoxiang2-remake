@@ -44,6 +44,7 @@ namespace Luo2.Gameplay
 
         private void Start()
         {
+            ApplyVolumeSettings();
             if (bgmClip != null)
             {
                 _bgmSource.clip = bgmClip;
@@ -54,6 +55,15 @@ namespace Luo2.Gameplay
                 _ambSource.clip = ambientClip;
                 _ambSource.Play();
             }
+        }
+
+        public void ApplyVolumeSettings()
+        {
+            float bgm = SaveService.Data.bgmVolume;
+            float sfx = SaveService.Data.sfxVolume;
+            if (_bgmSource != null) _bgmSource.volume = 0.36f * bgm;
+            if (_ambSource != null) _ambSource.volume = 0.24f * bgm;
+            if (_sfxSource != null) _sfxSource.volume = 0.85f * sfx;
         }
 
         private AudioSource CreateSource(string childName, bool loop, float vol)
@@ -77,7 +87,7 @@ namespace Luo2.Gameplay
             var clip = entry.clips[Random.Range(0, entry.clips.Length)];
             if (clip == null) return;
             _sfxSource.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
-            _sfxSource.PlayOneShot(clip, entry.volume > 0f ? entry.volume : 0.8f);
+            _sfxSource.PlayOneShot(clip, (entry.volume > 0f ? entry.volume : 0.8f) * SaveService.Data.sfxVolume);
         }
     }
 }

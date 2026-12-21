@@ -54,10 +54,12 @@ namespace Luo2.Gameplay
         {
             if (targetCamera == null) return;
             targetCamera.orthographic = true;
-            // On ultrawide 20:9 / 21:9 phones (aspect > 1.85), zoom slightly inward vertically (down to 4.95)
-            // while keeping vertical floor & awning visibility full and heroes large & readable on mobile!
             float aspect = targetCamera.aspect;
             float size = aspect > 1.95f ? 5.05f : baseOrthoSize;
+            // Clamp orthoSize against active stage width so wide/maximized windows NEVER leak outside background edges!
+            float stageWidth = maxWorldX - minWorldX;
+            if (stageWidth > 0.5f && aspect > 0.1f)
+                size = Mathf.Min(size, stageWidth / (2f * aspect));
             if (_focusZoomTimer > 0f)
             {
                 _focusZoomTimer = Mathf.Max(0f, _focusZoomTimer - Time.unscaledDeltaTime);
@@ -94,6 +96,8 @@ namespace Luo2.Gameplay
                 float desiredX = ClampCameraX(hero.transform.position.x + hero.Facing * 1.15f);
                 _currentX = Mathf.Lerp(_currentX, desiredX, 1f - Mathf.Exp(-7.5f * Time.deltaTime));
             }
+            // ALWAYS re-clamp every frame even when Time.timeScale == 0f (resizing/maximizing during frozen tutorials!)
+            _currentX = ClampCameraX(_currentX);
             ApplyTransform();
         }
 

@@ -6,7 +6,9 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// Manages bilingual Title Overlay, Pause Menu, Defeat Respawn Screen, and Chapter 1 Victory Screen.
+    /// V21 Game Flow UI Controller (Default Chinese):
+    /// - Title & Pause menus feature clean Settings (设置) & 3-Slot Save/Load (存档) buttons!
+    /// - Replaces legacy inline EN/中文 and 触屏按键 buttons on Title & Pause.
     /// </summary>
     public sealed class GameFlowUiController : MonoBehaviour
     {
@@ -22,12 +24,17 @@ namespace Luo2.UI
         public Text startNewBtnText;
         public Button continueButton;
         public Text continueBtnText;
+        public Button titleSettingsButton;
+        public Text titleSettingsBtnText;
+        public Button titleSaveButton;
+        public Text titleSaveBtnText;
+        public Button titleQuitButton;
+        public Text titleQuitBtnText;
+        // Legacy unused slots kept null-safe
         public Button titleLangButton;
         public Text titleLangBtnText;
         public Button titleTouchButton;
         public Text titleTouchBtnText;
-        public Button titleQuitButton;
-        public Text titleQuitBtnText;
 
         [Header("Pause Panel")]
         public GameObject pausePanel;
@@ -36,12 +43,43 @@ namespace Luo2.UI
         public Text resumeBtnText;
         public Button pauseRestartButton;
         public Text pauseRestartBtnText;
+        public Button pauseSettingsButton;
+        public Text pauseSettingsBtnText;
+        public Button pauseSaveButton;
+        public Text pauseSaveBtnText;
+        public Button pauseQuitButton;
+        public Text pauseQuitBtnText;
         public Button pauseLangButton;
         public Text pauseLangBtnText;
         public Button pauseTouchButton;
         public Text pauseTouchBtnText;
-        public Button pauseQuitButton;
-        public Text pauseQuitBtnText;
+
+        [Header("Settings Panel")]
+        public GameObject settingsPanel;
+        public Text settingsTitleText;
+        public Button bgmVolButton;
+        public Text bgmVolBtnText;
+        public Button sfxVolButton;
+        public Text sfxVolBtnText;
+        public Button displayModeButton;
+        public Text displayModeBtnText;
+        public Button settingsTouchButton;
+        public Text settingsTouchBtnText;
+        public Button settingsBackButton;
+        public Text settingsBackBtnText;
+
+        [Header("Save Slots Panel (3 Persistent Slots)")]
+        public GameObject saveSlotsPanel;
+        public Text saveSlotsTitleText;
+        public Text[] slotSummaryTexts;
+        public Button[] slotSaveButtons;
+        public Text[] slotSaveBtnTexts;
+        public Button[] slotLoadButtons;
+        public Text[] slotLoadBtnTexts;
+        public Button[] slotDelButtons;
+        public Text[] slotDelBtnTexts;
+        public Button saveSlotsBackButton;
+        public Text saveSlotsBackBtnText;
 
         [Header("Defeat Panel")]
         public GameObject defeatPanel;
@@ -57,6 +95,8 @@ namespace Luo2.UI
         public Text victoryDescText;
         public Button victoryReplayButton;
         public Text victoryReplayBtnText;
+
+        private bool _openedSubPanelFromPause;
 
         private void Start()
         {
@@ -75,19 +115,36 @@ namespace Luo2.UI
         {
             startNewButton?.onClick.AddListener(OnClickNewGame);
             continueButton?.onClick.AddListener(OnClickContinue);
-            titleLangButton?.onClick.AddListener(OnClickToggleLanguage);
-            titleTouchButton?.onClick.AddListener(OnClickToggleTouch);
+            titleSettingsButton?.onClick.AddListener(() => OpenSettings(fromPause: false));
+            titleSaveButton?.onClick.AddListener(() => OpenSaveSlots(fromPause: false));
             titleQuitButton?.onClick.AddListener(OnClickQuit);
 
             resumeButton?.onClick.AddListener(OnClickResume);
             pauseRestartButton?.onClick.AddListener(OnClickRestartGameplayDirect);
-            pauseLangButton?.onClick.AddListener(OnClickToggleLanguage);
-            pauseTouchButton?.onClick.AddListener(OnClickToggleTouch);
+            pauseSettingsButton?.onClick.AddListener(() => OpenSettings(fromPause: true));
+            pauseSaveButton?.onClick.AddListener(() => OpenSaveSlots(fromPause: true));
             pauseQuitButton?.onClick.AddListener(OnClickQuit);
+
+            bgmVolButton?.onClick.AddListener(OnClickCycleBgmVolume);
+            sfxVolButton?.onClick.AddListener(OnClickCycleSfxVolume);
+            displayModeButton?.onClick.AddListener(OnClickToggleDisplayMode);
+            settingsTouchButton?.onClick.AddListener(OnClickToggleTouch);
+            settingsBackButton?.onClick.AddListener(OnClickSubPanelBack);
+
+            saveSlotsBackButton?.onClick.AddListener(OnClickSubPanelBack);
+            for (int i = 0; i < 3; i++)
+            {
+                int slotIdx = i;
+                if (slotSaveButtons != null && i < slotSaveButtons.Length && slotSaveButtons[i] != null)
+                    slotSaveButtons[i].onClick.AddListener(() => OnClickSaveSlot(slotIdx));
+                if (slotLoadButtons != null && i < slotLoadButtons.Length && slotLoadButtons[i] != null)
+                    slotLoadButtons[i].onClick.AddListener(() => OnClickLoadSlot(slotIdx));
+                if (slotDelButtons != null && i < slotDelButtons.Length && slotDelButtons[i] != null)
+                    slotDelButtons[i].onClick.AddListener(() => OnClickDeleteSlot(slotIdx));
+            }
 
             respawnBellButton?.onClick.AddListener(OnClickContinue);
             defeatRestartButton?.onClick.AddListener(OnClickRestartGameplayDirect);
-
             victoryReplayButton?.onClick.AddListener(OnClickRestartGameplayDirect);
 
             if (HeroPartyDirector.Instance != null)
@@ -102,6 +159,12 @@ namespace Luo2.UI
             if (input != null && input.PausePressed)
             {
                 if (openingCutscene != null && openingCutscene.IsPlaying) return;
+                if ((settingsPanel != null && settingsPanel.activeSelf) ||
+                    (saveSlotsPanel != null && saveSlotsPanel.activeSelf))
+                {
+                    OnClickSubPanelBack();
+                    return;
+                }
                 if (titlePanel != null && titlePanel.activeSelf) return;
                 if (defeatPanel != null && defeatPanel.activeSelf) return;
                 if (victoryPanel != null && victoryPanel.activeSelf) return;
@@ -123,7 +186,6 @@ namespace Luo2.UI
                 InputIntentSource.Instance.ControlsEnabled = false;
             GameFeelDirector.Instance?.SetMenuPause(false);
 
-            // Keep Title Screen camera strictly inside the dusk alley backdrop (zero exterior/interior seam!)
             var camRig = Chapter1StageDirector.Instance != null ? Chapter1StageDirector.Instance.cameraRig : null;
             if (camRig != null)
             {
@@ -133,8 +195,43 @@ namespace Luo2.UI
 
             if (continueButton != null)
             {
-                bool hasProgress = SaveService.Data.checkpointIndex > 0 || SaveService.Data.unlockedWeaponIds.Count > 0;
+                bool hasProgress = SaveService.Data.checkpointIndex > 0 || SaveService.HasAnySaveSlot();
                 continueButton.gameObject.SetActive(hasProgress);
+            }
+            RefreshAllLabels();
+        }
+
+        public void OpenSettings(bool fromPause)
+        {
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            _openedSubPanelFromPause = fromPause;
+            SetActivePanel(settingsPanel);
+            RefreshAllLabels();
+        }
+
+        public void OpenSaveSlots(bool fromPause)
+        {
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            _openedSubPanelFromPause = fromPause;
+            SetActivePanel(saveSlotsPanel);
+            RefreshAllLabels();
+        }
+
+        public void OnClickSubPanelBack()
+        {
+            AudioDirector.Instance?.Play(SfxId.UiCancel);
+            if (_openedSubPanelFromPause)
+            {
+                SetActivePanel(pausePanel);
+            }
+            else
+            {
+                SetActivePanel(titlePanel);
+                if (continueButton != null)
+                {
+                    bool hasProgress = SaveService.Data.checkpointIndex > 0 || SaveService.HasAnySaveSlot();
+                    continueButton.gameObject.SetActive(hasProgress);
+                }
             }
             RefreshAllLabels();
         }
@@ -175,6 +272,15 @@ namespace Luo2.UI
 
         public void OnClickContinue()
         {
+            if (SaveService.Data.checkpointIndex <= 0 && SaveService.HasAnySaveSlot())
+            {
+                int idx = SaveService.FindFirstOccupiedSlot();
+                if (idx >= 0)
+                {
+                    OnClickLoadSlot(idx);
+                    return;
+                }
+            }
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
@@ -198,6 +304,34 @@ namespace Luo2.UI
             touchControls?.RefreshVisibility();
         }
 
+        public void OnClickSaveSlot(int index)
+        {
+            var stage = Chapter1StageDirector.Instance;
+            if (!_openedSubPanelFromPause || stage == null) return;
+            var entry = stage.CaptureCurrentSlot();
+            SaveService.SaveSlot(index, entry);
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            RefreshSaveSlotRows();
+        }
+
+        public void OnClickLoadSlot(int index)
+        {
+            var slot = SaveService.GetSlot(index);
+            if (slot == null || !slot.occupied) return;
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            SetActivePanel(null);
+            if (hudRoot != null) hudRoot.SetActive(true);
+            touchControls?.RefreshVisibility();
+            Chapter1StageDirector.Instance?.LoadFromSaveSlot(slot);
+        }
+
+        public void OnClickDeleteSlot(int index)
+        {
+            SaveService.DeleteSlot(index);
+            AudioDirector.Instance?.Play(SfxId.UiCancel);
+            RefreshSaveSlotRows();
+        }
+
         private void ShowDefeatScreen()
         {
             SetActivePanel(defeatPanel);
@@ -212,20 +346,41 @@ namespace Luo2.UI
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = false;
             RefreshAllLabels();
-            if (victoryDescText != null && HeroPartyDirector.Instance != null)
-            {
-                var p = HeroPartyDirector.Instance;
-                string stats = Loc.IsZh
-                    ? $"\n\n金闪招架：{p.TotalParries} 次   |   失衡连携：{p.TotalChains} 次   |   已解锁武器：{p.UnlockedWeapons.Count}/3"
-                    : $"\n\nGold Parries: {p.TotalParries}   |   Chain Finishers: {p.TotalChains}   |   Weapons Unlocked: {p.UnlockedWeapons.Count}/3";
-                victoryDescText.text = Loc.Get("victory_desc") + stats;
-            }
         }
 
-        private void OnClickToggleLanguage()
+        private void OnClickCycleBgmVolume()
+        {
+            float next = StepVolumeDown(SaveService.Data.bgmVolume);
+            SaveService.SetBgmVolume(next);
+            AudioDirector.Instance?.ApplyVolumeSettings();
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            RefreshAllLabels();
+        }
+
+        private void OnClickCycleSfxVolume()
+        {
+            float next = StepVolumeDown(SaveService.Data.sfxVolume);
+            SaveService.SetSfxVolume(next);
+            AudioDirector.Instance?.ApplyVolumeSettings();
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            RefreshAllLabels();
+        }
+
+        private static float StepVolumeDown(float cur)
+        {
+            if (cur > 0.85f) return 0.75f;
+            if (cur > 0.60f) return 0.50f;
+            if (cur > 0.35f) return 0.25f;
+            if (cur > 0.10f) return 0.0f;
+            return 1.0f;
+        }
+
+        private void OnClickToggleDisplayMode()
         {
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
-            Loc.ToggleLanguage();
+            bool isFull = Screen.fullScreenMode != FullScreenMode.Windowed;
+            Screen.fullScreenMode = isFull ? FullScreenMode.Windowed : FullScreenMode.FullScreenWindow;
+            RefreshAllLabels();
         }
 
         private void OnClickToggleTouch()
@@ -233,7 +388,8 @@ namespace Luo2.UI
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
             bool next = !SaveService.Data.showTouchOnDesktop;
             SaveService.SetShowTouchOnDesktop(next);
-            if (titlePanel == null || !titlePanel.activeSelf)
+            if ((titlePanel == null || !titlePanel.activeSelf) &&
+                (settingsPanel == null || !settingsPanel.activeSelf || _openedSubPanelFromPause))
                 touchControls?.RefreshVisibility();
             RefreshAllLabels();
         }
@@ -247,14 +403,55 @@ namespace Luo2.UI
         {
             if (titlePanel != null) titlePanel.SetActive(target == titlePanel);
             if (pausePanel != null) pausePanel.SetActive(target == pausePanel);
+            if (settingsPanel != null) settingsPanel.SetActive(target == settingsPanel);
+            if (saveSlotsPanel != null) saveSlotsPanel.SetActive(target == saveSlotsPanel);
             if (defeatPanel != null) defeatPanel.SetActive(target == defeatPanel);
             if (victoryPanel != null) victoryPanel.SetActive(target == victoryPanel);
+        }
+
+        private void RefreshSaveSlotRows()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var slot = SaveService.GetSlot(i);
+                bool occ = slot != null && slot.occupied;
+
+                if (slotSummaryTexts != null && i < slotSummaryTexts.Length && slotSummaryTexts[i] != null)
+                {
+                    if (occ)
+                    {
+                        HeroId hid = slot.activeHeroId == (int)HeroId.Luo ? HeroId.Luo : HeroId.Xia;
+                        int hp = Mathf.CeilToInt(hid == HeroId.Luo ? slot.luoHp : slot.xiaHp);
+                        slotSummaryTexts[i].text = $"存档 {i + 1}  ·  {slot.locationLabel}\n{Loc.HeroName(hid)}  HP {hp}  ·  {slot.timestamp}";
+                    }
+                    else
+                    {
+                        slotSummaryTexts[i].text = $"存档 {i + 1}  ·  {Loc.Get("slot_empty")}";
+                    }
+                }
+
+                if (slotSaveButtons != null && i < slotSaveButtons.Length && slotSaveButtons[i] != null)
+                    slotSaveButtons[i].gameObject.SetActive(_openedSubPanelFromPause);
+                if (slotSaveBtnTexts != null && i < slotSaveBtnTexts.Length && slotSaveBtnTexts[i] != null)
+                    slotSaveBtnTexts[i].text = Loc.Get("btn_slot_save");
+
+                if (slotLoadButtons != null && i < slotLoadButtons.Length && slotLoadButtons[i] != null)
+                    slotLoadButtons[i].interactable = occ;
+                if (slotLoadBtnTexts != null && i < slotLoadBtnTexts.Length && slotLoadBtnTexts[i] != null)
+                    slotLoadBtnTexts[i].text = Loc.Get("btn_slot_load");
+
+                if (slotDelButtons != null && i < slotDelButtons.Length && slotDelButtons[i] != null)
+                    slotDelButtons[i].interactable = occ;
+                if (slotDelBtnTexts != null && i < slotDelBtnTexts.Length && slotDelBtnTexts[i] != null)
+                    slotDelBtnTexts[i].text = Loc.Get("btn_slot_del");
+            }
         }
 
         public void RefreshAllLabels()
         {
             bool touchOn = Application.isMobilePlatform || SaveService.Data.showTouchOnDesktop;
             string touchLabel = Loc.Get(touchOn ? "btn_touch_on" : "btn_touch_off");
+            bool isFull = Screen.fullScreenMode != FullScreenMode.Windowed;
 
             SetText(titleMainText, Loc.Get("game_title"));
             string sub = Loc.Get("game_subtitle");
@@ -265,16 +462,27 @@ namespace Luo2.UI
             }
             SetText(startNewBtnText, Loc.Get("btn_start"));
             SetText(continueBtnText, Loc.Get("btn_continue"));
-            SetText(titleLangBtnText, Loc.Get("btn_lang"));
-            SetText(titleTouchBtnText, touchLabel);
+            SetText(titleSettingsBtnText, Loc.Get("btn_settings"));
+            SetText(titleSaveBtnText, Loc.Get("btn_saves"));
             SetText(titleQuitBtnText, Loc.Get("btn_quit"));
 
             SetText(pauseTitleText, Loc.Get("pause_title"));
             SetText(resumeBtnText, Loc.Get("btn_resume"));
             SetText(pauseRestartBtnText, Loc.Get("btn_restart"));
-            SetText(pauseLangBtnText, Loc.Get("btn_lang"));
-            SetText(pauseTouchBtnText, touchLabel);
+            SetText(pauseSettingsBtnText, Loc.Get("btn_settings"));
+            SetText(pauseSaveBtnText, Loc.Get("btn_saves"));
             SetText(pauseQuitBtnText, Loc.Get("btn_quit"));
+
+            SetText(settingsTitleText, Loc.Get("settings_title"));
+            SetText(bgmVolBtnText, $"{Loc.Get("set_bgm")}：{Mathf.RoundToInt(SaveService.Data.bgmVolume * 100f)}%");
+            SetText(sfxVolBtnText, $"{Loc.Get("set_sfx")}：{Mathf.RoundToInt(SaveService.Data.sfxVolume * 100f)}%");
+            SetText(displayModeBtnText, Loc.Get(isFull ? "set_display_full" : "set_display_win"));
+            SetText(settingsTouchBtnText, touchLabel);
+            SetText(settingsBackBtnText, Loc.Get("btn_back"));
+
+            SetText(saveSlotsTitleText, Loc.Get("saves_title"));
+            SetText(saveSlotsBackBtnText, Loc.Get("btn_back"));
+            RefreshSaveSlotRows();
 
             SetText(defeatTitleText, Loc.Get("defeat_title"));
             SetText(respawnBellBtnText, Loc.Get("btn_respawn"));

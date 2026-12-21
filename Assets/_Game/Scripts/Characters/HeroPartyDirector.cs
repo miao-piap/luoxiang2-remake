@@ -264,6 +264,25 @@ namespace Luo2.Gameplay
             ActivateSingleHero(HeroId.Xia, checkpointPos, 1, cancelRelayGhost: true);
         }
 
+        public void RestoreFromSlot(SaveSlotEntry slot)
+        {
+            if (slot == null) return;
+            CancelActiveAttack();
+            LuoHp = Mathf.Clamp(slot.luoHp > 0f ? slot.luoHp : LuoMaxHp, 1f, LuoMaxHp);
+            XiaHp = Mathf.Clamp(slot.xiaHp > 0f ? slot.xiaHp : XiaMaxHp, 1f, XiaMaxHp);
+            PotionCount = Mathf.Clamp(slot.potionCount, 0, MaxPotions);
+            AttackAndDodgeUnlocked = slot.attackUnlocked;
+            PotionUnlocked = slot.potionUnlocked;
+            PartnerSwapUnlocked = slot.swapUnlocked;
+            SwapCooldownRemaining = 0f;
+            _invulnTimer = 0.5f;
+            luoHero?.ResetDashCharges();
+            xiaHero?.ResetDashCharges();
+            HeroId targetId = slot.activeHeroId == (int)HeroId.Luo ? HeroId.Luo : HeroId.Xia;
+            ActivateSingleHero(targetId, new Vector3(slot.heroX, slot.heroY, 0f), 1, cancelRelayGhost: true);
+            RefreshHeldWeaponVisuals();
+        }
+
         public void GrantCombatEnergy(float luoRage, float xiaForge, float ultimate)
         {
             // Disabled in V15

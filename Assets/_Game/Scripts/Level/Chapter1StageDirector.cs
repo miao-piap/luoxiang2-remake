@@ -214,6 +214,96 @@ namespace Luo2.Gameplay
                 InputIntentSource.Instance.ControlsEnabled = true;
         }
 
+        public SaveSlotEntry CaptureCurrentSlot()
+        {
+            var party = HeroPartyDirector.Instance;
+            var hero = party != null ? party.ActiveHero : null;
+            return new SaveSlotEntry
+            {
+                occupied = true,
+                timestamp = DateTime.Now.ToString("MM-dd HH:mm"),
+                locationLabel = Loc.Get(InExteriorGateZone ? "loc_gate_out" : "loc_village_in"),
+                inExteriorGate = InExteriorGateZone,
+                subStage = CurrentSubStage,
+                gateOpened = IsEntranceGateOpen,
+                activeHeroId = party != null ? (int)party.ActiveHeroId : (int)HeroId.Xia,
+                heroX = hero != null ? hero.transform.position.x : 2.4f,
+                heroY = hero != null ? hero.transform.position.y : StreetBounds.DefaultLaneY,
+                luoHp = party != null ? party.LuoHp : 220f,
+                xiaHp = party != null ? party.XiaHp : 180f,
+                potionCount = party != null ? party.PotionCount : 3,
+                attackUnlocked = party != null && party.AttackAndDodgeUnlocked,
+                potionUnlocked = party != null && party.PotionUnlocked,
+                swapUnlocked = party != null && party.PartnerSwapUnlocked
+            };
+        }
+
+        public void LoadFromSaveSlot(SaveSlotEntry slot)
+        {
+            if (slot == null || !slot.occupied) return;
+            if (slot.inExteriorGate && !slot.gateOpened)
+            {
+                BeginNewGame();
+                return;
+            }
+
+            IsChapterCleared = false;
+            IsPlaying = true;
+            _arenaLocked = false;
+            ActiveWaveIndex = -1;
+            ActiveBoss = null;
+            _bossSpawnedThisStage = false;
+            _isTransitioningZone = false;
+            _zoneTransitionCooldown = 0.5f;
+            CombatTokenPool.ResetAll();
+            ClearSpawnedEnemies();
+            ClearGroundZones();
+            EnsurePotionSubscription();
+
+            if (_gateTutDialogueRoutine != null)
+            {
+                StopCoroutine(_gateTutDialogueRoutine);
+                _gateTutDialogueRoutine = null;
+            }
+            IsGateTutorialActive = false;
+            GateGuardTriggered = true;
+            TutorialPhase = GateTutorialPhase.Completed;
+            GateTutorialGuard = null;
+            TutorialShieldGuard = null;
+            entranceGate?.UnlockAndOpen(silent: true);
+
+            InExteriorGateZone = slot.inExteriorGate;
+            CurrentSubStage = slot.inExteriorGate ? 0 : Mathf.Clamp(slot.subStage, 1, 3);
+            if (slot.inExteriorGate)
+            {
+                _currentMinX = StreetBounds.EntranceMinX;
+                _unlockedMaxX = -2.2f;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
+            }
+            else
+            {
+                _currentMinX = 0f;
+                _unlockedMaxX = fullStageMaxX;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+            }
+
+            _triggeredWaves.Clear();
+            if (waveZones != null)
+            {
+                for (int i = 0; i < waveZones.Length; i++)
+                    if (waveZones[i].subStage < CurrentSubStage)
+                        _triggeredWaves.Add(i);
+            }
+
+            HeroPartyDirector.Instance?.RestoreFromSlot(slot);
+            cameraRig?.SnapToHero();
+
+            GameFeelDirector.Instance?.SetTutorialPause(false);
+            GameFeelDirector.Instance?.SetMenuPause(false);
+            if (InputIntentSource.Instance != null)
+                InputIntentSource.Instance.ControlsEnabled = true;
+        }
+
         public void LoadSubStage(int subStage, bool repositionHero)
         {
             CurrentSubStage = Mathf.Clamp(subStage, 1, 3);
