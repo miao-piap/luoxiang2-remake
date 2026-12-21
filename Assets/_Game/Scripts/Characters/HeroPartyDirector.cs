@@ -78,6 +78,11 @@ namespace Luo2.Gameplay
         public bool AttackAndDodgeUnlocked { get; private set; }
         public bool PartnerSwapUnlocked { get; private set; }
         public bool PotionUnlocked { get; private set; }
+        public bool LuoSkillUnlocked { get; private set; }
+        public const float LuoSkillCooldownDuration = 5.5f;
+        public float LuoSkillCooldownRemaining { get; private set; }
+        public float LuoSkillCooldownRatio => Mathf.Clamp01(LuoSkillCooldownRemaining / LuoSkillCooldownDuration);
+        public bool IsCastingSkill => _skillCastRoutine != null;
         public int PotionCount { get; private set; } = 3;
         public int MaxPotions => 3;
         public bool ParryUnlocked { get; private set; }
@@ -119,6 +124,7 @@ namespace Luo2.Gameplay
         public event Action OnGuardBlockedLightHit;
         public event Action OnBothHeroesDown;
         public event Action OnPotionDrunk;
+        public event Action OnLuoSkillCast;
 
         public void NotifyGuardBlockedLightHit() => OnGuardBlockedLightHit?.Invoke();
 
@@ -143,6 +149,7 @@ namespace Luo2.Gameplay
         private float _luoSteamVfxTimer;
         private float _xiaOverdriveRemaining;
         private Coroutine _relayGhostRoutine;
+        private Coroutine _skillCastRoutine;
 
         private void Awake()
         {
@@ -184,6 +191,9 @@ namespace Luo2.Gameplay
             AttackAndDodgeUnlocked = false;
             PartnerSwapUnlocked = false;
             PotionUnlocked = false;
+            LuoSkillUnlocked = false;
+            LuoSkillCooldownRemaining = 0f;
+            if (_skillCastRoutine != null) { StopCoroutine(_skillCastRoutine); _skillCastRoutine = null; }
             PotionCount = MaxPotions;
             ParryUnlocked = false;
             TraitGaugeUnlocked = false;
@@ -215,6 +225,20 @@ namespace Luo2.Gameplay
             PartnerSwapUnlocked = true;
         }
 
+        public void UnlockLuoSkill()
+        {
+            LuoSkillUnlocked = true;
+        }
+
+        public void EnsureHeroActiveForTutorial(HeroId targetId)
+        {
+            if (ActiveHeroId == targetId) return;
+            Vector3 pos = ActiveHero != null ? ActiveHero.transform.position : Vector3.zero;
+            int facing = ActiveHero != null ? ActiveHero.Facing : 1;
+            CancelActiveAttack();
+            ActivateSingleHero(targetId, pos, facing, cancelRelayGhost: true);
+        }
+
         public bool TryDrinkPotion()
         {
             if (!PotionUnlocked || PotionCount <= 0 || ActiveHero == null) return false;
@@ -242,7 +266,8 @@ namespace Luo2.Gameplay
                 case "combat": AttackAndDodgeUnlocked = true; break;
                 case "swap": PartnerSwapUnlocked = true; break;
                 case "potion": UnlockPotion(); break;
-                // All other mechanics (heavy, parry, trait, ult) stay disabled in V15!
+                case "luo_skill": UnlockLuoSkill(); break;
+                // All other mechanics (heavy, parry, trait, ult) stay disabled!
             }
         }
 
@@ -251,6 +276,7 @@ namespace Luo2.Gameplay
             AttackAndDodgeUnlocked = true;
             PartnerSwapUnlocked = true;
             UnlockPotion();
+            UnlockLuoSkill();
         }
 
         public void RespawnAtCheckpoint(Vector3 checkpointPos)
@@ -274,6 +300,9 @@ namespace Luo2.Gameplay
             AttackAndDodgeUnlocked = slot.attackUnlocked;
             PotionUnlocked = slot.potionUnlocked;
             PartnerSwapUnlocked = slot.swapUnlocked;
+            LuoSkillUnlocked = slot.luoSkillUnlocked;
+            LuoSkillCooldownRemaining = 0f;
+            if (_skillCastRoutine != null) { StopCoroutine(_skillCastRoutine); _skillCastRoutine = null; }
             SwapCooldownRemaining = 0f;
             _invulnTimer = 0.5f;
             luoHero?.ResetDashCharges();
@@ -563,6 +592,7 @@ namespace Luo2.Gameplay
             float dt = Time.deltaTime;
 
             if (SwapCooldownRemaining > 0f) SwapCooldownRemaining = Mathf.Max(0f, SwapCooldownRemaining - dt);
+            if (LuoSkillCooldownRemaining > 0f) LuoSkillCooldownRemaining = Mathf.Max(0f, LuoSkillCooldownRemaining - dt);
             if (DualRelayCooldownRemaining > 0f) DualRelayCooldownRemaining = Mathf.Max(0f, DualRelayCooldownRemaining - dt);
             if (ChainWindowRemaining > 0f) ChainWindowRemaining = Mathf.Max(0f, ChainWindowRemaining - dt);
             if (_attackCooldown > 0f) _attackCooldown -= dt;
@@ -628,18 +658,21 @@ namespace Luo2.Gameplay
             if (input.HealPotionPressed)
                 TryDrinkPotion();
 
-            if (input.SwapPressed)
+            if (input.SkillPressed && !IsCastingSkill)
+                TryCastLuoAoeSkill();
+
+            if (input.SwapPressed && !IsCastingSkill)
             {
                 if (TryExecuteSwap() != SwapActionKind.None)
                     CancelActiveAttack();
             }
 
-            if (input.DashPressed)
+            if (input.DashPressed && !IsCastingSkill)
                 CancelActiveAttack();
 
             TickAttackStateMachine(dt);
 
-            if (!ActiveHero.IsSlamDiving && AttackAndDodgeUnlocked)
+            if (!ActiveHero.IsSlamDiving && !IsCastingSkill && AttackAndDodgeUnlocked)
             {
                 if (input.AttackPressed)
                 {
@@ -830,6 +863,55 @@ namespace Luo2.Gameplay
                 ActiveHero.anim?.SetFacing(-curDir);
         }
 
+        public bool TryCastLuoAoeSkill()
+        {
+            if (!LuoSkillUnlocked || ActiveHeroId != HeroId.Luo || ActiveHero == null) return false;
+            if (LuoSkillCooldownRemaining > 0f || _skillCastRoutine != null) return false;
+
+            CancelActiveAttack();
+            LuoSkillCooldownRemaining = LuoSkillCooldownDuration;
+            OnLuoSkillCast?.Invoke();
+            _skillCastRoutine = StartCoroutine(RunLuoAoeSkillRoutine());
+            return true;
+        }
+
+        private IEnumerator RunLuoAoeSkillRoutine()
+        {
+            var actor = luoHero;
+            if (actor == null) { _skillCastRoutine = null; yield break; }
+
+            actor.SetCombatMovementLock(true);
+            GrantInvulnerability(0.50f);
+            actor.anim?.PlaySkillPose(0.48f);
+            AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.10f);
+
+            // Brief heroic leap-coil before earthshatter slam
+            float t = 0f;
+            const float windupDur = 0.15f;
+            while (t < windupDur && actor != null)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / windupDur);
+                actor.anim?.SetAltitude(Mathf.Sin(u * Mathf.PI) * 0.42f);
+                yield return null;
+            }
+            if (actor != null)
+            {
+                actor.anim?.SetAltitude(0f);
+                actor.anim?.TriggerLandingSquash(0.12f);
+                Vector3 impactPos = actor.transform.position;
+                GameFeelDirector.Instance?.SpawnLuoSkillQuake(impactPos, 1.72f);
+                GameFeelDirector.Instance?.TriggerShake(0.34f, 0.24f);
+                AudioDirector.Instance?.Play(SfxId.HammerHit, -0.06f);
+                DealRadial360Area(impactPos + Vector3.up * 0.6f, 4.9f, 68f, 55f,
+                    new Vector2(4.4f, 1.6f), breaksShield: false, causesBowling: false, shieldDamage: 60f, addsStunStack: true);
+            }
+
+            yield return new WaitForSeconds(0.28f);
+            actor?.SetCombatMovementLock(false);
+            _skillCastRoutine = null;
+        }
+
         private void PerformNormalComboStep()
         {
             var ms = CombatCatalog.GetMoveset(ActiveHeroId, EffectiveWeapon, false);
@@ -907,18 +989,19 @@ namespace Luo2.Gameplay
             AudioDirector.Instance?.Play(heroId == HeroId.Luo || step.BreaksShield ? SfxId.SwingHeavy : SfxId.SwingLight);
             Vector3 heroPos = actor.transform.position;
 
+            bool addsStun = (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer);
             switch (step.Style)
             {
                 case AttackMotionStyle.Whirlwind360:
                     GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + Vector3.up * 0.9f, slashColor, step.Reach * 1.20f, 0.20f);
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + Vector3.up * 0.95f, dir, slashColor, 1.75f, 0f, isHeavy: true, isSpin: true);
-                    DealRadial360Area(heroPos + Vector3.up * 0.95f, step.Reach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, false, step.ShieldDamage);
+                    DealRadial360Area(heroPos + Vector3.up * 0.95f, step.Reach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 case AttackMotionStyle.HookPull:
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 2.1f, 1.0f, 0f), -dir, slashColor, 1.85f, 0f, isHeavy: true);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 0.95f, 0f), step.Reach * 0.62f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 case AttackMotionStyle.OverheadSmash:
@@ -926,19 +1009,19 @@ namespace Luo2.Gameplay
                     GameFeelDirector.Instance?.SpawnGroundCrater(heroPos + new Vector3(dir * 1.25f, 0.04f, 0f), 1.05f);
                     GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), slashColor, step.Reach * 1.15f, 0.24f, flatGround: true);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 0.85f, 0f), step.Reach * 0.78f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 case AttackMotionStyle.UppercutLaunch:
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.65f, 45f, isHeavy: step.BreaksShield);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.55f), 1.05f, 0f), step.Reach * 0.75f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 default:
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.ShieldDamage > 0f);
                     DealMeleeArea(heroPos + new Vector3(dir * (step.Reach * 0.58f), 0.95f, 0f), step.Reach * 0.75f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
             }
         }
@@ -974,7 +1057,7 @@ namespace Luo2.Gameplay
             NotifyCallout(Loc.Get("call_slam"), new Color(1f, 0.76f, 0.22f));
         }
 
-        private void DealMeleeArea(Vector3 center, float radius, float dmg, float poise, Vector2 knockVel, bool breaksShield, bool causesBowling, float shieldDamage = 0f)
+        private void DealMeleeArea(Vector3 center, float radius, float dmg, float poise, Vector2 knockVel, bool breaksShield, bool causesBowling, float shieldDamage = 0f, bool addsStunStack = false)
         {
             int dir = knockVel.x >= 0f ? 1 : -1;
             float heroGroundY = ActiveHero != null ? ActiveHero.transform.position.y : center.y;
@@ -989,14 +1072,14 @@ namespace Luo2.Gameplay
                 float dy = Mathf.Abs(enemy.transform.position.y - heroGroundY);
                 if (dx <= radius && dy <= StreetBounds.LaneDepthHitTolerance)
                 {
-                    enemy.ApplyLaunchAndHit(dmg, poise, knockVel, breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage);
+                    enemy.ApplyLaunchAndHit(dmg, poise, knockVel, breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage, addsStunStack: addsStunStack);
                     hits++;
                 }
             }
             RegisterLandedHits(hits, breaksShield || shieldDamage > 0f);
         }
 
-        private void DealRadial360Area(Vector3 center, float radius, float dmg, float poise, Vector2 knockSpeed, bool breaksShield, bool causesBowling, float shieldDamage = 0f)
+        private void DealRadial360Area(Vector3 center, float radius, float dmg, float poise, Vector2 knockSpeed, bool breaksShield, bool causesBowling, float shieldDamage = 0f, bool addsStunStack = false)
         {
             float heroGroundY = ActiveHero != null ? ActiveHero.transform.position.y : center.y;
             BreakableProp2D.HitPropsNear(new Vector3(center.x, heroGroundY, 0f), radius + 0.35f);
@@ -1012,7 +1095,7 @@ namespace Luo2.Gameplay
                 {
                     int outDir = enemy.transform.position.x >= center.x ? 1 : -1;
                     enemy.ApplyLaunchAndHit(dmg, poise, new Vector2(outDir * Mathf.Abs(knockSpeed.x), knockSpeed.y),
-                        breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage);
+                        breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage, addsStunStack: addsStunStack);
                     hits++;
                 }
             }

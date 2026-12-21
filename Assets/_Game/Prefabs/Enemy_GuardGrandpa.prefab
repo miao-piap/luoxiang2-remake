@@ -131,6 +131,7 @@ MonoBehaviour:
   attackSprite: {fileID: 21300000, guid: 2ae7ea66ed2ab90479535bcda7251a01, type: 3}
   attack2Sprite: {fileID: 21300000, guid: 7e48a52f291a16b45a04cec0a9366cf7, type: 3}
   hurtSprite: {fileID: 21300000, guid: 9b819f13f05cbd84083116954facbf3f, type: 3}
+  skillSprite: {fileID: 0}
   armedIdleSprite: {fileID: 0}
   armedRunFrames: []
   armedAttackSprite: {fileID: 0}
@@ -201,6 +202,7 @@ MonoBehaviour:
   bellShatterSprite: {fileID: 21300000, guid: eb10d707fd53a0142bf6c65994631439, type: 3}
   parryGlintSprite: {fileID: 21300000, guid: 0f7c2e6f419b6084aa104136c50f68c0, type: 3}
   attackAlertSprite: {fileID: 21300000, guid: dcbeb18acee15c34fbecbee1a5ba34f7, type: 3}
+  stunStarsSprite: {fileID: 21300000, guid: 01dd747622dd7a1479f1cd07c45dcbe4, type: 3}
   nailStuckSprite: {fileID: 21300000, guid: b04c7c4f69aefe745a377914297d509b, type: 3}
   hellfireOrbSprite: {fileID: 0}
   additiveVfxMaterial: {fileID: 2100000, guid: cfdcd11b00191e04fb829d88d994d436, type: 2}

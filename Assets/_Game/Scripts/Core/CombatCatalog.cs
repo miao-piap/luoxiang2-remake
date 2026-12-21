@@ -64,6 +64,8 @@ namespace Luo2.Core
         public bool HasFrontShield;
         public bool ThrowsProjectiles;
         public bool IsMiniBoss;
+        public bool IsElite;
+        public bool IsStunImmune;
     }
 
     /// <summary>
@@ -309,14 +311,15 @@ namespace Luo2.Core
                 PrimaryTelegraph = TelegraphType.GoldParry,
                 HasFrontShield = false,
                 ThrowsProjectiles = true,
-                IsMiniBoss = true
+                IsMiniBoss = true,
+                IsStunImmune = true
             },
             [EnemyId.GuardGrandpa] = new EnemySpec
             {
                 Id = EnemyId.GuardGrandpa,
                 NameEn = "Security Guard Grandpa",
                 NameZh = "保安大爷",
-                MaxHp = 70f,
+                MaxHp = 135f,
                 MaxPoise = 40f,
                 MoveSpeed = 2.35f,
                 AttackRange = 1.85f,

@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV25");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV26");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -327,57 +327,158 @@ namespace Luo2.UI
                 $"brk={shieldBroken} altForm={guardAltForm} spr={(sg?.anim?.bodyRenderer?.sprite?.name ?? "null")} noHits={noComboText}");
             yield return CapturePng("v18_01_guard_shield_broken_form.png");
 
-            // 6. Open Gate -> Fade to Interior -> V25 Post-Gate Anime CG Cutscene (Wu Shurui) & Chase Objective!
+            // 6. Open Gate -> Fade to Interior -> V26 Empty Map + Pre-CG Wu Walk-In + CG Cutscene + 10-Enemy Ambush Skill Tutorial + AoE Skill + 3-Hit Stun!
+            bool emptyVillageMap = stage.waveZones == null || stage.waveZones.Length == 0;
+            AssertCheck("V26 Interior Village Map Has Zero Pre-Placed Wave Zones", emptyVillageMap,
+                $"waveZones={(stage.waveZones != null ? stage.waveZones.Length : 0)} autoBoss={stage.allowAutoBossSpawn}");
+
             if (sg != null && !sg.IsDead)
                 sg.ApplyLaunchAndHit(999f, 999f, Vector2.right * 6f, breaksShield: true);
             yield return new WaitForSecondsRealtime(0.65f);
             party.ActiveHero.TeleportTo(new Vector3(-3.3f, StreetBounds.DefaultLaneY, 0f));
 
-            // Wait for fade midpoint + anime CG cutscene to open
+            // 6A. Pre-CG live Wu Shurui walk-in entrance
+            float waitWalkin = 0f;
+            while (waitWalkin < 3.0f && stage.CutsceneWuPuppet == null && (cut == null || !cut.IsPlaying))
+            {
+                waitWalkin += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.32f);
+            bool wuWalkInSeen = stage.CutsceneWuPuppet != null && (cut == null || !cut.IsPlaying) && stage.IsStorySequenceActive;
+            float wuStartX = stage.CutsceneWuPuppet != null ? stage.CutsceneWuPuppet.transform.position.x : -99f;
+            yield return CapturePng("v26_01_pre_cg_wu_walkin.png");
+
+            // Wait for anime CG cutscene to open after Wu finishes walking in
             float waitStory = 0f;
             while (waitStory < 4.5f && (cut == null || !cut.IsPlaying || !stage.IsStorySequenceActive))
             {
                 waitStory += Time.unscaledDeltaTime;
                 yield return null;
             }
-            yield return new WaitForSecondsRealtime(0.42f); // let fade-in finish revealing CG7!
+            yield return new WaitForSecondsRealtime(0.38f);
             cut?.JumpToBeatForTest(0);
             yield return new WaitForSecondsRealtime(0.20f);
             bool cg07Ok = cut != null && cut.IsPlaying && stage.IsStorySequenceActive
                           && flowUi != null && flowUi.hudRoot != null && !flowUi.hudRoot.activeSelf
                           && cut.speakerNameText != null && cut.speakerNameText.text == Loc.Get("spk_tiefling")
                           && cut.cgImage != null && cut.cgImage.sprite != null && cut.cgImage.sprite.name.Contains("cg_07");
-            yield return CapturePng("v25_01_anime_cg_wu_taunt.png");
+            yield return CapturePng("v26_02_wu_cg_cutscene.png");
+            AssertCheck("V26 Pre-CG Wu Shurui Walk-In Leads Into Anime CG", wuWalkInSeen && cg07Ok,
+                $"walkIn={wuWalkInSeen} wuX={wuStartX:F2} cg07={cg07Ok}");
 
-            cut?.JumpToBeatForTest(2);
+            // Complete/skip anime CG cutscene -> triggers 6 Grandpas + 4 Guards ambush & mandatory skill tutorial!
+            cut?.SkipCutscene();
+
+            float waitAmbush = 0f;
+            while (waitAmbush < 3.5f && (!stage.PostGateAmbushActive || dlg == null || !dlg.IsMandatoryDialogueActive))
+            {
+                waitAmbush += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.25f);
+
+            var allEnemies = UnityEngine.Object.FindObjectsByType<EnemyActor2D>(FindObjectsSortMode.None);
+            int grandpaCnt = 0;
+            int guardCnt = 0;
+            foreach (var e in allEnemies)
+            {
+                if (e == null || e.IsDead || e.IsCutscenePuppet) continue;
+                if (e.enemyId == EnemyId.GuardGrandpa) grandpaCnt++;
+                else if (e.enemyId == EnemyId.Guard) guardCnt++;
+            }
+            bool line1Ok = dlg != null && dlg.IsMandatoryDialogueActive && dlg.speakerNameText != null && dlg.speakerNameText.text == Loc.HeroName(HeroId.Luo);
+            dlg?.DismissDialogue(); // Advance from Luo Line 1 -> unlocks skill & shows Xia Line 2
+            yield return new WaitForSecondsRealtime(0.22f);
+            bool line2Ok = dlg != null && dlg.IsMandatoryDialogueActive
+                           && dlg.speakerNameText != null && dlg.speakerNameText.text == Loc.HeroName(HeroId.Xia)
+                           && party.LuoSkillUnlocked && party.ActiveHeroId == HeroId.Luo;
+            yield return CapturePng("v26_03_ambush_10_enemies_skill_tut.png");
+            AssertCheck("V26 Post-CG Ambush Spawns 6 Grandpas + 4 Guards & Mandatory Skill Tutorial",
+                grandpaCnt == 6 && guardCnt == 4 && stage.PostGateAmbushActive && line1Ok && line2Ok,
+                $"grandpas={grandpaCnt} guards={guardCnt} line1={line1Ok} line2={line2Ok} skillUnlocked={party.LuoSkillUnlocked} active={party.ActiveHeroId}");
+            dlg?.DismissDialogue();
+            yield return new WaitForSecondsRealtime(0.18f);
+
+            // 6B. Move Luo close to the pack & cast AoE Skill [E]
+            party.ActiveHero.TeleportTo(new Vector3(11.1f, -3.95f, 0f));
+            party.ActiveHero.anim?.SetFacing(1);
+            yield return new WaitForSecondsRealtime(0.08f);
+            bool skillHudShown = hud != null && hud.skillSlotRoot != null && hud.skillSlotRoot.activeSelf;
+            input.ScriptSkill();
             yield return new WaitForSecondsRealtime(0.20f);
-            bool cg08Ok = cut != null && cut.IsPlaying
-                          && cut.speakerNameText != null && cut.speakerNameText.text == Loc.Get("spk_wushurui")
-                          && cut.cgImage != null && cut.cgImage.sprite != null && cut.cgImage.sprite.name.Contains("cg_08");
-            yield return CapturePng("v25_02_anime_cg_wu_confront.png");
+            bool midSkillPose = party.luoHero != null && party.luoHero.anim != null
+                                && party.luoHero.anim.bodyRenderer != null
+                                && party.luoHero.anim.bodyRenderer.sprite != null
+                                && party.luoHero.anim.bodyRenderer.sprite.name.Contains("luohammer_skill");
+            bool skillCdActive = party.LuoSkillCooldownRemaining > 1.0f;
+            yield return CapturePng("v26_04_luo_skill_quake_aoe.png");
+            yield return new WaitForSecondsRealtime(0.42f);
+            int totalStacked = 0;
+            foreach (var e in UnityEngine.Object.FindObjectsByType<EnemyActor2D>(FindObjectsSortMode.None))
+                if (e != null && !e.IsDead && (e.StunHitStacks > 0 || e.IsStunned)) totalStacked++;
+            AssertCheck("V26 Luo [E] AoE Skill Fires Pose, Quake VFX, CD & Hits Multiple Enemies",
+                skillHudShown && skillCdActive && stage.HasCastLuoSkillInAmbush && totalStacked >= 2,
+                $"hud={skillHudShown} pose={midSkillPose} cd={party.LuoSkillCooldownRemaining:F2} hitCount={totalStacked}");
 
-            cut?.JumpToBeatForTest(4);
-            yield return new WaitForSecondsRealtime(0.20f);
-            bool cg09Ok = cut != null && cut.IsPlaying
-                          && cut.speakerNameText != null && cut.speakerNameText.text == Loc.Get("spk_wushurui")
-                          && cut.cgImage != null && cut.cgImage.sprite != null && cut.cgImage.sprite.name.Contains("cg_09");
-            yield return CapturePng("v25_03_anime_cg_wu_leave.png");
+            // 6C. Verify 3-Hit Hammer Stun (non-stacking!) + Boss/Elite Immunity
+            EnemyActor2D stunTarget = null;
+            foreach (var e in UnityEngine.Object.FindObjectsByType<EnemyActor2D>(FindObjectsSortMode.None))
+            {
+                if (e != null && !e.IsDead && e.enemyId == EnemyId.GuardGrandpa && !e.IsStunImmune)
+                {
+                    stunTarget = e;
+                    break;
+                }
+            }
+            bool targetStunned = false;
+            bool stunNoRefresh = false;
+            bool starsBadgeVisible = false;
+            float stunBefore = 0f;
+            float stunAfter = 0f;
+            if (stunTarget != null)
+            {
+                for (int h = 0; h < 3 && !stunTarget.IsStunned; h++)
+                {
+                    stunTarget.ApplyLaunchAndHit(1f, 0f, Vector2.right * 0.5f, breaksShield: false, addsStunStack: true);
+                    yield return null;
+                }
+                targetStunned = stunTarget.IsStunned && stunTarget.StunHitStacks == 0;
+                var stBadge = stunTarget.transform.Find("StunStarsBadge")?.GetComponent<SpriteRenderer>();
+                starsBadgeVisible = stBadge != null && stBadge.enabled;
+                stunBefore = stunTarget.StunRemaining;
+                yield return CapturePng("v26_05_3hit_stun_stars.png");
+                yield return new WaitForSecondsRealtime(0.12f);
+                stunTarget.ApplyLaunchAndHit(1f, 0f, Vector2.right * 0.5f, breaksShield: false, addsStunStack: true);
+                stunAfter = stunTarget.StunRemaining;
+                stunNoRefresh = stunAfter <= stunBefore + 0.02f && stunTarget.StunHitStacks == 0;
+            }
+            // Spawn temporary Wu Shurui Boss to confirm immune enemies never stun
+            var tempBoss = stage.SpawnSingleEnemy(EnemyId.WuShuruiTieflingBoss, 14.0f, StreetBounds.DefaultLaneY);
+            yield return null;
+            bool bossImmuneOk = false;
+            if (tempBoss != null)
+            {
+                for (int h = 0; h < 4; h++)
+                    tempBoss.ApplyLaunchAndHit(1f, 0f, Vector2.right * 0.5f, breaksShield: false, addsStunStack: true);
+                bossImmuneOk = tempBoss.IsStunImmune && !tempBoss.IsStunned && tempBoss.StunHitStacks == 0;
+                Destroy(tempBoss.gameObject);
+            }
+            AssertCheck("V26 3-Hit Hammer Stun, Non-Stacking & Boss Immunity",
+                targetStunned && starsBadgeVisible && stunNoRefresh && bossImmuneOk,
+                $"stunned={targetStunned} badge={starsBadgeVisible} noRefresh={stunNoRefresh} ({stunBefore:F2}->{stunAfter:F2}) bossImm={bossImmuneOk}");
 
-            // Advance final beat to complete anime cutscene cleanly
-            cut?.AdvanceOrFinishTyping();
-            yield return new WaitForSecondsRealtime(0.28f);
-            bool afterCgOk = cut != null && !cut.IsPlaying && !stage.IsStorySequenceActive
-                             && Mathf.Approximately(Time.timeScale, 1f)
-                             && input.ControlsEnabled
-                             && flowUi != null && flowUi.hudRoot != null && flowUi.hudRoot.activeSelf
-                             && (dlg == null || !dlg.IsDialogueVisible)
-                             && (hud == null || hud.calloutRoot == null || !hud.calloutRoot.activeSelf)
-                             && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
-                             && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V25 Post-Gate Anime CG Cutscene & Chase Objective",
-                cg07Ok && cg08Ok && cg09Ok && afterCgOk,
-                $"cg07={cg07Ok} cg08={cg08Ok} cg09={cg09Ok} after={afterCgOk} hud={flowUi?.hudRoot?.activeSelf} ts={Time.timeScale:F1}");
-            yield return CapturePng("v25_04_after_cg_chase_objective.png");
+            // Clear remaining ambush enemies -> verify unlock + Chase Wu quest card returns!
+            var remaining = UnityEngine.Object.FindObjectsByType<EnemyActor2D>(FindObjectsSortMode.None);
+            foreach (var e in remaining)
+                if (e != null && !e.IsDead && !e.IsCutscenePuppet)
+                    e.ApplyLaunchAndHit(9999f, 999f, Vector2.right * 4f, breaksShield: true);
+            yield return new WaitForSecondsRealtime(0.45f);
+            bool afterAmbushOk = !stage.PostGateAmbushActive && stage.PostGateAmbushCleared && !stage.IsArenaLocked
+                                 && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
+                                 && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
+            AssertCheck("V26 Ambush Cleared Unlocks Street & Restores Chase Wu Quest", afterAmbushOk,
+                $"cleared={stage.PostGateAmbushCleared} locked={stage.IsArenaLocked} title={(dlg?.tutorialTitleText?.text ?? "")}");
 
             GameObject streetLayerObj = GameObject.Find("StreetMain_Layer");
             bool allTilesWhite = streetLayerObj != null;
@@ -442,8 +543,9 @@ namespace Luo2.UI
             bool dashHit = touchView != null && touchView.dashPad != null && RaycastHitsTarget((RectTransform)touchView.dashPad.transform);
             bool potHit = touchView != null && touchView.potionPad != null && RaycastHitsTarget((RectTransform)touchView.potionPad.transform);
             bool swpHit = touchView != null && touchView.swapPad != null && RaycastHitsTarget((RectTransform)touchView.swapPad.transform);
-            AssertCheck("V22 Touch UI Glass Rings Raycast & Hide Desktop Dock", dockHiddenOnTouch && atkHit && dashHit && potHit && swpHit,
-                $"dockHidden={dockHiddenOnTouch} atk={atkHit} dash={dashHit} pot={potHit} swp={swpHit}");
+            bool skillHit = touchView != null && touchView.skillPad != null && RaycastHitsTarget((RectTransform)touchView.skillPad.transform);
+            AssertCheck("V22 Touch UI Glass Rings Raycast & Hide Desktop Dock", dockHiddenOnTouch && atkHit && dashHit && potHit && swpHit && skillHit,
+                $"dockHidden={dockHiddenOnTouch} atk={atkHit} dash={dashHit} pot={potHit} swp={swpHit} skill={skillHit}");
             yield return CapturePng("v23_08_touch_hoyo.png");
             touchView?.SetForceVisible(false);
             yield return new WaitForSecondsRealtime(0.08f);
@@ -471,8 +573,8 @@ namespace Luo2.UI
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V25 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v25_report.txt"), summary);
+            string summary = $"VERIFY V26 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v26_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

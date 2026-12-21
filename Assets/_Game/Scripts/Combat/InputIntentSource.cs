@@ -23,6 +23,7 @@ namespace Luo2.Gameplay
         private bool _touchWeaponQueued;
         private bool _touchUltimateQueued;
         private bool _touchHealQueued;
+        private bool _touchSkillQueued;
         private bool _touchInteractQueued;
         private bool _touchPauseQueued;
 
@@ -36,6 +37,7 @@ namespace Luo2.Gameplay
         private bool _scriptWeaponQueued;
         private bool _scriptUltimateQueued;
         private bool _scriptHealQueued;
+        private bool _scriptSkillQueued;
         private bool _scriptInteractQueued;
 
         private float _attackHoldTimer;
@@ -54,6 +56,7 @@ namespace Luo2.Gameplay
         public bool CycleWeaponPressed { get; private set; }
         public bool UltimatePressed { get; private set; }
         public bool HealPotionPressed { get; private set; }
+        public bool SkillPressed { get; private set; }
         public bool InteractPressed { get; private set; }
         public bool PausePressed { get; private set; }
         public bool RawCutsceneAdvancePressed { get; private set; }
@@ -79,6 +82,7 @@ namespace Luo2.Gameplay
             bool kbWpn = false;
             bool kbUlt = false;
             bool kbHeal = false;
+            bool kbSkill = false;
             bool kbInt = false;
             bool kbPause = false;
             bool kbCutAdv = false;
@@ -99,6 +103,7 @@ namespace Luo2.Gameplay
                 kbDash = kb.kKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame;
                 kbSwap = kb.tabKey.wasPressedThisFrame || kb.lKey.wasPressedThisFrame;
                 kbHeal = kb.qKey.wasPressedThisFrame || kb.hKey.wasPressedThisFrame;
+                kbSkill = kb.eKey.wasPressedThisFrame;
                 kbWpn = false;
                 kbUlt = false;
                 kbInt = kb.eKey.wasPressedThisFrame;
@@ -116,7 +121,7 @@ namespace Luo2.Gameplay
             {
                 MoveX = MoveY = 0f;
                 DownHeld = JumpHeld = false;
-                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = UltimatePressed = HealPotionPressed = InteractPressed = false;
+                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = UltimatePressed = HealPotionPressed = SkillPressed = InteractPressed = false;
                 _attackHoldTimer = 0f;
                 _chargeDispatchedForCurrentHold = false;
                 ClearQueuedActions();
@@ -154,6 +159,7 @@ namespace Luo2.Gameplay
             CycleWeaponPressed = false;
             UltimatePressed = false;
             HealPotionPressed = kbHeal || _touchHealQueued || _scriptHealQueued;
+            SkillPressed = kbSkill || _touchSkillQueued || _scriptSkillQueued;
             InteractPressed = kbInt || _touchInteractQueued || _scriptInteractQueued;
 
             ClearQueuedActions();
@@ -162,9 +168,9 @@ namespace Luo2.Gameplay
         private void ClearQueuedActions()
         {
             _touchAttackQueued = _touchJumpQueued = _touchDashQueued = false;
-            _touchSwapQueued = _touchWeaponQueued = _touchUltimateQueued = _touchHealQueued = _touchInteractQueued = false;
+            _touchSwapQueued = _touchWeaponQueued = _touchUltimateQueued = _touchHealQueued = _touchSkillQueued = _touchInteractQueued = false;
             _scriptAttackQueued = _scriptChargeAttackQueued = _scriptJumpQueued = _scriptDashQueued = false;
-            _scriptSwapQueued = _scriptWeaponQueued = _scriptUltimateQueued = _scriptHealQueued = _scriptInteractQueued = false;
+            _scriptSwapQueued = _scriptWeaponQueued = _scriptUltimateQueued = _scriptHealQueued = _scriptSkillQueued = _scriptInteractQueued = false;
         }
 
         // --- Touch UI Hooks ---
@@ -191,6 +197,7 @@ namespace Luo2.Gameplay
         public void TouchCycleWeapon() => _touchWeaponQueued = true;
         public void TouchUltimate() => _touchUltimateQueued = true;
         public void TouchHealPotion() => _touchHealQueued = true;
+        public void TouchSkill() => _touchSkillQueued = true;
         public void TouchInteract() => _touchInteractQueued = true;
         public void TouchPause() => _touchPauseQueued = true;
 
@@ -209,6 +216,7 @@ namespace Luo2.Gameplay
         public void ScriptCycleWeapon() => _scriptWeaponQueued = true;
         public void ScriptUltimate() => _scriptUltimateQueued = true;
         public void ScriptHealPotion() => _scriptHealQueued = true;
+        public void ScriptSkill() => _scriptSkillQueued = true;
         public void ScriptInteract() => _scriptInteractQueued = true;
     }
 }

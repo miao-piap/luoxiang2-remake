@@ -24,6 +24,8 @@ namespace Luo2.Core
         public bool potionUnlocked;
         public bool swapUnlocked;
         public bool postGateWuIntroPlayed;
+        public bool luoSkillUnlocked;
+        public bool postGateAmbushCleared;
     }
 
     [Serializable]

@@ -18,6 +18,7 @@ namespace Luo2.Gameplay
         public Sprite attackSprite;
         public Sprite attack2Sprite;
         public Sprite hurtSprite;
+        public Sprite skillSprite;
 
         [Header("Armed Body 8-Frame Pose Set (far arm hidden for Modular Weapon-Arm Rig)")]
         public Sprite armedIdleSprite;
@@ -320,6 +321,18 @@ namespace Luo2.Gameplay
                 ApplyFrame(ActiveAttack2, IsAlternateFormActive ? null : attack2FingerSprite, attack2Grip, attack2Shoulder);
             else
                 ApplyFrame(ActiveAttack, IsAlternateFormActive ? null : attackFingerSprite, attackGrip, attackShoulder);
+        }
+
+        public void PlaySkillPose(float lockSeconds)
+        {
+            _anticipationTimer = 0f;
+            CurrentPose = PoseState.AttackB;
+            _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
+            _swingDuration = Mathf.Max(0.14f, lockSeconds);
+            _swingTimer = 0f;
+            _activeStyle = AttackMotionStyle.OverheadSmash;
+            Sprite s = skillSprite != null ? skillSprite : ActiveAttack2;
+            ApplyFrame(s, null, attack2Grip, attack2Shoulder, force: true);
         }
 
         public void PlayHurtPose(float lockSeconds)

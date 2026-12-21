@@ -15,6 +15,7 @@ namespace Luo2.Core
         public static event Action OnTriggerParryFreeze;
         public static event Action<float, float, Action> OnScreenFadeTransition;
         public static event Action OnDialogueDismissed;
+        public static event Action OnClearDialogue;
         public static event Action<string, Action> OnPlayStoryCutscene;
 
         public static void EmitFloatingText(Vector3 worldPos, string label, Color color, int fontSize = 26, float duration = 0.65f)
@@ -37,6 +38,9 @@ namespace Luo2.Core
 
         public static void EmitDialogueDismissed()
             => OnDialogueDismissed?.Invoke();
+
+        public static void EmitClearDialogue()
+            => OnClearDialogue?.Invoke();
 
         public static void EmitPlayStoryCutscene(string sceneId, Action onComplete)
             => OnPlayStoryCutscene?.Invoke(sceneId, onComplete);

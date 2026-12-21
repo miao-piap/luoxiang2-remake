@@ -223,6 +223,7 @@ MonoBehaviour:
   attackSprite: {fileID: 21300000, guid: cf651530bec42974a89d63bd8447a17a, type: 3}
   attack2Sprite: {fileID: 21300000, guid: 9a0e66a6a0c687844be36170104b7d57, type: 3}
   hurtSprite: {fileID: 21300000, guid: be7dd37759e72f942b4c864bedde85c8, type: 3}
+  skillSprite: {fileID: 21300000, guid: fb9edc9f2542b0640aeb279580b6a766, type: 3}
   armedIdleSprite: {fileID: 0}
   armedRunFrames: []
   armedAttackSprite: {fileID: 0}

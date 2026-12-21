@@ -72,6 +72,7 @@ namespace Luo2.Editor
             Sprite iconClose = Load(HoyoDir + "hoyo_icon_close.png");
             Sprite iconDodge = Load(HoyoDir + "hoyo_icon_dodge.png");
             Sprite iconAttack = Load(HoyoDir + "hoyo_icon_attack.png");
+            Sprite iconSkillLuo = Load(HoyoDir + "hoyo_icon_skill_luo.png");
 
             var canvasGo = new GameObject("AdaptiveGameCanvas");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -260,7 +261,7 @@ namespace Luo2.Editor
             partyRoot.gameObject.SetActive(false);
 
             // --- 1F. Bottom-Right Desktop Medallion Action Dock ---
-            var dockRoot = CreateRect("DesktopActionDock", hudGo, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-24f, 20f), new Vector2(316f, 114f));
+            var dockRoot = CreateRect("DesktopActionDock", hudGo, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-24f, 20f), new Vector2(404f, 114f));
             dockRoot.pivot = new Vector2(1f, 0f);
             hud.desktopActionDockRoot = dockRoot.gameObject;
 
@@ -272,11 +273,37 @@ namespace Luo2.Editor
             hud.attackSkillRoot = atkMed.gameObject;
             atkMed.gameObject.SetActive(false);
 
+            var skillMed = CreateImageRect("SkillMedallion", dockRoot, circleRing, ChampagneGold,
+                new Vector2(1f, 0f), new Vector2(-140f, 48f), new Vector2(74f, 74f), sliced: false);
+            skillMed.pivot = new Vector2(0.5f, 0.5f);
+            var skillImg = skillMed.GetComponent<Image>();
+            skillImg.raycastTarget = true;
+            var skillBtn = skillMed.gameObject.AddComponent<Button>();
+            skillBtn.targetGraphic = skillImg;
+            hud.skillSlotRoot = skillMed.gameObject;
+            hud.skillHudButton = skillBtn;
+            AddIcon(skillMed, "SkillIcon", iconSkillLuo != null ? iconSkillLuo : iconAttack, new Vector2(46f, 46f), Vector2.zero, Color.white);
+            var sCdRt = CreateRect("SkillCdOverlay", skillMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
+            sCdRt.pivot = new Vector2(0.5f, 0.5f);
+            hud.skillCdOverlay = sCdRt.gameObject.AddComponent<Image>();
+            hud.skillCdOverlay.sprite = circleFill;
+            hud.skillCdOverlay.color = new Color(0.05f, 0.08f, 0.14f, 0.76f);
+            hud.skillCdOverlay.type = Image.Type.Filled;
+            hud.skillCdOverlay.fillMethod = Image.FillMethod.Radial360;
+            hud.skillCdOverlay.fillAmount = 0f;
+            hud.skillCdOverlay.raycastTarget = false;
+            hud.skillCdText = CreateIvoryText("SkillCdText", skillMed, displayFont, 18, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 28f));
+            hud.skillCdText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            hud.skillCdText.enabled = false;
+            CreateKeycap(skillMed, keycapPill, displayFont, "E", new Vector2(0.5f, 0f), new Vector2(0f, -2f), new Vector2(30f, 20f));
+            skillMed.gameObject.SetActive(false);
+
             var dodgeMed = CreateImageRect("DodgeMedallion", dockRoot, circleRing, Color.white,
-                new Vector2(1f, 0f), new Vector2(-142f, 46f), new Vector2(70f, 70f), sliced: false);
+                new Vector2(1f, 0f), new Vector2(-228f, 46f), new Vector2(68f, 68f), sliced: false);
             dodgeMed.pivot = new Vector2(0.5f, 0.5f);
             AddIcon(dodgeMed, "DodgeIcon", iconDodge, new Vector2(38f, 38f), Vector2.zero, AstralCyan);
-            var dCdRt = CreateRect("DodgeCdOverlay", dodgeMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60f, 60f));
+            var dCdRt = CreateRect("DodgeCdOverlay", dodgeMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(58f, 58f));
             dCdRt.pivot = new Vector2(0.5f, 0.5f);
             hud.dodgeCdOverlay = dCdRt.gameObject.AddComponent<Image>();
             hud.dodgeCdOverlay.sprite = circleFill;
@@ -290,7 +317,7 @@ namespace Luo2.Editor
             dodgeMed.gameObject.SetActive(false);
 
             var potMed = CreateImageRect("PotionSlot", dockRoot, circleRing, Color.white,
-                new Vector2(1f, 0f), new Vector2(-232f, 46f), new Vector2(72f, 72f), sliced: false);
+                new Vector2(1f, 0f), new Vector2(-314f, 46f), new Vector2(70f, 70f), sliced: false);
             potMed.pivot = new Vector2(0.5f, 0.5f);
             var potImg = potMed.GetComponent<Image>();
             potImg.raycastTarget = true;
@@ -533,6 +560,19 @@ namespace Luo2.Editor
             touchCtrl.potionPad = CreateTouchPad("Pad_Potion", touchRoot, circleRing, iconPotion, displayFont, "喝药",
                 new Vector2(-426f, 186f), 118f, new Color(0.14f, 0.24f, 0.22f, 0.88f), Color.white, out touchCtrl.potionLabelText);
             touchCtrl.potionPad.gameObject.SetActive(false);
+
+            touchCtrl.skillPad = CreateTouchPad("Pad_Skill", touchRoot, circleRing, iconSkillLuo != null ? iconSkillLuo : iconAttack, displayFont, "技能",
+                new Vector2(-246f, 392f), 122f, new Color(0.18f, 0.14f, 0.09f, 0.88f), ChampagneGold, out touchCtrl.skillLabelText);
+            var tSkillCdRt = CreateRect("SkillCdOverlay", touchCtrl.skillPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110f, 110f));
+            tSkillCdRt.pivot = new Vector2(0.5f, 0.5f);
+            touchCtrl.skillCdOverlay = tSkillCdRt.gameObject.AddComponent<Image>();
+            touchCtrl.skillCdOverlay.sprite = circleFill;
+            touchCtrl.skillCdOverlay.color = new Color(0.05f, 0.08f, 0.14f, 0.76f);
+            touchCtrl.skillCdOverlay.type = Image.Type.Filled;
+            touchCtrl.skillCdOverlay.fillMethod = Image.FillMethod.Radial360;
+            touchCtrl.skillCdOverlay.fillAmount = 0f;
+            touchCtrl.skillCdOverlay.raycastTarget = false;
+            touchCtrl.skillPad.gameObject.SetActive(false);
 
             // =========================================================================
             // 4. OPENING CUTSCENE, TITLE (BESPOKE LOGO!), PAUSE, SETTINGS, SAVES

@@ -322,11 +322,20 @@ namespace Luo2.Gameplay
             Vector2 p = _rb != null ? _rb.position : (Vector2)transform.position;
             float cx = Mathf.Clamp(p.x, _stageMinX, _stageMaxX);
             float cy = Mathf.Clamp(p.y, _laneMinY, _laneMaxY);
-            if (!Mathf.Approximately(cx, p.x) || !Mathf.Approximately(cy, p.y))
+            bool hitX = !Mathf.Approximately(cx, p.x);
+            bool hitY = !Mathf.Approximately(cy, p.y);
+            if (hitX || hitY)
             {
                 p = new Vector2(cx, cy);
-                if (_rb != null) _rb.position = p;
-                else transform.position = new Vector3(p.x, p.y, 0f);
+                if (_rb != null)
+                {
+                    _rb.position = p;
+                    Vector2 v = _rb.linearVelocity;
+                    if (hitX) v.x = 0f;
+                    if (hitY) v.y = 0f;
+                    _rb.linearVelocity = v;
+                }
+                transform.position = new Vector3(p.x, p.y, 0f);
             }
         }
     }

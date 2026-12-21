@@ -27,6 +27,7 @@ namespace Luo2.Gameplay
         public Sprite bellShatterSprite;
         public Sprite parryGlintSprite;
         public Sprite attackAlertSprite;
+        public Sprite stunStarsSprite;
         public Sprite nailStuckSprite;
         public Sprite hellfireOrbSprite;
         public Material additiveVfxMaterial;
@@ -37,7 +38,12 @@ namespace Luo2.Gameplay
         public float MaxPoise { get; private set; }
         public float Altitude { get; private set; }
         public bool IsDead { get; private set; }
-        public bool IsDazed => false; // Stun/Daze removed in V16
+        public bool IsDazed => false; // Legacy poise daze removed in V16
+        public bool IsStunned => _stunTimer > 0f;
+        public bool IsStunImmune => _isEliteRuntime || _isStunImmuneRuntime
+                                    || ((_spec ?? CombatCatalog.GetEnemy(enemyId)) is EnemySpec sp && (sp.IsMiniBoss || sp.IsElite || sp.IsStunImmune));
+        public int StunHitStacks => _stunHitStacks;
+        public float StunRemaining => _stunTimer;
         public bool IsPinned => _pinTimer > 0f;
         public bool IsAirborne => Altitude > 0.14f;
         public bool IsMiniBoss => _spec != null && _spec.IsMiniBoss;
@@ -96,6 +102,11 @@ namespace Luo2.Gameplay
         private float _staggerResetTimer;
         private float _counterArmorTimer;
         private float _overrideMaxHp = -1f;
+        private bool _isEliteRuntime;
+        private bool _isStunImmuneRuntime;
+        private float _stunTimer;
+        private int _stunHitStacks;
+        private float _stunStackDecayTimer;
         private bool _awakenedFleeing;
         private float _fleeTimer;
         private int _fleeDir = 1;
@@ -107,6 +118,7 @@ namespace Luo2.Gameplay
         private Transform _poiseFill;
         private SpriteRenderer _telegraphRing;
         private SpriteRenderer _alertBadge;
+        private SpriteRenderer _stunStarsBadge;
         private SpriteRenderer _chargeLaneIndicator;
         private SpriteRenderer _dazeRing;
         private SpriteRenderer _bellBadgeRenderer;
@@ -115,6 +127,7 @@ namespace Luo2.Gameplay
 
         private void Awake()
         {
+            _spec = CombatCatalog.GetEnemy(enemyId);
             _rb = GetComponent<Rigidbody2D>();
             _col = GetComponent<BoxCollider2D>();
             _rb.freezeRotation = true;
@@ -169,6 +182,9 @@ namespace Luo2.Gameplay
             UpdateOverheadBars();
         }
 
+        public void ConfigureAsElite(bool elite = true) => _isEliteRuntime = elite;
+        public void SetStunImmune(bool immune) => _isStunImmuneRuntime = immune;
+
         public void SetCutscenePuppet(bool puppet)
         {
             IsCutscenePuppet = puppet;
@@ -180,6 +196,7 @@ namespace Luo2.Gameplay
                 if (_rb != null) _rb.linearVelocity = Vector2.zero;
                 if (_hudRoot != null) _hudRoot.gameObject.SetActive(false);
                 if (_alertBadge != null) _alertBadge.enabled = false;
+                if (_stunStarsBadge != null) _stunStarsBadge.enabled = false;
                 if (_chargeLaneIndicator != null) _chargeLaneIndicator.enabled = false;
             }
             else if (_col != null)
@@ -257,7 +274,20 @@ namespace Luo2.Gameplay
                 _chargeLaneIndicator.sortingOrder = SortingOrder.GroundDecals + 3;
                 _chargeLaneIndicator.enabled = false;
             }
-            // DazeHalo removed in V16 (stun/daze cancelled!)
+            // V26 Compact hand-inked dizzy stars badge shown strictly during 3-hit hammer stun!
+            if (stunStarsSprite != null)
+            {
+                var stGo = new GameObject("StunStarsBadge");
+                stGo.transform.SetParent(transform, false);
+                stGo.transform.localPosition = new Vector3(0f, IsMiniBoss ? 2.86f : 2.66f, 0f);
+                stGo.transform.localScale = Vector3.one * 0.42f;
+                _stunStarsBadge = stGo.AddComponent<SpriteRenderer>();
+                _stunStarsBadge.sprite = stunStarsSprite;
+                _stunStarsBadge.sortingOrder = SortingOrder.TelegraphBadges + 4;
+                _stunStarsBadge.enabled = false;
+            }
+
+            // DazeHalo removed in V16 (legacy poise daze cancelled!)
         }
 
         private Transform MakeBarPart(string partName, Vector3 localPos, Vector2 size, Color col, int order)
@@ -369,6 +399,43 @@ namespace Luo2.Gameplay
             }
             if (!IsAirborne)
                 _airJuggleHits = 0;
+
+            // V26 3-Hit Hammer Stun Decay & Active Stun Lock (non-stacking, immune on Elites/Bosses!)
+            if (_stunStackDecayTimer > 0f)
+            {
+                _stunStackDecayTimer -= dt;
+                if (_stunStackDecayTimer <= 0f) _stunHitStacks = 0;
+            }
+            if (_stunTimer > 0f)
+            {
+                _stunTimer -= dt;
+                if (Mathf.Abs(_knockVelX) > 0.05f)
+                {
+                    _rb.linearVelocity = new Vector2(_knockVelX, 0f);
+                    _knockVelX = Mathf.MoveTowards(_knockVelX, 0f, 18.0f * dt);
+                }
+                else
+                {
+                    _rb.linearVelocity = Vector2.zero;
+                }
+                if (_stunStarsBadge != null)
+                {
+                    _stunStarsBadge.enabled = true;
+                    float baseY = IsMiniBoss ? 2.86f : 2.66f;
+                    _stunStarsBadge.transform.localPosition = new Vector3(
+                        Mathf.Sin(Time.time * 9.0f) * 0.08f,
+                        baseY + Mathf.Cos(Time.time * 6.0f) * 0.04f,
+                        0f);
+                }
+                UpdateOverheadBars();
+                anim?.TickLocomotion(0f, _spec != null ? _spec.MoveSpeed : 2f, !IsAirborne, dt);
+                if (_stunTimer <= 0f)
+                {
+                    _stunTimer = 0f;
+                    if (_stunStarsBadge != null) _stunStarsBadge.enabled = false;
+                }
+                return;
+            }
 
             // Daze stun removed in V16!
             _dazeTimer = 0f;
@@ -579,6 +646,7 @@ namespace Luo2.Gameplay
             if (ActiveTelegraph == TelegraphType.None)
             {
                 if (_alertBadge != null) _alertBadge.enabled = false;
+                if (_stunStarsBadge != null) _stunStarsBadge.enabled = false;
                 if (_chargeLaneIndicator != null) _chargeLaneIndicator.enabled = false;
                 return;
             }
@@ -783,7 +851,7 @@ namespace Luo2.Gameplay
         }
 
         public void ApplyLaunchAndHit(float damage, float poiseDmg, Vector2 launchVelocity,
-            bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true, float shieldDamage = 0f)
+            bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true, float shieldDamage = 0f, bool addsStunStack = false)
         {
             if (IsDead || _awakenedFleeing) return;
 
@@ -978,6 +1046,26 @@ namespace Luo2.Gameplay
                 }
             }
 
+            // V26 3-Hit Hammer Stun Accumulation (normal enemies only; NEVER stacks/refreshes while stunned!)
+            if (addsStunStack && !blockedByShield && Hp > 0f && !IsStunImmune && !IsStunned)
+            {
+                _stunHitStacks++;
+                _stunStackDecayTimer = 5.0f;
+                if (_stunHitStacks >= 3)
+                {
+                    _stunHitStacks = 0;
+                    _stunTimer = 2.6f;
+                    CancelWindup();
+                    _shieldChargeTimer = 0f;
+                    _counterArmorTimer = 0f;
+                    if (_rb != null) _rb.linearVelocity = Vector2.zero;
+                    if (_stunStarsBadge != null) _stunStarsBadge.enabled = true;
+                    anim?.PlayHurtPose(0.45f);
+                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 2.10f,
+                        Loc.Get("pop_stunned"), new Color(1f, 0.86f, 0.24f), 30, 0.85f);
+                }
+            }
+
             // Poise Daze/Stun removed in V16 (zero yellow halo, zero bell stun chime!)
 
             UpdateOverheadBars();
@@ -1051,6 +1139,9 @@ namespace Luo2.Gameplay
             CancelWindup();
 
             if (_hudRoot != null) _hudRoot.gameObject.SetActive(false);
+            if (_stunStarsBadge != null) _stunStarsBadge.enabled = false;
+            _stunTimer = 0f;
+            _stunHitStacks = 0;
             if (_dazeRing != null) _dazeRing.enabled = false;
             foreach (var n in _stuckNailVisuals)
                 if (n != null) Destroy(n);

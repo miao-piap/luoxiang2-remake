@@ -77,6 +77,7 @@ namespace Luo2.UI
             GameplayUiEvents.OnSetTutorialCard += SetTutorialCard;
             GameplayUiEvents.OnTriggerParryFreeze += TriggerInteractiveParryFreeze;
             GameplayUiEvents.OnScreenFadeTransition += StartScreenFadeTransition;
+            GameplayUiEvents.OnClearDialogue += HideDialogueInstant;
         }
 
         private void OnDestroy()
@@ -86,6 +87,15 @@ namespace Luo2.UI
             GameplayUiEvents.OnSetTutorialCard -= SetTutorialCard;
             GameplayUiEvents.OnTriggerParryFreeze -= TriggerInteractiveParryFreeze;
             GameplayUiEvents.OnScreenFadeTransition -= StartScreenFadeTransition;
+            GameplayUiEvents.OnClearDialogue -= HideDialogueInstant;
+        }
+
+        private void HideDialogueInstant()
+        {
+            ReleaseMandatoryLock();
+            if (dialogueRoot != null) dialogueRoot.SetActive(false);
+            if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(false);
+            _dialogueTimer = 0f;
         }
 
         public void StartScreenFadeTransition(float fadeOutSec, float fadeInSec, System.Action onMidpoint)

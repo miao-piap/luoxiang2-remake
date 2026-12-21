@@ -52,6 +52,10 @@ namespace Luo2.UI
         public Button potionHudButton;
         public GameObject dodgeSkillRoot;
         public Image dodgeCdOverlay;
+        public GameObject skillSlotRoot;
+        public Image skillCdOverlay;
+        public Text skillCdText;
+        public Button skillHudButton;
         public GameObject attackSkillRoot;
 
         [Header("Top-Center Boss Bar & Callout")]
@@ -84,6 +88,8 @@ namespace Luo2.UI
                 pauseButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchPause());
             if (potionHudButton != null)
                 potionHudButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchHealPotion());
+            if (skillHudButton != null)
+                skillHudButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchSkill());
 
             if (partyRowButtons != null)
             {
@@ -204,6 +210,21 @@ namespace Luo2.UI
                 dodgeSkillRoot.SetActive(party.AttackAndDodgeUnlocked);
             if (dodgeCdOverlay != null)
                 dodgeCdOverlay.fillAmount = Mathf.Clamp01(1f - dashFill);
+            bool showLuoSkill = party.LuoSkillUnlocked && party.ActiveHeroId == HeroId.Luo;
+            if (skillSlotRoot != null)
+                skillSlotRoot.SetActive(showLuoSkill);
+            if (showLuoSkill)
+            {
+                if (skillCdOverlay != null)
+                    skillCdOverlay.fillAmount = party.LuoSkillCooldownRatio;
+                if (skillCdText != null)
+                {
+                    bool cooling = party.LuoSkillCooldownRemaining > 0.05f;
+                    skillCdText.enabled = cooling;
+                    if (cooling)
+                        skillCdText.text = party.LuoSkillCooldownRemaining.ToString("F1");
+                }
+            }
             if (attackSkillRoot != null)
                 attackSkillRoot.SetActive(party.AttackAndDodgeUnlocked);
 

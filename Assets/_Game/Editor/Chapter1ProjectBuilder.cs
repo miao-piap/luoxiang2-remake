@@ -129,6 +129,7 @@ namespace Luo2.Editor
             feel.oilPuddleSprite = oilPuddleSpr;
             feel.bossRuneCircleSprite = bossRuneSpr;
             feel.rhythmAuraSprite = rhythmAuraSpr;
+            feel.luoSkillQuakeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_skill_quake.png");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);
@@ -221,67 +222,11 @@ namespace Luo2.Editor
             stage.breakables = crates;
             stage.streetHazards = new StreetHazard2D[0];
             stage.entranceGate = entranceGate;
+            stage.allowAutoBossSpawn = false;
             stage.bossTriggerX = 192.0f;
             stage.bossSpawnX = 204.0f;
-            stage.waveZones = new[]
-            {
-                // Zone 1-1: Dusk Street (0..74) — starts cleanly inside Hegang Village past the compound gate!
-                new WaveZoneSpec
-                {
-                    subStage = 1, triggerX = 14f, lockMinX = 4f, lockMaxX = 36f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 23.0f, worldY = -3.30f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 27.0f, worldY = -3.95f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 31.0f, worldY = -3.65f, subStage = 1 }
-                    }
-                },
-                new WaveZoneSpec
-                {
-                    subStage = 1, triggerX = 44f, lockMinX = 36f, lockMaxX = 66f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 52.0f, worldY = -3.55f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer, worldX = 56.0f, worldY = -3.25f, subStage = 1 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,  worldX = 60.0f, worldY = -4.35f, subStage = 1 }
-                    }
-                },
-                // Zone 1-2: Neon Night Market (74..148)
-                new WaveZoneSpec
-                {
-                    subStage = 2, triggerX = 84f, lockMinX = 76f, lockMaxX = 108f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 95.0f,  worldY = -3.30f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 98.5f,  worldY = -4.00f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 102.0f, worldY = -3.60f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 105.0f, worldY = -4.40f, subStage = 2 }
-                    }
-                },
-                new WaveZoneSpec
-                {
-                    subStage = 2, triggerX = 118f, lockMinX = 110f, lockMaxX = 142f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 128.0f, worldY = -3.35f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 132.5f, worldY = -4.25f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 136.0f, worldY = -3.25f, subStage = 2 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 139.0f, worldY = -3.90f, subStage = 2 }
-                    }
-                },
-                // Zone 1-3: Hegang Plaza Elite Wave (148..220)
-                new WaveZoneSpec
-                {
-                    subStage = 3, triggerX = 160f, lockMinX = 152f, lockMaxX = 184f,
-                    spawns = new[]
-                    {
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 170.0f, worldY = -3.30f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Delivery, worldX = 174.0f, worldY = -4.35f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Dancer,   worldX = 177.5f, worldY = -3.70f, subStage = 3 },
-                        new EnemySpawnPoint { enemyId = EnemyId.Guard,    worldX = 180.5f, worldY = -4.10f, subStage = 3 }
-                    }
-                }
-            };
+            // V26: Village interior starts completely empty (6 Grandpas + 4 Guards spawn right after Wu's CG cutscene!)
+            stage.waveZones = new WaveZoneSpec[0];
             stage.spawnTable = new EnemySpawnPoint[0];
 
             Font uiFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/HoyoUiFont.ttf");
@@ -371,7 +316,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "25.0.0";
+            PlayerSettings.bundleVersion = "26.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -640,6 +585,7 @@ namespace Luo2.Editor
                     anim.attackSprite = LoadSprite($"{hammerPrefix}_attack.png");
                     anim.attack2Sprite = LoadSprite($"{hammerPrefix}_attack2.png");
                     anim.hurtSprite = LoadSprite($"{hammerPrefix}_hurt.png");
+                    anim.skillSprite = LoadSprite($"{hammerPrefix}_skill.png");
                     anim.armedIdleSprite = null;
                     anim.armedRunFrames = null;
                     anim.armedAttackSprite = null;
@@ -843,6 +789,7 @@ namespace Luo2.Editor
             actor.bellShatterSprite = bellShatterSpr;
             actor.parryGlintSprite = parryGlintSpr;
             actor.attackAlertSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_attack_alert.png");
+            actor.stunStarsSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_stun_stars.png");
             actor.hellfireOrbSprite = hellfireOrbSpr;
             actor.additiveVfxMaterial = additiveVfxMat;
 

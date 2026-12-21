@@ -239,7 +239,22 @@ namespace Luo2.Core
             ["obj_chase_wu_t"] = ("OBJECTIVE · CATCH UP TO WU SHURUI", "当前目标 · 追上吴书睿"),
             ["obj_chase_wu_b"] = ("Pursue Wu Shurui down Hegang Village Street to find He Shangsheng's whereabouts.", "沿何岗村街道向右追击吴书睿，逼问何尚聖的下落。"),
             ["obj_defeat_wu_t"] = ("OBJECTIVE · DEFEAT WU SHURUI", "当前目标 · 击败吴书睿"),
-            ["obj_defeat_wu_b"] = ("Defeat Wu Shurui and make him reveal where He Shangsheng is.", "击败吴书睿，逼问何尚聖的下落。")
+            ["obj_defeat_wu_b"] = ("Defeat Wu Shurui and make him reveal where He Shangsheng is.", "击败吴书睿，逼问何尚聖的下落。"),
+
+            // V26 Ambush Skill Tutorial, Luo AoE Skill & 3-Hit Stun
+            ["dlg_ambush_luo"] = ("Six grandpas and four riot guards all rushing us at once... how are we supposed to fight this?!",
+                                  "这么多大爷和保安一块冲过来……这咋打啊！"),
+            ["dlg_ambush_xia"] = ("Dummy, use your skill! Press [E] for an AoE hammer slam—and landing 3 hammer attacks or skills stuns normal enemies!",
+                                  "笨啊，用技能啊！按 [E] 释放群伤重锤，而且普攻和技能连砸三下还能把普通敌人震晕！"),
+            ["obj_use_luo_skill_t"] = ("OBJECTIVE · USE LUO'S SKILL", "当前目标 · 释放罗想技能"),
+            ["obj_use_luo_skill_b"] = ("Press [E] as Luo Xiang to cast Earthshatter Slam! 3 hammer hits stun normal enemies.",
+                                       "操控罗想按 [E] 释放群伤技能【裂地重锤】！普攻或技能砸 3 下可震晕普通敌人。"),
+            ["obj_clear_ambush_t"] = ("OBJECTIVE · REPEL THE AMBUSH", "当前目标 · 击退围攻"),
+            ["obj_clear_ambush_b"] = ("Defeat the 6 grandpas and 4 riot-shield guards blocking the street.",
+                                      "击败拦路的 6 个保安大爷和 4 个持盾保安。"),
+            ["pop_stunned"] = ("STUNNED!", "眩晕!"),
+            ["pop_stun_immune"] = ("IMMUNE", "免疫"),
+            ["skill_luo_name"] = ("EARTHSHATTER", "裂地重锤")
         };
 
         public static string Get(string key)

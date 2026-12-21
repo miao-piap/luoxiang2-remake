@@ -29,6 +29,7 @@ namespace Luo2.UI
         public ActionPadButton weaponPad;
         public ActionPadButton ultPad;
         public ActionPadButton potionPad;
+        public ActionPadButton skillPad;
 
         public Image attackChargeRing;
         public Image swapHighlightRing;
@@ -36,6 +37,8 @@ namespace Luo2.UI
         public Image ultReadyRing;
         public Text ultLabelText;
         public Text potionLabelText;
+        public Image skillCdOverlay;
+        public Text skillLabelText;
 
         public Image swapPartnerIcon;
         public Sprite luoPortrait;
@@ -68,6 +71,8 @@ namespace Luo2.UI
                 ultPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchUltimate(); };
             if (potionPad != null)
                 potionPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchHealPotion(); };
+            if (skillPad != null)
+                skillPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchSkill(); };
         }
 
         public void RefreshVisibility()
@@ -124,6 +129,19 @@ namespace Luo2.UI
                 }
                 if (potionLabelText != null)
                     potionLabelText.text = $"{Loc.Get("hud_potion")} {party.PotionCount}";
+
+                bool showLuoSkill = party.LuoSkillUnlocked && party.ActiveHeroId == HeroId.Luo;
+                if (skillPad != null)
+                    skillPad.gameObject.SetActive(showLuoSkill);
+                if (showLuoSkill)
+                {
+                    if (skillCdOverlay != null)
+                        skillCdOverlay.fillAmount = party.LuoSkillCooldownRatio;
+                    if (skillLabelText != null)
+                        skillLabelText.text = party.LuoSkillCooldownRemaining > 0.05f
+                            ? party.LuoSkillCooldownRemaining.ToString("F1")
+                            : (Loc.IsZh ? "技能" : "SKILL");
+                }
             }
         }
 

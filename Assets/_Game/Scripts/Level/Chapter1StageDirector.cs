@@ -55,6 +55,7 @@ namespace Luo2.Gameplay
         public GameObject[] enemyPrefabs; // 0 Dancer, 1 Guard, 2 Delivery, 3 WuShuruiTieflingBoss, 4 GuardGrandpa
         public WaveZoneSpec[] waveZones;
         public EnemySpawnPoint[] spawnTable;
+        public bool allowAutoBossSpawn = false;
         public float bossTriggerX = 192.0f;
         public float bossSpawnX = 204.0f;
 
@@ -82,6 +83,10 @@ namespace Luo2.Gameplay
         public bool InExteriorGateZone { get; private set; }
         public bool IsStorySequenceActive { get; private set; }
         public bool PostGateWuIntroPlayed { get; private set; }
+        public bool PostGateAmbushActive { get; private set; }
+        public bool PostGateAmbushCleared { get; private set; }
+        public bool HasCastLuoSkillInAmbush { get; private set; }
+        public int PostGateAmbushEnemyCount => _spawnedEnemies.Count;
         public EnemyActor2D CutsceneWuPuppet => _cutsceneWuPuppet;
         public bool IsEntranceGateOpen => entranceGate == null || !entranceGate.IsLocked;
         public int TotalEnemiesRemaining => _spawnedEnemies.Count;
@@ -121,7 +126,10 @@ namespace Luo2.Gameplay
             GameplayUiEvents.OnDialogueDismissed -= HandleDialogueDismissed;
             CleanupPostGateStory();
             if (HeroPartyDirector.Instance != null)
+            {
                 HeroPartyDirector.Instance.OnPotionDrunk -= HandlePotionDrunk;
+                HeroPartyDirector.Instance.OnLuoSkillCast -= HandleLuoSkillCast;
+            }
         }
 
         private void HandleDialogueDismissed()
@@ -159,6 +167,14 @@ namespace Luo2.Gameplay
             if (party == null) return;
             party.OnPotionDrunk -= HandlePotionDrunk;
             party.OnPotionDrunk += HandlePotionDrunk;
+            party.OnLuoSkillCast -= HandleLuoSkillCast;
+            party.OnLuoSkillCast += HandleLuoSkillCast;
+        }
+
+        private void HandleLuoSkillCast()
+        {
+            if (PostGateAmbushActive)
+                HasCastLuoSkillInAmbush = true;
         }
 
         public void BeginNewGame()
@@ -187,6 +203,9 @@ namespace Luo2.Gameplay
             EnsurePotionSubscription();
             CleanupPostGateStory();
             PostGateWuIntroPlayed = false;
+            PostGateAmbushActive = false;
+            PostGateAmbushCleared = false;
+            HasCastLuoSkillInAmbush = false;
             if (_gateTutDialogueRoutine != null)
             {
                 StopCoroutine(_gateTutDialogueRoutine);
@@ -276,7 +295,9 @@ namespace Luo2.Gameplay
                 attackUnlocked = party != null && party.AttackAndDodgeUnlocked,
                 potionUnlocked = party != null && party.PotionUnlocked,
                 swapUnlocked = party != null && party.PartnerSwapUnlocked,
-                postGateWuIntroPlayed = PostGateWuIntroPlayed
+                luoSkillUnlocked = party != null && party.LuoSkillUnlocked,
+                postGateWuIntroPlayed = PostGateWuIntroPlayed,
+                postGateAmbushCleared = PostGateAmbushCleared
             };
         }
 
@@ -303,6 +324,9 @@ namespace Luo2.Gameplay
             EnsurePotionSubscription();
             CleanupPostGateStory();
             PostGateWuIntroPlayed = slot.postGateWuIntroPlayed || !slot.inExteriorGate;
+            PostGateAmbushActive = false;
+            HasCastLuoSkillInAmbush = false;
+            PostGateAmbushCleared = slot.postGateAmbushCleared || !slot.inExteriorGate;
 
             if (_gateTutDialogueRoutine != null)
             {
@@ -359,6 +383,9 @@ namespace Luo2.Gameplay
             ClearGroundZones();
             CleanupPostGateStory();
             PostGateWuIntroPlayed = true;
+            PostGateAmbushActive = false;
+            PostGateAmbushCleared = true;
+            HasCastLuoSkillInAmbush = false;
 
             float startX = CurrentSubStage == 1 ? 3.5f : (CurrentSubStage == 2 ? 75.0f : 150.0f);
             InExteriorGateZone = false;
@@ -382,6 +409,7 @@ namespace Luo2.Gameplay
                     party.UnlockCombatBasics();
                     party.UnlockPotion();
                     party.UnlockPartnerSwap();
+                    party.UnlockLuoSkill();
                 }
                 if (repositionHero)
                     party.RespawnAtCheckpoint(new Vector3(startX, StreetBounds.DefaultLaneY, 0f));
@@ -607,6 +635,19 @@ namespace Luo2.Gameplay
 
             if (_spawnedEnemies.Count == 0)
             {
+                if (PostGateAmbushActive)
+                {
+                    PostGateAmbushActive = false;
+                    PostGateAmbushCleared = true;
+                    _arenaLocked = false;
+                    _currentMinX = 0f;
+                    _unlockedMaxX = fullStageMaxX;
+                    ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_go_next"), new Color(0.45f, 0.96f, 0.65f));
+                    UpdateTutorialObjectiveCard();
+                    return;
+                }
+
                 if (_bossSpawnedThisStage)
                 {
                     IsChapterCleared = true;
@@ -678,7 +719,7 @@ namespace Luo2.Gameplay
                 }
             }
 
-            if (!_bossSpawnedThisStage && FindNextPendingWaveIndex() < 0 && hx >= bossTriggerX)
+            if (allowAutoBossSpawn && !_bossSpawnedThisStage && FindNextPendingWaveIndex() < 0 && hx >= bossTriggerX)
                 SpawnBossEncounter();
         }
 
@@ -704,12 +745,168 @@ namespace Luo2.Gameplay
                 if (InputIntentSource.Instance != null)
                     InputIntentSource.Instance.ControlsEnabled = false;
                 GameplayUiEvents.EmitTutorialCard(false, "", "");
-                GameplayUiEvents.EmitPlayStoryCutscene("post_gate_wu", OnPostGateWuCutsceneFinished);
+                GameplayUiEvents.EmitClearDialogue();
+                if (_postGateStoryRoutine != null) StopCoroutine(_postGateStoryRoutine);
+                _postGateStoryRoutine = StartCoroutine(RunPreCgWuWalkInRoutine());
             }
+        }
+
+        private IEnumerator RunPreCgWuWalkInRoutine()
+        {
+            var party = HeroPartyDirector.Instance;
+            var activeHero = party != null ? party.ActiveHero : null;
+            if (activeHero != null)
+            {
+                activeHero.TeleportTo(new Vector3(4.2f, StreetBounds.DefaultLaneY, 0f));
+                activeHero.anim?.SetFacing(1);
+            }
+            if (party != null)
+            {
+                _storyStandbyHero = party.ActiveHeroId == HeroId.Xia ? party.luoHero : party.xiaHero;
+                if (_storyStandbyHero != null)
+                {
+                    _storyStandbyHero.gameObject.SetActive(true);
+                    _storyStandbyHero.enabled = false;
+                    _storyStandbyHero.TeleportTo(new Vector3(2.7f, StreetBounds.DefaultLaneY + 0.22f, 0f));
+                    _storyStandbyHero.anim?.SetFacing(1);
+                }
+            }
+            cameraRig?.SnapToHero();
+
+            // Wait for screen fade-in to reveal both heroes standing inside the empty village street
+            float waitFade = 0f;
+            while (waitFade < 0.34f)
+            {
+                waitFade += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            // Spawn Wu Shurui live puppet and walk him in from the right before the anime CG begins
+            _cutsceneWuPuppet = SpawnSingleEnemy(EnemyId.WuShuruiTieflingBoss, 15.8f, StreetBounds.DefaultLaneY);
+            if (_cutsceneWuPuppet != null)
+            {
+                _spawnedEnemies.Remove(_cutsceneWuPuppet);
+                _cutsceneWuPuppet.SetCutscenePuppet(true);
+                _cutsceneWuPuppet.anim?.SetFacing(-1);
+
+                const float targetX = 10.6f;
+                const float walkSpeed = 6.2f;
+                while (_cutsceneWuPuppet != null && _cutsceneWuPuppet.transform.position.x > targetX)
+                {
+                    float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
+                    Vector3 p = _cutsceneWuPuppet.transform.position;
+                    p.x = Mathf.Max(targetX, p.x - walkSpeed * dt);
+                    _cutsceneWuPuppet.transform.position = p;
+                    _cutsceneWuPuppet.anim?.TickLocomotion(-walkSpeed, walkSpeed, grounded: true, dt: dt);
+                    yield return null;
+                }
+                float pauseT = 0f;
+                while (pauseT < 0.26f)
+                {
+                    float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
+                    pauseT += dt;
+                    _cutsceneWuPuppet?.anim?.TickLocomotion(0f, walkSpeed, grounded: true, dt: dt);
+                    yield return null;
+                }
+            }
+
+            _postGateStoryRoutine = null;
+            GameplayUiEvents.EmitPlayStoryCutscene("post_gate_wu", OnPostGateWuCutsceneFinished);
         }
 
         private void OnPostGateWuCutsceneFinished()
         {
+            if (_cutsceneWuPuppet != null)
+            {
+                Destroy(_cutsceneWuPuppet.gameObject);
+                _cutsceneWuPuppet = null;
+            }
+            if (_storyStandbyHero != null)
+            {
+                _storyStandbyHero.enabled = true;
+                var active = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
+                if (_storyStandbyHero != active)
+                    _storyStandbyHero.gameObject.SetActive(false);
+                _storyStandbyHero = null;
+            }
+
+            if (!PostGateAmbushCleared && !PostGateAmbushActive)
+            {
+                IsStorySequenceActive = true;
+                if (_postGateStoryRoutine != null) StopCoroutine(_postGateStoryRoutine);
+                _postGateStoryRoutine = StartCoroutine(StartPostGateAmbushRoutine());
+                return;
+            }
+
+            IsStorySequenceActive = false;
+            var feel = GameFeelDirector.Instance;
+            if (InputIntentSource.Instance != null && (feel == null || !feel.IsPaused))
+                InputIntentSource.Instance.ControlsEnabled = true;
+            UpdateTutorialObjectiveCard();
+        }
+
+        private IEnumerator StartPostGateAmbushRoutine()
+        {
+            var party = HeroPartyDirector.Instance;
+            party?.EnsureHeroActiveForTutorial(HeroId.Luo);
+            var luo = party != null ? party.ActiveHero : null;
+            if (luo != null)
+            {
+                luo.TeleportTo(new Vector3(4.2f, StreetBounds.DefaultLaneY, 0f));
+                luo.anim?.SetFacing(1);
+            }
+            cameraRig?.SnapToHero();
+
+            _arenaLocked = true;
+            _currentMinX = 0f;
+            _unlockedMaxX = 22.0f;
+            ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+
+            // Spawn 6 GuardGrandpa + 4 Riot-Shield Guard confronting Luo Xiang on-screen (x in [9.8..17.3])
+            (float x, float y)[] grandpaSpots =
+            {
+                (9.8f, -3.28f), (10.6f, -3.95f), (10.1f, -4.58f),
+                (12.2f, -3.38f), (12.9f, -4.08f), (12.4f, -4.64f)
+            };
+            foreach (var sp in grandpaSpots)
+            {
+                var e = SpawnSingleEnemy(EnemyId.GuardGrandpa, sp.x, sp.y);
+                e?.anim?.SetFacing(-1);
+            }
+
+            (float x, float y)[] guardSpots =
+            {
+                (14.6f, -3.30f), (15.5f, -3.92f), (16.4f, -4.56f), (17.3f, -3.65f)
+            };
+            foreach (var sp in guardSpots)
+            {
+                var e = SpawnSingleEnemy(EnemyId.Guard, sp.x, sp.y);
+                e?.anim?.SetFacing(-1);
+            }
+
+            PostGateAmbushActive = true;
+            HasCastLuoSkillInAmbush = false;
+
+            float waitReveal = 0f;
+            while (waitReveal < 0.22f)
+            {
+                waitReveal += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            _waitingDialogueDismiss = true;
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_ambush_luo"), 6.0f, isMandatory: true);
+            while (_waitingDialogueDismiss)
+                yield return null;
+
+            party?.UnlockLuoSkill();
+
+            _waitingDialogueDismiss = true;
+            GameplayUiEvents.EmitDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_ambush_xia"), 6.0f, isMandatory: true);
+            while (_waitingDialogueDismiss)
+                yield return null;
+
+            _postGateStoryRoutine = null;
             IsStorySequenceActive = false;
             var feel = GameFeelDirector.Instance;
             if (InputIntentSource.Instance != null && (feel == null || !feel.IsPaused))
@@ -773,7 +970,14 @@ namespace Luo2.Gameplay
 
             if (!InExteriorGateZone)
             {
-                if (IsBossActive)
+                if (PostGateAmbushActive)
+                {
+                    if (!HasCastLuoSkillInAmbush)
+                        GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_use_luo_skill_t"), Loc.Get("obj_use_luo_skill_b"));
+                    else
+                        GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_clear_ambush_t"), Loc.Get("obj_clear_ambush_b"));
+                }
+                else if (IsBossActive)
                     GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_defeat_wu_t"), Loc.Get("obj_defeat_wu_b"));
                 else if (PostGateWuIntroPlayed)
                     GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_chase_wu_t"), Loc.Get("obj_chase_wu_b"));

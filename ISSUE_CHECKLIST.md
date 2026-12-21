@@ -155,3 +155,11 @@
 
 - [x] ~~**1. 新绘 3 张 16:9 怒之铁拳 4 手绘厚涂动漫分镜 CG**~~ — `cg_07_wu_taunt.png`（提夫林拦路挑衅）、`cg_08_wu_confront.png`（认出吴书睿、罗想怒指对峙、推眼镜红杖发光）、`cg_09_wu_flee_taunt.png`（转身回头约战挑衅），统一导入为 `1920×1080` PNG 且零文字/零水印。
 - [x] ~~**2. 复用并泛化 `OpeningCutsceneView` 动漫剧场播放器**~~ — 新增 `GameplayUiEvents.OnPlayStoryCutscene` 事件桥、扩展 `CutsceneSpeaker`（`Tiefling` / `WuShurui` 配吴书睿头像）与 `PostGateWuBeats`（5 拍镜头推拉、震屏、打字机、`[跳过剧情 >>]`），进场自动清空门前残留旧台词与横幅，播完无缝恢复操作与 HUD 并弹出 **`当前目标 · 追上吴书睿`**（`17 PASS, 0 FAIL`，目检 [v25_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV25/v25_01_anime_cg_wu_taunt.png)～[v25_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV25/v25_04_after_cg_chase_objective.png)）。
+
+
+### V26（2026-12-21）：空村街地图、CG前吴书睿入场演出、10敌围攻技能教程、罗想[E]裂地重锤群伤与3击眩晕
+- [x] ~~**1. 清空何岗村内部所有预置敌人与波次**~~ — `Chapter1ProjectBuilder.cs` 设为 `stage.waveZones = new WaveZoneSpec[0]`、`stage.allowAutoBossSpawn = false`，进门后街道保持完全干净空旷（`waveZones=0 autoBoss=False`）。
+- [x] ~~**2. CG 剧场前加入吴书睿实机走入演出并清空门前旧对白**~~ — `RunPreCgWuWalkInRoutine()` 先用 `GameplayUiEvents.EmitClearDialogue()` 清除门前残留对白，展示夏威松与罗想双人站位，再驱动吴书睿木偶从右侧（`x=15.8 -> 10.6`）步入对峙，随后无缝切入全屏动漫 CG 剧场 `cg_07..09`（目检 [v26_01](file:///D:/luoxiang2-remake/Logs/VerifyShotsV26/v26_01_pre_cg_wu_walkin.png)、[v26_02](file:///D:/luoxiang2-remake/Logs/VerifyShotsV26/v26_02_wu_cg_cutscene.png)）。
+- [x] ~~**3. CG 结束后生成 6 个保安大爷 + 4 个持盾保安并触发强制技能教程**~~ — `StartPostGateAmbushRoutine()` 自动切换罗想为当前角色，同屏生成 6 名 `GuardGrandpa`（围攻版 `MaxHp=135`，大门教学大爷仍维持 `70`）与 4 名 `Guard`，播放 2 句强制对白（罗想困惑 → 解锁技能 → 夏威松引导按 `[E]` 群伤与 3 击眩晕），击退后解锁街道并恢复 **`当前目标 · 追上吴书睿`**（目检 [v26_03](file:///D:/luoxiang2-remake/Logs/VerifyShotsV26/v26_03_ambush_10_enemies_skill_tut.png)）。
+- [x] ~~**4. 定制绘制罗想 `[E]` 群伤技能【裂地重锤】与米哈游风 HUD/触屏按钮**~~ — 生成并精修透明通道去白洞动作帧 `luohammer_skill.png`、地裂冲击波 `vfx_luo_skill_quake.png`、技能图标 `hoyo_icon_skill_luo.png`；接入 5.5s CD、`4.9u` 半径 `68` 伤害 + `60` 破盾伤害、桌面端右下角 `[E]` 徽章（Dock 扩宽至 `404×114`）及触屏 `Pad_Skill`（目检 [v26_04](file:///D:/luoxiang2-remake/Logs/VerifyShotsV26/v26_04_luo_skill_quake_aoe.png)）。
+- [x] ~~**5. 锤击 3 下眩晕机制（不可叠加刷新 + 精英/Boss 免疫）**~~ — 罗想重锤普攻与 `[E]` 技能均累计眩晕层数，满 3 下触发 `2.6s` 眩晕与头顶星星 `vfx_stun_stars.png`；眩晕期间不叠加不刷新，`EnemyActor2D.Awake()` 预加载 `_spec` 确保精英/Boss/免疫怪（如吴书睿）同帧亦 100% 免疫，并顺带修复 `HeroController2D.ClampBounds()` 贴边清零速度消除 0.08u 插值越界（实测 `22 PASS, 0 FAIL`，目检 [v26_05](file:///D:/luoxiang2-remake/Logs/VerifyShotsV26/v26_05_3hit_stun_stars.png)）。
