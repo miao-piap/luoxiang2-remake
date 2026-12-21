@@ -6,7 +6,56 @@ namespace Luo2.Core
     public enum HeroId
     {
         Luo = 0,
-        Xia = 1
+        Xia = 1,
+        Zhuo = 2
+    }
+
+    public enum CharacterFormId
+    {
+        None = 0,
+        LuoClassic = 1,
+        XiaClassic = 2,
+        XiaWind = 3,
+        ZhuoNinja = 4
+    }
+
+    public static class CharacterFormMeta
+    {
+        public static HeroId GetBaseHero(CharacterFormId form)
+        {
+            switch (form)
+            {
+                case CharacterFormId.LuoClassic: return HeroId.Luo;
+                case CharacterFormId.XiaClassic:
+                case CharacterFormId.XiaWind: return HeroId.Xia;
+                case CharacterFormId.ZhuoNinja: return HeroId.Zhuo;
+                default: return HeroId.Xia;
+            }
+        }
+
+        public static string GetFormNameKey(CharacterFormId form)
+        {
+            switch (form)
+            {
+                case CharacterFormId.LuoClassic: return "form_luo_classic";
+                case CharacterFormId.XiaClassic: return "form_xia_classic";
+                case CharacterFormId.XiaWind: return "form_xia_wind";
+                case CharacterFormId.ZhuoNinja: return "form_zhuo_ninja";
+                default: return "team_empty";
+            }
+        }
+
+        public static string GetFormDescKey(CharacterFormId form)
+        {
+            switch (form)
+            {
+                case CharacterFormId.LuoClassic: return "form_desc_luo_classic";
+                case CharacterFormId.XiaClassic: return "form_desc_xia_classic";
+                case CharacterFormId.XiaWind: return "form_desc_xia_wind";
+                case CharacterFormId.ZhuoNinja: return "form_desc_zhuo_ninja";
+                default: return "";
+            }
+        }
     }
 
     public enum WeaponId

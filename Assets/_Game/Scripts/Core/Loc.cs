@@ -289,7 +289,52 @@ namespace Luo2.Core
             ["shop_btn_not_enough"] = ("NEED 100 CRYSTALS", "魔晶不足"),
             ["call_shop_alt_hint"] = ("100 CRYSTALS READY · PRESS [Alt] & CLICK SHOP", "魔晶已满 100 · 按 [Alt] 露出鼠标点击左上角商城"),
             ["call_xia_wind_unlocked"] = ("UNLOCKED [XIA · WIND]! PRESS [E] AS XIA", "已解锁【夏威松 · 风】！切至夏威松按 [E] 释放疾风旋涡"),
-            ["skill_xia_wind_name"] = ("GALE VORTEX", "疾风旋涡")
+            ["skill_xia_wind_name"] = ("GALE VORTEX", "疾风旋涡"),
+
+            // V28 Zhuo Jiabin, 3-Slot Team Setup, Forms, Wind Amp & Bleed
+            ["hero_zhuo"] = ("ZHUO JIABIN", "卓佳滨"),
+            ["form_luo_classic"] = ("Luo Xiang · Classic", "罗想 · 经典"),
+            ["form_xia_classic"] = ("Xia Weisong · Classic", "夏威松 · 经典"),
+            ["form_xia_wind"] = ("Xia Weisong · Wind", "夏威松 · 风"),
+            ["form_zhuo_ninja"] = ("Zhuo Jiabin · Ninja", "卓佳滨 · 忍者"),
+            ["form_desc_luo_classic"] = ("Heavy Octagon Hammer · [E] Earthshatter AoE, 3 hits stun normal foes.",
+                                         "八角重锤 · [E] 裂地重锤群伤，普攻与技能连砸 3 下可震晕普通敌人。"),
+            ["form_desc_xia_classic"] = ("Bare-Fist Brawler · Quick close-range combo strikes.",
+                                         "赤手空拳 · 快速近战连击拳法。"),
+            ["form_desc_xia_wind"] = ("Ranged Wind Magic · [E] Gale Vortex pulls foes; ALL hits grant +25% team dmg amp.",
+                                      "远程风魔法普攻 · [E] 聚怪旋涡；所有风系伤害附加全队 +25% 增伤。"),
+            ["form_desc_zhuo_ninja"] = ("3rd hit throws Kunai · [E] Shuriken, recast blinks with path + AoE dmg; ALL hits Bleed.",
+                                        "第 3 段普攻甩苦无 · [E] 飞镖二段瞬移沿途+范围伤害；所有伤害附加流血（不可叠加）。"),
+            ["dlg_zhuo_join_1"] = ("Hold on! Don't attack—I'm here to help you guys!",
+                                   "等一下，别动手！我是来帮你们的！"),
+            ["dlg_zhuo_join_2"] = ("Wait, you're Zhuo Jiabin—another one of He Shangsheng's lackeys?",
+                                   "等等，你是卓佳滨……你不是何尚聖的手下吗？"),
+            ["dlg_zhuo_join_3"] = ("He treats me like dirt every single day. I'm done with him—let me fight alongside you.",
+                                   "他对我也太差了，天天拿我当出气筒。我受够了，让我跟着你们一起干掉他吧。"),
+            ["dlg_zhuo_join_4"] = ("I'm still skeptical, but having an extra fighter helps. Fine—welcome aboard.",
+                                   "虽然还有点疑虑，但多一个人总归是好的。行，那就先信你一次。"),
+            ["hud_team"] = ("TEAM", "配队"),
+            ["team_title"] = ("PARTY SETUP", "配队"),
+            ["team_subtitle"] = ("3 Slots · Same Character Can Only Deploy Once", "3 个上阵位置 · 同名角色只能上阵一个"),
+            ["team_slot_lbl"] = ("SLOT {0}", "位置 {0}"),
+            ["team_empty"] = ("EMPTY", "空位"),
+            ["team_deployed"] = ("DEPLOYED", "已上阵"),
+            ["team_locked"] = ("LOCKED", "未解锁"),
+            ["team_click_assign"] = ("Select a form below to deploy", "点击下方角色形态上阵"),
+            ["team_remove"] = ("REMOVE", "下阵"),
+            ["team_err_same_name"] = ("Same character can only deploy once! Replace the current form first.",
+                                      "同名角色只能上阵一个！请先替换或下阵该角色的当前形态。"),
+            ["team_err_last_hero"] = ("At least 1 character must stay deployed.",
+                                      "队伍中至少需要保留 1 名上阵角色。"),
+            ["obj_team_setup_t"] = ("OBJECTIVE · PARTY SETUP", "当前目标 · 调整配队"),
+            ["obj_team_setup_b"] = ("Press [Alt] and click [Team] at top-left. Replace Xia Classic with [Xia · Wind] and deploy [Zhuo · Ninja].",
+                                    "按 [Alt] 露出鼠标点击左上角【配队】，将夏威松经典替换为【夏威松 · 风】，并将【卓佳滨 · 忍者】上阵。"),
+            ["call_zhuo_joined"] = ("ZHUO JIABIN JOINED · PRESS [Alt] & OPEN [TEAM]", "卓佳滨加入队伍 · 按 [Alt] 点击左上角【配队】"),
+            ["call_team_ready"] = ("TEAM READY · [1/2/3] OR [Tab] TO SWAP", "配队完成 · 按 [1/2/3] 或 [Tab] 随时切人"),
+            ["pop_wind_amp"] = ("WIND +25%", "风蚀增伤"),
+            ["pop_bleed"] = ("BLEED", "流血"),
+            ["skill_zhuo_name"] = ("SHURIKEN BLINK", "忍镖瞬影"),
+            ["skill_zhuo_recast"] = ("BLINK!", "瞬移!")
         };
 
         public static string Get(string key)
@@ -315,6 +360,8 @@ namespace Luo2.Core
         {
             if (id == HeroId.Luo)
                 return Get(traitActive ? "hero_luo_rage" : "hero_luo");
+            if (id == HeroId.Zhuo)
+                return Get("hero_zhuo");
             return Get(traitActive ? "hero_xia_over" : "hero_xia");
         }
     }

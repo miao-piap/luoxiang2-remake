@@ -45,6 +45,8 @@ namespace Luo2.Editor
             Sprite luoPort = Load("Assets/_Game/Art/UI/portrait_luo.png");
             Sprite luoRagePort = Load("Assets/_Game/Art/UI/portrait_luo_rage.png");
             Sprite xiaPort = Load("Assets/_Game/Art/UI/portrait_xia.png");
+            Sprite xiaWindPort = Load("Assets/_Game/Art/UI/portrait_xia_wind.png");
+            Sprite zhuoPort = Load("Assets/_Game/Art/UI/portrait_zhuo.png");
             Sprite wuPort = Load("Assets/_Game/Art/UI/portrait_wushurui.png");
             Sprite tricksterPort = Load("Assets/_Game/Art/UI/portrait_trickster.png");
             Sprite guardPort = Load("Assets/_Game/Art/UI/portrait_guard.png");
@@ -74,8 +76,14 @@ namespace Luo2.Editor
             Sprite iconAttack = Load(HoyoDir + "hoyo_icon_attack.png");
             Sprite iconSkillLuo = Load(HoyoDir + "hoyo_icon_skill_luo.png");
             Sprite iconSkillXiaWind = Load(HoyoDir + "hoyo_icon_skill_xia_wind.png");
+            Sprite iconSkillZhuo = Load(HoyoDir + "hoyo_icon_skill_zhuo.png");
             Sprite iconShop = Load(HoyoDir + "hoyo_icon_shop.png");
+            Sprite iconTeam = Load(HoyoDir + "hoyo_icon_team.png");
             Sprite iconCrystal = Load("Assets/_Game/Art/Props/prop_magic_crystal.png");
+            Sprite tachieLuoClassic = Load("Assets/_Game/Art/Tachie/tachie_luo_classic.png");
+            Sprite tachieXiaClassic = Load("Assets/_Game/Art/Tachie/tachie_xia_classic.png");
+            Sprite tachieXiaWind = Load("Assets/_Game/Art/Tachie/tachie_xia_wind.png");
+            Sprite tachieZhuoNinja = Load("Assets/_Game/Art/Tachie/tachie_zhuo_ninja.png");
 
             var canvasGo = new GameObject("AdaptiveGameCanvas");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -114,6 +122,8 @@ namespace Luo2.Editor
             hud.luoPortrait = luoPort;
             hud.luoRagePortrait = luoRagePort;
             hud.xiaPortrait = xiaPort;
+            hud.xiaWindPortrait = xiaWindPort != null ? xiaWindPort : xiaPort;
+            hud.zhuoPortrait = zhuoPort != null ? zhuoPort : xiaPort;
 
             // --- 1A. Top-Left Menu Medallion + Zone Ribbon ---
             var menuBtnRt = CreateRect("BtnMenuPause", hudGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -14f), new Vector2(54f, 54f));
@@ -152,8 +162,31 @@ namespace Luo2.Editor
             hud.shopTutorialPulseRing = shopPulseImg;
             shopBtnRt.gameObject.SetActive(false);
 
+            // V28 Top-Left Team Setup Medallion (next to Shop!)
+            var teamBtnRt = CreateRect("BtnTeam", hudGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(152f, -14f), new Vector2(54f, 54f));
+            teamBtnRt.pivot = new Vector2(0f, 1f);
+            var teamBg = teamBtnRt.gameObject.AddComponent<Image>();
+            teamBg.sprite = circleRing;
+            teamBg.color = AstralCyan;
+            teamBg.raycastTarget = true;
+            var teamBtn = teamBtnRt.gameObject.AddComponent<Button>();
+            teamBtn.targetGraphic = teamBg;
+            AddIcon(teamBtnRt, "TeamGlyph", iconTeam != null ? iconTeam : starDiamond, new Vector2(30f, 30f), Vector2.zero, Color.white);
+            var teamPulseRt = CreateRect("TeamPulseRing", teamBtnRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(68f, 68f));
+            teamPulseRt.pivot = new Vector2(0.5f, 0.5f);
+            var teamPulseImg = teamPulseRt.gameObject.AddComponent<Image>();
+            teamPulseImg.sprite = ringSpr;
+            teamPulseImg.color = ChampagneGold;
+            teamPulseImg.raycastTarget = false;
+            teamPulseImg.enabled = false;
+            CreateKeycap(teamBtnRt, keycapPill, displayFont, "配队", new Vector2(0.5f, 0f), new Vector2(0f, -4f), new Vector2(46f, 20f));
+            hud.teamButtonRoot = teamBtnRt.gameObject;
+            hud.teamButton = teamBtn;
+            hud.teamTutorialPulseRing = teamPulseImg;
+            teamBtnRt.gameObject.SetActive(false);
+
             var cryPill = CreateImageRect("CrystalCounterPill", hudGo, keycapPill, new Color(0.08f, 0.11f, 0.19f, 0.90f),
-                new Vector2(0f, 1f), new Vector2(152f, -22f), new Vector2(124f, 38f), sliced: true);
+                new Vector2(0f, 1f), new Vector2(220f, -22f), new Vector2(124f, 38f), sliced: true);
             cryPill.pivot = new Vector2(0f, 1f);
             AddIcon(cryPill, "CrystalIcon", iconCrystal, new Vector2(24f, 24f), new Vector2(-38f, 0f), Color.white);
             hud.crystalCountText = CreateGoldDisplayText("CrystalCount", cryPill, displayFont, 20, TextAnchor.MiddleRight,
@@ -243,24 +276,25 @@ namespace Luo2.Editor
             hud.dashChargeImgs[0] = CreateFillBar("DashPip_0", dashTrack, barFill, AstralCyan, 202f, 4f);
             dashTrack.gameObject.SetActive(false);
 
-            // --- 1E. Right-Center Genshin Vertical Party Roster (Row 0 = Xia, Row 1 = Luo) ---
-            var partyRoot = CreateRect("PartyRosterRoot", hudGo, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 118f), new Vector2(252f, 166f));
+            // --- 1E. Right-Center Genshin Vertical Party Roster (3 dynamic slots) ---
+            var partyRoot = CreateRect("PartyRosterRoot", hudGo, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 88f), new Vector2(252f, 256f));
             partyRoot.pivot = new Vector2(1f, 0.5f);
             hud.partyListRoot = partyRoot.gameObject;
-            hud.partyRowButtons = new Button[2];
-            hud.partyPortraits = new Image[2];
-            hud.partyRingBorders = new Image[2];
-            hud.partyActiveMarkers = new GameObject[2];
-            hud.partyNameTexts = new Text[2];
-            hud.partyHpFillImgs = new Image[2];
-            hud.partySwapCdOverlays = new Image[2];
-            hud.partyTabKeyBadges = new GameObject[2];
+            hud.partyRowRoots = new GameObject[3];
+            hud.partyRowButtons = new Button[3];
+            hud.partyPortraits = new Image[3];
+            hud.partyRingBorders = new Image[3];
+            hud.partyActiveMarkers = new GameObject[3];
+            hud.partyNameTexts = new Text[3];
+            hud.partyHpFillImgs = new Image[3];
+            hud.partySwapCdOverlays = new Image[3];
+            hud.partyTabKeyBadges = new GameObject[3];
 
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 3; i++)
             {
-                float rowY = i == 0 ? 0f : -88f;
-                Sprite initPort = i == 0 ? xiaPort : luoPort;
-                string initName = Loc.HeroName(i == 0 ? HeroId.Xia : HeroId.Luo);
+                float rowY = -i * 84f;
+                Sprite initPort = i == 0 ? xiaPort : (i == 1 ? luoPort : zhuoPort);
+                string initName = Loc.HeroName(i == 0 ? HeroId.Xia : (i == 1 ? HeroId.Luo : HeroId.Zhuo));
 
                 var rowRt = CreateImageRect($"PartyRow_{i}", partyRoot, gradRight, Color.white,
                     new Vector2(1f, 1f), new Vector2(0f, rowY), new Vector2(246f, 68f), sliced: false);
@@ -269,6 +303,7 @@ namespace Luo2.Editor
                 var rowBtn = rowRt.gameObject.AddComponent<Button>();
                 rowBtn.transition = Selectable.Transition.None;
                 rowBtn.targetGraphic = rowRt.GetComponent<Image>();
+                hud.partyRowRoots[i] = rowRt.gameObject;
                 hud.partyRowButtons[i] = rowBtn;
 
                 var markerGo = CreateImageRect("ActiveMarker", rowRt, starDiamond, ChampagneGold,
@@ -307,8 +342,9 @@ namespace Luo2.Editor
                 outerRing.pivot = new Vector2(0.5f, 0.5f);
                 hud.partyRingBorders[i] = outerRing.GetComponent<Image>();
 
-                var tabBadge = CreateKeycap(rowRt, keycapPill, displayFont, "Tab", new Vector2(1f, 0f), new Vector2(-38f, 6f), new Vector2(44f, 19f));
+                var tabBadge = CreateKeycap(rowRt, keycapPill, displayFont, $"{i + 1}", new Vector2(1f, 0f), new Vector2(-38f, 6f), new Vector2(30f, 19f));
                 hud.partyTabKeyBadges[i] = tabBadge.gameObject;
+                if (i == 2) rowRt.gameObject.SetActive(false);
             }
             partyRoot.gameObject.SetActive(false);
 
@@ -336,7 +372,15 @@ namespace Luo2.Editor
             hud.skillHudButton = skillBtn;
             hud.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
             hud.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : hud.luoSkillIcon;
+            hud.zhuoSkillIcon = iconSkillZhuo != null ? iconSkillZhuo : hud.luoSkillIcon;
             hud.skillIconImg = AddIcon(skillMed, "SkillIcon", hud.luoSkillIcon, new Vector2(46f, 46f), Vector2.zero, Color.white);
+            var recastRt = CreateRect("SkillRecastGlowRing", skillMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 88f));
+            recastRt.pivot = new Vector2(0.5f, 0.5f);
+            hud.skillRecastGlowRing = recastRt.gameObject.AddComponent<Image>();
+            hud.skillRecastGlowRing.sprite = ringSpr;
+            hud.skillRecastGlowRing.color = new Color(1f, 0.34f, 0.38f, 0.95f);
+            hud.skillRecastGlowRing.raycastTarget = false;
+            hud.skillRecastGlowRing.enabled = false;
             var sCdRt = CreateRect("SkillCdOverlay", skillMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
             sCdRt.pivot = new Vector2(0.5f, 0.5f);
             hud.skillCdOverlay = sCdRt.gameObject.AddComponent<Image>();
@@ -403,6 +447,7 @@ namespace Luo2.Editor
             dlgView.luoPortrait = luoPort;
             dlgView.luoRagePortrait = luoRagePort;
             dlgView.xiaPortrait = xiaPort;
+            dlgView.zhuoPortrait = zhuoPort != null ? zhuoPort : xiaPort;
             dlgView.wuShuruiPortrait = wuPort;
             dlgView.tricksterPortrait = tricksterPort;
             dlgView.guardPortrait = guardPort;
@@ -619,6 +664,7 @@ namespace Luo2.Editor
                 new Vector2(-246f, 392f), 122f, new Color(0.18f, 0.14f, 0.09f, 0.88f), ChampagneGold, out touchCtrl.skillLabelText);
             touchCtrl.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
             touchCtrl.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : touchCtrl.luoSkillIcon;
+            touchCtrl.zhuoSkillIcon = iconSkillZhuo != null ? iconSkillZhuo : touchCtrl.luoSkillIcon;
             var tSkillIconTf = touchCtrl.skillPad.transform.Find("Icon");
             if (tSkillIconTf != null)
                 touchCtrl.skillIconImg = tSkillIconTf.GetComponent<Image>();
@@ -821,14 +867,14 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(220f, 48f), out flow.saveSlotsBackBtnText);
             savBackdrop.gameObject.SetActive(false);
 
-            // --- 4D-2. V27 Frosted Glass Shop Modal ---
+            // --- 4D-2. V28 Frosted Glass Shop Modal (showcasing full-body gacha tachie!) ---
             var shopBackdrop = CreateModalBackdrop("ShopOverlay", canvasGo.transform, new Color(0.03f, 0.04f, 0.08f, 0.68f));
             flow.shopPanel = shopBackdrop.gameObject;
             var shopBox = CreateImageRect("ShopBox", shopBackdrop, panelGlass, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 480f), sliced: true);
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(920f, 560f), sliced: true);
             shopBox.pivot = new Vector2(0.5f, 0.5f);
 
-            AddIcon(shopBox, "ShopTitleStar", starDiamond, new Vector2(22f, 22f), new Vector2(-382f, 196f), ChampagneGold);
+            AddIcon(shopBox, "ShopTitleStar", starDiamond, new Vector2(22f, 22f), new Vector2(-412f, 236f), ChampagneGold);
             flow.shopTitleText = CreateGoldDisplayText("ShopTitle", shopBox, displayFont, 34, TextAnchor.MiddleLeft,
                 new Vector2(0f, 1f), new Vector2(68f, -22f), new Vector2(360f, 46f));
             flow.shopTitleText.rectTransform.pivot = new Vector2(0f, 1f);
@@ -844,34 +890,190 @@ namespace Luo2.Editor
             flow.shopCrystalBalanceText.text = "0";
 
             flow.shopCloseButton = CreateCloseButton("BtnShopClose", shopBox, circleRing, iconClose, new Vector2(-42f, -44f));
-            CreateSolidRect("ShopRule", shopBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(776f, 1.5f));
+            CreateSolidRect("ShopRule", shopBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(836f, 1.5f));
 
             var itemCard = CreateImageRect("ShopCard_XiaWind", shopBox, panelCard, Color.white,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(776f, 148f), sliced: true);
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(836f, 276f), sliced: true);
             itemCard.pivot = new Vector2(0.5f, 0.5f);
 
-            var itemMed = CreateImageRect("WindMedallion", itemCard, circleRing, new Color(0.32f, 0.94f, 0.76f, 1f),
-                new Vector2(0f, 0.5f), new Vector2(68f, 0f), new Vector2(82f, 82f), sliced: false);
-            itemMed.pivot = new Vector2(0.5f, 0.5f);
-            AddIcon(itemMed, "WindCrest", iconSkillXiaWind != null ? iconSkillXiaWind : starDiamond, new Vector2(54f, 54f), Vector2.zero, Color.white);
+            var shopTachieBg = CreateSolidRect("ShopTachieFrame", itemCard, new Color(0.04f, 0.06f, 0.11f, 0.98f),
+                new Vector2(0f, 0.5f), new Vector2(114f, 0f), new Vector2(186f, 246f));
+            var shopTachieRt = CreateImageRect("ShopTachieImg", shopTachieBg, tachieXiaWind, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 240f), sliced: false);
+            shopTachieRt.pivot = new Vector2(0.5f, 0.5f);
+            shopTachieRt.GetComponent<Image>().preserveAspect = true;
 
-            flow.shopItemNameText = CreateGoldDisplayText("ItemXiaWindName", itemCard, displayFont, 28, TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.5f), new Vector2(130f, 26f), new Vector2(400f, 38f));
+            flow.shopItemNameText = CreateGoldDisplayText("ItemXiaWindName", itemCard, displayFont, 32, TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.5f), new Vector2(236f, 54f), new Vector2(360f, 44f));
             flow.shopItemNameText.rectTransform.pivot = new Vector2(0f, 0.5f);
             flow.shopItemNameText.text = "夏威松 · 风";
 
-            flow.shopItemDescText = CreateIvoryText("ItemXiaWindDesc", itemCard, uiFont, 19, TextAnchor.UpperLeft,
-                new Vector2(0f, 0.5f), new Vector2(130f, -2f), new Vector2(418f, 56f));
+            flow.shopItemDescText = CreateIvoryText("ItemXiaWindDesc", itemCard, uiFont, 20, TextAnchor.UpperLeft,
+                new Vector2(0f, 0.5f), new Vector2(236f, 18f), new Vector2(364f, 92f));
             flow.shopItemDescText.rectTransform.pivot = new Vector2(0f, 1f);
-            flow.shopItemDescText.lineSpacing = 1.28f;
-            flow.shopItemDescText.text = "风元素魔法 · 解锁夏威松【疾风旋涡】[E] 群伤聚怪技与风压普攻。";
+            flow.shopItemDescText.lineSpacing = 1.32f;
+            flow.shopItemDescText.text = "远程风魔法普攻 · [E] 聚怪旋涡；所有风系伤害附加全队 +25% 增伤。";
 
             flow.shopBuyButton = CreateIvoryPillButton("BtnBuyXiaWind", itemCard, btnIvory, displayFont, "100 魔晶 购买", 20,
-                new Vector2(1f, 0.5f), new Vector2(-116f, 0f), new Vector2(190f, 50f), out flow.shopBuyBtnText);
+                new Vector2(1f, 0.5f), new Vector2(-118f, -12f), new Vector2(194f, 52f), out flow.shopBuyBtnText);
 
             flow.shopBackButton = CreateSlatePillButton("BtnShopBack", shopBox, btnSlate, displayFont, "返回", 22, IvoryText,
                 new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(220f, 48f), out flow.shopBackBtnText);
             shopBackdrop.gameObject.SetActive(false);
+
+            // --- 4D-3. V28 Frosted Glass Party Setup (配队) Modal — 3 Slots & 4 Full-Body Tachies! ---
+            flow.formTachieSprites = new Sprite[]
+            {
+                null,
+                tachieLuoClassic,
+                tachieXiaClassic,
+                tachieXiaWind,
+                tachieZhuoNinja
+            };
+            var teamBackdrop = CreateModalBackdrop("TeamOverlay", canvasGo.transform, new Color(0.03f, 0.04f, 0.08f, 0.72f));
+            flow.teamPanel = teamBackdrop.gameObject;
+            var teamBox = CreateImageRect("TeamBox", teamBackdrop, panelGlass, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300f, 792f), sliced: true);
+            teamBox.pivot = new Vector2(0.5f, 0.5f);
+
+            AddIcon(teamBox, "TeamTitleStar", starDiamond, new Vector2(22f, 22f), new Vector2(-602f, 354f), ChampagneGold);
+            flow.teamTitleText = CreateGoldDisplayText("TeamTitle", teamBox, displayFont, 34, TextAnchor.MiddleLeft,
+                new Vector2(0f, 1f), new Vector2(68f, -20f), new Vector2(240f, 46f));
+            flow.teamTitleText.rectTransform.pivot = new Vector2(0f, 1f);
+            flow.teamTitleText.text = "配队";
+            flow.teamSubtitleText = CreatePlainText("TeamSubtitle", teamBox, uiFont, 19, TextAnchor.MiddleLeft, MutedLightText,
+                new Vector2(0f, 1f), new Vector2(212f, -28f), new Vector2(560f, 32f));
+            flow.teamSubtitleText.rectTransform.pivot = new Vector2(0f, 1f);
+            flow.teamSubtitleText.text = "3 个上阵位置 · 同名角色只能上阵一个";
+            flow.teamCloseButton = CreateCloseButton("BtnTeamClose", teamBox, circleRing, iconClose, new Vector2(-42f, -42f));
+            CreateSolidRect("TeamRule", teamBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -76f), new Vector2(1212f, 1.5f));
+
+            flow.teamErrorText = CreatePlainText("TeamErrorText", teamBox, displayFont, 20, TextAnchor.MiddleCenter, CoralDangerText,
+                new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(960f, 30f));
+            flow.teamErrorText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            flow.teamErrorText.text = "";
+
+            // Top Row: 3 Deployed Slots
+            flow.teamSlotTachies = new Image[3];
+            flow.teamSlotBorders = new Image[3];
+            flow.teamSlotHeaderTexts = new Text[3];
+            flow.teamSlotNameTexts = new Text[3];
+            flow.teamSlotSelectButtons = new Button[3];
+            flow.teamSlotRemoveButtons = new Button[3];
+            flow.teamSlotRemoveTexts = new Text[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float sx = (i - 1) * 408f;
+                var slotCard = CreateImageRect($"TeamSlot_{i}", teamBox, panelCard, Color.white,
+                    new Vector2(0.5f, 0.5f), new Vector2(sx, 158f), new Vector2(382f, 224f), sliced: true);
+                slotCard.pivot = new Vector2(0.5f, 0.5f);
+                var sImg = slotCard.GetComponent<Image>();
+                sImg.raycastTarget = true;
+                var sBtn = slotCard.gameObject.AddComponent<Button>();
+                sBtn.targetGraphic = sImg;
+                flow.teamSlotBorders[i] = sImg;
+                flow.teamSlotSelectButtons[i] = sBtn;
+
+                var tacFrame = CreateSolidRect("SlotTachieBg", slotCard, new Color(0.03f, 0.05f, 0.09f, 0.96f),
+                    new Vector2(0f, 0.5f), new Vector2(88f, 0f), new Vector2(148f, 196f));
+                var tacImgRt = CreateImageRect("SlotTachie", tacFrame, null, Color.white,
+                    new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(144f, 192f), sliced: false);
+                tacImgRt.pivot = new Vector2(0.5f, 0.5f);
+                var tacImg = tacImgRt.GetComponent<Image>();
+                tacImg.preserveAspect = true;
+                flow.teamSlotTachies[i] = tacImg;
+
+                flow.teamSlotHeaderTexts[i] = CreatePlainText("SlotHeader", slotCard, displayFont, 17, TextAnchor.MiddleLeft, ChampagneGold,
+                    new Vector2(0f, 1f), new Vector2(178f, -26f), new Vector2(180f, 26f));
+                flow.teamSlotHeaderTexts[i].rectTransform.pivot = new Vector2(0f, 1f);
+                flow.teamSlotHeaderTexts[i].text = $"位置 {i + 1}";
+
+                flow.teamSlotNameTexts[i] = CreateGoldDisplayText("SlotName", slotCard, displayFont, 24, TextAnchor.MiddleLeft,
+                    new Vector2(0f, 0.5f), new Vector2(178f, 18f), new Vector2(190f, 38f));
+                flow.teamSlotNameTexts[i].rectTransform.pivot = new Vector2(0f, 0.5f);
+
+                flow.teamSlotRemoveButtons[i] = CreateSlatePillButton($"BtnSlotRemove_{i}", slotCard, btnSlate, displayFont, "下阵", 18, CoralDangerText,
+                    new Vector2(0f, 0f), new Vector2(246f, 44f), new Vector2(124f, 38f), out flow.teamSlotRemoveTexts[i]);
+            }
+
+            CreateSolidRect("TeamMidRule", teamBox, SoftGoldLine, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(1212f, 1.5f));
+
+            // Bottom Row: 4 Selectable Character Forms (ALL regenerated splash-art tachies!)
+            flow.teamFormTachies = new Image[4];
+            flow.teamFormBorders = new Image[4];
+            flow.teamFormNameTexts = new Text[4];
+            flow.teamFormDescTexts = new Text[4];
+            flow.teamFormStatusTexts = new Text[4];
+            flow.teamFormButtons = new Button[4];
+            Sprite[] formTachies4 = { tachieLuoClassic, tachieXiaClassic, tachieXiaWind, tachieZhuoNinja };
+            for (int i = 0; i < 4; i++)
+            {
+                float fx = -456f + i * 304f;
+                var fCard = CreateImageRect($"TeamFormCard_{i}", teamBox, panelCard, Color.white,
+                    new Vector2(0.5f, 0.5f), new Vector2(fx, -156f), new Vector2(284f, 326f), sliced: true);
+                fCard.pivot = new Vector2(0.5f, 0.5f);
+                var fImg = fCard.GetComponent<Image>();
+                fImg.raycastTarget = true;
+                var fBtn = fCard.gameObject.AddComponent<Button>();
+                fBtn.targetGraphic = fImg;
+                flow.teamFormBorders[i] = fImg;
+                flow.teamFormButtons[i] = fBtn;
+
+                var ftBg = CreateSolidRect("FormTachieBg", fCard, new Color(0.03f, 0.05f, 0.09f, 0.96f),
+                    new Vector2(0.5f, 1f), new Vector2(0f, -86f), new Vector2(256f, 152f));
+                var ftRt = CreateImageRect("FormTachie", ftBg, formTachies4[i], Color.white,
+                    new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(252f, 148f), sliced: false);
+                ftRt.pivot = new Vector2(0.5f, 0.5f);
+                var ftImg = ftRt.GetComponent<Image>();
+                ftImg.preserveAspect = true;
+                flow.teamFormTachies[i] = ftImg;
+
+                flow.teamFormNameTexts[i] = CreateGoldDisplayText("FormName", fCard, displayFont, 21, TextAnchor.MiddleCenter,
+                    new Vector2(0.5f, 0f), new Vector2(0f, 142f), new Vector2(260f, 28f));
+                flow.teamFormNameTexts[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+                flow.teamFormDescTexts[i] = CreateIvoryText("FormDesc", fCard, uiFont, 13, TextAnchor.UpperCenter,
+                    new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(266f, 68f));
+                flow.teamFormDescTexts[i].rectTransform.pivot = new Vector2(0.5f, 1f);
+                flow.teamFormDescTexts[i].lineSpacing = 1.15f;
+
+                flow.teamFormStatusTexts[i] = CreatePlainText("FormStatus", fCard, displayFont, 15, TextAnchor.MiddleCenter, ChampagneGold,
+                    new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(248f, 24f));
+                flow.teamFormStatusTexts[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            }
+
+            flow.teamBackButton = CreateSlatePillButton("BtnTeamBack", teamBox, btnSlate, displayFont, "返回", 22, IvoryText,
+                new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(220f, 44f), out flow.teamBackBtnText);
+            teamBackdrop.gameObject.SetActive(false);
+
+            // --- 4G. Dedicated Test Build Cheat Drawer (compiled/stripped out in Release!) ---
+            var testGo = CreateRect("TestCheatRoot", safeGo.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -14f), new Vector2(240f, 420f));
+            testGo.pivot = new Vector2(1f, 1f);
+            var testView = testGo.gameObject.AddComponent<TestCheatPanelView>();
+            testView.testRoot = testGo.gameObject;
+            testView.toggleButton = CreateSlatePillButton("BtnTestToggle", testGo, btnSlate, displayFont, "测试工具 [F1]", 17, ChampagneGold,
+                new Vector2(1f, 1f), new Vector2(-84f, -20f), new Vector2(168f, 38f), out testView.toggleBtnText);
+            var tDrawer = CreateImageRect("TestCheatDrawer", testGo, panelGlass, Color.white,
+                new Vector2(1f, 1f), new Vector2(0f, -46f), new Vector2(236f, 368f), sliced: true);
+            tDrawer.pivot = new Vector2(1f, 1f);
+            tDrawer.GetComponent<Image>().raycastTarget = true;
+            testView.drawerRoot = tDrawer.gameObject;
+            testView.jumpPostGateBtn = CreateSlatePillButton("BtnJumpPostGate", tDrawer, btnSlate, displayFont, "跳至进入大门后", 17, AstralCyan,
+                new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(204f, 38f), out _);
+            testView.jumpShopBtn = CreateSlatePillButton("BtnJumpShop", tDrawer, btnSlate, displayFont, "跳至商城魔晶", 17, IvoryText,
+                new Vector2(0.5f, 1f), new Vector2(0f, -82f), new Vector2(204f, 38f), out _);
+            testView.jumpZhuoTeamBtn = CreateSlatePillButton("BtnJumpZhuo", tDrawer, btnSlate, displayFont, "跳至卓佳滨配队", 17, ChampagneGold,
+                new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(204f, 38f), out _);
+            testView.addCrystalsBtn = CreateSlatePillButton("BtnAddCry", tDrawer, btnSlate, displayFont, "+500 魔晶", 17, IvoryText,
+                new Vector2(0.5f, 1f), new Vector2(0f, -178f), new Vector2(204f, 38f), out _);
+            testView.killAllBtn = CreateSlatePillButton("BtnKillAll", tDrawer, btnSlate, displayFont, "一键清场", 17, CoralDangerText,
+                new Vector2(0.5f, 1f), new Vector2(0f, -226f), new Vector2(204f, 38f), out _);
+            testView.healGodBtn = CreateSlatePillButton("BtnHealGod", tDrawer, btnSlate, displayFont, "满血/无敌:关", 17, EmeraldHp,
+                new Vector2(0.5f, 1f), new Vector2(0f, -274f), new Vector2(204f, 38f), out testView.healGodBtnText);
+            testView.resetCdBtn = CreateSlatePillButton("BtnResetCd", tDrawer, btnSlate, displayFont, "刷新冷却", 17, IvoryText,
+                new Vector2(0.5f, 1f), new Vector2(0f, -322f), new Vector2(204f, 38f), out _);
+            tDrawer.gameObject.SetActive(false);
+            flow.testCheatPanel = testView;
 
             // --- 4E. Defeat Overlay ---
             var defeatPnl = CreateModalBackdrop("DefeatOverlay", canvasGo.transform, new Color(0.06f, 0.03f, 0.05f, 0.70f));

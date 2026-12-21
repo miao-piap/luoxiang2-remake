@@ -28,6 +28,8 @@ namespace Luo2.Gameplay
         public Sprite parryGlintSprite;
         public Sprite attackAlertSprite;
         public Sprite stunStarsSprite;
+        public Sprite bleedDropSprite;
+        public Sprite windDebuffSprite;
         public Sprite nailStuckSprite;
         public Sprite hellfireOrbSprite;
         public Material additiveVfxMaterial;
@@ -44,6 +46,11 @@ namespace Luo2.Gameplay
                                     || ((_spec ?? CombatCatalog.GetEnemy(enemyId)) is EnemySpec sp && (sp.IsMiniBoss || sp.IsElite || sp.IsStunImmune));
         public int StunHitStacks => _stunHitStacks;
         public float StunRemaining => _stunTimer;
+        public bool HasWindAmpDebuff => _windAmpTimer > 0f;
+        public float WindAmpRemaining => _windAmpTimer;
+        public const float WindAmpMultiplier = 1.25f;
+        public bool IsBleeding => _bleedTimer > 0f;
+        public float BleedRemaining => _bleedTimer;
         public bool IsPinned => _pinTimer > 0f;
         public bool IsAirborne => Altitude > 0.14f;
         public bool IsMiniBoss => _spec != null && _spec.IsMiniBoss;
@@ -107,6 +114,10 @@ namespace Luo2.Gameplay
         private float _stunTimer;
         private int _stunHitStacks;
         private float _stunStackDecayTimer;
+        private float _windAmpTimer;
+        private float _bleedTimer;
+        private float _bleedTickTimer;
+        private float _bleedTickDamage = 12f;
         private bool _awakenedFleeing;
         private float _fleeTimer;
         private int _fleeDir = 1;
@@ -119,6 +130,8 @@ namespace Luo2.Gameplay
         private SpriteRenderer _telegraphRing;
         private SpriteRenderer _alertBadge;
         private SpriteRenderer _stunStarsBadge;
+        private SpriteRenderer _windDebuffBadge;
+        private SpriteRenderer _bleedBadge;
         private SpriteRenderer _chargeLaneIndicator;
         private SpriteRenderer _dazeRing;
         private SpriteRenderer _bellBadgeRenderer;
@@ -197,6 +210,8 @@ namespace Luo2.Gameplay
                 if (_hudRoot != null) _hudRoot.gameObject.SetActive(false);
                 if (_alertBadge != null) _alertBadge.enabled = false;
                 if (_stunStarsBadge != null) _stunStarsBadge.enabled = false;
+                if (_windDebuffBadge != null) _windDebuffBadge.enabled = false;
+                if (_bleedBadge != null) _bleedBadge.enabled = false;
                 if (_chargeLaneIndicator != null) _chargeLaneIndicator.enabled = false;
             }
             else if (_col != null)
@@ -287,6 +302,29 @@ namespace Luo2.Gameplay
                 _stunStarsBadge.enabled = false;
             }
 
+            if (windDebuffSprite != null)
+            {
+                var wbGo = new GameObject("WindDebuffBadge");
+                wbGo.transform.SetParent(transform, false);
+                wbGo.transform.localPosition = new Vector3(-0.34f, IsMiniBoss ? 2.52f : 2.34f, 0f);
+                wbGo.transform.localScale = Vector3.one * 0.34f;
+                _windDebuffBadge = wbGo.AddComponent<SpriteRenderer>();
+                _windDebuffBadge.sprite = windDebuffSprite;
+                _windDebuffBadge.sortingOrder = SortingOrder.TelegraphBadges + 4;
+                _windDebuffBadge.enabled = false;
+            }
+            if (bleedDropSprite != null)
+            {
+                var bdGo = new GameObject("BleedBadge");
+                bdGo.transform.SetParent(transform, false);
+                bdGo.transform.localPosition = new Vector3(0.34f, IsMiniBoss ? 2.52f : 2.34f, 0f);
+                bdGo.transform.localScale = Vector3.one * 0.32f;
+                _bleedBadge = bdGo.AddComponent<SpriteRenderer>();
+                _bleedBadge.sprite = bleedDropSprite;
+                _bleedBadge.sortingOrder = SortingOrder.TelegraphBadges + 4;
+                _bleedBadge.enabled = false;
+            }
+
             // DazeHalo removed in V16 (legacy poise daze cancelled!)
         }
 
@@ -326,6 +364,34 @@ namespace Luo2.Gameplay
             }
 
             if (IsDead || IsCutscenePuppet) return;
+
+            // V28 Tick Wind Vulnerability (+25% team-wide dmg) & Non-Stacking Bleed DoT
+            if (_windAmpTimer > 0f)
+            {
+                _windAmpTimer = Mathf.Max(0f, _windAmpTimer - dt);
+                if (_windDebuffBadge != null) _windDebuffBadge.enabled = _windAmpTimer > 0f;
+            }
+            if (_bleedTimer > 0f)
+            {
+                _bleedTimer = Mathf.Max(0f, _bleedTimer - dt);
+                _bleedTickTimer -= dt;
+                if (_bleedBadge != null) _bleedBadge.enabled = _bleedTimer > 0f;
+                if (_bleedTickTimer <= 0f)
+                {
+                    _bleedTickTimer = 1.0f;
+                    float tickDmg = _bleedTickDamage * (HasWindAmpDebuff ? WindAmpMultiplier : 1f);
+                    int roundedTick = Mathf.Max(1, Mathf.RoundToInt(tickDmg));
+                    TakeRawDamageOnly(roundedTick, 0f);
+                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.92f,
+                        $"-{roundedTick}", new Color(0.96f, 0.24f, 0.30f), 22, 0.55f);
+                    if (Hp <= 0f)
+                    {
+                        BreakTranceAndDefeat(1);
+                        return;
+                    }
+                    UpdateOverheadBars();
+                }
+            }
 
             if (IsPacifiedNpc)
             {
@@ -647,6 +713,8 @@ namespace Luo2.Gameplay
             {
                 if (_alertBadge != null) _alertBadge.enabled = false;
                 if (_stunStarsBadge != null) _stunStarsBadge.enabled = false;
+                if (_windDebuffBadge != null) _windDebuffBadge.enabled = false;
+                if (_bleedBadge != null) _bleedBadge.enabled = false;
                 if (_chargeLaneIndicator != null) _chargeLaneIndicator.enabled = false;
                 return;
             }
@@ -850,8 +918,47 @@ namespace Luo2.Gameplay
                 breaksShield, pinBriefly ? 1.15f : 0f, startBowling: false, canDetonateNails: !pinBriefly);
         }
 
+        public void ApplyWindAmpDebuff(float duration = 6.0f)
+        {
+            if (IsDead || IsCutscenePuppet) return;
+            bool wasActive = HasWindAmpDebuff;
+            _windAmpTimer = Mathf.Max(_windAmpTimer, duration);
+            if (_windDebuffBadge != null) _windDebuffBadge.enabled = true;
+            if (!wasActive)
+            {
+                GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 2.18f,
+                    Loc.Get("pop_wind_amp"), new Color(0.32f, 0.96f, 0.80f), 22, 0.72f);
+            }
+        }
+
+        public void ApplyBleed(float duration = 4.0f, float tickDamage = 12f)
+        {
+            if (IsDead || IsCutscenePuppet) return;
+            // Strictly NON-STACKING: ignore if already bleeding!
+            if (IsBleeding) return;
+            _bleedTimer = duration;
+            _bleedTickTimer = 1.0f;
+            _bleedTickDamage = tickDamage;
+            if (_bleedBadge != null) _bleedBadge.enabled = true;
+            GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 2.18f,
+                Loc.Get("pop_bleed"), new Color(0.96f, 0.24f, 0.32f), 22, 0.72f);
+        }
+
+        public void PullToward(Vector3 targetPos, float pullFraction = 0.55f)
+        {
+            if (IsDead || IsCutscenePuppet || IsMiniBoss) return;
+            float clampedX = Mathf.Lerp(transform.position.x, targetPos.x, Mathf.Clamp01(pullFraction));
+            float clampedY = Mathf.Lerp(transform.position.y, targetPos.y, Mathf.Clamp01(pullFraction * 0.65f));
+            clampedX = Mathf.Clamp(clampedX, 0.9f, StreetBounds.WorldLength - 0.9f);
+            clampedY = Mathf.Clamp(clampedY, StreetBounds.LaneMinY, StreetBounds.LaneMaxY);
+            _groundY = clampedY;
+            transform.position = new Vector3(clampedX, clampedY, 0f);
+            if (_rb != null) _rb.position = new Vector2(clampedX, clampedY);
+        }
+
         public void ApplyLaunchAndHit(float damage, float poiseDmg, Vector2 launchVelocity,
-            bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true, float shieldDamage = 0f, bool addsStunStack = false)
+            bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true,
+            float shieldDamage = 0f, bool addsStunStack = false, bool applyWindAmp = false, bool applyBleed = false)
         {
             if (IsDead || _awakenedFleeing) return;
 
@@ -913,6 +1020,9 @@ namespace Luo2.Gameplay
 
             if (IsDazed) damage *= 1.35f;
             if (IsAirborne) damage *= 1.15f; // Air-juggle bonus!
+            // V28 Team-Wide Wind Vulnerability (+25% damage from ALL allies!)
+            if (HasWindAmpDebuff && !blockedByShield)
+                damage *= WindAmpMultiplier;
 
             // Natural RPG variance (±6%) + Crit roll (8% base, 18% when dazed or shield-breaker -> 1.45x). Round ONCE!
             bool isCrit = false;
@@ -1046,6 +1156,13 @@ namespace Luo2.Gameplay
                 }
             }
 
+            // V28 Apply Wind Amp / Non-Stacking Bleed after hit connects
+            if (!blockedByShield && Hp > 0f)
+            {
+                if (applyWindAmp) ApplyWindAmpDebuff(6.0f);
+                if (applyBleed) ApplyBleed(4.0f, 12f);
+            }
+
             // V26 3-Hit Hammer Stun Accumulation (normal enemies only; NEVER stacks/refreshes while stunned!)
             if (addsStunStack && !blockedByShield && Hp > 0f && !IsStunImmune && !IsStunned)
             {
@@ -1140,6 +1257,10 @@ namespace Luo2.Gameplay
 
             if (_hudRoot != null) _hudRoot.gameObject.SetActive(false);
             if (_stunStarsBadge != null) _stunStarsBadge.enabled = false;
+            if (_windDebuffBadge != null) _windDebuffBadge.enabled = false;
+            if (_bleedBadge != null) _bleedBadge.enabled = false;
+            _windAmpTimer = 0f;
+            _bleedTimer = 0f;
             _stunTimer = 0f;
             _stunHitStacks = 0;
             if (_dazeRing != null) _dazeRing.enabled = false;

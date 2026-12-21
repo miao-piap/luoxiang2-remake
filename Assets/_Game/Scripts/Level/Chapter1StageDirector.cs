@@ -50,7 +50,9 @@ namespace Luo2.Gameplay
         PickupCrystals = 2,
         RevealMouseAndOpenShop = 3,
         BuyXiaWind = 4,
-        Completed = 5
+        ZhuoJoinStory = 5,
+        OpenTeamAndConfigure = 6,
+        Completed = 7
     }
 
     public sealed class Chapter1StageDirector : MonoBehaviour
@@ -129,6 +131,7 @@ namespace Luo2.Gameplay
         private Coroutine _postGateStoryRoutine;
         private EnemyActor2D _cutsceneWuPuppet;
         private HeroController2D _storyStandbyHero;
+        private bool _zhuoJoinStoryPlayed;
         private bool _waitingDialogueDismiss;
 
         private void Awake()
@@ -224,6 +227,7 @@ namespace Luo2.Gameplay
             PostGateAmbushActive = false;
             PostGateAmbushCleared = false;
             HasCastLuoSkillInAmbush = false;
+            _zhuoJoinStoryPlayed = false;
             PostAmbushPhase = PostAmbushTutorialPhase.None;
             if (_gateTutDialogueRoutine != null)
             {
@@ -310,6 +314,11 @@ namespace Luo2.Gameplay
                 heroY = hero != null ? hero.transform.position.y : StreetBounds.DefaultLaneY,
                 luoHp = party != null ? party.LuoHp : 220f,
                 xiaHp = party != null ? party.XiaHp : 180f,
+                zhuoHp = party != null ? party.ZhuoHp : 190f,
+                partySlot0 = party != null ? (int)party.PartySlots[0] : (int)CharacterFormId.XiaClassic,
+                partySlot1 = party != null ? (int)party.PartySlots[1] : (int)CharacterFormId.LuoClassic,
+                partySlot2 = party != null ? (int)party.PartySlots[2] : 0,
+                activeSlotIndex = party != null ? party.ActiveSlotIndex : 0,
                 potionCount = party != null ? party.PotionCount : 3,
                 attackUnlocked = party != null && party.AttackAndDodgeUnlocked,
                 potionUnlocked = party != null && party.PotionUnlocked,
@@ -320,6 +329,9 @@ namespace Luo2.Gameplay
                 magicCrystals = party != null ? party.MagicCrystals : 0,
                 shopUnlocked = party != null && party.ShopUnlocked,
                 xiaWindUnlocked = party != null && party.XiaWindUnlocked,
+                teamUnlocked = party != null && party.TeamUnlocked,
+                zhuoUnlocked = party != null && party.ZhuoUnlocked,
+                zhuoStoryDone = _zhuoJoinStoryPlayed,
                 postAmbushTutorialDone = PostAmbushPhase == PostAmbushTutorialPhase.Completed
             };
         }
@@ -351,9 +363,11 @@ namespace Luo2.Gameplay
             PostGateAmbushActive = false;
             HasCastLuoSkillInAmbush = false;
             PostGateAmbushCleared = slot.postGateAmbushCleared || !slot.inExteriorGate;
+            _zhuoJoinStoryPlayed = slot.zhuoStoryDone || slot.postAmbushTutorialDone;
             PostAmbushPhase = slot.postAmbushTutorialDone
                 ? PostAmbushTutorialPhase.Completed
-                : (slot.shopUnlocked ? PostAmbushTutorialPhase.RevealMouseAndOpenShop : PostAmbushTutorialPhase.None);
+                : (slot.teamUnlocked ? PostAmbushTutorialPhase.OpenTeamAndConfigure
+                    : (slot.shopUnlocked ? PostAmbushTutorialPhase.RevealMouseAndOpenShop : PostAmbushTutorialPhase.None));
 
             if (_gateTutDialogueRoutine != null)
             {
@@ -477,6 +491,7 @@ namespace Luo2.Gameplay
             {
                 party.luoHero?.ConfigureBounds(minX + 0.9f, maxX - 0.9f, streetFloorY);
                 party.xiaHero?.ConfigureBounds(minX + 0.9f, maxX - 0.9f, streetFloorY);
+                party.zhuoHero?.ConfigureBounds(minX + 0.9f, maxX - 0.9f, streetFloorY);
             }
             cameraRig?.SetStageBounds(minX, camMaxXOverride > -9000f ? camMaxXOverride : maxX);
         }
@@ -1010,6 +1025,193 @@ namespace Luo2.Gameplay
             }
         }
 
+        public void NotifyShopClosed()
+        {
+            var party = HeroPartyDirector.Instance;
+            if (party != null && party.XiaWindUnlocked && !_zhuoJoinStoryPlayed && !InExteriorGateZone)
+            {
+                _zhuoJoinStoryPlayed = true;
+                if (_postGateStoryRoutine != null) StopCoroutine(_postGateStoryRoutine);
+                _postGateStoryRoutine = StartCoroutine(StartZhuoJoinStoryRoutine());
+            }
+        }
+
+        private IEnumerator StartZhuoJoinStoryRoutine()
+        {
+            IsStorySequenceActive = true;
+            PostAmbushPhase = PostAmbushTutorialPhase.ZhuoJoinStory;
+            if (InputIntentSource.Instance != null)
+                InputIntentSource.Instance.ControlsEnabled = false;
+            GameplayUiEvents.EmitTutorialCard(false, "", "");
+
+            var party = HeroPartyDirector.Instance;
+            var activeHero = party != null ? party.ActiveHero : null;
+            float baseX = activeHero != null ? Mathf.Clamp(activeHero.transform.position.x, 2.5f, 10.5f) : 4.2f;
+            if (activeHero != null)
+            {
+                activeHero.TeleportTo(new Vector3(baseX, StreetBounds.DefaultLaneY, 0f));
+                activeHero.anim?.SetFacing(1);
+            }
+            cameraRig?.SnapToHero();
+
+            // Temporarily bring Zhuo puppet in from the right!
+            HeroController2D zhuoPuppet = party != null ? party.zhuoHero : null;
+            if (zhuoPuppet != null && zhuoPuppet != activeHero)
+            {
+                zhuoPuppet.gameObject.SetActive(true);
+                zhuoPuppet.enabled = false;
+                float startX = baseX + 10.2f;
+                float targetX = baseX + 4.4f;
+                zhuoPuppet.TeleportTo(new Vector3(startX, StreetBounds.DefaultLaneY, 0f));
+                zhuoPuppet.anim?.SetFacing(-1);
+
+                const float walkSpeed = 7.4f;
+                while (zhuoPuppet.transform.position.x > targetX)
+                {
+                    float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
+                    Vector3 p = zhuoPuppet.transform.position;
+                    p.x = Mathf.Max(targetX, p.x - walkSpeed * dt);
+                    zhuoPuppet.transform.position = p;
+                    zhuoPuppet.anim?.TickLocomotion(-walkSpeed, walkSpeed, grounded: true, dt: dt);
+                    yield return null;
+                }
+                float pauseT = 0f;
+                while (pauseT < 0.20f)
+                {
+                    float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
+                    pauseT += dt;
+                    zhuoPuppet.anim?.TickLocomotion(0f, walkSpeed, grounded: true, dt: dt);
+                    yield return null;
+                }
+            }
+
+            (HeroId hero, string key)[] lines =
+            {
+                (HeroId.Zhuo, "dlg_zhuo_join_1"),
+                (HeroId.Xia,  "dlg_zhuo_join_2"),
+                (HeroId.Zhuo, "dlg_zhuo_join_3"),
+                (HeroId.Luo,  "dlg_zhuo_join_4")
+            };
+            foreach (var ln in lines)
+            {
+                _waitingDialogueDismiss = true;
+                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true);
+                while (_waitingDialogueDismiss)
+                    yield return null;
+            }
+
+            // Hide Zhuo puppet until player deploys him in Team Setup!
+            if (zhuoPuppet != null && zhuoPuppet != activeHero)
+            {
+                zhuoPuppet.enabled = true;
+                zhuoPuppet.gameObject.SetActive(false);
+            }
+
+            party?.UnlockZhuoAndTeam();
+            PostAmbushPhase = PostAmbushTutorialPhase.OpenTeamAndConfigure;
+            _postGateStoryRoutine = null;
+            IsStorySequenceActive = false;
+            var feel = GameFeelDirector.Instance;
+            if (InputIntentSource.Instance != null && (feel == null || !feel.IsPaused))
+                InputIntentSource.Instance.ControlsEnabled = true;
+
+            party?.NotifyCallout(Loc.Get("call_zhuo_joined"), new Color(0.95f, 0.86f, 0.44f));
+            UpdateTutorialObjectiveCard();
+        }
+
+        public void NotifyTeamModalClosed()
+        {
+            var party = HeroPartyDirector.Instance;
+            if (PostAmbushPhase == PostAmbushTutorialPhase.OpenTeamAndConfigure
+                && party != null && party.HasTeamTutorialGoalMet)
+            {
+                PostAmbushPhase = PostAmbushTutorialPhase.Completed;
+                party.NotifyCallout(Loc.Get("call_team_ready"), new Color(0.45f, 0.96f, 0.72f));
+                UpdateTutorialObjectiveCard();
+            }
+        }
+
+        // --- V28 Test Build Debug Jump Helpers ---
+        public void DebugJumpToPostGate()
+        {
+            IsChapterCleared = false;
+            IsPlaying = true;
+            CleanupPostGateStory();
+            ClearSpawnedEnemies();
+            ClearGroundZones();
+            LootDrop2D.ClearAll();
+            IsGateTutorialActive = false;
+            GateGuardTriggered = true;
+            TutorialPhase = GateTutorialPhase.Completed;
+            entranceGate?.UnlockAndOpen(silent: true);
+            InExteriorGateZone = false;
+            CurrentSubStage = 1;
+            _arenaLocked = false;
+            _currentMinX = 0f;
+            _unlockedMaxX = fullStageMaxX;
+            ApplyArenaBounds(0f, fullStageMaxX);
+            var party = HeroPartyDirector.Instance;
+            if (party != null)
+            {
+                party.UnlockCombatBasics();
+                party.UnlockPotion();
+                party.UnlockPartnerSwap();
+                party.UnlockLuoSkill();
+                party.FullHealAllHeroes();
+                party.EnsureHeroActiveForTutorial(HeroId.Luo);
+                party.ActiveHero?.TeleportTo(new Vector3(4.2f, StreetBounds.DefaultLaneY, 0f));
+                party.ActiveHero?.anim?.SetFacing(1);
+            }
+            PostGateWuIntroPlayed = true;
+            PostGateAmbushActive = false;
+            PostGateAmbushCleared = true;
+            PostAmbushPhase = PostAmbushTutorialPhase.Completed;
+            cameraRig?.SnapToHero();
+            GameFeelDirector.Instance?.SetTutorialPause(false);
+            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameplayUiEvents.EmitClearDialogue();
+            if (InputIntentSource.Instance != null) InputIntentSource.Instance.ControlsEnabled = true;
+            UpdateTutorialObjectiveCard();
+        }
+
+        public void DebugJumpToShopTutorial()
+        {
+            DebugJumpToPostGate();
+            var party = HeroPartyDirector.Instance;
+            if (party != null)
+            {
+                party.AddMagicCrystals(Mathf.Max(0, 100 - party.MagicCrystals));
+                party.UnlockShop();
+            }
+            _zhuoJoinStoryPlayed = false;
+            PostAmbushPhase = PostAmbushTutorialPhase.RevealMouseAndOpenShop;
+            UpdateTutorialObjectiveCard();
+        }
+
+        public void DebugJumpToZhuoTeamTutorial()
+        {
+            DebugJumpToPostGate();
+            var party = HeroPartyDirector.Instance;
+            if (party != null)
+            {
+                party.UnlockShop();
+                party.AddMagicCrystals(Mathf.Max(0, 100 - party.MagicCrystals));
+                party.TryPurchaseXiaWind();
+                party.UnlockZhuoAndTeam();
+            }
+            _zhuoJoinStoryPlayed = true;
+            PostAmbushPhase = PostAmbushTutorialPhase.OpenTeamAndConfigure;
+            UpdateTutorialObjectiveCard();
+        }
+
+        public void DebugKillAllActiveEnemies()
+        {
+            var all = UnityEngine.Object.FindObjectsByType<EnemyActor2D>(FindObjectsSortMode.None);
+            foreach (var e in all)
+                if (e != null && !e.IsDead && !e.IsCutscenePuppet)
+                    e.ApplyLaunchAndHit(9999f, 999f, Vector2.right * 4f, breaksShield: true);
+        }
+
         private void ReturnToExteriorGate()
         {
             InExteriorGateZone = true;
@@ -1065,7 +1267,11 @@ namespace Luo2.Gameplay
                      || PostAmbushPhase == PostAmbushTutorialPhase.BuyXiaWind)
                     && party.XiaWindUnlocked)
                 {
-                    PostAmbushPhase = PostAmbushTutorialPhase.Completed;
+                    // Stay in BuyXiaWind until shop closes -> NotifyShopClosed launches Zhuo join story!
+                }
+                if (PostAmbushPhase == PostAmbushTutorialPhase.OpenTeamAndConfigure && party.HasTeamTutorialGoalMet)
+                {
+                    // Wait until Team modal closes -> NotifyTeamModalClosed restores Chase Wu!
                 }
             }
 
@@ -1103,6 +1309,10 @@ namespace Luo2.Gameplay
                 else if (PostAmbushPhase == PostAmbushTutorialPhase.BuyXiaWind)
                 {
                     GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_buy_xia_wind_t"), Loc.Get("obj_buy_xia_wind_b"));
+                }
+                else if (PostAmbushPhase == PostAmbushTutorialPhase.OpenTeamAndConfigure)
+                {
+                    GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_team_setup_t"), Loc.Get("obj_team_setup_b"));
                 }
                 else if (IsBossActive)
                     GameplayUiEvents.EmitTutorialCard(true, Loc.Get("obj_defeat_wu_t"), Loc.Get("obj_defeat_wu_b"));

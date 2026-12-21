@@ -267,11 +267,15 @@ MonoBehaviour:
   armedAttackSprite: {fileID: 21300000, guid: d5f23534b9da45b4ea89784013dc5310, type: 3}
   armedAttack2Sprite: {fileID: 21300000, guid: 2031f38c62f2c714aa6ae455fb8a21f6, type: 3}
   armedHurtSprite: {fileID: 21300000, guid: 4a656a4a46d64a6499673dd3dac9f870, type: 3}
-  altIdleSprite: {fileID: 0}
-  altRunFrames: []
-  altAttackSprite: {fileID: 0}
-  altAttack2Sprite: {fileID: 0}
-  altHurtSprite: {fileID: 0}
+  altIdleSprite: {fileID: 21300000, guid: 3510f413b0466ca43a6ee67440271115, type: 3}
+  altRunFrames:
+  - {fileID: 21300000, guid: c0040ad0db48a1d498f7c597d59ee017, type: 3}
+  - {fileID: 21300000, guid: 519979e1d8fa74c44af72a46aa93c520, type: 3}
+  - {fileID: 21300000, guid: 70947495d55109d4d9586947fac9f334, type: 3}
+  - {fileID: 21300000, guid: deea0c19f48075249969ff9317dc3e2c, type: 3}
+  altAttackSprite: {fileID: 21300000, guid: db5824e935a68214c934707a2e2aa7b9, type: 3}
+  altAttack2Sprite: {fileID: 21300000, guid: cf78f3b7644499c40973b536ed8e5b68, type: 3}
+  altHurtSprite: {fileID: 21300000, guid: 4fadb2cda85d97640b452664939b799a, type: 3}
   idleFingerSprite: {fileID: 21300000, guid: 45bac2dcc1478b34bbd9d7a209d7bc86, type: 3}
   runFingerSprites:
   - {fileID: 21300000, guid: 64d016cf2457eea46ac80fe9ac357793, type: 3}

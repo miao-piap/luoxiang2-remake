@@ -41,6 +41,7 @@ namespace Luo2.Gameplay
         private bool _scriptSkillQueued;
         private bool _scriptPickupQueued;
         private bool _scriptInteractQueued;
+        private int _scriptSlotQueued = -1;
 
         private float _attackHoldTimer;
         private bool _chargeDispatchedForCurrentHold;
@@ -60,6 +61,10 @@ namespace Luo2.Gameplay
         public bool HealPotionPressed { get; private set; }
         public bool SkillPressed { get; private set; }
         public bool PickupPressed { get; private set; }
+        public bool Slot1Pressed { get; private set; }
+        public bool Slot2Pressed { get; private set; }
+        public bool Slot3Pressed { get; private set; }
+        public bool TestTogglePressed { get; private set; }
         public bool AltPressedThisFrame { get; private set; }
         public bool AltHeld { get; private set; }
         public bool IsCursorRevealed { get; private set; }
@@ -90,6 +95,10 @@ namespace Luo2.Gameplay
             bool kbHeal = false;
             bool kbSkill = false;
             bool kbPickup = false;
+            bool kbSlot1 = false;
+            bool kbSlot2 = false;
+            bool kbSlot3 = false;
+            bool kbTestToggle = false;
             bool kbAltDown = false;
             bool kbAltHeld = false;
             bool kbInt = false;
@@ -114,6 +123,10 @@ namespace Luo2.Gameplay
                 kbHeal = kb.qKey.wasPressedThisFrame || kb.hKey.wasPressedThisFrame;
                 kbSkill = kb.eKey.wasPressedThisFrame;
                 kbPickup = kb.fKey.wasPressedThisFrame;
+                kbSlot1 = kb.digit1Key.wasPressedThisFrame;
+                kbSlot2 = kb.digit2Key.wasPressedThisFrame;
+                kbSlot3 = kb.digit3Key.wasPressedThisFrame;
+                kbTestToggle = kb.f1Key.wasPressedThisFrame;
                 kbAltDown = kb.leftAltKey.wasPressedThisFrame || kb.rightAltKey.wasPressedThisFrame;
                 kbAltHeld = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
                 kbWpn = false;
@@ -128,6 +141,7 @@ namespace Luo2.Gameplay
             RawCutsceneSkipPressed = kbCutSkip;
             AltPressedThisFrame = kbAltDown;
             AltHeld = kbAltHeld;
+            TestTogglePressed = kbTestToggle;
             PausePressed = kbPause || _touchPauseQueued;
             _touchPauseQueued = false;
 
@@ -135,7 +149,7 @@ namespace Luo2.Gameplay
             {
                 MoveX = MoveY = 0f;
                 DownHeld = JumpHeld = false;
-                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = UltimatePressed = HealPotionPressed = SkillPressed = PickupPressed = InteractPressed = false;
+                JumpPressed = AttackPressed = ChargeSpecialPressed = DashPressed = SwapPressed = CycleWeaponPressed = UltimatePressed = HealPotionPressed = SkillPressed = PickupPressed = Slot1Pressed = Slot2Pressed = Slot3Pressed = InteractPressed = false;
                 _attackHoldTimer = 0f;
                 _chargeDispatchedForCurrentHold = false;
                 ClearQueuedActions();
@@ -180,6 +194,9 @@ namespace Luo2.Gameplay
             HealPotionPressed = kbHeal || _touchHealQueued || _scriptHealQueued;
             SkillPressed = kbSkill || _touchSkillQueued || _scriptSkillQueued;
             PickupPressed = kbPickup || _touchPickupQueued || _scriptPickupQueued;
+            Slot1Pressed = kbSlot1 || _scriptSlotQueued == 0;
+            Slot2Pressed = kbSlot2 || _scriptSlotQueued == 1;
+            Slot3Pressed = kbSlot3 || _scriptSlotQueued == 2;
             InteractPressed = kbInt || _touchInteractQueued || _scriptInteractQueued;
 
             if ((AttackPressed || DashPressed || SkillPressed) && !AltHeld)
@@ -199,6 +216,7 @@ namespace Luo2.Gameplay
             _touchSwapQueued = _touchWeaponQueued = _touchUltimateQueued = _touchHealQueued = _touchSkillQueued = _touchPickupQueued = _touchInteractQueued = false;
             _scriptAttackQueued = _scriptChargeAttackQueued = _scriptJumpQueued = _scriptDashQueued = false;
             _scriptSwapQueued = _scriptWeaponQueued = _scriptUltimateQueued = _scriptHealQueued = _scriptSkillQueued = _scriptPickupQueued = _scriptInteractQueued = false;
+            _scriptSlotQueued = -1;
         }
 
         // --- Touch UI Hooks ---
@@ -249,6 +267,7 @@ namespace Luo2.Gameplay
         public void ScriptSkill() => _scriptSkillQueued = true;
         public void ScriptPickup() => _scriptPickupQueued = true;
         public void ScriptToggleCursorReveal(bool revealed) => IsCursorRevealed = revealed;
+        public void ScriptSlot(int slotIndex) => _scriptSlotQueued = slotIndex;
         public void ScriptInteract() => _scriptInteractQueued = true;
     }
 }

@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV27");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV28");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -564,29 +564,141 @@ namespace Luo2.UI
             yield return new WaitForSecondsRealtime(0.15f);
             bool boughtWindOk = party.XiaWindUnlocked && party.MagicCrystals == 0
                                 && flowUi.shopBuyBtnText != null && flowUi.shopBuyBtnText.text == Loc.Get("shop_btn_owned");
+            AssertCheck("V27 Shop Purchase [Xia · Wind] (100->0) With Splash Art",
+                shopOpenOk && boughtWindOk,
+                $"open={shopOpenOk} bought={boughtWindOk} cry={party.MagicCrystals} wind={party.XiaWindUnlocked}");
+
+            // 6F. V28 Close Shop -> Zhuo Jiabin (blonde muscular elf ninja) walk-in & 4-line join story!
             flowUi?.CloseShop();
+            float waitZhuo = 0f;
+            while (waitZhuo < 4.5f && (stage.PostAmbushPhase != PostAmbushTutorialPhase.ZhuoJoinStory || dlg == null || !dlg.IsMandatoryDialogueActive))
+            {
+                waitZhuo += Time.unscaledDeltaTime;
+                yield return null;
+            }
             yield return new WaitForSecondsRealtime(0.25f);
-            bool afterShopOk = stage.PostAmbushPhase == PostAmbushTutorialPhase.Completed
+            bool zhuoDlg1Ok = dlg != null && dlg.IsMandatoryDialogueActive && dlg.speakerNameText != null && dlg.speakerNameText.text == Loc.HeroName(HeroId.Zhuo);
+            yield return CapturePng("v28_01_zhuo_join_story.png");
+            for (int li = 0; li < 3; li++)
+            {
+                dlg?.DismissDialogue();
+                yield return new WaitForSecondsRealtime(0.18f);
+            }
+            dlg?.DismissDialogue();
+            yield return new WaitForSecondsRealtime(0.25f);
+            bool teamTutReady = party.ZhuoUnlocked && party.TeamUnlocked
+                                && stage.PostAmbushPhase == PostAmbushTutorialPhase.OpenTeamAndConfigure
+                                && hud != null && hud.teamButtonRoot != null && hud.teamButtonRoot.activeSelf;
+            AssertCheck("V28 Zhuo Jiabin Join Story & Team Button Unlock", zhuoDlg1Ok && teamTutReady,
+                $"dlg1={zhuoDlg1Ok} zhuo={party.ZhuoUnlocked} team={party.TeamUnlocked} phase={stage.PostAmbushPhase}");
+
+            // 6G. Open Team Setup modal -> verify same-name rejection -> replace XiaClassic->XiaWind & deploy ZhuoNinja!
+            flowUi?.OpenTeam();
+            yield return new WaitForSecondsRealtime(0.22f);
+            flowUi?.OnClickTeamSlot(2); // empty slot 3
+            yield return new WaitForSecondsRealtime(0.08f);
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // XiaClassic already in Slot 0 -> MUST REJECT!
+            yield return new WaitForSecondsRealtime(0.14f);
+            bool sameNameRejected = flowUi != null && flowUi.teamErrorText != null && flowUi.teamErrorText.text.Contains("同名")
+                                    && party.PartySlots[2] == CharacterFormId.None;
+            yield return CapturePng("v28_02_team_modal_same_name_err.png");
+
+            flowUi?.OnClickTeamSlot(0); // select Slot 1 (XiaClassic) -> replace with XiaWind!
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind);
+            flowUi?.OnClickTeamSlot(2); // select Slot 3 (Empty) -> deploy ZhuoNinja!
+            flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja);
+            yield return new WaitForSecondsRealtime(0.18f);
+            bool teamConfigured = party.PartySlots[0] == CharacterFormId.XiaWind
+                                  && party.PartySlots[1] == CharacterFormId.LuoClassic
+                                  && party.PartySlots[2] == CharacterFormId.ZhuoNinja
+                                  && party.HasTeamTutorialGoalMet;
+            yield return CapturePng("v28_03_team_modal_3slots_configured.png");
+            flowUi?.CloseTeam();
+            yield return new WaitForSecondsRealtime(0.26f);
+            bool afterTeamOk = stage.PostAmbushPhase == PostAmbushTutorialPhase.Completed
                                && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
                                && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V27 Shop Purchase [Xia · Wind] (100->0) & Restores Chase Wu Quest",
-                shopOpenOk && boughtWindOk && afterShopOk,
-                $"open={shopOpenOk} bought={boughtWindOk} cry={party.MagicCrystals} wind={party.XiaWindUnlocked} after={afterShopOk} title={(dlg?.tutorialTitleText?.text ?? "")}");
+            AssertCheck("V28 Team Setup (3 Slots, 4 Tachies, Same-Name Rule) & Restores Chase Wu",
+                sameNameRejected && teamConfigured && afterTeamOk,
+                $"sameNameRej={sameNameRejected} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
 
-            // 6F. Swap to Xia & cast [E] Gale Vortex wind magic!
-            input.ScriptSwap();
-            yield return new WaitForSecondsRealtime(0.25f);
-            input.ScriptSkill();
-            yield return new WaitForSecondsRealtime(0.26f);
-            bool xiaWindCastOk = party.ActiveHeroId == HeroId.Xia
-                                 && party.XiaSkillCooldownRemaining > 1.0f
-                                 && hud != null && hud.skillSlotRoot != null && hud.skillSlotRoot.activeSelf
-                                 && hud.skillIconImg != null && hud.skillIconImg.sprite != null
-                                 && hud.skillIconImg.sprite.name.Contains("xia_wind");
-            yield return CapturePng("v27_05_xia_wind_skill_cast.png");
-            AssertCheck("V27 Xia Weisong Wind Magic [E] Gale Vortex Cast & HUD Icon",
-                xiaWindCastOk,
-                $"hero={party.ActiveHeroId} cd={party.XiaSkillCooldownRemaining:F2} icon={(hud?.skillIconImg?.sprite?.name ?? "null")}");
+            // 6H. Test Xia Weisong · Wind: Ranged Wind Blade + Crowd-Pull [E] + +25% Team Damage Amp!
+            party.TrySwitchToSlot(0);
+            yield return new WaitForSecondsRealtime(0.15f);
+            party.ActiveHero.TeleportTo(new Vector3(7.0f, StreetBounds.DefaultLaneY, 0f));
+            party.ActiveHero.anim?.SetFacing(1);
+            var pullA = stage.SpawnSingleEnemy(EnemyId.GuardGrandpa, 11.4f, StreetBounds.DefaultLaneY);
+            var pullB = stage.SpawnSingleEnemy(EnemyId.GuardGrandpa, 14.0f, StreetBounds.DefaultLaneY - 0.3f);
+            yield return null;
+            float distBeforePull = pullB != null ? Mathf.Abs(pullB.transform.position.x - 9.9f) : 0f;
+            input.ScriptAttack(); // Ranged wind blade!
+            yield return new WaitForSecondsRealtime(0.16f);
+            input.ScriptSkill(); // Crowd-pull Wind Vortex [E]!
+            yield return new WaitForSecondsRealtime(0.32f);
+            float distAfterPull = pullB != null ? Mathf.Abs(pullB.transform.position.x - 9.9f) : 99f;
+            bool windKitOk = party.ActiveFormId == CharacterFormId.XiaWind
+                             && pullA != null && pullA.HasWindAmpDebuff
+                             && distAfterPull < distBeforePull - 0.5f
+                             && hud != null && hud.skillIconImg != null && hud.skillIconImg.sprite != null
+                             && hud.skillIconImg.sprite.name.Contains("xia_wind");
+            yield return CapturePng("v28_04_xia_wind_ranged_pull_amp.png");
+            AssertCheck("V28 Xia Wind Ranged Attack, Crowd-Pull [E] & +25% Wind Amp",
+                windKitOk,
+                $"form={party.ActiveFormId} amp={(pullA?.HasWindAmpDebuff ?? false)} pullDist={distBeforePull:F2}->{distAfterPull:F2}");
+            yield return new WaitForSecondsRealtime(0.55f);
+
+            // 6I. Test Zhuo Jiabin · Ninja: 3rd-Hit Kunai + 2-Stage Shuriken Blink + Non-Stacking Bleed!
+            float waitCast = 0f;
+            while (party.IsCastingSkill && waitCast < 1.8f)
+            {
+                waitCast += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            // Clean up 6H temp targets and stray drops before capturing Zhuo blink showcase
+            foreach (var pe in new[] { pullA, pullB })
+            {
+                if (pe != null) { pe.SetCutscenePuppet(true); Destroy(pe.gameObject); }
+            }
+            foreach (var strayDrop in FindObjectsByType<LootDrop2D>(FindObjectsSortMode.None))
+            {
+                if (strayDrop != null) Destroy(strayDrop.gameObject);
+            }
+            yield return null;
+
+            party.ResetAllCooldowns();
+            bool switchedZhuo = party.TrySwitchToSlot(2);
+            yield return new WaitForSecondsRealtime(0.18f);
+            party.ActiveHero.TeleportTo(new Vector3(7.0f, StreetBounds.DefaultLaneY, 0f));
+            party.ActiveHero.anim?.SetFacing(1);
+            var ninjaTarget = stage.SpawnSingleEnemy(EnemyId.Guard, 12.2f, StreetBounds.DefaultLaneY);
+            yield return null;
+            if (ninjaTarget != null) ninjaTarget.anim?.SetFacing(1); // hit from behind to bypass riot shield cleanly for Bleed test
+            input.ScriptSkill(); // Stage 1: throw giant shuriken!
+            yield return new WaitForSeconds(0.32f);
+            bool shurikenOut = party.IsZhuoShurikenActive;
+            float zhuoStartX = party.ActiveHero.transform.position.x;
+            input.ScriptSkill(); // Stage 2: BLINK to shuriken with path + AoE + Bleed!
+            yield return null;
+            yield return null;
+            yield return new WaitForSeconds(0.06f);
+            float zhuoEndX = party.ActiveHero.transform.position.x;
+            bool zhuoBlinked = zhuoEndX - zhuoStartX >= 3.0f;
+            bool bleedActive = ninjaTarget != null && ninjaTarget.IsBleeding;
+            float bleedBefore = ninjaTarget != null ? ninjaTarget.BleedRemaining : 0f;
+            if (ninjaTarget != null)
+                ninjaTarget.ApplyBleed(4.0f, 12f); // must NOT stack/refresh!
+            float bleedAfter = ninjaTarget != null ? ninjaTarget.BleedRemaining : 0f;
+            bool bleedNonStack = bleedActive && bleedAfter <= bleedBefore + 0.02f;
+            yield return CapturePng("v28_05_zhuo_ninja_shuriken_blink_bleed.png");
+            AssertCheck("V28 Zhuo Ninja 2-Stage Shuriken Blink Path/AoE & Non-Stacking Bleed",
+                switchedZhuo && party.ActiveFormId == CharacterFormId.ZhuoNinja && shurikenOut && zhuoBlinked && bleedNonStack,
+                $"sw={switchedZhuo} form={party.ActiveFormId} casting={party.IsCastingSkill} shur={shurikenOut} blinkX={zhuoStartX:F2}->{zhuoEndX:F2} bleed={bleedActive} ({bleedBefore:F2}->{bleedAfter:F2})");
+
+            // Clean up temp test enemy cleanly without dropping extra crystals
+            if (ninjaTarget != null) { ninjaTarget.SetCutscenePuppet(true); Destroy(ninjaTarget.gameObject); }
+            yield return null;
+            party.ResetAllCooldowns();
+            party.TrySwitchToSlot(0);
 
             GameObject streetLayerObj = GameObject.Find("StreetMain_Layer");
             bool allTilesWhite = streetLayerObj != null;
@@ -672,17 +784,20 @@ namespace Luo2.UI
             party.ActiveHero.TeleportTo(new Vector3(45.0f, StreetBounds.DefaultLaneY, 0f));
             flowUi?.OnClickLoadSlot(0);
             yield return new WaitForSecondsRealtime(0.20f);
-            bool saveLoadOk = Mathf.Abs(party.ActiveHero.transform.position.x - 19.2f) <= 0.25f && !stage.InExteriorGateZone;
+            bool saveLoadOk = Mathf.Abs(party.ActiveHero.transform.position.x - 19.2f) <= 0.25f
+                              && !stage.InExteriorGateZone
+                              && party.PartySlots[0] == CharacterFormId.XiaWind
+                              && party.PartySlots[2] == CharacterFormId.ZhuoNinja;
             AssertCheck("V22 3-Slot Save & Load Roundtrip Restores Hero Pos & State", saveLoadOk,
-                $"restoredX={party.ActiveHero.transform.position.x:F2} (exp 19.20) inExt={stage.InExteriorGateZone}");
+                $"restoredX={party.ActiveHero.transform.position.x:F2} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}]");
             SaveService.DeleteSlot(0);
 
             // Restore Chinese default & fresh save
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V27 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v27_report.txt"), summary);
+            string summary = $"VERIFY V28 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v28_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

@@ -1,0 +1,83 @@
+using UnityEngine;
+using Luo2.Core;
+
+namespace Luo2.Gameplay
+{
+    /// <summary>
+    /// V28 Directional Hero Projectile for Xia Weisong · Wind Blades (+25% team Wind Amp)
+    /// and Zhuo Jiabin · Ninja Kunai (non-stacking Bleed).
+    /// </summary>
+    public sealed class HeroMagicProjectile2D : MonoBehaviour
+    {
+        public Vector2 velocity;
+        public float damage = 20f;
+        public float poiseDamage = 14f;
+        public float shieldDamage = 6f;
+        public float maxDistance = 9.0f;
+        public int pierceRemaining = 1;
+        public bool applyWindAmp;
+        public bool applyBleed;
+        public Color tintColor = Color.white;
+        public Color impactColor = Color.cyan;
+        public float spinDegPerSec;
+
+        private Vector3 _startPos;
+        private EnemyActor2D _lastHitEnemy;
+        private SpriteRenderer _sr;
+
+        private void Awake()
+        {
+            _sr = GetComponent<SpriteRenderer>();
+        }
+
+        private void Start()
+        {
+            _startPos = transform.position;
+            if (_sr != null) _sr.color = tintColor;
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            transform.position += (Vector3)(velocity * dt);
+            if (Mathf.Abs(spinDegPerSec) > 0.1f)
+                transform.Rotate(0f, 0f, spinDegPerSec * dt);
+
+            if (Vector3.Distance(_startPos, transform.position) >= maxDistance)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Vector3 p = transform.position;
+            int hitDir = velocity.x >= 0f ? 1 : -1;
+
+            for (int i = EnemyActor2D.ActiveEnemies.Count - 1; i >= 0; i--)
+            {
+                var enemy = EnemyActor2D.ActiveEnemies[i];
+                if (enemy == null || enemy.IsDead || enemy.IsCutscenePuppet) continue;
+                if (enemy == _lastHitEnemy) continue;
+
+                float dx = Mathf.Abs(enemy.transform.position.x - p.x);
+                float dy = Mathf.Abs(enemy.transform.position.y - (p.y - 0.85f));
+                if (dx <= 0.95f && dy <= StreetBounds.LaneDepthHitTolerance + 0.18f)
+                {
+                    _lastHitEnemy = enemy;
+                    enemy.ApplyLaunchAndHit(damage, poiseDamage, new Vector2(hitDir * 2.2f, 0.35f),
+                        breaksShield: false, startBowling: false, canDetonateNails: false,
+                        shieldDamage: shieldDamage, addsStunStack: false,
+                        applyWindAmp: applyWindAmp, applyBleed: applyBleed);
+                    GameFeelDirector.Instance?.SpawnHitImpact(p, hitDir, impactColor, isHeavy: false);
+                    AudioDirector.Instance?.Play(applyBleed ? SfxId.HitFleshLight : SfxId.SwingLight, 0.10f);
+
+                    pierceRemaining--;
+                    if (pierceRemaining <= 0)
+                    {
+                        Destroy(gameObject);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+}

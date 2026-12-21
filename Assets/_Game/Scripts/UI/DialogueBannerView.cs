@@ -27,6 +27,7 @@ namespace Luo2.UI
         public Sprite luoPortrait;
         public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
+        public Sprite zhuoPortrait;
         public Sprite wuShuruiPortrait;
         public Sprite tricksterPortrait;
         public Sprite guardPortrait;
@@ -176,10 +177,13 @@ namespace Luo2.UI
             if (speakerPortraitImg != null)
             {
                 Sprite sp = speakerHero == HeroId.Xia ? xiaPortrait
-                    : (speakerHero == HeroId.Luo ? luoPortrait : null);
+                    : (speakerHero == HeroId.Luo ? luoPortrait
+                        : (speakerHero == HeroId.Zhuo ? zhuoPortrait : null));
                 if (sp == null && !string.IsNullOrEmpty(speakerName))
                 {
-                    if (speakerName.Contains("吴书睿") || speakerName.Contains("Wu Shurui")
+                    if (speakerName.Contains("卓佳滨") || speakerName.Contains("Zhuo"))
+                        sp = zhuoPortrait;
+                    else if (speakerName.Contains("吴书睿") || speakerName.Contains("Wu Shurui")
                         || speakerName.Contains("提夫林") || speakerName.Contains("Tiefling"))
                         sp = wuShuruiPortrait;
                     else if (speakerName.Contains("保安") || speakerName.Contains("Guard"))

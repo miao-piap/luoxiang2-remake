@@ -19,6 +19,11 @@ namespace Luo2.Core
         public float heroY = StreetBounds.DefaultLaneY;
         public float luoHp = 220f;
         public float xiaHp = 180f;
+        public float zhuoHp = 190f;
+        public int partySlot0 = (int)CharacterFormId.XiaClassic;
+        public int partySlot1 = (int)CharacterFormId.LuoClassic;
+        public int partySlot2 = 0;
+        public int activeSlotIndex = 0;
         public int potionCount = 3;
         public bool attackUnlocked = true;
         public bool potionUnlocked;
@@ -29,6 +34,9 @@ namespace Luo2.Core
         public int magicCrystals;
         public bool shopUnlocked;
         public bool xiaWindUnlocked;
+        public bool teamUnlocked;
+        public bool zhuoUnlocked;
+        public bool zhuoStoryDone;
         public bool postAmbushTutorialDone;
     }
 

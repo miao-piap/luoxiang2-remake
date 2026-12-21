@@ -19,12 +19,17 @@ namespace Luo2.UI
         public Sprite luoPortrait;
         public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
+        public Sprite xiaWindPortrait;
+        public Sprite zhuoPortrait;
 
         [Header("Top-Left Nav")]
         public Button pauseButton;
         public GameObject shopButtonRoot;
         public Button shopButton;
         public Image shopTutorialPulseRing;
+        public GameObject teamButtonRoot;
+        public Button teamButton;
+        public Image teamTutorialPulseRing;
         public GameObject crystalPillRoot;
         public Text crystalCountText;
 
@@ -44,8 +49,9 @@ namespace Luo2.UI
         public GameObject dashBarRoot;
         public Image[] dashChargeImgs;
 
-        [Header("Right-Center Party Roster (Row 0 = Xia, Row 1 = Luo)")]
+        [Header("Right-Center Party Roster (3 Slots)")]
         public GameObject partyListRoot;
+        public GameObject[] partyRowRoots;
         public Button[] partyRowButtons;
         public Image[] partyPortraits;
         public Image[] partyRingBorders;
@@ -68,6 +74,8 @@ namespace Luo2.UI
         public Image skillIconImg;
         public Sprite luoSkillIcon;
         public Sprite xiaWindSkillIcon;
+        public Sprite zhuoSkillIcon;
+        public Image skillRecastGlowRing;
         public Image skillCdOverlay;
         public Text skillCdText;
         public Button skillHudButton;
@@ -103,6 +111,8 @@ namespace Luo2.UI
                 pauseButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchPause());
             if (shopButton != null)
                 shopButton.onClick.AddListener(() => GameFlowUiController.Instance?.OpenShop());
+            if (teamButton != null)
+                teamButton.onClick.AddListener(() => GameFlowUiController.Instance?.OpenTeam());
             if (potionHudButton != null)
                 potionHudButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchHealPotion());
             if (skillHudButton != null)
@@ -113,12 +123,12 @@ namespace Luo2.UI
                 for (int i = 0; i < partyRowButtons.Length; i++)
                 {
                     if (partyRowButtons[i] == null) continue;
-                    HeroId targetHero = i == 0 ? HeroId.Xia : HeroId.Luo;
+                    int slotIdx = i;
                     partyRowButtons[i].onClick.AddListener(() =>
                     {
                         var p = HeroPartyDirector.Instance;
-                        if (p != null && p.PartnerSwapUnlocked && p.ActiveHeroId != targetHero)
-                            InputIntentSource.Instance?.TouchSwap();
+                        if (p != null && p.PartnerSwapUnlocked && p.ActiveSlotIndex != slotIdx)
+                            p.TrySwitchToSlot(slotIdx);
                     });
                 }
             }
@@ -175,6 +185,22 @@ namespace Luo2.UI
             if (crystalCountText != null && showCrystals)
                 crystalCountText.text = party.MagicCrystals.ToString();
 
+            // V28 Top-Left Team Setup Medallion
+            if (teamButtonRoot != null)
+                teamButtonRoot.SetActive(party.TeamUnlocked);
+            if (teamTutorialPulseRing != null)
+            {
+                bool pulseTeam = stage != null && stage.PostAmbushPhase == PostAmbushTutorialPhase.OpenTeamAndConfigure;
+                teamTutorialPulseRing.enabled = pulseTeam;
+                if (pulseTeam)
+                {
+                    float s = 1.0f + 0.14f * Mathf.Sin(Time.unscaledTime * 6.0f);
+                    teamTutorialPulseRing.rectTransform.localScale = Vector3.one * s;
+                    float a = 0.58f + 0.36f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.0f));
+                    teamTutorialPulseRing.color = new Color(0.96f, 0.84f, 0.44f, a);
+                }
+            }
+
             // V27 Genshin-Style [F] Pickup Prompt
             bool showPickup = false;
             if (!dialogueOpen && (stage == null || !stage.IsStorySequenceActive) && party.ActiveHero != null)
@@ -229,17 +255,28 @@ namespace Luo2.UI
                 }
             }
 
-            // Right-Center Genshin Vertical Party Roster (Row 0 = Xia, Row 1 = Luo)
+            // Right-Center Genshin Vertical Party Roster (3 dynamic slots)
             if (partyListRoot != null)
             {
                 partyListRoot.SetActive(party.PartnerSwapUnlocked);
                 if (party.PartnerSwapUnlocked)
                 {
-                    Sprite luoPort = (party.IsLuoRedHot && luoRagePortrait != null) ? luoRagePortrait : luoPortrait;
-                    UpdatePartyRow(0, HeroId.Xia, xiaPortrait, party.XiaHp / Mathf.Max(1f, party.XiaMaxHp),
-                        party.ActiveHeroId == HeroId.Xia, party.SwapCooldownRatio, false);
-                    UpdatePartyRow(1, HeroId.Luo, luoPort, party.LuoHp / Mathf.Max(1f, party.LuoMaxHp),
-                        party.ActiveHeroId == HeroId.Luo, party.SwapCooldownRatio, party.IsLuoRedHot);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        CharacterFormId f = party.PartySlots[i];
+                        bool occupied = f != CharacterFormId.None;
+                        if (partyRowRoots != null && i < partyRowRoots.Length && partyRowRoots[i] != null)
+                            partyRowRoots[i].SetActive(occupied);
+                        else if (partyRowButtons != null && i < partyRowButtons.Length && partyRowButtons[i] != null)
+                            partyRowButtons[i].gameObject.SetActive(occupied);
+                        if (!occupied) continue;
+
+                        HeroId hid = CharacterFormMeta.GetBaseHero(f);
+                        Sprite port = GetPortraitForForm(f, party.IsLuoRedHot);
+                        float hpFracRow = party.GetHeroHp(hid) / Mathf.Max(1f, party.GetHeroMaxHp(hid));
+                        UpdatePartyRow(i, hid, port, hpFracRow,
+                            party.ActiveSlotIndex == i, party.SwapCooldownRatio, hid == HeroId.Luo && party.IsLuoRedHot);
+                    }
                 }
             }
 
@@ -271,7 +308,17 @@ namespace Luo2.UI
             if (showActiveSkill)
             {
                 if (skillIconImg != null)
-                    skillIconImg.sprite = party.ActiveHeroId == HeroId.Luo ? luoSkillIcon : xiaWindSkillIcon;
+                {
+                    skillIconImg.sprite = party.ActiveFormId == CharacterFormId.LuoClassic ? luoSkillIcon
+                        : (party.ActiveFormId == CharacterFormId.ZhuoNinja ? zhuoSkillIcon : xiaWindSkillIcon);
+                }
+                if (skillRecastGlowRing != null)
+                {
+                    bool recastReady = party.ActiveFormId == CharacterFormId.ZhuoNinja && party.IsZhuoShurikenActive;
+                    skillRecastGlowRing.enabled = recastReady;
+                    if (recastReady)
+                        skillRecastGlowRing.rectTransform.localScale = Vector3.one * (1.0f + 0.12f * Mathf.Sin(Time.unscaledTime * 10f));
+                }
                 float cdRemain = party.ActiveHeroSkillCooldownRemaining;
                 if (skillCdOverlay != null)
                     skillCdOverlay.fillAmount = party.ActiveHeroSkillCooldownRatio;
@@ -313,6 +360,21 @@ namespace Luo2.UI
                     if (bossHpFillImg != null) bossHpFillImg.fillAmount = bossFrac;
                     if (bossHpGhostFillImg != null) bossHpGhostFillImg.fillAmount = _bossGhostHpFrac;
                 }
+            }
+        }
+
+        private Sprite GetPortraitForForm(CharacterFormId form, bool luoRage)
+        {
+            switch (form)
+            {
+                case CharacterFormId.LuoClassic:
+                    return (luoRage && luoRagePortrait != null) ? luoRagePortrait : luoPortrait;
+                case CharacterFormId.XiaWind:
+                    return xiaWindPortrait != null ? xiaWindPortrait : xiaPortrait;
+                case CharacterFormId.ZhuoNinja:
+                    return zhuoPortrait != null ? zhuoPortrait : xiaPortrait;
+                default:
+                    return xiaPortrait;
             }
         }
 

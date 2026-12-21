@@ -295,6 +295,8 @@ MonoBehaviour:
   parryGlintSprite: {fileID: 21300000, guid: 0f7c2e6f419b6084aa104136c50f68c0, type: 3}
   attackAlertSprite: {fileID: 21300000, guid: dcbeb18acee15c34fbecbee1a5ba34f7, type: 3}
   stunStarsSprite: {fileID: 21300000, guid: 01dd747622dd7a1479f1cd07c45dcbe4, type: 3}
+  bleedDropSprite: {fileID: 21300000, guid: 90a92d9c220feeb409ae53f1d2062c94, type: 3}
+  windDebuffSprite: {fileID: 21300000, guid: a90f20c3c064e84448cb7627d3926aba, type: 3}
   nailStuckSprite: {fileID: 21300000, guid: b04c7c4f69aefe745a377914297d509b, type: 3}
   hellfireOrbSprite: {fileID: 21300000, guid: 75b8e888838fe18449609d81fe5d992c, type: 3}
   additiveVfxMaterial: {fileID: 2100000, guid: cfdcd11b00191e04fb829d88d994d436, type: 2}

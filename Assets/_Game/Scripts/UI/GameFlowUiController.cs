@@ -105,6 +105,39 @@ namespace Luo2.UI
         public Button shopBackButton;
         public Text shopBackBtnText;
 
+        [Header("Team Setup Panel (V28 — 3 Slots & 4 Full-Body Tachies)")]
+        public GameObject teamPanel;
+        public Text teamTitleText;
+        public Text teamSubtitleText;
+        public Text teamErrorText;
+        public Image[] teamSlotTachies;
+        public Image[] teamSlotBorders;
+        public Text[] teamSlotHeaderTexts;
+        public Text[] teamSlotNameTexts;
+        public Button[] teamSlotSelectButtons;
+        public Button[] teamSlotRemoveButtons;
+        public Text[] teamSlotRemoveTexts;
+        public Image[] teamFormTachies;
+        public Image[] teamFormBorders;
+        public Text[] teamFormNameTexts;
+        public Text[] teamFormDescTexts;
+        public Text[] teamFormStatusTexts;
+        public Button[] teamFormButtons;
+        public Button teamCloseButton;
+        public Button teamBackButton;
+        public Text teamBackBtnText;
+        public TestCheatPanelView testCheatPanel;
+
+        private int _selectedTeamSlot = 0;
+        private float _teamErrorTimer = 0f;
+        private static readonly CharacterFormId[] AllTeamForms =
+        {
+            CharacterFormId.LuoClassic,
+            CharacterFormId.XiaClassic,
+            CharacterFormId.XiaWind,
+            CharacterFormId.ZhuoNinja
+        };
+
         [Header("Defeat Panel")]
         public GameObject defeatPanel;
         public Text defeatTitleText;
@@ -181,6 +214,23 @@ namespace Luo2.UI
             shopBuyButton?.onClick.AddListener(OnClickBuyXiaWind);
             shopCloseButton?.onClick.AddListener(CloseShop);
             shopBackButton?.onClick.AddListener(CloseShop);
+
+            teamCloseButton?.onClick.AddListener(CloseTeam);
+            teamBackButton?.onClick.AddListener(CloseTeam);
+            for (int i = 0; i < 3; i++)
+            {
+                int si = i;
+                if (teamSlotSelectButtons != null && i < teamSlotSelectButtons.Length && teamSlotSelectButtons[i] != null)
+                    teamSlotSelectButtons[i].onClick.AddListener(() => OnClickTeamSlot(si));
+                if (teamSlotRemoveButtons != null && i < teamSlotRemoveButtons.Length && teamSlotRemoveButtons[i] != null)
+                    teamSlotRemoveButtons[i].onClick.AddListener(() => OnClickTeamRemoveSlot(si));
+            }
+            for (int i = 0; i < AllTeamForms.Length; i++)
+            {
+                CharacterFormId f = AllTeamForms[i];
+                if (teamFormButtons != null && i < teamFormButtons.Length && teamFormButtons[i] != null)
+                    teamFormButtons[i].onClick.AddListener(() => OnClickTeamFormCard(f));
+            }
             for (int i = 0; i < 3; i++)
             {
                 int slotIdx = i;
@@ -211,6 +261,11 @@ namespace Luo2.UI
                 if (shopPanel != null && shopPanel.activeSelf)
                 {
                     CloseShop();
+                    return;
+                }
+                if (teamPanel != null && teamPanel.activeSelf)
+                {
+                    CloseTeam();
                     return;
                 }
                 if ((settingsPanel != null && settingsPanel.activeSelf) ||
@@ -291,7 +346,177 @@ namespace Luo2.UI
             GameFeelDirector.Instance?.SetMenuPause(false);
             InputIntentSource.Instance?.SetCursorRevealed(false);
             touchControls?.RefreshVisibility();
+            Chapter1StageDirector.Instance?.NotifyShopClosed();
             RefreshAllLabels();
+        }
+
+        public void OpenTeam()
+        {
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            if (hudRoot != null) hudRoot.SetActive(false);
+            if (touchControls != null && touchControls.touchLayerRoot != null)
+                touchControls.touchLayerRoot.SetActive(false);
+            _selectedTeamSlot = Mathf.Clamp(HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveSlotIndex : 0, 0, 2);
+            if (teamErrorText != null) teamErrorText.text = "";
+            _teamErrorTimer = 0f;
+            SetActivePanel(teamPanel);
+            GameFeelDirector.Instance?.SetMenuPause(true);
+            RefreshTeamModal();
+        }
+
+        public void CloseTeam()
+        {
+            AudioDirector.Instance?.Play(SfxId.UiCancel);
+            SetActivePanel(null);
+            if (hudRoot != null) hudRoot.SetActive(true);
+            GameFeelDirector.Instance?.SetMenuPause(false);
+            InputIntentSource.Instance?.SetCursorRevealed(false);
+            touchControls?.RefreshVisibility();
+            Chapter1StageDirector.Instance?.NotifyTeamModalClosed();
+            RefreshAllLabels();
+        }
+
+        public void PrepareForDebugJump()
+        {
+            SetActivePanel(null);
+            if (hudRoot != null) hudRoot.SetActive(true);
+            GameFeelDirector.Instance?.SetMenuPause(false);
+            touchControls?.RefreshVisibility();
+        }
+
+        public void OnClickTeamSlot(int slotIdx)
+        {
+            _selectedTeamSlot = Mathf.Clamp(slotIdx, 0, 2);
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            if (teamErrorText != null) teamErrorText.text = "";
+            RefreshTeamModal();
+        }
+
+        public void OnClickTeamRemoveSlot(int slotIdx)
+        {
+            var party = HeroPartyDirector.Instance;
+            if (party == null) return;
+            if (party.TryAssignFormToSlot(slotIdx, CharacterFormId.None, out string errKey))
+            {
+                AudioDirector.Instance?.Play(SfxId.UiCancel);
+                if (teamErrorText != null) teamErrorText.text = "";
+            }
+            else
+            {
+                ShowTeamError(Loc.Get(errKey));
+            }
+            RefreshTeamModal();
+        }
+
+        public void OnClickTeamFormCard(CharacterFormId form)
+        {
+            var party = HeroPartyDirector.Instance;
+            if (party == null) return;
+            if (party.TryAssignFormToSlot(_selectedTeamSlot, form, out string errKey))
+            {
+                AudioDirector.Instance?.Play(SfxId.UiConfirm);
+                if (teamErrorText != null) teamErrorText.text = "";
+            }
+            else
+            {
+                ShowTeamError(Loc.Get(errKey));
+            }
+            RefreshTeamModal();
+        }
+
+        private void ShowTeamError(string msg)
+        {
+            AudioDirector.Instance?.Play(SfxId.UiCancel);
+            if (teamErrorText != null)
+            {
+                teamErrorText.text = msg;
+                _teamErrorTimer = 2.8f;
+            }
+        }
+
+        public Sprite[] formTachieSprites; // indexed by (int)CharacterFormId (1..4)
+
+        private void RefreshTeamModal()
+        {
+            var party = HeroPartyDirector.Instance;
+            if (party == null) return;
+
+            SetText(teamTitleText, Loc.Get("team_title"));
+            SetText(teamSubtitleText, Loc.Get("team_subtitle"));
+            SetText(teamBackBtnText, Loc.Get("btn_back"));
+
+            Color selGold = new Color(0.96f, 0.84f, 0.44f, 1f);
+            Color idleSlate = new Color(0.55f, 0.62f, 0.74f, 0.55f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                CharacterFormId f = party.PartySlots[i];
+                bool occupied = f != CharacterFormId.None;
+                if (teamSlotHeaderTexts != null && i < teamSlotHeaderTexts.Length)
+                    SetText(teamSlotHeaderTexts[i], string.Format(Loc.Get("team_slot_lbl"), i + 1));
+                if (teamSlotBorders != null && i < teamSlotBorders.Length && teamSlotBorders[i] != null)
+                    teamSlotBorders[i].color = i == _selectedTeamSlot ? selGold : idleSlate;
+                if (teamSlotTachies != null && i < teamSlotTachies.Length && teamSlotTachies[i] != null)
+                {
+                    Sprite sp = occupied ? GetTachieSprite(f) : null;
+                    teamSlotTachies[i].sprite = sp;
+                    teamSlotTachies[i].enabled = sp != null;
+                }
+                if (teamSlotNameTexts != null && i < teamSlotNameTexts.Length)
+                    SetText(teamSlotNameTexts[i], occupied ? Loc.Get(CharacterFormMeta.GetFormNameKey(f)) : Loc.Get("team_empty"));
+                if (teamSlotRemoveButtons != null && i < teamSlotRemoveButtons.Length && teamSlotRemoveButtons[i] != null)
+                    teamSlotRemoveButtons[i].gameObject.SetActive(occupied);
+                if (teamSlotRemoveTexts != null && i < teamSlotRemoveTexts.Length)
+                    SetText(teamSlotRemoveTexts[i], Loc.Get("team_remove"));
+            }
+
+            for (int i = 0; i < AllTeamForms.Length; i++)
+            {
+                CharacterFormId f = AllTeamForms[i];
+                bool unlocked = party.IsFormUnlocked(f);
+                int deployedAt = party.FindSlotOfForm(f);
+                bool isDeployed = deployedAt >= 0;
+
+                if (teamFormTachies != null && i < teamFormTachies.Length && teamFormTachies[i] != null)
+                {
+                    teamFormTachies[i].sprite = GetTachieSprite(f);
+                    teamFormTachies[i].color = unlocked ? Color.white : new Color(0.32f, 0.36f, 0.42f, 0.85f);
+                }
+                if (teamFormNameTexts != null && i < teamFormNameTexts.Length)
+                    SetText(teamFormNameTexts[i], Loc.Get(CharacterFormMeta.GetFormNameKey(f)));
+                if (teamFormDescTexts != null && i < teamFormDescTexts.Length)
+                    SetText(teamFormDescTexts[i], Loc.Get(CharacterFormMeta.GetFormDescKey(f)));
+                if (teamFormStatusTexts != null && i < teamFormStatusTexts.Length && teamFormStatusTexts[i] != null)
+                {
+                    if (!unlocked)
+                    {
+                        teamFormStatusTexts[i].text = Loc.Get("team_locked");
+                        teamFormStatusTexts[i].color = new Color(0.66f, 0.70f, 0.78f, 0.85f);
+                    }
+                    else if (isDeployed)
+                    {
+                        teamFormStatusTexts[i].text = $"{Loc.Get("team_deployed")} · {deployedAt + 1}";
+                        teamFormStatusTexts[i].color = new Color(0.45f, 0.96f, 0.72f, 1f);
+                    }
+                    else
+                    {
+                        teamFormStatusTexts[i].text = Loc.Get("team_click_assign");
+                        teamFormStatusTexts[i].color = selGold;
+                    }
+                }
+                if (teamFormBorders != null && i < teamFormBorders.Length && teamFormBorders[i] != null)
+                    teamFormBorders[i].color = isDeployed ? new Color(0.45f, 0.94f, 0.72f, 0.95f) : (unlocked ? selGold : idleSlate);
+                if (teamFormButtons != null && i < teamFormButtons.Length && teamFormButtons[i] != null)
+                    teamFormButtons[i].interactable = unlocked;
+            }
+        }
+
+        private Sprite GetTachieSprite(CharacterFormId form)
+        {
+            int idx = (int)form;
+            if (formTachieSprites != null && idx >= 0 && idx < formTachieSprites.Length)
+                return formTachieSprites[idx];
+            return null;
         }
 
         public void OnClickBuyXiaWind()
@@ -305,12 +530,20 @@ namespace Luo2.UI
 
         private void LateUpdate()
         {
+            if (_teamErrorTimer > 0f)
+            {
+                _teamErrorTimer -= Time.unscaledDeltaTime;
+                if (_teamErrorTimer <= 0f && teamErrorText != null)
+                    teamErrorText.text = "";
+            }
             Cursor.lockState = CursorLockMode.None;
             bool anyModalOpen = (titlePanel != null && titlePanel.activeSelf)
                                 || (pausePanel != null && pausePanel.activeSelf)
                                 || (settingsPanel != null && settingsPanel.activeSelf)
                                 || (saveSlotsPanel != null && saveSlotsPanel.activeSelf)
                                 || (shopPanel != null && shopPanel.activeSelf)
+                                || (teamPanel != null && teamPanel.activeSelf)
+                                || (testCheatPanel != null && testCheatPanel.IsDrawerOpen)
                                 || (defeatPanel != null && defeatPanel.activeSelf)
                                 || (victoryPanel != null && victoryPanel.activeSelf);
             bool cutPlaying = openingCutscene != null && openingCutscene.IsPlaying;
@@ -514,6 +747,7 @@ namespace Luo2.UI
             if (settingsPanel != null) settingsPanel.SetActive(target == settingsPanel);
             if (saveSlotsPanel != null) saveSlotsPanel.SetActive(target == saveSlotsPanel);
             if (shopPanel != null) shopPanel.SetActive(target == shopPanel);
+            if (teamPanel != null) teamPanel.SetActive(target == teamPanel);
             if (defeatPanel != null) defeatPanel.SetActive(target == defeatPanel);
             if (victoryPanel != null) victoryPanel.SetActive(target == victoryPanel);
         }

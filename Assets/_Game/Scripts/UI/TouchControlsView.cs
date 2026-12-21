@@ -41,6 +41,7 @@ namespace Luo2.UI
         public Image skillIconImg;
         public Sprite luoSkillIcon;
         public Sprite xiaWindSkillIcon;
+        public Sprite zhuoSkillIcon;
         public Image skillCdOverlay;
         public Text skillLabelText;
         public Text pickupLabelText;
@@ -143,7 +144,8 @@ namespace Luo2.UI
                 if (showActiveSkill)
                 {
                     if (skillIconImg != null)
-                        skillIconImg.sprite = party.ActiveHeroId == HeroId.Luo ? luoSkillIcon : xiaWindSkillIcon;
+                        skillIconImg.sprite = party.ActiveFormId == CharacterFormId.LuoClassic ? luoSkillIcon
+                            : (party.ActiveFormId == CharacterFormId.ZhuoNinja ? zhuoSkillIcon : xiaWindSkillIcon);
                     float cdRemain = party.ActiveHeroSkillCooldownRemaining;
                     if (skillCdOverlay != null)
                         skillCdOverlay.fillAmount = party.ActiveHeroSkillCooldownRatio;

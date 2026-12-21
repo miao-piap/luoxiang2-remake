@@ -95,6 +95,7 @@ namespace Luo2.Editor
             // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
             GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, 13.0f, shadowSpr, anchorJson);
             GameObject xiaPrefab = CreateHeroPrefab("Hero_XiaWeisong", HeroId.Xia, "Xia", 6.8f, 13.8f, shadowSpr, anchorJson);
+            GameObject zhuoPrefab = CreateHeroPrefab("Hero_ZhuoJiabin", HeroId.Zhuo, "ZhuoNinja", 7.1f, 14.0f, shadowSpr, anchorJson);
 
             // 3. Author Chapter 1 Scene
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -177,15 +178,22 @@ namespace Luo2.Editor
             var xiaInst = (GameObject)PrefabUtility.InstantiatePrefab(xiaPrefab);
             xiaInst.transform.position = new Vector3(3.5f, StreetBounds.DefaultLaneY, 0f);
             xiaInst.SetActive(true);
+            var zhuoInst = (GameObject)PrefabUtility.InstantiatePrefab(zhuoPrefab);
+            zhuoInst.transform.position = new Vector3(3.5f, StreetBounds.DefaultLaneY, 0f);
+            zhuoInst.SetActive(false);
 
             var party = systemsGo.AddComponent<HeroPartyDirector>();
             party.luoHero = luoInst.GetComponent<HeroController2D>();
             party.xiaHero = xiaInst.GetComponent<HeroController2D>();
+            party.zhuoHero = zhuoInst.GetComponent<HeroController2D>();
             party.hammerSprite = LoadSprite("Assets/_Game/Art/Weapons/wpn_hammer.png");
             party.wrenchSprite = LoadSprite("Assets/_Game/Art/Weapons/wpn_wrench.png");
             party.pistolSprite = LoadSprite("Assets/_Game/Art/Weapons/wpn_pistol.png");
             party.nailProjSprite = nailSpr;
             party.runeBoltSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_rune_bolt.png");
+            party.windBladeProjSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_wind_blade.png");
+            party.kunaiProjSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_kunai.png");
+            party.shurikenProjSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_shuriken.png");
 
             var interactablesRoot = new GameObject("StageInteractables").transform;
             // Exterior Compound Entrance Gate (电动伸缩门 + 道闸起落杆 aligned flush inside AI archway -5.92..-2.55!)
@@ -265,6 +273,13 @@ namespace Luo2.Editor
             BuildWindowsInternal("Build/Windows/LuoXiang2.exe", BuildOptions.None);
         }
 
+        [MenuItem("LuoXiang2/3B. Build Windows Test Player (With Cheat & Jump Panel)")]
+        public static void BuildWindowsTest()
+        {
+            BuildSceneAndPrefabs();
+            BuildWindowsInternal("Build/WindowsTest/LuoXiang2Test.exe", BuildOptions.None, new[] { "LUO2_TEST_BUILD" });
+        }
+
         [MenuItem("LuoXiang2/4. Build Android Landscape APK")]
         public static void BuildAndroidApk()
         {
@@ -298,7 +313,7 @@ namespace Luo2.Editor
                 EditorApplication.Exit(1);
         }
 
-        private static void BuildWindowsInternal(string relExePath, BuildOptions opts)
+        private static void BuildWindowsInternal(string relExePath, BuildOptions opts, string[] extraDefines = null)
         {
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relExePath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
@@ -308,7 +323,8 @@ namespace Luo2.Editor
                 scenes = new[] { ScenePath },
                 locationPathName = fullPath,
                 target = BuildTarget.StandaloneWindows64,
-                options = opts
+                options = opts,
+                extraScriptingDefines = extraDefines
             });
 
             Debug.Log($"[Chapter1ProjectBuilder] Build {relExePath} -> {report.summary.result} (errors={report.summary.totalErrors})");
@@ -320,7 +336,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "27.0.0";
+            PlayerSettings.bundleVersion = "28.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -343,6 +359,7 @@ namespace Luo2.Editor
 
                 bool isChar = path.Contains("/Characters/");
                 bool isCutscene = path.Contains("/Cutscenes/");
+                bool isTachie = path.Contains("/Tachie/");
                 bool isBottomProp = path.Contains("prop_bell_shrine") || path.Contains("prop_crate")
                                     || path.Contains("prop_hegang_gate")
                                     || path.Contains("hazard_hydrant") || path.Contains("vfx_water_geyser")
@@ -408,7 +425,7 @@ namespace Luo2.Editor
                 imp.spritePixelsPerUnit = ppu;
                 imp.spriteBorder = border;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
-                imp.maxTextureSize = isCutscene ? 2048 : 4096;
+                imp.maxTextureSize = (isCutscene || isTachie) ? 2048 : 4096;
                 imp.SaveAndReimport();
             }
             AssetDatabase.Refresh();
@@ -612,6 +629,23 @@ namespace Luo2.Editor
             }
             else if (id == HeroId.Xia)
             {
+                // V28 Xia Weisong · Wind alt form sprites!
+                string windPrefix = "Assets/_Game/Art/Characters/XiaWind/xiawind";
+                Sprite windIdle = LoadSprite($"{windPrefix}_idle.png");
+                if (windIdle != null)
+                {
+                    anim.altIdleSprite = windIdle;
+                    anim.altRunFrames = new[]
+                    {
+                        LoadSprite($"{windPrefix}_run0.png"),
+                        LoadSprite($"{windPrefix}_run1.png"),
+                        LoadSprite($"{windPrefix}_run2.png"),
+                        LoadSprite($"{windPrefix}_run3.png")
+                    };
+                    anim.altAttackSprite = LoadSprite($"{windPrefix}_attack.png");
+                    anim.altAttack2Sprite = LoadSprite($"{windPrefix}_attack2.png");
+                    anim.altHurtSprite = LoadSprite($"{windPrefix}_hurt.png");
+                }
                 var cannonGo = new GameObject("DwarfShoulderCannon");
                 cannonGo.transform.SetParent(visGo.transform, false);
                 cannonGo.transform.localPosition = new Vector3(-0.08f, 1.48f, 0f);
@@ -622,6 +656,26 @@ namespace Luo2.Editor
                 cannonSr.enabled = false;
                 anim.shoulderCannonPivot = cannonGo.transform;
                 anim.shoulderCannonRenderer = cannonSr;
+            }
+            else if (id == HeroId.Zhuo)
+            {
+                string zPrefix = "Assets/_Game/Art/Characters/ZhuoNinja/zhuoninja";
+                anim.idleSprite = LoadSprite($"{zPrefix}_idle.png");
+                anim.runFrames = new[]
+                {
+                    LoadSprite($"{zPrefix}_run0.png"),
+                    LoadSprite($"{zPrefix}_run1.png"),
+                    LoadSprite($"{zPrefix}_run2.png"),
+                    LoadSprite($"{zPrefix}_run3.png")
+                };
+                anim.attackSprite = LoadSprite($"{zPrefix}_attack.png");
+                anim.attack2Sprite = LoadSprite($"{zPrefix}_attack2.png");
+                anim.hurtSprite = LoadSprite($"{zPrefix}_hurt.png");
+                anim.armedIdleSprite = null;
+                anim.armedRunFrames = null;
+                anim.armedAttackSprite = null;
+                anim.armedAttack2Sprite = null;
+                anim.armedHurtSprite = null;
             }
 
             anim.idleFingerSprite = LoadSprite($"{prefix}_idle_fingers.png");
@@ -794,6 +848,8 @@ namespace Luo2.Editor
             actor.parryGlintSprite = parryGlintSpr;
             actor.attackAlertSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_attack_alert.png");
             actor.stunStarsSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_stun_stars.png");
+            actor.bleedDropSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_bleed_drop.png");
+            actor.windDebuffSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_wind_debuff.png");
             actor.hellfireOrbSprite = hellfireOrbSpr;
             actor.additiveVfxMaterial = additiveVfxMat;
 
