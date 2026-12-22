@@ -381,6 +381,33 @@ namespace Luo2.Editor
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;
+            ConfigureAppIcon();
+        }
+
+        private static void ConfigureAppIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/UI/app_icon_pangmao.png");
+            var iconBg = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/UI/app_icon_pangmao_bg.png");
+            var iconFg = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/UI/app_icon_pangmao_fg.png");
+            if (icon == null)
+            {
+                Debug.LogError("[Chapter1ProjectBuilder] app icon texture missing");
+                return;
+            }
+            foreach (var kind in new[] { UnityEditor.Android.AndroidPlatformIconKind.Adaptive })
+            {
+                var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+                if (icons == null || icons.Length == 0) continue;
+                foreach (var platformIcon in icons)
+                {
+                    platformIcon.SetTextures(kind == UnityEditor.Android.AndroidPlatformIconKind.Adaptive && iconBg != null && iconFg != null
+                        ? new[] { iconBg, iconFg, iconFg }
+                        : new[] { icon });
+                }
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+            }
+            PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Android, new[] { icon });
+            Debug.Log("[Chapter1ProjectBuilder] Android app icon set to pangmao.");
         }
 
         private static void ImportAllArtSprites()
