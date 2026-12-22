@@ -116,6 +116,7 @@ namespace Luo2.Gameplay
         private float _bleedTickTimer;
         private float _bleedTickDamage = 12f;
         private bool _awakenedFleeing;
+        private bool _alertSfxPlayed; // Ailisi: enemy-alert sting once per enemy, on first windup
         private float _fleeTimer;
         private int _fleeDir = 1;
 
@@ -667,6 +668,11 @@ namespace Luo2.Gameplay
             // ONE clean brief highlight pulse at start of windup (NO continuous neon red face tint!)
             anim?.TriggerFlash(new Color(1f, 0.96f, 0.84f, 1f), 0.09f);
             UpdateTelegraphVisual();
+            if (!_alertSfxPlayed && !IsMiniBoss)
+            {
+                _alertSfxPlayed = true;
+                AudioDirector.Instance?.Play(SfxId.EnemyAlert, 0f, transform.position.x);
+            }
             if (ActiveTelegraph == TelegraphType.GoldParry)
                 AudioDirector.Instance?.Play(SfxId.SwingLight, 0.25f, transform.position.x);
             else if (ActiveTelegraph == TelegraphType.RedUnblockable)
@@ -807,7 +813,7 @@ namespace Luo2.Gameplay
                 GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + new Vector3(dir * 1.2f, 0.15f, 0f), new Color(0.95f, 0.24f, 0.62f, 0.78f), 2.5f, 0.24f, flatGround: true);
             }
 
-            AudioDirector.Instance?.Play(SfxId.SwingHeavy);
+            AudioDirector.Instance?.Play(IsMiniBoss ? SfxId.SwingHeavy : SfxId.GuardAttack);
 
             if (Mathf.Abs(hero.transform.position.x - transform.position.x) <= _spec.AttackRange + 0.45f &&
                 Mathf.Abs(hero.transform.position.y - transform.position.y) <= StreetBounds.LaneDepthHitTolerance)
@@ -969,7 +975,7 @@ namespace Luo2.Gameplay
                     poiseDmg = 0f;
                     launchVelocity = Vector2.zero;
                     _attackCooldown = Mathf.Min(_attackCooldown, 0.22f);
-                    AudioDirector.Instance?.Play(SfxId.HitShield);
+                    AudioDirector.Instance?.Play(SfxId.ShieldBlock);
                     GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 6);
                     GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + Vector3.up * 1.1f, -hitDir, new Color(0.55f, 0.92f, 1f, 1f), 8);
                     anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);

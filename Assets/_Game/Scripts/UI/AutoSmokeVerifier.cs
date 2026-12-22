@@ -1015,7 +1015,10 @@ namespace Luo2.UI
                                 && audioDir.HasSfx(SfxId.DialogueNext)
                                 && audioDir.HasSfx(SfxId.Pickup)
                                 && audioDir.HasSfx(SfxId.Coin)
-                                && audioDir.HasSfx(SfxId.Footstep);
+                                && audioDir.HasSfx(SfxId.Footstep)
+                                && audioDir.HasSfx(SfxId.GuardAttack)
+                                && audioDir.HasSfx(SfxId.ShieldBlock)
+                                && audioDir.HasSfx(SfxId.EnemyAlert);
             AssertCheck("V32 Adaptive 5-Track BGM, New Hero SFX Banks & Japanese Voice Acting",
                 bgmCountOk && transitionsOk && voiceRowOk && fiveRowsOk && voiceClipsOk && newHeroSfxOk,
                 $"music={audioDir?.LoadedMusicCount ?? 0}/5 trans={transitionsOk} voiceRow={voiceRowOk} fiveRows={fiveRowsOk} voices={audioDir?.LoadedVoiceCount ?? 0} newSfx={newHeroSfxOk}");

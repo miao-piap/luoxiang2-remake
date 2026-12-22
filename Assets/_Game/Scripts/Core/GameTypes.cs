@@ -156,7 +156,11 @@ namespace Luo2.Core
         DialogueNext,
         Pickup,
         Coin,
-        Footstep
+        Footstep,
+        // Ailisi: enemy SFX pack (appended, do not reorder existing ids)
+        GuardAttack,
+        ShieldBlock,
+        EnemyAlert
     }
 
     /// <summary>

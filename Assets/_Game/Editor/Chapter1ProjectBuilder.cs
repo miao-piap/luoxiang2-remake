@@ -1230,8 +1230,8 @@ namespace Luo2.Editor
                 MakeEntry(SfxId.FistPunch, 0.92f, "CombatV32/sfx_fist_punch_01.ogg", "CombatV32/sfx_fist_punch_02.ogg", "CombatV32/sfx_fist_punch_03.ogg"),
                 MakeEntry(SfxId.HitFleshLight, 0.88f, "CombatV32/sfx_hit_light_01.ogg", "CombatV32/sfx_hit_light_02.ogg", "CombatV32/sfx_hit_light_03.ogg"),
                 MakeEntry(SfxId.HitFleshHeavy, 0.96f, "CombatV32/sfx_hit_heavy_01.ogg", "CombatV32/sfx_hit_heavy_02.ogg", "CombatV32/sfx_hit_heavy_03.ogg"),
-                MakeEntry(SfxId.HitShield, 0.90f, "CombatV32/sfx_shield_hit_01.ogg", "CombatV32/sfx_shield_hit_02.ogg", "CombatV32/sfx_shield_hit_03.ogg"),
-                MakeEntry(SfxId.ShieldBreak, 1.00f, "CombatV32/sfx_shield_break_01.ogg", "CombatV32/sfx_shield_break_02.ogg"),
+                MakeEntry(SfxId.HitShield, 0.90f, "SfxEleven/sfx_shield_hit.mp3"),
+                MakeEntry(SfxId.ShieldBreak, 1.00f, "SfxEleven/sfx_shield_break.mp3"),
                 MakeEntry(SfxId.ParryClang, 0.98f, "CombatV32/sfx_shield_hit_01.ogg", "CombatV32/sfx_shield_break_01.ogg"),
                 MakeEntry(SfxId.SwapWhoosh, 0.86f, "SfxEleven/sfx_switch.mp3"),
                 MakeEntry(SfxId.Jump, 0.75f, "sfx_jump_01.wav", "sfx_jump_02.wav"),
@@ -1261,7 +1261,11 @@ namespace Luo2.Editor
                 MakeEntry(SfxId.DialogueNext, 0.55f, "SfxEleven/sfx_dialogue_next.mp3"),
                 MakeEntry(SfxId.Pickup, 0.80f, "SfxEleven/sfx_pickup.mp3"),
                 MakeEntry(SfxId.Coin, 0.85f, "SfxEleven/sfx_coin.mp3"),
-                MakeEntry(SfxId.Footstep, 0.90f, "SfxEleven/sfx_footstep_street.mp3")
+                MakeEntry(SfxId.Footstep, 0.90f, "SfxEleven/sfx_footstep_street.mp3"),
+                // Ailisi: enemy SFX pack (5 clips generated; rest intentionally skipped by user)
+                MakeEntry(SfxId.GuardAttack, 0.88f, "SfxEleven/sfx_guard_attack.mp3"),
+                MakeEntry(SfxId.ShieldBlock, 0.90f, "SfxEleven/sfx_shield_block.mp3"),
+                MakeEntry(SfxId.EnemyAlert, 0.80f, "SfxEleven/sfx_enemy_alert.mp3")
             };
         }
     }
