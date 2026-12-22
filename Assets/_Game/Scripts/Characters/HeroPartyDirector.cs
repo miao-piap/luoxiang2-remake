@@ -225,6 +225,7 @@ namespace Luo2.Gameplay
         private Color _pendingSlashColor;
         private bool _pendingIsSignature;
         private bool _pendingIsFinisher;
+        private int _pendingComboIdx;
         private HeroId _pendingHeroId;
         private float _midAttackWindowTimer;
         private float _invulnTimer;
@@ -808,10 +809,11 @@ namespace Luo2.Gameplay
             ActiveHero?.SetCombatMovementLock(false);
         }
 
-        private void BeginAttackStateMachine(HeroId heroId, MoveStepSpec step, Color slashColor, bool isSignature, bool isFinisher)
+        private void BeginAttackStateMachine(HeroId heroId, MoveStepSpec step, Color slashColor, bool isSignature, bool isFinisher, int comboIdx = 0)
         {
             AutoSnapMeleeFacing();
             _pendingHeroId = heroId;
+            _pendingComboIdx = comboIdx;
             _pendingStep = step;
             _pendingSlashColor = slashColor;
             _pendingIsSignature = isSignature;
@@ -825,7 +827,7 @@ namespace Luo2.Gameplay
             _phaseTimer = startup;
             _midAttackWindowTimer = startup + step.Cooldown + 0.18f;
             ActiveHero?.SetCombatMovementLock(true);
-            ActiveHero?.anim?.PlayAnticipationPose(startup, step.Style);
+            ActiveHero?.anim?.PlayAttackWindup(comboIdx, startup, step.Style);
             AudioDirector.Instance?.Play(heroId == HeroId.Luo || isSignature ? SfxId.SwingHeavy : SfxId.SwingLight, -0.06f);
         }
 
@@ -1225,7 +1227,7 @@ namespace Luo2.Gameplay
 
             actor.SetCombatMovementLock(true);
             GrantInvulnerability(0.50f);
-            actor.anim?.PlaySkillPose(0.48f);
+            actor.anim?.PlaySkillClip(0.66f, isRecast: false);
             AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.10f);
 
             // Brief heroic leap-coil before earthshatter slam
@@ -1275,7 +1277,7 @@ namespace Luo2.Gameplay
             int dir = actor.Facing;
             actor.SetCombatMovementLock(true);
             GrantInvulnerability(0.45f);
-            actor.anim?.PlayAttackPose(0.55f, useSecondaryPose: true, 165f, -165f, AttackMotionStyle.Whirlwind360);
+            actor.anim?.PlaySkillClip(0.76f, isRecast: false);
             AudioDirector.Instance?.Play(SfxId.SwingLight, 0.14f);
 
             float t = 0f;
@@ -1352,7 +1354,7 @@ namespace Luo2.Gameplay
             if (ZhuoSkillCooldownRemaining > 0f || _skillCastRoutine != null) return false;
             CancelActiveAttack();
             int dir = zhuoHero.Facing;
-            zhuoHero.anim?.PlayAttackPose(0.32f, useSecondaryPose: true, 40f, -20f, AttackMotionStyle.ShotgunNailFan);
+            zhuoHero.anim?.PlaySkillClip(0.36f, isRecast: false);
             AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0.22f);
 
             var go = new GameObject("ZhuoShuriken");
@@ -1408,7 +1410,7 @@ namespace Luo2.Gameplay
                 _comboStep = (stepIdx + 1) % 3;
                 _comboResetTimer = 1.0f;
                 _attackCooldown = stepIdx == 2 ? 0.34f : 0.24f;
-                xiaHero.anim?.PlayAttackPose(stepIdx == 2 ? 0.32f : 0.24f, useSecondaryPose: stepIdx == 2, 0f, 0f);
+                xiaHero.anim?.PlayAttackClip(stepIdx, stepIdx == 2 ? 0.34f : 0.25f);
                 AudioDirector.Instance?.Play(SfxId.SwingLight, 0.16f + stepIdx * 0.05f);
                 Color mint = new Color(0.32f, 0.96f, 0.78f);
                 if (stepIdx == 2)
@@ -1438,7 +1440,7 @@ namespace Luo2.Gameplay
                 if (stepIdx == 2)
                 {
                     _attackCooldown = 0.36f;
-                    zhuoHero.anim?.PlayAttackPose(0.32f, useSecondaryPose: true, 0f, 0f);
+                    zhuoHero.anim?.PlayAttackClip(2, 0.36f);
                     AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0.20f);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, -8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.56f);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 22f, 0f, 22f, 8f, 9.2f, 2, Color.white, crim, false, true, 0.62f);
@@ -1447,7 +1449,7 @@ namespace Luo2.Gameplay
                 else
                 {
                     _attackCooldown = 0.22f;
-                    zhuoHero.anim?.PlayAttackPose(0.22f, useSecondaryPose: false, 0f, 0f);
+                    zhuoHero.anim?.PlayAttackClip(stepIdx, 0.24f);
                     zhuoHero.ApplyCombatLunge(new Vector2(dir * 4.5f, 0f), 0.14f);
                     AudioDirector.Instance?.Play(SfxId.SwingLight, 0.18f);
                     Vector3 atkCenter = zhuoHero.transform.position + new Vector3(dir * 1.45f, 0.95f, 0f);
@@ -1461,11 +1463,12 @@ namespace Luo2.Gameplay
 
             var ms = CombatCatalog.GetMoveset(ActiveHeroId, EffectiveWeapon, false);
             int len = ms.NormalCombo.Length;
-            var step = ms.NormalCombo[_comboStep % len];
-            bool isFinisher = (_comboStep % len) == len - 1;
+            int curComboIdx = _comboStep % len;
+            var step = ms.NormalCombo[curComboIdx];
+            bool isFinisher = curComboIdx == len - 1;
             _comboResetTimer = 1.0f;
-            _comboStep = (_comboStep + 1) % len;
-            BeginAttackStateMachine(ActiveHeroId, step, ms.SlashColor, isSignature: false, isFinisher: isFinisher);
+            _comboStep = (curComboIdx + 1) % len;
+            BeginAttackStateMachine(ActiveHeroId, step, ms.SlashColor, isSignature: false, isFinisher: isFinisher, comboIdx: curComboIdx);
         }
 
         public void PerformHoldSignatureSkill()
@@ -1485,7 +1488,10 @@ namespace Luo2.Gameplay
                                  || step.Style == AttackMotionStyle.SlideCharge
                                  || step.Style == AttackMotionStyle.Whirlwind360;
 
-            actor.anim?.PlayAttackPose(Mathf.Max(0.20f, step.Cooldown * 0.9f), secondaryPose, step.SwingStartDeg, step.SwingEndDeg, step.Style);
+            if (isBonusRelay)
+                actor.anim?.PlayAttackClip(0, Mathf.Max(0.20f, step.Cooldown * 0.9f), step.Style);
+            else
+                actor.anim?.PlayAttackStrike(_pendingComboIdx, Mathf.Max(0.20f, step.Cooldown * 0.9f), step.Style);
 
             if (Mathf.Abs(step.LungeSpeed) > 0.2f && !isBonusRelay)
             {

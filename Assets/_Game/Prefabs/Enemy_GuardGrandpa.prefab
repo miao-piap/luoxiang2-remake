@@ -128,10 +128,27 @@ MonoBehaviour:
   - {fileID: 21300000, guid: e566245f976703748a45b008bfaea2e3, type: 3}
   - {fileID: 21300000, guid: 790587b683e18f6488b427ab48a972f4, type: 3}
   - {fileID: 21300000, guid: 10f4894c7fc9f734aa62fdcbab750121, type: 3}
+  - {fileID: 21300000, guid: 8d29bd65c7fb8c246b8d4008fe4b8f7c, type: 3}
+  - {fileID: 21300000, guid: 4908800c39c013d4280e93d6fe4bfc96, type: 3}
   attackSprite: {fileID: 21300000, guid: 2ae7ea66ed2ab90479535bcda7251a01, type: 3}
   attack2Sprite: {fileID: 21300000, guid: 7e48a52f291a16b45a04cec0a9366cf7, type: 3}
   hurtSprite: {fileID: 21300000, guid: 9b819f13f05cbd84083116954facbf3f, type: 3}
   skillSprite: {fileID: 0}
+  jumpFrames: []
+  dodgeFrames: []
+  attack1Frames:
+  - {fileID: 21300000, guid: aa902659bea99064a9005cf9c6c23dcf, type: 3}
+  - {fileID: 21300000, guid: 7d06f7867f96350459132a1261948b0f, type: 3}
+  attack2Frames:
+  - {fileID: 21300000, guid: b6604c014a02e844ba373043f01e3ce2, type: 3}
+  - {fileID: 21300000, guid: fb903152426d7594bba8457cb1340145, type: 3}
+  attack3Frames: []
+  skillFrames: []
+  skillRecastFrames: []
+  hurtFrames:
+  - {fileID: 21300000, guid: 310eeacc12fa24c41b6686daac881cde, type: 3}
+  - {fileID: 21300000, guid: 51717d80253372d4f839f78f2f25b5e7, type: 3}
+  - {fileID: 21300000, guid: 0c72608c735a4944e85c232b851ea81b, type: 3}
   armedIdleSprite: {fileID: 0}
   armedRunFrames: []
   armedAttackSprite: {fileID: 0}
@@ -142,6 +159,14 @@ MonoBehaviour:
   altAttackSprite: {fileID: 0}
   altAttack2Sprite: {fileID: 0}
   altHurtSprite: {fileID: 0}
+  altJumpFrames: []
+  altDodgeFrames: []
+  altAttack1Frames: []
+  altAttack2Frames: []
+  altAttack3Frames: []
+  altSkillFrames: []
+  altSkillRecastFrames: []
+  altHurtFrames: []
   idleFingerSprite: {fileID: 0}
   runFingerSprites: []
   attackFingerSprite: {fileID: 0}
@@ -178,9 +203,9 @@ MonoBehaviour:
   shoulderCannonRenderer: {fileID: 0}
   shadowTransform: {fileID: 1132909939734782458}
   scaleBoostOnAlternateForm: 0
-  strideRateMultiplier: 1.28
-  strideBobHeight: 0.05
-  runForwardLeanDeg: 4.5
+  strideRateMultiplier: 1.65
+  strideBobHeight: 0.03
+  runForwardLeanDeg: 1.5
 --- !u!114 &135246869366982261
 MonoBehaviour:
   m_ObjectHideFlags: 0

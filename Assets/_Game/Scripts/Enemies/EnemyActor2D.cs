@@ -662,6 +662,9 @@ namespace Luo2.Gameplay
             }
         }
 
+        private int _pendingAttackIdx;
+        private int _nextBasicAttackIdx;
+
         private void BeginWindup(float distToHero)
         {
             if (IsMiniBoss)
@@ -673,19 +676,20 @@ namespace Luo2.Gameplay
                 bool doRedInfernal = _bossComboFlurryRemaining == 0 && UnityEngine.Random.value < 0.34f;
                 ActiveTelegraph = doRedInfernal ? TelegraphType.RedUnblockable : TelegraphType.GoldParry;
                 _windupRemaining = (doRedInfernal ? CombatTuning.RedWindup : CombatTuning.YellowWindup) * (_bossEnraged ? 0.84f : 1f);
-                if (doRedInfernal)
-                    anim?.PlayAttackPose(_windupRemaining, useSecondaryPose: true, 25f, 45f);
+                _pendingAttackIdx = doRedInfernal ? 1 : (_nextBasicAttackIdx++ % 2);
             }
             else if (enemyId == EnemyId.Guard && ShieldIntact && UnityEngine.Random.value < 0.45f)
             {
                 // Riot Guard alternates Gold baton swing with Red Unblockable straight shield-charge (only while shield intact!)
                 ActiveTelegraph = TelegraphType.RedUnblockable;
                 _windupRemaining = CombatTuning.RedWindup;
+                _pendingAttackIdx = 0; // Shield bash frames = atk1_0..1!
             }
             else if (enemyId == EnemyId.Delivery && distToHero > 2.8f)
             {
                 ActiveTelegraph = TelegraphType.GoldParry;
                 _windupRemaining = CombatTuning.YellowWindup;
+                _pendingAttackIdx = 0;
             }
             else
             {
@@ -693,9 +697,10 @@ namespace Luo2.Gameplay
                 _windupRemaining = ActiveTelegraph == TelegraphType.RedUnblockable
                     ? CombatTuning.RedWindup
                     : CombatTuning.YellowWindup;
+                _pendingAttackIdx = (enemyId == EnemyId.Guard && ShieldIntact) ? 1 : (_nextBasicAttackIdx++ % 2);
             }
             _windupTotal = Mathf.Max(0.1f, _windupRemaining);
-            anim?.PlayAnticipationPose(_windupRemaining,
+            anim?.PlayAttackWindup(_pendingAttackIdx, _windupRemaining,
                 ActiveTelegraph == TelegraphType.RedUnblockable ? AttackMotionStyle.SlideCharge : AttackMotionStyle.HorizontalStrike);
             // ONE clean brief highlight pulse at start of windup (NO continuous neon red face tint!)
             anim?.TriggerFlash(new Color(1f, 0.96f, 0.84f, 1f), 0.09f);
@@ -773,7 +778,8 @@ namespace Luo2.Gameplay
             }
 
             anim?.SetFacing(dir);
-            anim?.PlayAttackPose(0.32f, useSecondaryPose: firedType == TelegraphType.RedUnblockable);
+            anim?.PlayAttackStrike(_pendingAttackIdx, 0.34f,
+                firedType == TelegraphType.RedUnblockable ? AttackMotionStyle.SlideCharge : AttackMotionStyle.HorizontalStrike);
 
             // Wu Shurui Tiefling Boss Ranged Hellfire 3-Orb Fan OR Shadow-Step Cane Thrust!
             if (enemyId == EnemyId.WuShuruiTieflingBoss)

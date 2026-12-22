@@ -79,9 +79,14 @@ namespace Luo2.Core
     {
         Idle = 0,
         Run = 1,
-        AttackA = 2,
-        AttackB = 3,
-        Hurt = 4
+        Jump = 2,
+        Dodge = 3,
+        AttackA = 4,
+        AttackB = 5,
+        AttackC = 6,
+        Skill = 7,
+        SkillRecast = 8,
+        Hurt = 9
     }
 
     public enum TelegraphType

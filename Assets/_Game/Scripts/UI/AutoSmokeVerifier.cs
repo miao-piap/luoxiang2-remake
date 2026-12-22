@@ -38,7 +38,7 @@ namespace Luo2.UI
 
             _outDir = (idx + 1 < args.Length && !args[idx + 1].StartsWith("-"))
                 ? args[idx + 1]
-                : Path.Combine(Application.dataPath, "../VerifyShotsV28");
+                : Path.Combine(Application.dataPath, "../VerifyShotsV29");
             Directory.CreateDirectory(_outDir);
 
             StartCoroutine(RunVerificationRoutine());
@@ -642,9 +642,13 @@ namespace Luo2.UI
                              && hud != null && hud.skillIconImg != null && hud.skillIconImg.sprite != null
                              && hud.skillIconImg.sprite.name.Contains("xia_wind");
             yield return CapturePng("v28_04_xia_wind_ranged_pull_amp.png");
+            string xiaSkillSpr = party.ActiveHero?.anim?.bodyRenderer?.sprite?.name ?? "";
+            bool xiaSkillAnimOk = xiaSkillSpr.StartsWith("xiawind_skill");
+            if (xiaSkillAnimOk)
+                yield return CapturePng("v29_02_xia_wind_skill_anim.png");
             AssertCheck("V28 Xia Wind Ranged Attack, Crowd-Pull [E] & +25% Wind Amp",
-                windKitOk,
-                $"form={party.ActiveFormId} amp={(pullA?.HasWindAmpDebuff ?? false)} pullDist={distBeforePull:F2}->{distAfterPull:F2}");
+                windKitOk && xiaSkillAnimOk,
+                $"form={party.ActiveFormId} spr={xiaSkillSpr} amp={(pullA?.HasWindAmpDebuff ?? false)} pullDist={distBeforePull:F2}->{distAfterPull:F2}");
             yield return new WaitForSecondsRealtime(0.55f);
 
             // 6I. Test Zhuo Jiabin · Ninja: 3rd-Hit Kunai + 2-Stage Shuriken Blink + Non-Stacking Bleed!
@@ -690,12 +694,111 @@ namespace Luo2.UI
             float bleedAfter = ninjaTarget != null ? ninjaTarget.BleedRemaining : 0f;
             bool bleedNonStack = bleedActive && bleedAfter <= bleedBefore + 0.02f;
             yield return CapturePng("v28_05_zhuo_ninja_shuriken_blink_bleed.png");
+            string zhuoRecastSpr = party.ActiveHero?.anim?.bodyRenderer?.sprite?.name ?? "";
+            bool zhuoRecastAnimOk = zhuoRecastSpr.StartsWith("zhuoninja_skill_recast");
+            if (zhuoRecastAnimOk)
+                yield return CapturePng("v29_03_zhuo_blink_recast_anim.png");
             AssertCheck("V28 Zhuo Ninja 2-Stage Shuriken Blink Path/AoE & Non-Stacking Bleed",
-                switchedZhuo && party.ActiveFormId == CharacterFormId.ZhuoNinja && shurikenOut && zhuoBlinked && bleedNonStack,
-                $"sw={switchedZhuo} form={party.ActiveFormId} casting={party.IsCastingSkill} shur={shurikenOut} blinkX={zhuoStartX:F2}->{zhuoEndX:F2} bleed={bleedActive} ({bleedBefore:F2}->{bleedAfter:F2})");
+                switchedZhuo && party.ActiveFormId == CharacterFormId.ZhuoNinja && shurikenOut && zhuoBlinked && bleedNonStack && zhuoRecastAnimOk,
+                $"sw={switchedZhuo} form={party.ActiveFormId} spr={zhuoRecastSpr} casting={party.IsCastingSkill} shur={shurikenOut} blinkX={zhuoStartX:F2}->{zhuoEndX:F2} bleed={bleedActive} ({bleedBefore:F2}->{bleedAfter:F2})");
 
-            // Clean up temp test enemy cleanly without dropping extra crystals
+            // 6J. V29 Multi-Frame Zero-Reuse Audit & Live Dodge/Jump Sprite Check!
+            bool CheckSetUnique(Sprite[] arr, int expected, HashSet<string> used, out string err)
+            {
+                err = "";
+                if (arr == null || arr.Length != expected) { err = $"len={(arr?.Length ?? 0)}!={expected}"; return false; }
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    if (arr[i] == null) { err = $"null[{i}]"; return false; }
+                    string nm = arr[i].name;
+                    if (!used.Add(nm)) { err = $"dup:{nm}"; return false; }
+                }
+                return true;
+            }
+            string auditErr = "";
+            bool auditOk = true;
+            void VerifyForm(string label, Sprite idle, Sprite[] run, Sprite[] jmp, Sprite[] ddg,
+                Sprite[] a1, Sprite[] a2, Sprite[] a3, Sprite[] sk, Sprite[] skr, Sprite[] hrt,
+                int expSk, int expSkr, bool isHero)
+            {
+                var used = new HashSet<string>();
+                if (idle == null) { auditOk = false; auditErr += $"{label}:idleNull "; }
+                else used.Add(idle.name);
+                if (!CheckSetUnique(run, 6, used, out string e1)) { auditOk = false; auditErr += $"{label}.run({e1}) "; }
+                if (isHero && !CheckSetUnique(jmp, 4, used, out string e2)) { auditOk = false; auditErr += $"{label}.jump({e2}) "; }
+                if (isHero && !CheckSetUnique(ddg, 3, used, out string e3)) { auditOk = false; auditErr += $"{label}.dodge({e3}) "; }
+                if (!CheckSetUnique(a1, 2, used, out string e4)) { auditOk = false; auditErr += $"{label}.a1({e4}) "; }
+                if (!CheckSetUnique(a2, 2, used, out string e5)) { auditOk = false; auditErr += $"{label}.a2({e5}) "; }
+                if (isHero && !CheckSetUnique(a3, 2, used, out string e6)) { auditOk = false; auditErr += $"{label}.a3({e6}) "; }
+                if (expSk > 0 && !CheckSetUnique(sk, expSk, used, out string e7)) { auditOk = false; auditErr += $"{label}.sk({e7}) "; }
+                if (expSkr > 0 && !CheckSetUnique(skr, expSkr, used, out string e8)) { auditOk = false; auditErr += $"{label}.skr({e8}) "; }
+                if (!CheckSetUnique(hrt, 3, used, out string e9)) { auditOk = false; auditErr += $"{label}.hrt({e9}) "; }
+            }
+            var lAn = party.luoHero?.anim;
+            var xAn = party.xiaHero?.anim;
+            var zAn = party.zhuoHero?.anim;
+            VerifyForm("Luo", lAn?.idleSprite, lAn?.runFrames, lAn?.jumpFrames, lAn?.dodgeFrames,
+                lAn?.attack1Frames, lAn?.attack2Frames, lAn?.attack3Frames, lAn?.skillFrames, null, lAn?.hurtFrames, 4, 0, true);
+            VerifyForm("Xia", xAn?.idleSprite, xAn?.runFrames, xAn?.jumpFrames, xAn?.dodgeFrames,
+                xAn?.attack1Frames, xAn?.attack2Frames, xAn?.attack3Frames, null, null, xAn?.hurtFrames, 0, 0, true);
+            VerifyForm("XiaWind", xAn?.altIdleSprite, xAn?.altRunFrames, xAn?.altJumpFrames, xAn?.altDodgeFrames,
+                xAn?.altAttack1Frames, xAn?.altAttack2Frames, xAn?.altAttack3Frames, xAn?.altSkillFrames, null, xAn?.altHurtFrames, 4, 0, true);
+            VerifyForm("Zhuo", zAn?.idleSprite, zAn?.runFrames, zAn?.jumpFrames, zAn?.dodgeFrames,
+                zAn?.attack1Frames, zAn?.attack2Frames, zAn?.attack3Frames, zAn?.skillFrames, zAn?.skillRecastFrames, zAn?.hurtFrames, 3, 3, true);
+            foreach (var eid in new[] { EnemyId.GuardGrandpa, EnemyId.Guard, EnemyId.WuShuruiTieflingBoss })
+            {
+                var te = stage.SpawnSingleEnemy(eid, 15f, StreetBounds.DefaultLaneY);
+                yield return null;
+                var ea = te?.anim;
+                VerifyForm(eid.ToString(), ea?.idleSprite, ea?.runFrames, null, null,
+                    ea?.attack1Frames, ea?.attack2Frames, null, null, null, ea?.hurtFrames, 0, 0, false);
+                if (eid == EnemyId.Guard && ea != null)
+                {
+                    VerifyForm("GuardBroken", ea.altIdleSprite, ea.altRunFrames, null, null,
+                        ea.altAttack1Frames, ea.altAttack2Frames, null, null, null, ea.altHurtFrames, 0, 0, false);
+                }
+                if (te != null) { te.SetCutscenePuppet(true); Destroy(te.gameObject); }
+                yield return null;
+            }
+            AssertCheck("V29 Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk,
+                auditOk ? "154/154 unique non-overlapping frames across 8 forms" : auditErr);
+
+            // Live Dodge & Jump pose check on LuoClassic (after clean up)
             if (ninjaTarget != null) { ninjaTarget.SetCutscenePuppet(true); Destroy(ninjaTarget.gameObject); }
+            yield return null;
+            party.ResetAllCooldowns();
+            party.TrySwitchToSlot(1); // LuoClassic
+            yield return new WaitForSecondsRealtime(0.18f);
+            party.ActiveHero.TeleportTo(new Vector3(9.0f, StreetBounds.DefaultLaneY, 0f));
+            input.SetScriptMove(true, new Vector2(1f, 0f));
+            input.ScriptDash();
+            yield return new WaitForSeconds(0.08f);
+            string luoDodgeSpr = party.ActiveHero?.anim?.bodyRenderer?.sprite?.name ?? "";
+            bool dodgeAnimOk = luoDodgeSpr.StartsWith("luohammer_dodge");
+            yield return CapturePng("v29_04_luo_dodge_anim.png");
+            input.SetScriptMove(false, Vector2.zero);
+            yield return new WaitForSeconds(0.22f);
+            input.ScriptJump();
+            yield return new WaitForSeconds(0.14f);
+            string luoJumpSpr = party.ActiveHero?.anim?.bodyRenderer?.sprite?.name ?? "";
+            bool jumpAnimOk = luoJumpSpr.StartsWith("luohammer_jump");
+            yield return CapturePng("v29_05_luo_jump_anim.png");
+            party.ActiveHero.TeleportTo(new Vector3(9.0f, StreetBounds.DefaultLaneY, 0f));
+            AssertCheck("V29 Live Dodge & Jump Use Dedicated Sprites (Never Run0)",
+                dodgeAnimOk && jumpAnimOk, $"dodgeSpr={luoDodgeSpr} jumpSpr={luoJumpSpr}");
+
+            // Also capture Luo [E] mid-slam dedicated skill frame!
+            party.ResetAllCooldowns();
+            var luoDummy = stage.SpawnSingleEnemy(EnemyId.GuardGrandpa, 11.4f, StreetBounds.DefaultLaneY);
+            yield return null;
+            input.ScriptSkill();
+            yield return new WaitForSeconds(0.24f);
+            string luoSkillSpr = party.ActiveHero?.anim?.bodyRenderer?.sprite?.name ?? "";
+            bool luoSkillAnimOk = luoSkillSpr.StartsWith("luohammer_skill");
+            yield return CapturePng("v29_01_luo_skill_anim.png");
+            yield return new WaitForSecondsRealtime(0.55f);
+            if (luoDummy != null) { luoDummy.SetCutscenePuppet(true); Destroy(luoDummy.gameObject); }
+            AssertCheck("V29 Live Luo [E] Uses Multi-Frame Skill Sequence", luoSkillAnimOk, $"luoSkillSpr={luoSkillSpr}");
             yield return null;
             party.ResetAllCooldowns();
             party.TrySwitchToSlot(0);
@@ -796,8 +899,8 @@ namespace Luo2.UI
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V28 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v28_report.txt"), summary);
+            string summary = $"VERIFY V29 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v29_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

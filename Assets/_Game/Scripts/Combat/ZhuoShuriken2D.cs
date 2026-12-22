@@ -130,7 +130,7 @@ namespace Luo2.Gameplay
             // Teleport Zhuo instantly to the shuriken beacon!
             zhuo.TeleportTo(targetPos);
             zhuo.anim?.SetFacing(dir);
-            zhuo.anim?.PlayAttackPose(0.32f, useSecondaryPose: true, 140f, -140f, AttackMotionStyle.Whirlwind360);
+            zhuo.anim?.PlaySkillClip(0.42f, isRecast: true);
             AudioDirector.Instance?.Play(SfxId.SwapWhoosh, 0.20f);
             AudioDirector.Instance?.Play(SfxId.HitFleshHeavy, 0.08f);
             GameFeelDirector.Instance?.TriggerShake(0.28f, 0.22f);

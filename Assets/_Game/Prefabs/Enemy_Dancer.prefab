@@ -316,6 +316,14 @@ MonoBehaviour:
   attack2Sprite: {fileID: 21300000, guid: 16dbd4b7315088a4bbf5b9428a5342a5, type: 3}
   hurtSprite: {fileID: 21300000, guid: 22e20b26c85ffc244b48ae6004bf1810, type: 3}
   skillSprite: {fileID: 0}
+  jumpFrames: []
+  dodgeFrames: []
+  attack1Frames: []
+  attack2Frames: []
+  attack3Frames: []
+  skillFrames: []
+  skillRecastFrames: []
+  hurtFrames: []
   armedIdleSprite: {fileID: 0}
   armedRunFrames: []
   armedAttackSprite: {fileID: 0}
@@ -326,6 +334,14 @@ MonoBehaviour:
   altAttackSprite: {fileID: 0}
   altAttack2Sprite: {fileID: 0}
   altHurtSprite: {fileID: 0}
+  altJumpFrames: []
+  altDodgeFrames: []
+  altAttack1Frames: []
+  altAttack2Frames: []
+  altAttack3Frames: []
+  altSkillFrames: []
+  altSkillRecastFrames: []
+  altHurtFrames: []
   idleFingerSprite: {fileID: 0}
   runFingerSprites: []
   attackFingerSprite: {fileID: 0}

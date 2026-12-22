@@ -221,7 +221,8 @@ namespace Luo2.Gameplay
                     // Stop crisply at end of short dodge hop (no slippery post-dash coasting!)
                     _rb.linearVelocity = Vector2.zero;
                 }
-                anim?.TickLocomotion(dv.magnitude, moveSpeed, IsGrounded, dt, isDashing: true);
+                float dashProg = 1f - Mathf.Clamp01(_dashTimer / Mathf.Max(0.01f, dashDuration));
+                anim?.TickLocomotion(dv.magnitude, moveSpeed, IsGrounded, dt, isDashing: true, dashProgress01: dashProg, verticalVel: _verticalVel);
                 return;
             }
 
@@ -230,7 +231,7 @@ namespace Luo2.Gameplay
                 _rb.linearVelocity = Vector2.zero;
                 ClampBounds();
                 anim?.PlayAttackPose(0.15f, useSecondaryPose: true, 85f, -55f);
-                anim?.TickLocomotion(0f, moveSpeed, false, dt);
+                anim?.TickLocomotion(0f, moveSpeed, false, dt, isDashing: false, dashProgress01: 0f, verticalVel: _verticalVel);
                 return;
             }
 
@@ -278,7 +279,7 @@ namespace Luo2.Gameplay
 
             _rb.linearVelocity = vel;
             ClampBounds();
-            anim?.TickLocomotion(vel.magnitude, moveSpeed, IsGrounded, dt, isDashing: false);
+            anim?.TickLocomotion(vel.magnitude, moveSpeed, IsGrounded, dt, isDashing: false, dashProgress01: 0f, verticalVel: _verticalVel);
         }
 
         public void StartMeteorSlamDive()

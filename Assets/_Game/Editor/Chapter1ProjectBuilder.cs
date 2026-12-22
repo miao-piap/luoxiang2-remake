@@ -336,7 +336,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "28.0.0";
+            PlayerSettings.bundleVersion = "29.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -374,7 +374,7 @@ namespace Luo2.Editor
                 }
                 else if (isChar)
                 {
-                    pivot = new Vector2(238f / 512f, 16f / 512f);
+                    pivot = new Vector2(256f / 512f, 16f / 512f);
                 }
                 else if (fname == "vfx_pickup_glint.png")
                 {
@@ -459,6 +459,17 @@ namespace Luo2.Editor
 
         private static Sprite LoadSprite(string path) =>
             AssetDatabase.LoadAssetAtPath<Sprite>(path);
+
+        private static Sprite[] LoadFrameSeq(string prefixNoExt, int count)
+        {
+            var list = new List<Sprite>(count);
+            for (int i = 0; i < count; i++)
+            {
+                var s = LoadSprite($"{prefixNoExt}{i}.png");
+                if (s != null) list.Add(s);
+            }
+            return list.ToArray();
+        }
 
         private static Vector2 ParseGripAnchor(string json, string heroFolder, string poseKey, Vector2 fallback)
         {
@@ -590,19 +601,19 @@ namespace Luo2.Editor
             if (id == HeroId.Luo)
             {
                 anim.scaleBoostOnAlternateForm = true;
-                // V16 Integrated Form Support: if LuoHammer 8-frame sheet is imported, use it directly (no cutout arm!)
                 string hammerPrefix = "Assets/_Game/Art/Characters/LuoHammer/luohammer";
                 Sprite hammerIdle = LoadSprite($"{hammerPrefix}_idle.png");
                 if (hammerIdle != null)
                 {
                     anim.idleSprite = hammerIdle;
-                    anim.runFrames = new[]
-                    {
-                        LoadSprite($"{hammerPrefix}_run0.png"),
-                        LoadSprite($"{hammerPrefix}_run1.png"),
-                        LoadSprite($"{hammerPrefix}_run2.png"),
-                        LoadSprite($"{hammerPrefix}_run3.png")
-                    };
+                    anim.runFrames = LoadFrameSeq($"{hammerPrefix}_run", 6);
+                    anim.jumpFrames = LoadFrameSeq($"{hammerPrefix}_jump", 4);
+                    anim.dodgeFrames = LoadFrameSeq($"{hammerPrefix}_dodge", 3);
+                    anim.attack1Frames = LoadFrameSeq($"{hammerPrefix}_atk1_", 2);
+                    anim.attack2Frames = LoadFrameSeq($"{hammerPrefix}_atk2_", 2);
+                    anim.attack3Frames = LoadFrameSeq($"{hammerPrefix}_atk3_", 2);
+                    anim.skillFrames = LoadFrameSeq($"{hammerPrefix}_skill", 4);
+                    anim.hurtFrames = LoadFrameSeq($"{hammerPrefix}_hurt", 3);
                     anim.attackSprite = LoadSprite($"{hammerPrefix}_attack.png");
                     anim.attack2Sprite = LoadSprite($"{hammerPrefix}_attack2.png");
                     anim.hurtSprite = LoadSprite($"{hammerPrefix}_hurt.png");
@@ -629,19 +640,34 @@ namespace Luo2.Editor
             }
             else if (id == HeroId.Xia)
             {
-                // V28 Xia Weisong · Wind alt form sprites!
+                // V29 Xia Weisong · Classic multi-frame zero-reuse action sets!
+                anim.runFrames = LoadFrameSeq($"{prefix}_run", 6);
+                anim.jumpFrames = LoadFrameSeq($"{prefix}_jump", 4);
+                anim.dodgeFrames = LoadFrameSeq($"{prefix}_dodge", 3);
+                anim.attack1Frames = LoadFrameSeq($"{prefix}_atk1_", 2);
+                anim.attack2Frames = LoadFrameSeq($"{prefix}_atk2_", 2);
+                anim.attack3Frames = LoadFrameSeq($"{prefix}_atk3_", 2);
+                anim.hurtFrames = LoadFrameSeq($"{prefix}_hurt", 3);
+                anim.armedIdleSprite = null;
+                anim.armedRunFrames = null;
+                anim.armedAttackSprite = null;
+                anim.armedAttack2Sprite = null;
+                anim.armedHurtSprite = null;
+
+                // V29 Xia Weisong · Wind alt form multi-frame zero-reuse sprites!
                 string windPrefix = "Assets/_Game/Art/Characters/XiaWind/xiawind";
                 Sprite windIdle = LoadSprite($"{windPrefix}_idle.png");
                 if (windIdle != null)
                 {
                     anim.altIdleSprite = windIdle;
-                    anim.altRunFrames = new[]
-                    {
-                        LoadSprite($"{windPrefix}_run0.png"),
-                        LoadSprite($"{windPrefix}_run1.png"),
-                        LoadSprite($"{windPrefix}_run2.png"),
-                        LoadSprite($"{windPrefix}_run3.png")
-                    };
+                    anim.altRunFrames = LoadFrameSeq($"{windPrefix}_run", 6);
+                    anim.altJumpFrames = LoadFrameSeq($"{windPrefix}_jump", 4);
+                    anim.altDodgeFrames = LoadFrameSeq($"{windPrefix}_dodge", 3);
+                    anim.altAttack1Frames = LoadFrameSeq($"{windPrefix}_atk1_", 2);
+                    anim.altAttack2Frames = LoadFrameSeq($"{windPrefix}_atk2_", 2);
+                    anim.altAttack3Frames = LoadFrameSeq($"{windPrefix}_atk3_", 2);
+                    anim.altSkillFrames = LoadFrameSeq($"{windPrefix}_skill", 4);
+                    anim.altHurtFrames = LoadFrameSeq($"{windPrefix}_hurt", 3);
                     anim.altAttackSprite = LoadSprite($"{windPrefix}_attack.png");
                     anim.altAttack2Sprite = LoadSprite($"{windPrefix}_attack2.png");
                     anim.altHurtSprite = LoadSprite($"{windPrefix}_hurt.png");
@@ -661,13 +687,15 @@ namespace Luo2.Editor
             {
                 string zPrefix = "Assets/_Game/Art/Characters/ZhuoNinja/zhuoninja";
                 anim.idleSprite = LoadSprite($"{zPrefix}_idle.png");
-                anim.runFrames = new[]
-                {
-                    LoadSprite($"{zPrefix}_run0.png"),
-                    LoadSprite($"{zPrefix}_run1.png"),
-                    LoadSprite($"{zPrefix}_run2.png"),
-                    LoadSprite($"{zPrefix}_run3.png")
-                };
+                anim.runFrames = LoadFrameSeq($"{zPrefix}_run", 6);
+                anim.jumpFrames = LoadFrameSeq($"{zPrefix}_jump", 4);
+                anim.dodgeFrames = LoadFrameSeq($"{zPrefix}_dodge", 3);
+                anim.attack1Frames = LoadFrameSeq($"{zPrefix}_atk1_", 2);
+                anim.attack2Frames = LoadFrameSeq($"{zPrefix}_atk2_", 2);
+                anim.attack3Frames = LoadFrameSeq($"{zPrefix}_atk3_", 2);
+                anim.skillFrames = LoadFrameSeq($"{zPrefix}_skill", 3);
+                anim.skillRecastFrames = LoadFrameSeq($"{zPrefix}_skill_recast", 3);
+                anim.hurtFrames = LoadFrameSeq($"{zPrefix}_hurt", 3);
                 anim.attackSprite = LoadSprite($"{zPrefix}_attack.png");
                 anim.attack2Sprite = LoadSprite($"{zPrefix}_attack2.png");
                 anim.hurtSprite = LoadSprite($"{zPrefix}_hurt.png");
@@ -779,13 +807,11 @@ namespace Luo2.Editor
             string prefix = $"Assets/_Game/Art/Characters/{folder}/{folder.ToLower()}";
             var anim = root.AddComponent<CharacterAnimator2D>();
             anim.idleSprite = LoadSprite($"{prefix}_idle.png");
-            anim.runFrames = new[]
-            {
-                LoadSprite($"{prefix}_run0.png"),
-                LoadSprite($"{prefix}_run1.png"),
-                LoadSprite($"{prefix}_run2.png"),
-                LoadSprite($"{prefix}_run3.png")
-            };
+            var run6 = LoadFrameSeq($"{prefix}_run", 6);
+            anim.runFrames = run6.Length >= 6 ? run6 : LoadFrameSeq($"{prefix}_run", 4);
+            anim.attack1Frames = LoadFrameSeq($"{prefix}_atk1_", 2);
+            anim.attack2Frames = LoadFrameSeq($"{prefix}_atk2_", 2);
+            anim.hurtFrames = LoadFrameSeq($"{prefix}_hurt", 3);
             anim.attackSprite = LoadSprite($"{prefix}_attack.png");
             anim.attack2Sprite = LoadSprite($"{prefix}_attack2.png");
             anim.hurtSprite = LoadSprite($"{prefix}_hurt.png");
@@ -796,13 +822,10 @@ namespace Luo2.Editor
                 if (brkIdle != null)
                 {
                     anim.altIdleSprite = brkIdle;
-                    anim.altRunFrames = new[]
-                    {
-                        LoadSprite($"{brokenPrefix}_run0.png"),
-                        LoadSprite($"{brokenPrefix}_run1.png"),
-                        LoadSprite($"{brokenPrefix}_run2.png"),
-                        LoadSprite($"{brokenPrefix}_run3.png")
-                    };
+                    anim.altRunFrames = LoadFrameSeq($"{brokenPrefix}_run", 6);
+                    anim.altAttack1Frames = LoadFrameSeq($"{brokenPrefix}_atk1_", 2);
+                    anim.altAttack2Frames = LoadFrameSeq($"{brokenPrefix}_atk2_", 2);
+                    anim.altHurtFrames = LoadFrameSeq($"{brokenPrefix}_hurt", 3);
                     anim.altAttackSprite = LoadSprite($"{brokenPrefix}_attack.png");
                     anim.altAttack2Sprite = LoadSprite($"{brokenPrefix}_attack2.png");
                     anim.altHurtSprite = LoadSprite($"{brokenPrefix}_hurt.png");

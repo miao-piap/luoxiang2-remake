@@ -312,10 +312,27 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 00cc03bc42a4e1542bd609d899508f84, type: 3}
   - {fileID: 21300000, guid: 82c6f7b4654077149a22a759231bb9fb, type: 3}
   - {fileID: 21300000, guid: b11598e1b92ec3a47a3db63381dd794c, type: 3}
+  - {fileID: 21300000, guid: 6d4e9439035313346b5bd9ba627d58ef, type: 3}
+  - {fileID: 21300000, guid: 76ae644c2cff42843a39a55543adabff, type: 3}
   attackSprite: {fileID: 21300000, guid: f9f31cd8e1f886f40aafcd1d935e4459, type: 3}
   attack2Sprite: {fileID: 21300000, guid: 93adeed31db0ebb4da4d73b16a0d9f61, type: 3}
   hurtSprite: {fileID: 21300000, guid: f594b1f8ac9effe4a8166cc862f6b6e1, type: 3}
   skillSprite: {fileID: 0}
+  jumpFrames: []
+  dodgeFrames: []
+  attack1Frames:
+  - {fileID: 21300000, guid: 591188ee94a71ba4e894642cf1f66972, type: 3}
+  - {fileID: 21300000, guid: 263b7058176cb354bb0137a6fc347acc, type: 3}
+  attack2Frames:
+  - {fileID: 21300000, guid: 8f0ed6c3614838b44b099385747769e3, type: 3}
+  - {fileID: 21300000, guid: 1ec213d6196113247a334ff04350299c, type: 3}
+  attack3Frames: []
+  skillFrames: []
+  skillRecastFrames: []
+  hurtFrames:
+  - {fileID: 21300000, guid: a4145d637a0125d46b289db3e908f927, type: 3}
+  - {fileID: 21300000, guid: 7baebc549c8b6d54481b8787dd41127d, type: 3}
+  - {fileID: 21300000, guid: 69eb980fe6e21a84f8edd13f705e62b3, type: 3}
   armedIdleSprite: {fileID: 0}
   armedRunFrames: []
   armedAttackSprite: {fileID: 0}
@@ -327,9 +344,26 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d725e561159c0b84f9ac7b51a78e7894, type: 3}
   - {fileID: 21300000, guid: accbd497d12f1c241abe4d58ba9aeb55, type: 3}
   - {fileID: 21300000, guid: 71bff377604671043bd3cdf4c53f8f8b, type: 3}
+  - {fileID: 21300000, guid: 958240b190c5a344e80812250ef664a8, type: 3}
+  - {fileID: 21300000, guid: 8ab52b8bd91367d41a227aa0ec063638, type: 3}
   altAttackSprite: {fileID: 21300000, guid: 57ed2195fc8e3c548b05650995417e7b, type: 3}
   altAttack2Sprite: {fileID: 21300000, guid: 25184e4721ea93f4e884423d9b25b16e, type: 3}
   altHurtSprite: {fileID: 21300000, guid: 92320c3526cca134f8f8c91d03a1cf51, type: 3}
+  altJumpFrames: []
+  altDodgeFrames: []
+  altAttack1Frames:
+  - {fileID: 21300000, guid: cd45dec7fcc55874ea24158cda9f02a6, type: 3}
+  - {fileID: 21300000, guid: 57d6e1695da4a45449b0c755af5ed218, type: 3}
+  altAttack2Frames:
+  - {fileID: 21300000, guid: 89231d42a47e1794caed82c8b863aab2, type: 3}
+  - {fileID: 21300000, guid: 956bcce43ac9b97438550c2167df69ea, type: 3}
+  altAttack3Frames: []
+  altSkillFrames: []
+  altSkillRecastFrames: []
+  altHurtFrames:
+  - {fileID: 21300000, guid: 84fedfb5760987045a349c30f92db65e, type: 3}
+  - {fileID: 21300000, guid: 68e23d55bce685647b5dcd9619a14901, type: 3}
+  - {fileID: 21300000, guid: aecbdfc0d349b44469864c8ab87967bc, type: 3}
   idleFingerSprite: {fileID: 0}
   runFingerSprites: []
   attackFingerSprite: {fileID: 0}
