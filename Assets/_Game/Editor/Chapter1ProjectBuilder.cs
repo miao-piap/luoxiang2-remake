@@ -1189,7 +1189,24 @@ namespace Luo2.Editor
             audio.musicVictory = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/MusicV31/bgm_victory_fanfare.ogg");
             audio.ambientClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/amb_street_dusk_loop.wav");
 
-            Debug.Log($"[Chapter1ProjectBuilder] V32 Audio wired: music={(audio.musicTitleStory != null ? 1 : 0) + (audio.musicExplore != null ? 1 : 0) + (audio.musicCombat != null ? 1 : 0) + (audio.musicBoss != null ? 1 : 0) + (audio.musicVictory != null ? 1 : 0)}/5, voices=removed");
+            // Voice acting: every clip under Audio/Voice is keyed by file name
+            // (loc key for story lines, voice_* key for battle shouts).
+            var voiceList = new List<VoiceEntry>();
+            if (Directory.Exists("Assets/_Game/Audio/Voice"))
+            {
+                string[] voiceFiles = Directory.GetFiles("Assets/_Game/Audio/Voice", "*.mp3");
+                Array.Sort(voiceFiles, StringComparer.Ordinal);
+                foreach (string rawPath in voiceFiles)
+                {
+                    string path = rawPath.Replace('\\', '/');
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                    if (clip != null)
+                        voiceList.Add(new VoiceEntry { key = Path.GetFileNameWithoutExtension(path), clip = clip });
+                }
+            }
+            audio.voiceEntries = voiceList.ToArray();
+
+            Debug.Log($"[Chapter1ProjectBuilder] V32 Audio wired: music={(audio.musicTitleStory != null ? 1 : 0) + (audio.musicExplore != null ? 1 : 0) + (audio.musicCombat != null ? 1 : 0) + (audio.musicBoss != null ? 1 : 0) + (audio.musicVictory != null ? 1 : 0)}/5, voices={voiceList.Count}");
 
             SfxEntry MakeEntry(SfxId id, float vol, params string[] relPaths)
             {

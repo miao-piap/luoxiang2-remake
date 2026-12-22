@@ -835,14 +835,14 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(356f, 52f), out flow.pauseQuitBtnText);
             pausePnl.gameObject.SetActive(false);
 
-            // --- 4C. Settings Modal (4 crisp rows — TTS Voice row cleanly removed per client request!) ---
+            // --- 4C. Settings Modal (5 rows — voice row restored for Japanese voice acting) ---
             var setBackdrop = CreateModalBackdrop("SettingsOverlay", canvasGo.transform, new Color(0.03f, 0.04f, 0.08f, 0.68f));
             flow.settingsPanel = setBackdrop.gameObject;
             var setBox = CreateImageRect("SettingsBox", setBackdrop, panelGlass, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 540f), sliced: true);
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 630f), sliced: true);
             setBox.pivot = new Vector2(0.5f, 0.5f);
 
-            AddIcon(setBox, "SettingsStar", starDiamond, new Vector2(22f, 22f), new Vector2(-362f, 226f), ChampagneGold);
+            AddIcon(setBox, "SettingsStar", starDiamond, new Vector2(22f, 22f), new Vector2(-362f, 271f), ChampagneGold);
             flow.settingsTitleText = CreateGoldDisplayText("SettingsTitle", setBox, displayFont, 34, TextAnchor.MiddleLeft,
                 new Vector2(0f, 1f), new Vector2(68f, -22f), new Vector2(460f, 46f));
             flow.settingsTitleText.rectTransform.pivot = new Vector2(0f, 1f);
@@ -850,13 +850,15 @@ namespace Luo2.Editor
             CreateSolidRect("SettingsRule", setBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(736f, 1.5f));
 
             flow.bgmVolButton = CreateSettingRow("RowBgm", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "背景音乐", "100%", 116f, hasBar: true, out flow.bgmVolFillImg, out flow.bgmVolBtnText);
+                "背景音乐", "100%", 161f, hasBar: true, out flow.bgmVolFillImg, out flow.bgmVolBtnText);
             flow.sfxVolButton = CreateSettingRow("RowSfx", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "游戏音效", "100%", 26f, hasBar: true, out flow.sfxVolFillImg, out flow.sfxVolBtnText);
+                "游戏音效", "100%", 71f, hasBar: true, out flow.sfxVolFillImg, out flow.sfxVolBtnText);
+            flow.voiceVolButton = CreateSettingRow("RowVoice", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
+                "角色语音", "100%", -19f, hasBar: true, out flow.voiceVolFillImg, out flow.voiceVolBtnText);
             flow.displayModeButton = CreateSettingRow("RowDisplay", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "显示模式", "全屏", -64f, hasBar: false, out _, out flow.displayModeBtnText);
+                "显示模式", "全屏", -109f, hasBar: false, out _, out flow.displayModeBtnText);
             flow.settingsTouchButton = CreateSettingRow("RowTouch", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "触屏按键", "关闭", -154f, hasBar: false, out _, out flow.settingsTouchBtnText);
+                "触屏按键", "关闭", -199f, hasBar: false, out _, out flow.settingsTouchBtnText);
 
             flow.settingsBackButton = CreateSlatePillButton("BtnSettingsBack", setBox, btnSlate, displayFont, "返回", 22, IvoryText,
                 new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(220f, 48f), out flow.settingsBackBtnText);

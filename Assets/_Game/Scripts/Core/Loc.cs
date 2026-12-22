@@ -81,6 +81,7 @@ namespace Luo2.Core
             ["saves_title"] = ("SAVE SLOTS", "存档管理"),
             ["set_bgm"] = ("MUSIC", "背景音乐"),
             ["set_sfx"] = ("SFX", "游戏音效"),
+            ["set_voice"] = ("VOICE", "角色语音"),
             ["set_display_win"] = ("DISPLAY: WINDOWED", "显示模式：窗口"),
             ["set_display_full"] = ("DISPLAY: FULLSCREEN", "显示模式：全屏"),
             ["slot_empty"] = ("EMPTY SLOT", "空存档"),

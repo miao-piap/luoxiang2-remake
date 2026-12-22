@@ -243,6 +243,14 @@ namespace Luo2.Gameplay
         private float _luoChargeFxTimer;
         private bool _luoChargeFullNotified;
         public bool IsChargingLuoSkill => _luoCharging;
+
+        // Battle voice (Japanese): low-HP line once per dip below 30%, down line
+        // briefly suppresses the forced-switch shout so it is not cut off.
+        private readonly System.Collections.Generic.HashSet<HeroId> _lowHpVoiced = new System.Collections.Generic.HashSet<HeroId>();
+        private float _lastDownVoiceAt = -10f;
+
+        private static string VoiceBase(HeroId id, string kind)
+            => $"voice_{(id == HeroId.Luo ? "luo" : id == HeroId.Zhuo ? "zhuo" : "xia")}_{kind}";
         public float LuoChargeRatio => Mathf.Clamp01(_luoChargeTimer / LuoChargeFullSeconds);
         private ZhuoShuriken2D _activeZhuoShuriken;
         private float _zhuoRecastLockTimer;
@@ -479,6 +487,8 @@ namespace Luo2.Gameplay
             {
                 GrantInvulnerability(0.15f);
                 AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
+                if (Time.time - _lastDownVoiceAt > 1.4f)
+                    AudioDirector.Instance?.PlayBattleVoice(VoiceBase(nextId, "switch"), 3);
                 Color swapCol = nextId == HeroId.Luo
                     ? new Color(1f, 0.72f, 0.26f, 1f)
                     : (nextId == HeroId.Zhuo ? new Color(1f, 0.30f, 0.42f, 1f) : new Color(0.38f, 0.96f, 0.82f, 1f));
@@ -537,6 +547,8 @@ namespace Luo2.Gameplay
             Vector3 p = ActiveHero.transform.position;
             GameFeelDirector.Instance?.SpawnHealBurst(p);
             GameplayUiEvents.EmitFloatingText(p + Vector3.up * 1.9f, $"+{healAmt}", new Color(0.32f, 0.98f, 0.48f), 32, 0.85f);
+            if (ActiveHp > ActiveMaxHp * 0.30f) _lowHpVoiced.Remove(ActiveHeroId);
+            AudioDirector.Instance?.PlayBattleVoice(VoiceBase(ActiveHeroId, "heal"));
             OnPotionDrunk?.Invoke();
             return true;
         }
@@ -1289,6 +1301,8 @@ namespace Luo2.Gameplay
             if (LuoSkillCooldownRemaining > 0f || _skillCastRoutine != null) return false;
             CancelActiveAttack();
             LuoSkillCooldownRemaining = LuoSkillCooldownDuration;
+            if (charged) AudioDirector.Instance?.PlayBattleVoice("voice_luo_skill_full");
+            else AudioDirector.Instance?.PlayBattleVoice("voice_luo_skill", 2);
             OnLuoSkillCast?.Invoke();
             _skillCastRoutine = StartCoroutine(RunLuoAoeSkillRoutine(charged));
             return true;
@@ -1344,6 +1358,7 @@ namespace Luo2.Gameplay
 
             CancelActiveAttack();
             XiaSkillCooldownRemaining = XiaSkillCooldownDuration;
+            AudioDirector.Instance?.PlayBattleVoice("voice_xia_skill", 3);
             OnXiaSkillCast?.Invoke();
             _skillCastRoutine = StartCoroutine(RunXiaWindSkillRoutine());
             return true;
@@ -1448,6 +1463,7 @@ namespace Luo2.Gameplay
             shur.direction = dir;
             _activeZhuoShuriken = shur;
             _zhuoRecastLockTimer = 0.14f;
+            AudioDirector.Instance?.PlayBattleVoice("voice_zhuo_skill", 3);
             OnZhuoSkillCast?.Invoke();
             return true;
         }
@@ -1900,8 +1916,13 @@ namespace Luo2.Gameplay
             AudioDirector.Instance?.Play(SfxId.HeroHurt);
             GameFeelDirector.Instance?.TriggerShake(0.18f, 0.16f);
 
+            if (ActiveHp > 0f && ActiveHp <= ActiveMaxHp * 0.30f && _lowHpVoiced.Add(ActiveHeroId))
+                AudioDirector.Instance?.PlayBattleVoice(VoiceBase(ActiveHeroId, "lowhp"), 3);
+
             if (ActiveHp <= 0f)
             {
+                _lastDownVoiceAt = Time.time;
+                AudioDirector.Instance?.PlayBattleVoice(VoiceBase(ActiveHeroId, "down"));
                 int fallbackSlot = -1;
                 for (int offset = 1; offset <= 3; offset++)
                 {

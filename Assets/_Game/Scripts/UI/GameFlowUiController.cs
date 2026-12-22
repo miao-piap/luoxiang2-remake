@@ -78,6 +78,9 @@ namespace Luo2.UI
         public Button sfxVolButton;
         public Text sfxVolBtnText;
         public Image sfxVolFillImg;
+        public Button voiceVolButton;
+        public Text voiceVolBtnText;
+        public Image voiceVolFillImg;
         public Button displayModeButton;
         public Text displayModeBtnText;
         public Button settingsTouchButton;
@@ -243,6 +246,7 @@ namespace Luo2.UI
 
             bgmVolButton?.onClick.AddListener(OnClickCycleBgmVolume);
             sfxVolButton?.onClick.AddListener(OnClickCycleSfxVolume);
+            voiceVolButton?.onClick.AddListener(OnClickCycleVoiceVolume);
             displayModeButton?.onClick.AddListener(OnClickToggleDisplayMode);
             settingsTouchButton?.onClick.AddListener(OnClickToggleTouch);
             settingsBackButton?.onClick.AddListener(OnClickSubPanelBack);
@@ -769,6 +773,9 @@ namespace Luo2.UI
         private void ShowVictoryScreen()
         {
             AudioDirector.Instance?.TransitionMusic(MusicState.Victory, 0.5f);
+            var winner = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHeroId : HeroId.Luo;
+            AudioDirector.Instance?.PlayBattleVoice(
+                $"voice_{(winner == HeroId.Luo ? "luo" : winner == HeroId.Zhuo ? "zhuo" : "xia")}_win", 2);
             SetActivePanel(victoryPanel);
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = false;
@@ -790,6 +797,15 @@ namespace Luo2.UI
             SaveService.SetSfxVolume(next);
             AudioDirector.Instance?.ApplyVolumeSettings();
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            RefreshAllLabels();
+        }
+
+        private void OnClickCycleVoiceVolume()
+        {
+            float next = StepVolumeDown(SaveService.Data.voiceVolume);
+            SaveService.SetVoiceVolume(next);
+            AudioDirector.Instance?.ApplyVolumeSettings();
+            AudioDirector.Instance?.PlayBattleVoice("voice_luo_switch", 3);
             RefreshAllLabels();
         }
 
@@ -932,10 +948,13 @@ namespace Luo2.UI
             SetText(settingsTitleText, Loc.Get("settings_title"));
             int bgmPct = Mathf.RoundToInt(SaveService.Data.bgmVolume * 100f);
             int sfxPct = Mathf.RoundToInt(SaveService.Data.sfxVolume * 100f);
+            int voicePct = Mathf.RoundToInt(SaveService.Data.voiceVolume * 100f);
             SetText(bgmVolBtnText, $"{bgmPct}%");
             SetText(sfxVolBtnText, $"{sfxPct}%");
+            SetText(voiceVolBtnText, $"{voicePct}%");
             if (bgmVolFillImg != null) bgmVolFillImg.fillAmount = Mathf.Clamp01(SaveService.Data.bgmVolume);
             if (sfxVolFillImg != null) sfxVolFillImg.fillAmount = Mathf.Clamp01(SaveService.Data.sfxVolume);
+            if (voiceVolFillImg != null) voiceVolFillImg.fillAmount = Mathf.Clamp01(SaveService.Data.voiceVolume);
             SetText(displayModeBtnText, Loc.IsZh ? (isFull ? "全屏" : "窗口") : (isFull ? "FULLSCREEN" : "WINDOWED"));
             SetText(settingsTouchBtnText, Loc.IsZh ? (touchOn ? "开启" : "关闭") : (touchOn ? "ON" : "OFF"));
             SetText(settingsBackBtnText, Loc.Get("btn_back"));

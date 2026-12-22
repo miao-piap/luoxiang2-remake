@@ -275,7 +275,7 @@ namespace Luo2.Gameplay
 
             AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.8f);
             GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo),
-                Loc.Get(IsGateTutorialActive ? "dlg_gate_arrive" : "dlg_open_luo"), 4.2f,
+                Loc.Get(IsGateTutorialActive ? "dlg_gate_arrive" : "dlg_open_luo"), 4.2f, voiceKey: IsGateTutorialActive ? "dlg_gate_arrive" : null,
                 isMandatory: IsGateTutorialActive);
 
             CheckZoneAndWaveTriggers();
@@ -590,7 +590,7 @@ namespace Luo2.Gameplay
             AudioDirector.Instance?.TransitionMusic(MusicState.Combat, 0.6f);
             AudioDirector.Instance?.Play(SfxId.GuardRage, 0.05f);
             GameFeelDirector.Instance?.TriggerShake(0.20f, 0.18f);
-            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 1.8f);
+            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 1.8f, voiceKey: "dlg_gate_guard_snap");
 
             if (_gateTutDialogueRoutine != null) StopCoroutine(_gateTutDialogueRoutine);
             _gateTutDialogueRoutine = StartCoroutine(DelayedGateGuardTutorialTip());
@@ -603,7 +603,7 @@ namespace Luo2.Gameplay
             if (IsGateTutorialActive && TutorialPhase == GateTutorialPhase.FightGrandpa && GateTutorialGuard != null && !GateTutorialGuard.IsDead)
             {
                 HeroPartyDirector.Instance?.UnlockCombatBasics();
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f, isMandatory: true);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f, isMandatory: true, voiceKey: "dlg_gate_guard_tut");
             }
         }
 
@@ -612,7 +612,7 @@ namespace Luo2.Gameplay
             if (!IsGateTutorialActive || TutorialPhase != GateTutorialPhase.TeachPotion) return;
             TutorialPhase = GateTutorialPhase.TeachSwapAndBreakShield;
             HeroPartyDirector.Instance?.UnlockPartnerSwap();
-            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_swap"), 5.5f, isMandatory: true);
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_swap"), 5.5f, isMandatory: true, voiceKey: "dlg_teach_swap");
         }
 
         public void NotifyShieldBlockedHero()
@@ -673,7 +673,7 @@ namespace Luo2.Gameplay
                     TutorialShieldGuard.anim?.SetFacing(-1);
                 }
                 AudioDirector.Instance?.Play(SfxId.GuardRage, -0.05f);
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_shield_guard_enter"), 3.8f, isMandatory: true);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_shield_guard_enter"), 3.8f, isMandatory: true, voiceKey: "dlg_shield_guard_enter");
                 return;
             }
 
@@ -689,7 +689,7 @@ namespace Luo2.Gameplay
                 ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
                 AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.8f);
                 HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_gate_open"), new Color(0.45f, 0.96f, 0.65f));
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_all_clear"), 3.8f);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_all_clear"), 3.8f, voiceKey: "dlg_gate_all_clear");
                 return;
             }
 
@@ -760,7 +760,7 @@ namespace Luo2.Gameplay
                 {
                     TutorialPhase = GateTutorialPhase.TeachPotion;
                     party.UnlockPotion();
-                    GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_potion"), 5.5f, isMandatory: true);
+                    GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_potion"), 5.5f, isMandatory: true, voiceKey: "dlg_teach_potion");
                 }
                 return;
             }
@@ -958,14 +958,14 @@ namespace Luo2.Gameplay
             }
 
             _waitingDialogueDismiss = true;
-            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_ambush_luo"), 6.0f, isMandatory: true);
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_ambush_luo"), 6.0f, isMandatory: true, voiceKey: "dlg_ambush_luo");
             while (_waitingDialogueDismiss)
                 yield return null;
 
             party?.UnlockLuoSkill();
 
             _waitingDialogueDismiss = true;
-            GameplayUiEvents.EmitDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_ambush_xia"), 6.0f, isMandatory: true);
+            GameplayUiEvents.EmitDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_ambush_xia"), 6.0f, isMandatory: true, voiceKey: "dlg_ambush_xia");
             while (_waitingDialogueDismiss)
                 yield return null;
 
@@ -999,7 +999,7 @@ namespace Luo2.Gameplay
             foreach (var ln in lines)
             {
                 _waitingDialogueDismiss = true;
-                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true);
+                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true, voiceKey: ln.key);
                 while (_waitingDialogueDismiss)
                     yield return null;
             }
@@ -1103,7 +1103,7 @@ namespace Luo2.Gameplay
             foreach (var ln in lines)
             {
                 _waitingDialogueDismiss = true;
-                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true);
+                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true, voiceKey: ln.key);
                 while (_waitingDialogueDismiss)
                     yield return null;
             }

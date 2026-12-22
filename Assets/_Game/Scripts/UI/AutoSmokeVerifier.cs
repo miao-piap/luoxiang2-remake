@@ -970,7 +970,7 @@ namespace Luo2.UI
                 badShaRejected && goodPatchApplied && locPatched && Loc.Get("btn_notice") == "公告 / 更新",
                 $"badRej={badShaRejected} applied={goodPatchApplied} patched={locPatched}");
 
-            // 12. V32 Adaptive 5-Track PeriTune BGM & Zero Voice Slider (TTS Removed!)
+            // 12. V32 Adaptive 5-Track PeriTune BGM & Japanese Voice Acting
             var audioDir = AudioDirector.Instance;
             bool bgmCountOk = audioDir != null && audioDir.LoadedMusicCount == 5;
             bool transitionsOk = false;
@@ -991,9 +991,13 @@ namespace Luo2.UI
             }
             flowUi?.OpenSettings(fromPause: true);
             yield return new WaitForSecondsRealtime(0.18f);
-            bool noVoiceRow = GameObject.Find("RowVoice") == null;
-            bool fourRowsOk = GameObject.Find("RowBgm") != null && GameObject.Find("RowSfx") != null
+            bool voiceRowOk = GameObject.Find("RowVoice") != null;
+            bool fiveRowsOk = GameObject.Find("RowBgm") != null && GameObject.Find("RowSfx") != null
+                              && GameObject.Find("RowVoice") != null
                               && GameObject.Find("RowDisplay") != null && GameObject.Find("RowTouch") != null;
+            bool voiceClipsOk = audioDir != null && audioDir.LoadedVoiceCount >= 71
+                                && audioDir.HasVoice("cut_line_0") && audioDir.HasVoice("dlg_zhuo_join_4")
+                                && audioDir.HasVoice("voice_luo_skill_full") && audioDir.HasVoice("voice_zhuo_win_1");
             flowUi?.OnClickSubPanelBack();
             flowUi?.OnClickResume();
             yield return new WaitForSecondsRealtime(0.14f);
@@ -1002,9 +1006,9 @@ namespace Luo2.UI
                                 && audioDir.HasSfx(SfxId.WindCast)
                                 && audioDir.HasSfx(SfxId.FistPunch)
                                 && audioDir.HasSfx(SfxId.PotionDrink);
-            AssertCheck("V32 Adaptive 5-Track BGM, New Hero SFX Banks & Zero TTS Voice UI",
-                bgmCountOk && transitionsOk && noVoiceRow && fourRowsOk && newHeroSfxOk,
-                $"music={audioDir?.LoadedMusicCount ?? 0}/5 trans={transitionsOk} noVoiceRow={noVoiceRow} fourRows={fourRowsOk} newSfx={newHeroSfxOk}");
+            AssertCheck("V32 Adaptive 5-Track BGM, New Hero SFX Banks & Japanese Voice Acting",
+                bgmCountOk && transitionsOk && voiceRowOk && fiveRowsOk && voiceClipsOk && newHeroSfxOk,
+                $"music={audioDir?.LoadedMusicCount ?? 0}/5 trans={transitionsOk} voiceRow={voiceRowOk} fiveRows={fiveRowsOk} voices={audioDir?.LoadedVoiceCount ?? 0} newSfx={newHeroSfxOk}");
 
             // 13. V32 Complete Remaining VFX Overhaul Showcase (Xia Classic Fist, Zhuo Shuriken Aura/Trail, Xia Wind Blade + Heal Pillar)
             var feel = GameFeelDirector.Instance;

@@ -13,6 +13,13 @@ namespace Luo2.Gameplay
         [Range(0.1f, 1.5f)] public float volume;
     }
 
+    [Serializable]
+    public struct VoiceEntry
+    {
+        public string key;
+        public AudioClip clip;
+    }
+
     /// <summary>
     /// V32 Studio Adaptive Audio Director (TTS Voice Acting cleanly removed per client request):
     /// - Dual-deck equal-power crossfading across 5 Japanese anime/JRPG PeriTune + Victory tracks (unscaledDeltaTime).
@@ -37,6 +44,9 @@ namespace Luo2.Gameplay
         [Header("SFX Banks")]
         public SfxEntry[] sfxEntries;
 
+        [Header("Voice Acting (Japanese, keyed by loc/voice key)")]
+        public VoiceEntry[] voiceEntries;
+
         public MusicState CurrentMusicState { get; private set; } = MusicState.TitleStory;
         public int LoadedMusicCount { get; private set; }
 
@@ -53,9 +63,13 @@ namespace Luo2.Gameplay
         private AudioSource _ambSource;
         private AudioSource[] _sfxPool;
         private int _sfxRingIdx;
+        private AudioSource _voiceSource;
+        private AudioSource _battleVoiceSource;
 
         private readonly Dictionary<SfxId, SfxEntry> _map = new Dictionary<SfxId, SfxEntry>();
         private readonly Dictionary<SfxId, int> _lastClipIdx = new Dictionary<SfxId, int>();
+        private readonly Dictionary<string, AudioClip> _voiceMap = new Dictionary<string, AudioClip>();
+        private readonly Dictionary<string, int> _lastVoiceVariant = new Dictionary<string, int>();
 
         private void Awake()
         {
@@ -68,11 +82,22 @@ namespace Luo2.Gameplay
             for (int i = 0; i < SfxPoolSize; i++)
                 _sfxPool[i] = CreateSource($"SFX_Pool_{i}", false, 1f, priority: 128);
 
+            _voiceSource = CreateSource("Voice_Story", false, 1f, priority: 32);
+            _battleVoiceSource = CreateSource("Voice_Battle", false, 1f, priority: 48);
+
             _map.Clear();
             if (sfxEntries != null)
             {
                 foreach (var e in sfxEntries)
                     _map[e.id] = e;
+            }
+
+            _voiceMap.Clear();
+            if (voiceEntries != null)
+            {
+                foreach (var e in voiceEntries)
+                    if (!string.IsNullOrEmpty(e.key) && e.clip != null)
+                        _voiceMap[e.key] = e.clip;
             }
 
             LoadedMusicCount = 0;
@@ -175,6 +200,58 @@ namespace Luo2.Gameplay
         public void ApplyVolumeSettings()
         {
             UpdateDeckVolumes();
+            float v = VoiceGain();
+            if (_voiceSource != null) _voiceSource.volume = v;
+            if (_battleVoiceSource != null) _battleVoiceSource.volume = v;
+        }
+
+        private static float VoiceGain() => 0.95f * SquaredPerceptual(SaveService.Data.voiceVolume);
+
+        public int LoadedVoiceCount => _voiceMap.Count;
+        public bool HasVoice(string key) => !string.IsNullOrEmpty(key) && _voiceMap.ContainsKey(key);
+        public bool IsStoryVoicePlaying => _voiceSource != null && _voiceSource.isPlaying;
+
+        /// <summary>Story/dialogue voice: replaces whatever line was playing.</summary>
+        public bool PlayVoice(string key)
+        {
+            if (_voiceSource == null || string.IsNullOrEmpty(key)) return false;
+            if (!_voiceMap.TryGetValue(key, out var clip) || clip == null) return false;
+            _voiceSource.Stop();
+            _voiceSource.clip = clip;
+            _voiceSource.pitch = 1f;
+            _voiceSource.panStereo = 0f;
+            _voiceSource.volume = VoiceGain();
+            _voiceSource.Play();
+            return true;
+        }
+
+        public void StopVoice()
+        {
+            if (_voiceSource != null && _voiceSource.isPlaying) _voiceSource.Stop();
+        }
+
+        /// <summary>Battle shout on its own channel; never cuts story dialogue.
+        /// baseKey without variant suffix, e.g. "voice_luo_switch" with variants 3.</summary>
+        public bool PlayBattleVoice(string baseKey, int variants = 1)
+        {
+            if (_battleVoiceSource == null || string.IsNullOrEmpty(baseKey)) return false;
+            string key = baseKey;
+            if (variants > 1)
+            {
+                _lastVoiceVariant.TryGetValue(baseKey, out int prev);
+                int idx = UnityEngine.Random.Range(0, variants);
+                if (idx == prev) idx = (idx + 1) % variants;
+                _lastVoiceVariant[baseKey] = idx;
+                key = $"{baseKey}_{idx}";
+            }
+            if (!_voiceMap.TryGetValue(key, out var clip) || clip == null) return false;
+            _battleVoiceSource.Stop();
+            _battleVoiceSource.clip = clip;
+            _battleVoiceSource.pitch = 1f;
+            _battleVoiceSource.panStereo = 0f;
+            _battleVoiceSource.volume = VoiceGain();
+            _battleVoiceSource.Play();
+            return true;
         }
 
         private void UpdateDeckVolumes()

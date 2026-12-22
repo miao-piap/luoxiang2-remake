@@ -245,6 +245,7 @@ namespace Luo2.UI
 
         private void CompleteCutscene()
         {
+            AudioDirector.Instance?.StopVoice();
             IsPlaying = false;
             if (overlayRoot != null) overlayRoot.SetActive(false);
             if (panelShakeRoot != null)
@@ -316,6 +317,8 @@ namespace Luo2.UI
 
             if (triggerFx)
             {
+                // Japanese voice line for this beat; advancing/skipping stops it.
+                AudioDirector.Instance?.PlayVoice(b.LineKey);
                 switch (b.Fx)
                 {
                     case CutsceneFx.FlashSoft:
