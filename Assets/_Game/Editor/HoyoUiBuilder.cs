@@ -51,7 +51,6 @@ namespace Luo2.Editor
             Sprite tricksterPort = Load("Assets/_Game/Art/UI/portrait_trickster.png");
             Sprite guardPort = Load("Assets/_Game/Art/UI/portrait_guard.png");
             Sprite iconPotion = Load("Assets/_Game/Art/UI/icon_potion.png");
-            Sprite iconJump = Load("Assets/_Game/Art/UI/icon_jump.png");
             Sprite iconSwap = Load("Assets/_Game/Art/UI/icon_swap.png");
             Sprite vignetteSpr = Load("Assets/_Game/Art/UI/ui_vignette.png");
 
@@ -666,8 +665,6 @@ namespace Luo2.Editor
             touchCtrl.attackChargeRing.raycastTarget = false;
             touchCtrl.attackChargeRing.enabled = false;
 
-            touchCtrl.jumpPad = CreateTouchPad("Pad_Jump", touchRoot, circleRing, iconJump, displayFont, "跳跃",
-                new Vector2(-304f, 106f), 124f, glassDark, IvoryText, out _);
             touchCtrl.dashPad = CreateTouchPad("Pad_Dash", touchRoot, circleRing, iconDodge, displayFont, "闪避",
                 new Vector2(-288f, 254f), 122f, glassDark, AstralCyan, out _);
             touchCtrl.swapPad = CreateTouchPad("Pad_Swap", touchRoot, circleRing, iconSwap, displayFont, "换人",

@@ -7,7 +7,7 @@ namespace Luo2.Gameplay
     /// <summary>
     /// V11 True 2.5D XY-Axis Belt-Scroller Hero Controller:
     /// - Free Up/Down (W/S) & Left/Right (A/D) movement across the wide dusk street lane!
-    /// - Dedicated Jump Altitude separated cleanly from street ground Y (keeps contact shadow pinned!).
+    /// - Combat knockup altitude separated from street ground Y (no player jump; shadow stays pinned).
     /// - Smooth chili-oil puddle slow debuff + Dash along any XY vector + Air Meteor Slam Dive!
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
@@ -19,8 +19,6 @@ namespace Luo2.Gameplay
         [Header("Movement Tuning")]
         public float moveSpeed = 5.8f;
         public float verticalLaneRatio = 0.68f;
-        public float jumpVelocity = 12.6f;
-        public float doubleJumpMultiplier = 0.88f;
         public float gravity25D = 34.0f;
         public float dashSpeed = 13.8f;
         public float dashDuration = 0.21f;
@@ -43,9 +41,6 @@ namespace Luo2.Gameplay
         private Rigidbody2D _rb;
         private BoxCollider2D _col;
         private float _verticalVel;
-        private float _coyoteTimer;
-        private float _jumpBufferTimer;
-        private int _airJumpsRemaining = 1;
         private float _dashTimer;
         private Vector2 _dashStartPos;
         private float _dodgeAfterimageTimer;
@@ -124,7 +119,7 @@ namespace Luo2.Gameplay
         {
             if (_slowTimer > 0f) _slowTimer -= dt;
 
-            // Integrate jump/air altitude separately from ground Y lane!
+            // Integrate combat knockup altitude separately from ground Y lane!
             if (IsSlamDiving)
             {
                 _verticalVel = -slamDiveSpeed;
@@ -139,10 +134,7 @@ namespace Luo2.Gameplay
                 }
                 else
                 {
-                    float g = gravity25D;
-                    if (_verticalVel > 0f && input != null && !input.JumpHeld && _lungeOverrideTimer <= 0f)
-                        g *= 1.55f;
-                    _verticalVel -= g * dt;
+                    _verticalVel -= gravity25D * dt;
                 }
                 Altitude += _verticalVel * dt;
             }
@@ -163,12 +155,6 @@ namespace Luo2.Gameplay
                     SlamCount++;
                     OnMeteorSlamLanded?.Invoke(this, transform.position);
                 }
-                _coyoteTimer = 0.11f;
-                _airJumpsRemaining = 1;
-            }
-            else
-            {
-                _coyoteTimer -= dt;
             }
             _wasGroundedLastFrame = IsGrounded;
             anim?.SetAltitude(Altitude);
@@ -182,11 +168,6 @@ namespace Luo2.Gameplay
                     DashCharges++;
                 }
             }
-
-            if (input != null && input.JumpPressed)
-                _jumpBufferTimer = 0.13f;
-            else
-                _jumpBufferTimer -= dt;
 
             float moveX = input != null ? input.MoveX : 0f;
             float moveY = input != null ? input.MoveY : 0f;
@@ -257,29 +238,6 @@ namespace Luo2.Gameplay
                 anim?.PlayAttackPose(0.15f, useSecondaryPose: true, 85f, -55f);
                 anim?.TickLocomotion(0f, moveSpeed, false, dt, isDashing: false, dashProgress01: 0f, verticalVel: _verticalVel);
                 return;
-            }
-
-            // Jump & Double Jump (Space only!)
-            if (_jumpBufferTimer > 0f && !IsCombatMovementLocked)
-            {
-                if (_coyoteTimer > 0f)
-                {
-                    _jumpBufferTimer = 0f;
-                    _coyoteTimer = 0f;
-                    _lungeOverrideTimer = 0f;
-                    _verticalVel = jumpVelocity;
-                    Altitude = Mathf.Max(Altitude, 0.02f);
-                    AudioDirector.Instance?.Play(SfxId.Jump);
-                }
-                else if (_airJumpsRemaining > 0)
-                {
-                    _jumpBufferTimer = 0f;
-                    _airJumpsRemaining--;
-                    _lungeOverrideTimer = 0f;
-                    _verticalVel = jumpVelocity * doubleJumpMultiplier;
-                    AudioDirector.Instance?.Play(SfxId.Jump, 0.12f);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * (Altitude + 0.1f), new Color(0.85f, 0.95f, 1f, 0.55f), 1.0f, 0.15f);
-                }
             }
 
             if (!IsCombatMovementLocked && _lungeOverrideTimer <= 0f && Mathf.Abs(moveX) > 0.08f)

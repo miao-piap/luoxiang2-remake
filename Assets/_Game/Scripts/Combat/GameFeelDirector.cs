@@ -57,11 +57,8 @@ namespace Luo2.Gameplay
         public Sprite dustRingSprite;
         public Sprite bossRuneCircleSprite;
         public Sprite luoSkillQuakeSprite;
-        public Sprite xiaWindVortexSprite;
 
         [Header("V32 Complete Remaining VFX Sprites")]
-        public Sprite fistShockConeSprite;
-        public Sprite fistWhirlwindSprite;
         public Sprite shurikenAuraSprite;
         public Sprite healAuraSprite;
 
@@ -69,17 +66,18 @@ namespace Luo2.Gameplay
         public Sprite[] slashLightSeq;
         public Sprite[] slashHeavySeq;
         public Sprite[] slashSpinSeq;
-        public Sprite[] fistShockConeSeq;
-        public Sprite[] fistWhirlwindSeq;
         public Sprite[] impactBurstSeq;
         public Sprite[] dustRingSeq;
         public Sprite[] shockWaveSeq;
         public Sprite[] healAuraSeq;
         public Sprite[] luoSkillQuakeSeq;
-        public Sprite[] xiaWindVortexSeq;
         public Sprite[] bossRuneCircleSeq;
         public Sprite[] crossSlashSeq;
         public Sprite[] blinkBeamSeq;
+        public Sprite xiaWindGustSprite;
+        public Sprite[] xiaWindGustSeq;
+        public Sprite xiaTornadoSprite;
+        public Sprite[] xiaTornadoSeq;
 
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
@@ -132,6 +130,7 @@ namespace Luo2.Gameplay
             public float[] flipbookWeights;
             public float alphaHoldUntil;
             public bool resetFlipX;
+            public float flipbookLoopFps; // >0: loop frames at this fps instead of mapping to duration
         }
 
         private void Awake()
@@ -708,102 +707,56 @@ namespace Luo2.Gameplay
             EmitDirectionalSparks(pos + new Vector3(dir * 0.25f, 0f, 0f), dir, color, isHeavy ? 6 : 3);
         }
 
-        public void SpawnFistPunchImpact(Vector3 pos, int facing, Color color, bool isWhirlwind = false, bool isHeavy = false)
+
+        // Ailisi: Xia wind-gust normal attack (hand-painted multi-frame, directional)
+        public void SpawnXiaWindGust(Vector3 pos, int facing, float scale = 1f)
         {
             int dir = facing >= 0 ? 1 : -1;
-            var mat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
-            if (isWhirlwind)
+            Sprite spr = xiaWindGustSprite;
+            if (spr == null) return;
+            var sr = RentFxRenderer("Fx_XiaWindGust", spr, additive: true, SortingOrder.CombatVfx + 2);
+            sr.transform.position = pos;
+            sr.transform.rotation = Quaternion.identity;
+            sr.color = Color.white;
+            Vector3 s0 = new Vector3(dir * 0.36f * scale, 0.36f * scale, 1f);
+            Vector3 s1 = new Vector3(dir * 0.60f * scale, 0.52f * scale, 1f);
+            sr.transform.localScale = s0;
+            _activeFx.Add(new TransientFx
             {
-                Sprite wSpr = fistWhirlwindSprite != null ? fistWhirlwindSprite : slashSpinSprite;
-                if (wSpr != null)
-                {
-                    var sr = RentFxRenderer("Fx_FistWhirlwind", wSpr, additive: true, SortingOrder.CombatVfx + 2, matOverride: mat);
-                    sr.transform.position = pos;
-                    sr.color = color;
-                    Vector3 s0 = Vector3.one * 0.44f;
-                    Vector3 s1 = Vector3.one * 0.50f;
-                    sr.transform.localScale = s0;
-                    _activeFx.Add(new TransientFx
-                    {
-                        tf = sr.transform,
-                        sr = sr,
-                        duration = 0.34f,
-                        startScale = s0,
-                        endScale = s1,
-                        startRotZ = 0f,
-                        endRotZ = 300f * dir,
-                        baseColor = color,
-                        easeOutQuad = true,
-                        flipbookFrames = fistWhirlwindSeq
-                    });
-                }
-                if (hitRingSharpSprite != null)
-                {
-                    var rs = RentFxRenderer("Fx_FistWhirlRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 1);
-                    rs.transform.position = pos;
-                    Color rc = new Color(color.r, color.g, color.b, 0.50f);
-                    rs.color = rc;
-                    rs.transform.localScale = Vector3.one * 0.25f;
-                    _activeFx.Add(new TransientFx
-                    {
-                        tf = rs.transform,
-                        sr = rs,
-                        duration = 0.24f,
-                        startScale = Vector3.one * 0.25f,
-                        endScale = Vector3.one * 0.60f,
-                        baseColor = rc,
-                        easeOutQuad = true
-                    });
-                }
-                SpawnHitImpact(pos, dir, color, isHeavy: true, isCrit: false);
-                return;
-            }
+                tf = sr.transform, sr = sr, duration = 0.30f,
+                startScale = s0, endScale = s1, baseColor = Color.white,
+                easeOutQuad = true, flipbookFrames = xiaWindGustSeq,
+                flipbookWeights = xiaWindGustSeq != null && xiaWindGustSeq.Length == 6
+                    ? new[] { 0.12f, 0.20f, 0.28f, 0.18f, 0.12f, 0.10f } : null,
+                alphaHoldUntil = 0.65f, resetFlipX = true
+            });
+            EmitWindSwirl(pos, 5);
+        }
 
-            Sprite cSpr = fistShockConeSprite != null ? fistShockConeSprite : slashLightSprite;
-            if (cSpr != null)
+        // Ailisi: Xia tornado (mini on combo 3rd hit, big on skill). Looping hand-painted frames.
+        public void SpawnXiaTornado(Vector3 groundPos, float scale = 1f, float duration = 1.0f)
+        {
+            Sprite spr = xiaTornadoSprite;
+            if (spr == null) return;
+            SpawnShockwaveRing(groundPos + Vector3.up * 0.10f, new Color(0.32f, 0.96f, 0.78f, 0.80f),
+                scale * 1.6f, 0.34f, flatGround: true);
+            EmitDustPuff(groundPos + Vector3.up * 0.08f, 7, new Color(0.62f, 0.96f, 0.86f, 0.60f));
+            EmitWindSwirl(groundPos + Vector3.up * 0.30f, 10);
+            var sr = RentFxRenderer("Fx_XiaTornado", spr, additive: false, SortingOrder.CombatVfx + 1);
+            // Tornado art: base at bottom of frame; anchor so base sits on groundPos
+            sr.transform.position = groundPos + Vector3.up * (scale * 1.05f);
+            sr.transform.rotation = Quaternion.identity;
+            sr.color = new Color(1f, 1f, 1f, 0.97f);
+            Vector3 s0 = new Vector3(scale * 0.42f, scale * 0.42f, 1f);
+            Vector3 s1 = new Vector3(scale * 0.62f, scale * 0.62f, 1f);
+            sr.transform.localScale = s0;
+            _activeFx.Add(new TransientFx
             {
-                var sr = RentFxRenderer("Fx_FistShockCone", cSpr, additive: true, SortingOrder.CombatVfx + 2, matOverride: mat);
-                sr.transform.position = pos + new Vector3(dir * 0.22f, 0f, 0f);
-                float tilt = UnityEngine.Random.Range(-8f, 8f);
-                sr.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
-                sr.color = color;
-                float sc = isHeavy ? 0.56f : 0.44f;
-                Vector3 s0 = new Vector3(dir * sc * 0.62f, sc * 0.68f, 1f);
-                Vector3 s1 = new Vector3(dir * sc * 1.32f, sc * 1.08f, 1f);
-                sr.transform.localScale = s0;
-                _activeFx.Add(new TransientFx
-                {
-                    tf = sr.transform,
-                    sr = sr,
-                    duration = isHeavy ? 0.24f : 0.20f,
-                    startScale = s0,
-                    endScale = s1,
-                    startRotZ = tilt,
-                    endRotZ = tilt,
-                    baseColor = color,
-                    easeOutQuad = true,
-                    flipbookFrames = fistShockConeSeq
-                });
-            }
-            if (hitRingSharpSprite != null)
-            {
-                var rs = RentFxRenderer("Fx_FistRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 3);
-                rs.transform.position = pos + new Vector3(dir * 0.36f, 0f, 0f);
-                Color rc = new Color(1f, 0.90f, 0.45f, 0.86f);
-                rs.color = rc;
-                rs.transform.localScale = Vector3.one * 0.12f;
-                _activeFx.Add(new TransientFx
-                {
-                    tf = rs.transform,
-                    sr = rs,
-                    duration = 0.16f,
-                    startScale = Vector3.one * 0.12f,
-                    endScale = Vector3.one * (isHeavy ? 0.56f : 0.40f),
-                    baseColor = rc,
-                    easeOutQuad = true
-                });
-            }
-            EmitDirectionalSparks(pos + new Vector3(dir * 0.28f, 0f, 0f), dir, color, isHeavy ? 10 : 6);
+                tf = sr.transform, sr = sr, duration = Mathf.Max(0.3f, duration),
+                startScale = s0, endScale = s1, baseColor = new Color(1f, 1f, 1f, 0.97f),
+                easeOutQuad = true, flipbookFrames = xiaTornadoSeq,
+                flipbookLoopFps = 9f, alphaHoldUntil = 0.82f, resetFlipX = true
+            });
         }
 
         public void SpawnHealBurst(Vector3 groundPos)
@@ -1073,65 +1026,6 @@ namespace Luo2.Gameplay
             });
         }
 
-        public void SpawnXiaWindVortex(Vector3 groundPos, float scale = 1.55f)
-        {
-            SpawnShockwaveRing(groundPos + Vector3.up * 0.16f, new Color(0.32f, 0.96f, 0.78f, 0.85f), scale * 1.95f, 0.36f, flatGround: true);
-            EmitDustPuff(groundPos + Vector3.up * 0.10f, 9, new Color(0.62f, 0.96f, 0.86f, 0.65f));
-            EmitDirectionalSparks(groundPos + Vector3.up * 0.55f, 1, new Color(0.45f, 1.0f, 0.86f, 0.95f), 10);
-            EmitWindSwirl(groundPos + Vector3.up * 0.25f, 12);
-
-            if (windRibbonSprite != null)
-            {
-                var ribMat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
-                for (int layer = 0; layer < 2; layer++)
-                {
-                    var rSr = RentFxRenderer($"Fx_WindRibbon_{layer}", windRibbonSprite, additive: true, SortingOrder.CombatVfx + 2 + layer, matOverride: ribMat);
-                    rSr.transform.position = groundPos + Vector3.up * (0.28f + layer * 0.34f);
-                    rSr.transform.rotation = Quaternion.Euler(0f, 0f, layer * 90f);
-                    Color rc = layer == 0 ? new Color(0.28f, 0.98f, 0.80f, 0.92f) : new Color(0.72f, 1.0f, 0.94f, 0.86f);
-                    rSr.color = rc;
-                    Vector3 rs0 = new Vector3(scale * 0.36f, scale * (0.20f + layer * 0.04f), 1f);
-                    Vector3 rs1 = new Vector3(scale * (1.24f - layer * 0.18f), scale * (0.56f - layer * 0.08f), 1f);
-                    rSr.transform.localScale = rs0;
-                    _activeFx.Add(new TransientFx
-                    {
-                        tf = rSr.transform,
-                        sr = rSr,
-                        duration = 0.54f,
-                        startScale = rs0,
-                        endScale = rs1,
-                        startRotZ = layer * 90f,
-                        endRotZ = layer == 0 ? 420f : -360f,
-                        baseColor = rc,
-                        easeOutQuad = true
-                    });
-                }
-            }
-
-            if (xiaWindVortexSprite == null) return;
-            var sr = RentFxRenderer("Fx_XiaWindVortex", xiaWindVortexSprite, additive: false, SortingOrder.CombatVfx + 1);
-            sr.transform.position = groundPos + Vector3.up * 0.42f;
-            sr.transform.rotation = Quaternion.identity;
-            sr.color = new Color(1f, 1f, 1f, 0.96f);
-
-            Vector3 s0 = new Vector3(scale * 0.32f, scale * 0.32f, 1f);
-            Vector3 s1 = new Vector3(scale * 0.42f, scale * 0.42f, 1f);
-            sr.transform.localScale = s0;
-
-            _activeFx.Add(new TransientFx
-            {
-                tf = sr.transform,
-                sr = sr,
-                duration = 0.58f,
-                startScale = s0,
-                endScale = s1,
-                startRotZ = 0f,
-                endRotZ = 0f,
-                baseColor = new Color(1f, 1f, 1f, 0.96f),
-                easeOutQuad = true,
-                flipbookFrames = xiaWindVortexSeq
-            });
-        }
 
         public void SpawnZhuoBlinkSlash(Vector3 startPos, Vector3 endPos, SpriteRenderer zhuoSr, float aoeRadius)
         {
@@ -1389,6 +1283,10 @@ namespace Luo2.Gameplay
                             acc += fx.flipbookWeights[k];
                             if (t < acc) { fi = k; break; }
                         }
+                    }
+                    else if (fx.flipbookLoopFps > 0f)
+                    {
+                        fi = Mathf.FloorToInt(fx.elapsed * fx.flipbookLoopFps) % fx.flipbookFrames.Length;
                     }
                     else
                     {

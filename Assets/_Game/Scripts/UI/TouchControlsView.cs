@@ -23,7 +23,6 @@ namespace Luo2.UI
         public float deadzone = 0.13f;
 
         public ActionPadButton attackPad;
-        public ActionPadButton jumpPad;
         public ActionPadButton dashPad;
         public ActionPadButton swapPad;
         public ActionPadButton weaponPad;
@@ -72,8 +71,6 @@ namespace Luo2.UI
         {
             if (attackPad != null)
                 attackPad.OnPressChanged = down => InputIntentSource.Instance?.TouchAttack(down);
-            if (jumpPad != null)
-                jumpPad.OnPressChanged = down => InputIntentSource.Instance?.TouchJump(down);
             if (dashPad != null)
                 dashPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchDash(); };
             if (swapPad != null)
@@ -85,7 +82,7 @@ namespace Luo2.UI
             if (potionPad != null)
                 potionPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchHealPotion(); };
             if (skillPad != null)
-                skillPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchSkill(); };
+                skillPad.OnPressChanged = down => InputIntentSource.Instance?.TouchSkill(down);
             if (pickupPad != null)
                 pickupPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchPickup(); };
         }

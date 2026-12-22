@@ -149,8 +149,8 @@ namespace Luo2.Core
             ["boss_intro_title"] = ("WU SHURUI", "吴书睿"),
             ["boss_intro_sub"] = ("", ""),
 
-            ["tut_1_move_pickup"] = ("TUTORIAL 1/3: Move [A/D] or Joystick, Double-Jump [Space], and pick up the glowing Pipe Wrench!",
-                                     "【新手引导 1/3】用 [A/D] 或摇杆移动，[空格] 二段跳，走过去拾取发光的【重型管钳】！"),
+            ["tut_1_move_pickup"] = ("TUTORIAL 1/3: Move [A/D] or Joystick, and pick up the glowing Pipe Wrench!",
+                                     "【新手引导 1/3】用 [A/D] 或摇杆移动，走过去拾取发光的【重型管钳】！"),
             ["tut_1_hold_skill"] = ("TUTORIAL 2/3: Tap [J / ATK] for combo, then HOLD [J / ATK] (0.3s) to unleash Weapon Signature Skill!",
                                     "【新手引导 2/3】点按 [J/攻击] 打连段；再试试【长按 J/攻击】蓄满金圈释放武器招牌特技！"),
             ["tut_1_swap_relay"] = ("TUTORIAL 3/3: Spend 1 Assist Pip during an attack with [Tab / SWAP] for a Dual-Relay Strike! (Land 8 hits to refill)",
@@ -314,27 +314,29 @@ namespace Luo2.Core
             ["shop_title"] = ("SHOP", "商城"),
             ["shop_crystals_lbl"] = ("CRYSTALS", "魔晶"),
             ["shop_item_xia_wind_name"] = ("Xia Weisong · Wind", "夏威松 · 风"),
-            ["shop_item_xia_wind_desc"] = ("Wind Magic · Unlocks Xia's [Gale Vortex] [E] AoE pull skill & wind-pressure strikes.",
-                                           "风元素魔法 · 解锁夏威松【疾风旋涡】[E] 群伤聚怪技与风压普攻。"),
+            ["shop_item_xia_wind_desc"] = ("Wind Support · Unlocks Xia's [Gale Tornado] [E] gathering skill & wind-gust strikes.",
+                                           "风系辅助 · 解锁夏威松【疾风龙卷】[E] 技能聚怪与风压普攻，伤害低、控制为主。"),
             ["shop_btn_buy"] = ("100 Crystals · Buy", "100 魔晶 购买"),
             ["shop_btn_owned"] = ("OWNED", "已拥有"),
             ["shop_btn_not_enough"] = ("NEED 100 CRYSTALS", "魔晶不足"),
             ["call_shop_alt_hint"] = ("100 CRYSTALS READY · PRESS [Alt] & CLICK SHOP", "魔晶已满 100 · 按 [Alt] 露出鼠标点击左上角商城"),
-            ["call_xia_wind_unlocked"] = ("UNLOCKED [XIA · WIND]! PRESS [E] AS XIA", "已解锁【夏威松 · 风】！切至夏威松按 [E] 释放疾风旋涡"),
-            ["skill_xia_wind_name"] = ("GALE VORTEX", "疾风旋涡"),
+            ["call_xia_wind_unlocked"] = ("UNLOCKED [XIA · WIND]! PRESS [E] AS XIA", "已解锁【夏威松 · 风】！切至夏威松按 [E] 释放疾风龙卷"),
+            ["skill_xia_wind_name"] = ("GALE TORNADO", "疾风龙卷"),
 
             // V28 Zhuo Jiabin, 3-Slot Team Setup, Forms, Wind Amp & Bleed
             ["hero_zhuo"] = ("ZHUO JIABIN", "卓佳滨"),
-            ["form_luo_classic"] = ("Luo Xiang · Classic", "罗想 · 经典"),
+            ["form_luo_classic"] = ("Luo Xiang · Hammer", "罗想 · 锤"),
             ["form_xia_classic"] = ("Xia Weisong · Classic", "夏威松 · 经典"),
             ["form_xia_wind"] = ("Xia Weisong · Wind", "夏威松 · 风"),
             ["form_zhuo_ninja"] = ("Zhuo Jiabin · Ninja", "卓佳滨 · 忍者"),
-            ["form_desc_luo_classic"] = ("Heavy Octagon Hammer · [E] Earthshatter AoE, 3 hits stun normal foes.",
-                                         "八角重锤 · [E] 裂地重锤群伤，普攻与技能连砸 3 下可震晕普通敌人。"),
-            ["form_desc_xia_classic"] = ("Bare-Fist Brawler · Quick close-range combo strikes.",
-                                         "赤手空拳 · 快速近战连击拳法。"),
-            ["form_desc_xia_wind"] = ("Ranged Wind Magic · [E] Gale Vortex pulls foes; ALL hits grant +25% team dmg amp.",
-                                      "远程风魔法普攻 · [E] 聚怪旋涡；所有风系伤害附加全队 +25% 增伤。"),
+            ["form_desc_luo_classic"] = ("Heavy Octagon Hammer · [E] Earthshatter AoE; hold [E] to charge for bonus damage and instant stun.",
+                                         "八角重锤 · [E] 裂地重锤群伤，长按 [E] 蓄力，蓄满伤害大增并马上震晕敌人。"),
+            ["form_desc_xia_classic"] = ("Wind Support · Slow wind gusts, 3rd hit summons a mini tornado that gathers foes.",
+                                         "风系辅助 · 普攻释放风压，第 3 下小龙卷聚怪，伤害低、控制为主。"),
+            ["form_desc_xia_classic"] = ("Wind Support · Gusts on hits 1-2, mini tornado gathers foes on hit 3; low damage.",
+                                         "风系辅助 · 普攻前两下释放风压，第 3 下小龙卷聚怪，伤害低、控制为主。"),
+            ["form_desc_xia_wind"] = ("Ranged Wind Support · [E] Gale Tornado gathers foes; ALL hits grant +25% team dmg amp.",
+                                      "远程风系辅助 · [E] 大龙卷持续聚怪；所有风系伤害附加全队 +25% 增伤。"),
             ["form_desc_zhuo_ninja"] = ("3rd hit throws Kunai · [E] Shuriken, recast blinks with path + AoE dmg; ALL hits Bleed.",
                                         "第 3 段普攻甩苦无 · [E] 飞镖二段瞬移沿途+范围伤害；所有伤害附加流血（不可叠加）。"),
             ["dlg_zhuo_join_1"] = ("Hold on! Don't attack—I'm here to help you guys!",
@@ -421,30 +423,30 @@ namespace Luo2.Core
             ["call_shop_alt_hint"] = ("100 CRYSTALS READY · TAP [SHOP] AT TOP-LEFT",
                                       "魔晶已满 100 · 点击左上角【商城】图标"),
             ["call_xia_wind_unlocked"] = ("UNLOCKED [XIA · WIND]! TAP [SKILL] AS XIA",
-                                          "已解锁【夏威松 · 风】！切至夏威松点【技能】释放疾风旋涡"),
+                                          "已解锁【夏威松 · 风】！切至夏威松点【技能】释放疾风龙卷"),
             ["obj_team_setup_b"] = ("Tap [Team] at top-left. Replace Xia Classic with [Xia · Wind] and deploy [Zhuo · Ninja].",
                                     "点击左上角【配队】图标，将夏威松经典替换为【夏威松 · 风】，并将【卓佳滨 · 忍者】上阵。"),
             ["call_zhuo_joined"] = ("ZHUO JIABIN JOINED · TAP [TEAM] AT TOP-LEFT",
                                     "卓佳滨加入队伍 · 点击左上角【配队】图标"),
             ["call_team_ready"] = ("TEAM READY · TAP PORTRAITS OR [SWAP] TO SWITCH",
                                    "配队完成 · 点击右侧头像或【换人】随时切人"),
-            ["shop_item_xia_wind_desc"] = ("Wind Magic · Unlocks Xia's [Gale Vortex] skill AoE pull & wind-pressure strikes.",
-                                           "风元素魔法 · 解锁夏威松【疾风旋涡】技能群伤聚怪与风压普攻。"),
-            ["form_desc_luo_classic"] = ("Heavy Octagon Hammer · Earthshatter AoE skill, 3 hits stun normal foes.",
-                                         "八角重锤 · 技能「裂地重锤」群伤，普攻与技能连砸 3 下可震晕普通敌人。"),
-            ["form_desc_xia_wind"] = ("Ranged Wind Magic · Gale Vortex skill pulls foes; ALL hits grant +25% team dmg amp.",
-                                      "远程风魔法普攻 · 技能「疾风旋涡」聚怪；所有风系伤害附加全队 +25% 增伤。"),
-            ["form_desc_zhuo_ninja"] = ("3rd hit throws Kunai · Shuriken skill blinks with path + AoE dmg; ALL hits Bleed.",
-                                        "第 3 段普攻甩苦无 · 技能飞镖二段瞬移沿途+范围伤害；所有伤害附加流血（不可叠加）。")
+            ["shop_item_xia_wind_desc"] = ("Wind Support · Unlocks Xia's [Gale Tornado] gathering skill & wind-gust strikes.",
+                                           "风系辅助 · 解锁夏威松【疾风龙卷】技能聚怪与风压普攻，伤害低、控制为主。"),
+            ["form_desc_luo_classic"] = ("Heavy Octagon Hammer · Hold [SKILL] to charge; full charge hits harder and instantly stuns.",
+                                         "八角重锤 · 长按【技能】蓄力，蓄满伤害大增并马上震晕敌人。"),
+            ["form_desc_xia_wind"] = ("Ranged Wind Support · Gale Tornado gathers foes; low damage, control first, +25% team amp.",
+                                      "远程风系辅助 · 技能「疾风龙卷」持续聚怪，伤害低、控制为主，风系伤害附加全队 +25% 增伤。"),
+            ["form_desc_zhuo_ninja"] = ("3rd hit throws Kunai · Tap [SKILL] again to blink to the shuriken; ALL hits Bleed.",
+                                        "第 3 段普攻甩苦无 · 技能扔出大飞镖，再点【技能】瞬移过去；所有伤害附加流血（不可叠加）。")
         };
 
         public static string Get(string key)
         {
+            if (IsTouchPromptMode && TouchTable.TryGetValue(key, out var tp))
+                return IsZh ? tp.zh : tp.en;
             var ov = IsZh ? _hotZhOverrides : _hotEnOverrides;
             if (ov.TryGetValue(key, out string patched) && patched != null)
                 return patched;
-            if (IsTouchPromptMode && TouchTable.TryGetValue(key, out var tp))
-                return IsZh ? tp.zh : tp.en;
             if (Table.TryGetValue(key, out var pair))
                 return IsZh ? pair.zh : pair.en;
             return key;

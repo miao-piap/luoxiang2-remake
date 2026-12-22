@@ -32,6 +32,7 @@ namespace Luo2.Gameplay
         public Sprite[] attack3Frames;
         public Sprite[] skillFrames;
         public Sprite[] skillRecastFrames;
+        public Sprite skillChargeSprite; // Ailisi: Luo hold-to-charge pose
         public bool combo3UsesSkillFrames;
         public Sprite[] hurtFrames;
 
@@ -561,6 +562,20 @@ namespace Luo2.Gameplay
         }
 
         public void PlaySkillPose(float lockSeconds) => PlaySkillClip(lockSeconds, isRecast: false);
+
+        // Ailisi: hold the charge pose while Luo charges his skill
+        public void PlayChargePose(float lockSeconds)
+        {
+            _anticipationTimer = 0f;
+            CurrentPose = PoseState.Skill;
+            _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
+            _swingDuration = Mathf.Max(0.14f, lockSeconds);
+            _swingTimer = 0f;
+            _activeClip = null;
+            Sprite s = skillChargeSprite != null ? skillChargeSprite
+                : (skillFrames != null && skillFrames.Length > 0 ? skillFrames[0] : ActiveAttack2);
+            ApplyFrame(s, null, attack2Grip, attack2Shoulder, force: true);
+        }
 
         public void PlayHurtPose(float lockSeconds)
         {

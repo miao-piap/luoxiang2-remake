@@ -887,6 +887,23 @@ namespace Luo2.Gameplay
                 Loc.Get("pop_bleed"), new Color(0.96f, 0.24f, 0.32f), 22, 0.72f);
         }
 
+        // Ailisi: instant stun from Luo fully-charged skill (normal foes only, elites/bosses immune)
+        public bool ApplyInstantStun(float duration)
+        {
+            if (IsDead || IsStunImmune || Hp <= 0f) return false;
+            _stunHitStacks = 0;
+            _stunTimer = Mathf.Max(_stunTimer, duration);
+            CancelWindup();
+            _shieldChargeTimer = 0f;
+            _counterArmorTimer = 0f;
+            if (_rb != null) _rb.linearVelocity = Vector2.zero;
+            if (_stunStarsBadge != null) _stunStarsBadge.enabled = true;
+            anim?.PlayHurtPose(0.45f);
+            GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 2.10f,
+                Loc.Get("pop_stunned"), new Color(1f, 0.86f, 0.24f), 30, 0.85f);
+            return true;
+        }
+
         public void PullToward(Vector3 targetPos, float pullFraction = 0.55f)
         {
             if (IsDead || IsCutscenePuppet || IsMiniBoss) return;

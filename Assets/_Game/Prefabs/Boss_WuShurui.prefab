@@ -244,6 +244,7 @@ MonoBehaviour:
   attack3Frames: []
   skillFrames: []
   skillRecastFrames: []
+  skillChargeSprite: {fileID: 0}
   combo3UsesSkillFrames: 0
   hurtFrames:
   - {fileID: 21300000, guid: 9d93daed2ace77c44a2042e0bb0553a9, type: 3}

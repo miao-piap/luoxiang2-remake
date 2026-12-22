@@ -89,9 +89,9 @@ namespace Luo2.Editor
             GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, null, additiveVfxMat);
 
             // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
-            GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, 13.0f, shadowSpr, anchorJson);
-            GameObject xiaPrefab = CreateHeroPrefab("Hero_XiaWeisong", HeroId.Xia, "Xia", 6.8f, 13.8f, shadowSpr, anchorJson);
-            GameObject zhuoPrefab = CreateHeroPrefab("Hero_ZhuoJiabin", HeroId.Zhuo, "ZhuoNinja", 7.1f, 14.0f, shadowSpr, anchorJson);
+            GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, shadowSpr, anchorJson);
+            GameObject xiaPrefab = CreateHeroPrefab("Hero_XiaWeisong", HeroId.Xia, "Xia", 6.8f, shadowSpr, anchorJson);
+            GameObject zhuoPrefab = CreateHeroPrefab("Hero_ZhuoJiabin", HeroId.Zhuo, "ZhuoNinja", 7.1f, shadowSpr, anchorJson);
 
             // 3. Author Chapter 1 Scene
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -135,25 +135,23 @@ namespace Luo2.Editor
             feel.dustRingSprite = dustRingSpr;
             feel.bossRuneCircleSprite = bossRuneSpr;
             feel.luoSkillQuakeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_skill_quake.png");
-            feel.xiaWindVortexSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_wind_vortex.png");
-            feel.fistShockConeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_fist_shock_cone.png");
-            feel.fistWhirlwindSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_fist_whirlwind.png");
             feel.shurikenAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_shuriken_aura.png");
             feel.healAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_heal_aura.png");
             feel.slashLightSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_slash_light");
             feel.slashHeavySeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_slash_heavy");
             feel.slashSpinSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_slash_spin");
-            feel.fistShockConeSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_fist_shock_cone");
-            feel.fistWhirlwindSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_fist_whirlwind");
             feel.impactBurstSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_impact_burst");
             feel.dustRingSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_dust_ring");
             feel.shockWaveSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_shock_wave");
             feel.healAuraSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_heal_aura");
             feel.luoSkillQuakeSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_skill_quake");
-            feel.xiaWindVortexSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_wind_vortex");
             feel.bossRuneCircleSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_boss_rune_circle");
             feel.crossSlashSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_cross_slash");
             feel.blinkBeamSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_blink_beam");
+            feel.xiaWindGustSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_wind_gust.png");
+            feel.xiaWindGustSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_wind_gust");
+            feel.xiaTornadoSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_tornado.png");
+            feel.xiaTornadoSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_tornado");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);
@@ -613,9 +611,6 @@ namespace Luo2.Editor
         private static Sprite[] Run8(string p) => LoadFrames(
             $"{p}_run0.png", $"{p}_run_mid_a.png", $"{p}_run1.png", $"{p}_run2.png",
             $"{p}_run_mid_b.png", $"{p}_run3.png", $"{p}_run4.png", $"{p}_run5.png");
-        private static Sprite[] Jump6(string p) => LoadFrames(
-            $"{p}_jump0.png", $"{p}_jump_mid_a.png", $"{p}_jump1.png",
-            $"{p}_jump2.png", $"{p}_jump_mid_b.png", $"{p}_jump3.png");
         private static Sprite[] Dodge5(string p) => LoadFrames(
             $"{p}_dodge0.png", $"{p}_dodge_mid_a.png", $"{p}_dodge1.png",
             $"{p}_dodge_mid_b.png", $"{p}_dodge2.png");
@@ -681,7 +676,7 @@ namespace Luo2.Editor
         }
 
         private static GameObject CreateHeroPrefab(string prefabName, HeroId id, string folder,
-            float speed, float jumpVel, Sprite shadowSpr, string anchorJson)
+            float speed, Sprite shadowSpr, string anchorJson)
         {
             var root = new GameObject(prefabName);
             var rb = root.AddComponent<Rigidbody2D>();
@@ -776,12 +771,12 @@ namespace Luo2.Editor
                     anim.idleSprite = hammerIdle;
                     anim.idleFrames = Idle2(hammerPrefix);
                     anim.runFrames = Run8(hammerPrefix);
-                    anim.jumpFrames = Jump6(hammerPrefix);
                     anim.dodgeFrames = Dodge5(hammerPrefix);
                     anim.attack1Frames = Atk3(hammerPrefix, 1);
                     anim.attack2Frames = Atk3(hammerPrefix, 2);
                     anim.attack3Frames = Atk3(hammerPrefix, 3);
                     anim.skillFrames = Skill6(hammerPrefix);
+                    anim.skillChargeSprite = LoadSprite($"{hammerPrefix}_skill_charge.png");
                     anim.hurtFrames = Hurt4(hammerPrefix);
                     anim.attackSprite = LoadSprite($"{hammerPrefix}_attack.png");
                     anim.attack2Sprite = LoadSprite($"{hammerPrefix}_attack2.png");
@@ -812,13 +807,12 @@ namespace Luo2.Editor
                 // V29 Xia Weisong · Classic multi-frame zero-reuse action sets!
                 anim.idleFrames = Idle2(prefix);
                 anim.runFrames = Run8(prefix);
-                anim.jumpFrames = Jump6(prefix);
                 anim.dodgeFrames = Dodge5(prefix);
                 anim.attack1Frames = Atk3(prefix, 1);
                 anim.attack2Frames = Atk3(prefix, 2);
                 anim.attack3Frames = Atk3(prefix, 3);
                 anim.skillFrames = LoadFrameSeq($"{prefix}_skill", 4);
-                anim.combo3UsesSkillFrames = true;
+                anim.combo3UsesSkillFrames = false; // Ailisi: Xia combo 3rd = mini tornado, use atk3 frames
                 anim.hurtFrames = Hurt4(prefix);
                 anim.armedIdleSprite = null;
                 anim.armedRunFrames = null;
@@ -834,7 +828,6 @@ namespace Luo2.Editor
                     anim.altIdleSprite = windIdle;
                     anim.altIdleFrames = Idle2(windPrefix);
                     anim.altRunFrames = Run8(windPrefix);
-                    anim.altJumpFrames = Jump6(windPrefix);
                     anim.altDodgeFrames = Dodge5(windPrefix);
                     anim.altAttack1Frames = Atk3(windPrefix, 1);
                     anim.altAttack2Frames = Atk3(windPrefix, 2);
@@ -862,7 +855,6 @@ namespace Luo2.Editor
                 anim.idleSprite = LoadSprite($"{zPrefix}_idle.png");
                 anim.idleFrames = Idle2(zPrefix);
                 anim.runFrames = Run8(zPrefix);
-                anim.jumpFrames = Jump6(zPrefix);
                 anim.dodgeFrames = Dodge5(zPrefix);
                 anim.attack1Frames = Atk3(zPrefix, 1);
                 anim.attack2Frames = Atk3(zPrefix, 2);
@@ -944,7 +936,6 @@ namespace Luo2.Editor
             ctrl.heroId = id;
             ctrl.anim = anim;
             ctrl.moveSpeed = speed;
-            ctrl.jumpVelocity = jumpVel;
 
             string outPath = $"{PrefabDir}/{prefabName}.prefab";
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, outPath);

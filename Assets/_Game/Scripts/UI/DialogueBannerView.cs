@@ -344,7 +344,7 @@ namespace Luo2.UI
                 else
                 {
                     _dialogueTimer -= udt;
-                    if (_dialogueTimer <= 0f || (input != null && input.JumpPressed && _dialogueTimer < 3.4f))
+                    if (_dialogueTimer <= 0f || (input != null && input.RawCutsceneAdvancePressed && _dialogueTimer < 3.4f))
                         DismissDialogue();
                 }
             }

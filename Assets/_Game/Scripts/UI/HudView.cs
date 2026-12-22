@@ -206,7 +206,10 @@ namespace Luo2.UI
                 }
             }
 
-            // V27 Genshin-Style [F] Pickup Prompt
+            // Pickup prompt: F keycap only on keyboard; touch shows tap pill only
+            bool touchPromptsEarly = Loc.IsTouchPromptMode;
+            if (pickupKeycapBadge != null)
+                pickupKeycapBadge.SetActive(!touchPromptsEarly);
             bool showPickup = false;
             if (!dialogueOpen && (stage == null || !stage.IsStorySequenceActive) && party.ActiveHero != null)
             {

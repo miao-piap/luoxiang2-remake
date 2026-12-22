@@ -265,13 +265,7 @@ MonoBehaviour:
   idleFrames:
   - {fileID: 21300000, guid: 6a3930eeab0463649a8ab7c702d059f9, type: 3}
   - {fileID: 21300000, guid: 5863cc0d3ac3a9346a5621ad0f826e7e, type: 3}
-  jumpFrames:
-  - {fileID: 21300000, guid: c6236072f75e2fe40ae01f6fd9f59f4b, type: 3}
-  - {fileID: 21300000, guid: 7925f2655d302c4ceb772bd809f65cb5, type: 3}
-  - {fileID: 21300000, guid: 225ebf20a8d92a44d93ffdd97c5ef727, type: 3}
-  - {fileID: 21300000, guid: af016970a666cb54cb53798a9f4d5461, type: 3}
-  - {fileID: 21300000, guid: 5953257710c4a53a396dd4db547948dc, type: 3}
-  - {fileID: 21300000, guid: 50728f1e132bdd448af2ba049334f952, type: 3}
+  jumpFrames: []
   dodgeFrames:
   - {fileID: 21300000, guid: 0a273a49a2f344d429025e93f8943538, type: 3}
   - {fileID: 21300000, guid: e1aa9d3ef21450ae7ba62114aa45bec7, type: 3}
@@ -296,7 +290,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: a492950c6079177ffbedd65e75edbad0, type: 3}
   - {fileID: 21300000, guid: 1d5b1b406ebd30f7f9c6614fced4c17a, type: 3}
   skillRecastFrames: []
-  combo3UsesSkillFrames: 1
+  skillChargeSprite: {fileID: 0}
+  combo3UsesSkillFrames: 0
   hurtFrames:
   - {fileID: 21300000, guid: 9a1cc272cf53fda4d9ff888fe1762514, type: 3}
   - {fileID: 21300000, guid: 91164405ae58ae7c6b0f69e2b47c3f3a, type: 3}
@@ -323,13 +318,7 @@ MonoBehaviour:
   altAttackSprite: {fileID: 21300000, guid: db5824e935a68214c934707a2e2aa7b9, type: 3}
   altAttack2Sprite: {fileID: 21300000, guid: cf78f3b7644499c40973b536ed8e5b68, type: 3}
   altHurtSprite: {fileID: 21300000, guid: 4fadb2cda85d97640b452664939b799a, type: 3}
-  altJumpFrames:
-  - {fileID: 21300000, guid: 801a001c906e72e4daa9eac4d6a36907, type: 3}
-  - {fileID: 21300000, guid: 1a2db5c2ccd9e216186c6c1fda90fe99, type: 3}
-  - {fileID: 21300000, guid: 70529813e481e9c4c89c38a38d7eea53, type: 3}
-  - {fileID: 21300000, guid: 8d195e45e6bf3fc4eb00c8528381b8da, type: 3}
-  - {fileID: 21300000, guid: bee03db60ae360e7fab0539b50fd6785, type: 3}
-  - {fileID: 21300000, guid: 63fe767a14948654dbf9d335aa48f6ed, type: 3}
+  altJumpFrames: []
   altDodgeFrames:
   - {fileID: 21300000, guid: fcf8f901707d77643890e264e853c405, type: 3}
   - {fileID: 21300000, guid: 836542d8d01e523048db9435e144ac2d, type: 3}
@@ -420,8 +409,6 @@ MonoBehaviour:
   anim: {fileID: 6411262781239794866}
   moveSpeed: 6.8
   verticalLaneRatio: 0.68
-  jumpVelocity: 13.8
-  doubleJumpMultiplier: 0.88
   gravity25D: 34
   dashSpeed: 13.8
   dashDuration: 0.21

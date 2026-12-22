@@ -727,13 +727,7 @@ MonoBehaviour:
   idleFrames:
   - {fileID: 21300000, guid: cac333c6c96df8144b885bd13a9250ab, type: 3}
   - {fileID: 21300000, guid: 95534b4c6194f965d8f39988ddc96b75, type: 3}
-  jumpFrames:
-  - {fileID: 21300000, guid: 1d12115aaeb945f428afff6f8d8f488d, type: 3}
-  - {fileID: 21300000, guid: f857dc2393d56be95bc729fde63412c3, type: 3}
-  - {fileID: 21300000, guid: bf710e4724172ef478e60c5200be92d3, type: 3}
-  - {fileID: 21300000, guid: 48a2db0649c684d4a932ba43aa913a4f, type: 3}
-  - {fileID: 21300000, guid: 8682915676eea694ba045550c5949533, type: 3}
-  - {fileID: 21300000, guid: 9412c212595106e4490b47f203cd6be7, type: 3}
+  jumpFrames: []
   dodgeFrames:
   - {fileID: 21300000, guid: 6f308b416228ba04ea5f364ae93dc69f, type: 3}
   - {fileID: 21300000, guid: b3346c95196d1e9dea75e91d81aa8254, type: 3}
@@ -762,6 +756,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d67fc66e1335bcf83b928adf189aa94a, type: 3}
   - {fileID: 21300000, guid: 6f0fca0b5acceeb4298fc337abcb9e4a, type: 3}
   - {fileID: 21300000, guid: 75974359cb7907a40ab2da8523f31ecf, type: 3}
+  skillChargeSprite: {fileID: 0}
   combo3UsesSkillFrames: 0
   hurtFrames:
   - {fileID: 21300000, guid: eaf653f6130ec124aa38389434bdd6af, type: 3}
@@ -846,8 +841,6 @@ MonoBehaviour:
   anim: {fileID: 5543084280270741943}
   moveSpeed: 7.1
   verticalLaneRatio: 0.68
-  jumpVelocity: 14
-  doubleJumpMultiplier: 0.88
   gravity25D: 34
   dashSpeed: 13.8
   dashDuration: 0.21

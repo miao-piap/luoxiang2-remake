@@ -326,7 +326,7 @@ namespace Luo2.UI
                                && !party.luoHero.anim.IsUsingModularArm
                                && party.luoHero.anim.idleSprite != null
                                && party.luoHero.anim.idleSprite.name.Contains("luohammer");
-            for (int k = 0; k < 3 && sg != null && sg.ShieldHp > 0f; k++)
+            for (int k = 0; k < 5 && sg != null && sg.ShieldHp > 0f; k++)
             {
                 party.ActiveHero.TeleportTo(new Vector3(sg.transform.position.x - 1.55f, sg.transform.position.y, 0f));
                 party.ActiveHero.anim?.SetFacing(1);
@@ -730,7 +730,7 @@ namespace Luo2.UI
                 switchedZhuo && party.ActiveFormId == CharacterFormId.ZhuoNinja && shurikenOut && zhuoBlinked && bleedNonStack && zhuoRecastAnimOk,
                 $"sw={switchedZhuo} form={party.ActiveFormId} spr={zhuoRecastSpr} casting={party.IsCastingSkill} shur={shurikenOut} blinkX={zhuoStartX:F2}->{zhuoEndX:F2} bleed={bleedActive} ({bleedBefore:F2}->{bleedAfter:F2})");
 
-            // 6J. V29 Multi-Frame Zero-Reuse Audit & Live Dodge/Jump Sprite Check!
+            // 6J. V29 Multi-Frame Zero-Reuse Audit & Live Dodge Sprite Check (jump removed)!
             bool CheckSetUnique(Sprite[] arr, int expected, HashSet<string> used, out string err)
             {
                 err = "";
@@ -753,7 +753,7 @@ namespace Luo2.UI
                 var used = new HashSet<string>();
                 if (!CheckSetUnique(idleSet, 2, used, out string e0)) { auditOk = false; auditErr += $"{label}.idle({e0}) "; }
                 if (!CheckSetUnique(run, 8, used, out string e1)) { auditOk = false; auditErr += $"{label}.run({e1}) "; }
-                if (isHero && !CheckSetUnique(jmp, 6, used, out string e2)) { auditOk = false; auditErr += $"{label}.jump({e2}) "; }
+                if (isHero && jmp != null && jmp.Length > 0) { auditOk = false; auditErr += $"{label}.jumpFramesStillWired "; }
                 if (isHero && !CheckSetUnique(ddg, 5, used, out string e3)) { auditOk = false; auditErr += $"{label}.dodge({e3}) "; }
                 if (!CheckSetUnique(a1, 3, used, out string e4)) { auditOk = false; auditErr += $"{label}.a1({e4}) "; }
                 if (!CheckSetUnique(a2, 3, used, out string e5)) { auditOk = false; auditErr += $"{label}.a2({e5}) "; }
@@ -789,10 +789,10 @@ namespace Luo2.UI
                 if (te != null) { te.SetCutscenePuppet(true); Destroy(te.gameObject); }
                 yield return null;
             }
-            AssertCheck("Ailisi Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk && auditTotal == 240,
-                auditOk ? $"{auditTotal}/240 unique non-overlapping frames across 8 forms" : auditErr + $" total={auditTotal}");
+            AssertCheck("Ailisi Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk && auditTotal == 216,
+                auditOk ? $"{auditTotal}/216 unique (jump frames removed) non-overlapping frames across 8 forms" : auditErr + $" total={auditTotal}");
 
-            // Live Dodge & Jump pose check on LuoClassic (after clean up)
+            // Live Dodge pose check on LuoClassic; jump removed (after clean up)
             if (ninjaTarget != null) { ninjaTarget.SetCutscenePuppet(true); Destroy(ninjaTarget.gameObject); }
             yield return null;
             party.ResetAllCooldowns();
@@ -807,14 +807,10 @@ namespace Luo2.UI
             yield return CapturePng("v29_04_luo_dodge_anim.png");
             input.SetScriptMove(false, Vector2.zero);
             yield return new WaitForSeconds(0.22f);
-            input.ScriptJump();
-            yield return new WaitForSeconds(0.14f);
-            string luoJumpSpr = party.ActiveHero?.anim?.bodyRenderer?.sprite?.name ?? "";
-            bool jumpAnimOk = luoJumpSpr.StartsWith("luohammer_jump");
-            yield return CapturePng("v29_05_luo_jump_anim.png");
+            bool noJumpPad = GameObject.Find("Pad_Jump") == null;
             party.ActiveHero.TeleportTo(new Vector3(9.0f, StreetBounds.DefaultLaneY, 0f));
-            AssertCheck("V29 Live Dodge & Jump Use Dedicated Sprites (Never Run0)",
-                dodgeAnimOk && jumpAnimOk, $"dodgeSpr={luoDodgeSpr} jumpSpr={luoJumpSpr}");
+            AssertCheck("V29 Live Dodge Sprite & Jump Removed (No Jump Pad)",
+                dodgeAnimOk && noJumpPad, $"dodgeSpr={luoDodgeSpr} noJumpPad={noJumpPad}");
 
             // Also capture Luo [E] mid-slam dedicated skill frame!
             party.ResetAllCooldowns();
@@ -1023,8 +1019,8 @@ namespace Luo2.UI
             party.ActiveHero.anim?.SetFacing(1);
             stage.cameraRig?.SnapToHero();
             yield return new WaitForSecondsRealtime(0.10f);
-            feel?.SpawnFistPunchImpact(vfxCenter + new Vector3(1.1f, 0.95f, 0f), 1, new Color(1f, 0.82f, 0.28f, 1f), isWhirlwind: false, isHeavy: true);
-            feel?.SpawnFistPunchImpact(vfxCenter + new Vector3(2.8f, 0.95f, 0f), 1, new Color(1f, 0.78f, 0.24f, 1f), isWhirlwind: true, isHeavy: true);
+            feel?.SpawnXiaWindGust(vfxCenter + new Vector3(1.35f, 0.95f, 0f), 1, 1.1f);
+            feel?.SpawnXiaTornado(vfxCenter + new Vector3(3.0f, 0f, 0f), 0.85f, 0.95f);
             yield return new WaitForSecondsRealtime(0.08f);
             yield return CapturePng("v32_06_xia_classic_fist_vfx.png");
             yield return new WaitForSecondsRealtime(0.55f);
@@ -1083,10 +1079,10 @@ namespace Luo2.UI
             yield return new WaitForSecondsRealtime(0.14f);
             party.ActiveHero.TeleportTo(vfxCenter);
             party.ActiveHero.anim?.SetFacing(1);
-            feel?.SpawnXiaWindVortex(vfxCenter + Vector3.right * 2.5f, 1.72f);
-            yield return new WaitForSecondsRealtime(0.14f);
+            feel?.SpawnXiaTornado(vfxCenter + Vector3.right * 2.8f, 1.55f, 2.4f);
+            yield return new WaitForSecondsRealtime(0.30f);
             yield return CapturePng("v31_03_xia_wind_vfx.png");
-            yield return new WaitForSecondsRealtime(0.85f);
+            yield return new WaitForSecondsRealtime(2.2f);
 
             party.TrySwitchToSlot(2); // ZhuoNinja
             yield return new WaitForSecondsRealtime(0.14f);
