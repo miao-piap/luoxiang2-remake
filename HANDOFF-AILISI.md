@@ -1,0 +1,126 @@
+# Handoff — Ailisi branch (test)
+
+This branch (`test`, developed locally as `ailisi`) forks from `master` at
+`5b84c90` (v0.03 + HANDOFF.md). Everything below is on top of that base.
+Version stays **0.03 / versionCode 3** on purpose; do not bump without the
+owner's say-so. The original engineering handoff is `HANDOFF.md` — its red
+lines (save fields, enum values, character names/appearance, writing style)
+still apply unless noted here.
+
+## What changed, commit by commit
+
+- `4e2ea81` — All VFX replaced (first pass, comic-ink style) + 78 character
+  in-between frames added across 8 forms (240-frame uniqueness audit).
+  Idle 1→2, run 6→8, jump 4→6, dodge 3→5, attack stages 2→3, hurt 3→4,
+  skills up to 4–6 frames.
+- `50bbab0` — Hand-painted brush-stroke VFX sample (light slash + impact).
+  This is the style anchor the owner picked.
+- `5301b18` — Cel-shaded sample (superseded by the owner's final choice;
+  kept in history only).
+- `65fcdb8` — Full hand-painted multi-frame VFX rollout: 16 sequences,
+  89 frames (grow → peak hold → shatter/dissipate), 22 single textures +
+  2 projectiles redrawn in the same style. Colors are baked per element,
+  no runtime tinting. Code only plays/layers/times the frames.
+- `743a3f1` — App icon: purple fat-cat (Mengqi-like) adaptive icon
+  (background/foreground/monochrome) wired in
+  `Chapter1ProjectBuilder.ConfigureAppIcon()`, plus the APK build fix
+  (see Building below) and `Docs/AILISI-APK-BUILD.md` /
+  `Tools/build-apk-ailisi.sh`.
+- `052d3af` — Same icon wired into the Windows build entry
+  (windows-mono module works on the Linux editor; no Windows build shipped).
+- `526c4c5` — Gameplay/feel pass:
+  - Xia Weisong reworked as support: slower normals (0.44–0.60s), lower
+    damage (8/9/13 vs Luo's 28/34/52), normals release wind, 3rd hit is a
+    small tornado, skill is a 2.4s gathering tornado (pull + 25% damage amp,
+    low damage). Old fist-cone/whirlwind/vortex VFX removed.
+  - Zhuo Jiabin attack frames fully replaced (windup → slash → recover,
+    bigger arcs, hitstop/shake), skill shuriken redrawn hand-painted metal.
+  - Luo Xiang skill is hold-to-charge (~1s): new charge frame, full charge
+    = 118 damage (from 68), bigger radius, instant 2.6s stun on normal
+    enemies (elites/boss immune). Tap = normal skill. Touch + keyboard.
+  - Form renamed to 罗想·锤 (Luo Xiang · Hammer) in shop/team/form cards;
+    story dialogue still says 罗想.
+  - Jump removed (touch button, Space, double jump, tutorial text).
+    Jump frames remain on disk, no longer called.
+  - Mobile touch mode no longer shows the keyboard "F" pickup prompt.
+- `3ad30cc` — Japanese voice acting installed: 71 clips in
+  `Assets/_Game/Audio/Voice/` (32 story lines split from 4 long takes +
+  39 battle lines). Builder auto-scans the folder by filename = loc key,
+  so adding a line is drop-file-and-rebuild. Cutscene/dialogue playback,
+  battle triggers (switch/skill/full-charge/low-HP once per fight/down/
+  victory/heal), voice volume row restored in settings (5 rows).
+  Plays in both language modes.
+- `220e862` — SFX pack 1: 17 clips in `Assets/_Game/Audio/SfxEleven/`,
+  loudness-normalized (combat ≈ -16 LUFS, UI quieter). Replaced hammer
+  hit / Zhuo slash / Xia wind / switch / dodge / enemy down / UI confirm;
+  new triggers for charge, full-charge release, sword hit, shuriken throw,
+  UI click/open, dialogue advance, pickup, coin, footsteps.
+  `SfxId` appended 10 ids at the tail; existing ids untouched.
+- `a159e44` — Enemy SFX pack: 5 clips (guard baton swing, shield block,
+  hammer-on-shield, shield break, enemy alert sting on first windup).
+  `SfxId` appended GuardAttack / ShieldBlock / EnemyAlert.
+
+## Deliberately missing (owner's choice, do not "fix")
+
+- Voice lines not recorded: `dlg_gate_opened`, Wu Shurui's 3 boss lines,
+  hurt grunts, 3rd-hit shouts, shop lines. Code skips missing clips silently.
+- Enemy hurt sounds: owner finds them noisy; do not add.
+- SFX not generated (owner judged them unnecessary): stun, heal, ambush,
+  bell, transform, gate, tornado loop, god/boss entrances, victory,
+  guard down/whistle/charge, Wu cast/teleport/summon/laugh/down.
+  Those spots keep the previous sounds.
+- APK is debug-signed; signing/saves explicitly don't matter to the owner.
+  Installing over the master build requires uninstall first.
+
+## Known issues / audit notes
+
+- `?.` null-conditional usage is widespread (~801 occurrences project-wide
+  at last count). Many are reasonable (optional audio/voice), but critical
+  paths (characters/enemies/save/stage triggers/switch & skills) can fail
+  silently. Planned governance stage 1: make critical paths log errors,
+  keep justified skips with comments, add an audit script counting `?.`.
+  Not started yet.
+- Large core scripts (`HeroPartyDirector.cs` ~1800 lines,
+  `Chapter1StageDirector.cs` ~1388 lines) with dormant branches from
+  disabled mechanics. Splitting is planned stage 2; not started.
+- Scene/prefabs/UI are rebuilt from code on every build
+  (`Chapter1ProjectBuilder.cs`, `HoyoUiBuilder.cs`); Inspector edits are
+  overwritten. Scene coordinates are hardcoded in the builder.
+- `AutoSmokeVerifier` is the only automated test; parts of it teleport the
+  hero instead of playing. A no-teleport simulated-input playthrough test
+  is planned (governance stage 1) but not built yet. Current smoke result:
+  audio/voice checks PASS; known FAIL is a headless-window left-edge check
+  (`leftEdge=-23.98`), plus occasional timing flakes (dodge/shuriken bleed).
+- Main line still ends after "追上吴书睿" (empty street, no chapter-1 boss
+  fight wired) — inherited from master, unchanged here.
+- Background is one street texture tiled 12×; seam softened, not seamless.
+- Weak spots in new art: dust ring is thin, wind vortex slightly elliptical,
+  boss rune circle rotation subtle; a few in-between frames are close to
+  their neighbors (Xia wind-form run/palm-push).
+
+## Building
+
+- Unity **6000.7.1f1**. Scene/prefabs/UI regenerate from code each build.
+- Linux dev build + smoke:
+  `Unity -batchmode -nographics -quit -projectPath . -executeMethod Luo2.Editor.Chapter1ProjectBuilder.BuildLinuxDevPreview`
+  then run the player with `-luo2-verify <outdir>` under Xvfb.
+- Android APK: this machine's network layer breaks Java/Gradle in three
+  ways; the working recipe is documented in `Docs/AILISI-APK-BUILD.md`.
+  Short version: unset the `*_proxy` env vars for the Unity process and set
+  `JAVA_TOOL_OPTIONS` with `-Djava.net.preferIPv4Stack=true`, the local
+  CONNECT bridge proxy (127.0.0.1:18080) and the egress CA truststore,
+  run `BuildAndroidApk` (its internal Gradle step fails; the exported
+  Gradle project is complete), then run `Tools/build-apk-ailisi.sh`.
+  Verified output: `com.luoxiang.hegang2`, 0.03/code 3, arm64, fat-cat
+  icon, v2 debug signature.
+- On this VM: prefix Unity execs with
+  `mount -t tmpfs -o size=2048M tmpfs /dev/shm && ` and reactivate the
+  Personal license after restarts (`unity license activate --personal
+  --accept-eula`).
+
+## Reports
+
+Per-round preview reports/screenshots were kept outside the repo
+(`your_files/luoxiang2-ailisi/preview*/REPORT.md` on the dev machine):
+preview4 = final VFX, preview5 = gameplay pass, preview6-voice,
+preview7-sfx, preview8-enemy-sfx.
