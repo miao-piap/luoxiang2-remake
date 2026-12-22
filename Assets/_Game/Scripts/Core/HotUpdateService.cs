@@ -13,10 +13,10 @@ namespace Luo2.Core
     [Serializable]
     public sealed class HotUpdateConfig
     {
-        public string repoSlug = "";
+        public string repoSlug = "miao-piap/luoxiang2-remake";
         public string clientVersion = "0.01";
         public int builtInContentVersion = 1;
-        public string[] mirrorPrefixes = { "https://gh-proxy.com/", "https://ghfast.top/" };
+        public string[] mirrorPrefixes = { "https://gh-proxy.org/", "https://ghproxy.net/", "https://gh-proxy.com/" };
         public string announcementId = "v0.01";
         public string announcementTitle = "v0.01 更新公告 · 动作重制与热更新上线";
         public string announcementDate = "2026-12-22";
@@ -42,6 +42,7 @@ namespace Luo2.Core
         public string announcementTitle = "";
         public string announcementDate = "";
         public string announcementBody = "";
+        public string[] mirrorPrefixes;
     }
 
     [Serializable]
@@ -103,6 +104,7 @@ namespace Luo2.Core
         private HotUpdateLocalState _localState = new HotUpdateLocalState();
         private Coroutine _activeRoutine;
         private bool _verifyMode;
+        private string _workingMirrorPrefix = "https://gh-proxy.org/";
 
         private string RootDir => Path.Combine(Application.persistentDataPath, "HotUpdate");
         private string StatePath => Path.Combine(RootDir, "local_state.json");
@@ -272,7 +274,15 @@ namespace Luo2.Core
             if (string.IsNullOrWhiteSpace(url))
                 url = _remoteManifest.releasePageUrl;
             if (!string.IsNullOrWhiteSpace(url))
+            {
+                if (!string.IsNullOrEmpty(_workingMirrorPrefix) &&
+                    url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+                {
+                    string prefix = _workingMirrorPrefix.EndsWith("/") ? _workingMirrorPrefix : _workingMirrorPrefix + "/";
+                    url = prefix + url;
+                }
                 Application.OpenURL(url);
+            }
         }
 
         private IEnumerator CheckUpdatesCoroutine(bool silent)
@@ -291,15 +301,16 @@ namespace Luo2.Core
             var fullUrls = ExpandWithMirrors(candidates);
 
             string json = null;
-            foreach (string u in fullUrls)
+            foreach (var item in fullUrls)
             {
-                using (var req = UnityWebRequest.Get(u))
+                using (var req = UnityWebRequest.Get(item.url))
                 {
                     req.timeout = 8;
                     yield return req.SendWebRequest();
                     if (req.result == UnityWebRequest.Result.Success && !string.IsNullOrWhiteSpace(req.downloadHandler.text))
                     {
                         json = req.downloadHandler.text;
+                        _workingMirrorPrefix = item.mirrorPrefix;
                         break;
                     }
                 }
@@ -325,6 +336,9 @@ namespace Luo2.Core
                     File.WriteAllText(CachedManifestPath, json, Encoding.UTF8);
                     _localState.lastCheckedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                     SaveLocalState();
+
+                    if (manifest.mirrorPrefixes != null && manifest.mirrorPrefixes.Length > 0)
+                        _config.mirrorPrefixes = manifest.mirrorPrefixes;
 
                     if (!string.IsNullOrEmpty(manifest.announcementTitle))
                         ApplyAnnouncement(manifest.announcementId, manifest.announcementTitle, manifest.announcementDate, manifest.announcementBody);
@@ -378,9 +392,9 @@ namespace Luo2.Core
             var urls = ExpandWithMirrors(new List<string> { manifest.contentZipUrl });
             bool downloaded = false;
 
-            foreach (string u in urls)
+            foreach (var item in urls)
             {
-                using (var req = UnityWebRequest.Get(u))
+                using (var req = UnityWebRequest.Get(item.url))
                 {
                     req.timeout = 45;
                     req.downloadHandler = new DownloadHandlerFile(tmpZip) { removeFileOnAbort = true };
@@ -395,6 +409,7 @@ namespace Luo2.Core
                     }
                     if (req.result == UnityWebRequest.Result.Success && File.Exists(tmpZip))
                     {
+                        _workingMirrorPrefix = item.mirrorPrefix;
                         downloaded = true;
                         break;
                     }
@@ -552,9 +567,10 @@ namespace Luo2.Core
             }
         }
 
-        private List<string> ExpandWithMirrors(List<string> rawUrls)
+        private List<(string url, string mirrorPrefix)> ExpandWithMirrors(List<string> rawUrls)
         {
-            var result = new List<string>(rawUrls);
+            var result = new List<(string url, string mirrorPrefix)>();
+            // China GitHub mirrors FIRST so domestic players don't wait for GitHub timeouts!
             if (_config.mirrorPrefixes != null)
             {
                 foreach (string prefix in _config.mirrorPrefixes)
@@ -563,11 +579,18 @@ namespace Luo2.Core
                     string p = prefix.Trim();
                     if (!p.EndsWith("/")) p += "/";
                     foreach (string u in rawUrls)
+                    {
                         if (u.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) ||
                             u.StartsWith("https://raw.githubusercontent.com/", StringComparison.OrdinalIgnoreCase))
-                            result.Add(p + u);
+                        {
+                            result.Add((p + u, p));
+                        }
+                    }
                 }
             }
+            // Direct GitHub fallback last
+            foreach (string u in rawUrls)
+                result.Add((u, ""));
             return result;
         }
 

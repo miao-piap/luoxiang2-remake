@@ -1,10 +1,11 @@
 {
-  "repoSlug": "",
+  "repoSlug": "miao-piap/luoxiang2-remake",
   "clientVersion": "0.01",
   "builtInContentVersion": 1,
   "mirrorPrefixes": [
-    "https://gh-proxy.com/",
-    "https://ghfast.top/"
+    "https://gh-proxy.org/",
+    "https://ghproxy.net/",
+    "https://gh-proxy.com/"
   ],
   "announcementId": "v0.01",
   "announcementTitle": "v0.01 更新公告 · 动作重制与热更新上线",

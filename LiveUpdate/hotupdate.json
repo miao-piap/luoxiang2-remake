@@ -1,11 +1,16 @@
 {
   "clientVersion": "0.01",
   "contentVersion": 1,
-  "contentZipUrl": "",
+  "contentZipUrl": "https://github.com/miao-piap/luoxiang2-remake/releases/latest/download/hotupdate.zip",
   "contentSha256": "a3502037e3bbfeedc18af4806a8b18570a866541e0467f95fa4cb294fed95a3c",
-  "releasePageUrl": "",
-  "windowsDownloadUrl": "",
-  "androidDownloadUrl": "",
+  "releasePageUrl": "https://github.com/miao-piap/luoxiang2-remake/releases/latest",
+  "windowsDownloadUrl": "https://github.com/miao-piap/luoxiang2-remake/releases/latest/download/LuoXiang2_v0.01_Windows.zip",
+  "androidDownloadUrl": "https://github.com/miao-piap/luoxiang2-remake/releases/latest/download/LuoXiang2_v0.01_Android.apk",
+  "mirrorPrefixes": [
+    "https://gh-proxy.org/",
+    "https://ghproxy.net/",
+    "https://gh-proxy.com/"
+  ],
   "announcementId": "v0.01",
   "announcementTitle": "v0.01 更新公告 · 动作重制与热更新上线",
   "announcementDate": "2026-12-22",
