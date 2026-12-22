@@ -669,8 +669,6 @@ namespace Luo2.Gameplay
                 AudioDirector.Instance?.Play(SfxId.SwingLight, 0.25f, transform.position.x);
             else if (ActiveTelegraph == TelegraphType.RedUnblockable)
                 AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.22f, transform.position.x);
-            if ((enemyId == EnemyId.Guard || enemyId == EnemyId.GuardGrandpa) && UnityEngine.Random.value < 0.35f)
-                AudioDirector.Instance?.PlayCombatVoice("vo_guard_aggro", 0.08f);
             Chapter1StageDirector.Instance?.NotifyEnemyWindupStarted(this);
         }
 
@@ -1092,7 +1090,6 @@ namespace Luo2.Gameplay
                 _bossEnraged = true;
                 GameFeelDirector.Instance?.EmitFlameEmbers(transform.position + Vector3.up * 1.1f, new Color(0.95f, 0.22f, 0.62f, 0.95f), 14);
                 GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.1f, new Color(0.95f, 0.22f, 0.62f, 0.80f), 3.4f, 0.30f);
-                AudioDirector.Instance?.PlayCombatVoice("boss_taunt_2");
                 HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("boss_taunt_2"), new Color(1f, 0.48f, 0.82f));
                 if (!_bossSummonedGuards)
                 {

@@ -87,6 +87,7 @@ namespace Luo2.UI
         [Header("Stage Visuals")]
         public RectTransform panelShakeRoot;
         public Image cgImage;
+        public AspectRatioFitter cgAspectFitter;
         public Image flashOverlay;
         public Image glitchStripA;
         public Image glitchStripB;
@@ -244,7 +245,6 @@ namespace Luo2.UI
 
         private void CompleteCutscene()
         {
-            AudioDirector.Instance?.StopStoryVoice();
             IsPlaying = false;
             if (overlayRoot != null) overlayRoot.SetActive(false);
             if (panelShakeRoot != null)
@@ -276,7 +276,13 @@ namespace Luo2.UI
             _isFullyTyped = instantReveal;
 
             if (cgImage != null && cgPanels != null && b.PanelIndex >= 0 && b.PanelIndex < cgPanels.Length)
-                cgImage.sprite = cgPanels[b.PanelIndex];
+            {
+                Sprite sp = cgPanels[b.PanelIndex];
+                cgImage.sprite = sp;
+                cgImage.preserveAspect = false;
+                if (cgAspectFitter != null && sp != null && sp.rect.height > 0f)
+                    cgAspectFitter.aspectRatio = sp.rect.width / sp.rect.height;
+            }
 
             if (actBadgeText != null) actBadgeText.text = Loc.Get(b.ActKey);
             if (panelProgressText != null) panelProgressText.gameObject.SetActive(false);
@@ -310,7 +316,6 @@ namespace Luo2.UI
 
             if (triggerFx)
             {
-                AudioDirector.Instance?.PlayStoryVoice(b.LineKey);
                 switch (b.Fx)
                 {
                     case CutsceneFx.FlashSoft:

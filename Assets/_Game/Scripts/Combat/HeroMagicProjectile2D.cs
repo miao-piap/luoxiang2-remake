@@ -24,6 +24,7 @@ namespace Luo2.Gameplay
         private Vector3 _startPos;
         private EnemyActor2D _lastHitEnemy;
         private SpriteRenderer _sr;
+        private float _sparkTimer;
 
         private void Awake()
         {
@@ -34,6 +35,27 @@ namespace Luo2.Gameplay
         {
             _startPos = transform.position;
             if (_sr != null) _sr.color = tintColor;
+
+            var feel = GameFeelDirector.Instance;
+            if (applyWindAmp && _sr != null && feel != null)
+                _sr.sharedMaterial = feel.energyScrollVfxMaterial != null ? feel.energyScrollVfxMaterial : feel.additiveVfxMaterial;
+
+            var tr = gameObject.AddComponent<TrailRenderer>();
+            tr.time = 0.16f;
+            tr.minVertexDistance = 0.08f;
+            tr.startWidth = applyWindAmp ? 0.42f : 0.28f;
+            tr.endWidth = 0.0f;
+            tr.sortingOrder = SortingOrder.Projectiles;
+            tr.material = (feel != null && feel.additiveVfxMaterial != null)
+                ? feel.additiveVfxMaterial
+                : new Material(Shader.Find("Sprites/Default"));
+            Color head = applyWindAmp ? new Color(0.76f, 1.0f, 0.94f) : new Color(1f, 0.62f, 0.68f);
+            Color tail = applyWindAmp ? new Color(0.18f, 0.92f, 0.72f) : new Color(1f, 0.14f, 0.24f);
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(head, 0f), new GradientColorKey(tail, 1f) },
+                new[] { new GradientAlphaKey(0.84f, 0f), new GradientAlphaKey(0.0f, 1f) });
+            tr.colorGradient = grad;
         }
 
         private void Update()
@@ -52,6 +74,13 @@ namespace Luo2.Gameplay
             Vector3 p = transform.position;
             int hitDir = velocity.x >= 0f ? 1 : -1;
 
+            _sparkTimer -= dt;
+            if (_sparkTimer <= 0f)
+            {
+                _sparkTimer = 0.06f;
+                GameFeelDirector.Instance?.EmitDirectionalSparks(p, -hitDir, impactColor, 2);
+            }
+
             for (int i = EnemyActor2D.ActiveEnemies.Count - 1; i >= 0; i--)
             {
                 var enemy = EnemyActor2D.ActiveEnemies[i];
@@ -67,8 +96,8 @@ namespace Luo2.Gameplay
                         breaksShield: false, startBowling: false, canDetonateNails: false,
                         shieldDamage: shieldDamage, addsStunStack: false,
                         applyWindAmp: applyWindAmp, applyBleed: applyBleed);
-                    GameFeelDirector.Instance?.SpawnHitImpact(p, hitDir, impactColor, isHeavy: false);
-                    AudioDirector.Instance?.Play(applyBleed ? SfxId.HitFleshLight : SfxId.SwingLight, 0.10f);
+                    GameFeelDirector.Instance?.SpawnHitImpact(p, hitDir, impactColor, isHeavy: applyBleed || damage >= 30f);
+                    AudioDirector.Instance?.Play(applyWindAmp ? SfxId.WindCast : SfxId.HitFleshLight, applyWindAmp ? 0.14f : 0.05f, p.x);
 
                     pierceRemaining--;
                     if (pierceRemaining <= 0)

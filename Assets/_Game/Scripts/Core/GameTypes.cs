@@ -141,7 +141,11 @@ namespace Luo2.Core
         PistolFire,
         DoorLocked,
         DoorOpen,
-        GuardRage
+        GuardRage,
+        BladeSlash,
+        WindCast,
+        FistPunch,
+        PotionDrink
     }
 
     /// <summary>

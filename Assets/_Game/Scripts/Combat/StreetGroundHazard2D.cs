@@ -74,6 +74,8 @@ namespace Luo2.Gameplay
                 {
                     _erupted = true;
                     GameFeelDirector.Instance?.EmitFlameEmbers(transform.position + Vector3.up * 0.35f, new Color(1f, 0.24f, 0.56f, 1f), 14);
+                    GameFeelDirector.Instance?.EmitRockDebris(transform.position + Vector3.up * 0.18f, 8);
+                    GameFeelDirector.Instance?.SpawnHitImpact(transform.position + Vector3.up * 0.55f, 1, new Color(1f, 0.24f, 0.56f), isHeavy: true, isCrit: true);
                     GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(1f, 0.32f, 0.55f, 0.85f), 2.4f, 0.24f, flatGround: true);
                     GameFeelDirector.Instance?.TriggerShake(0.22f, 0.18f);
                     AudioDirector.Instance?.Play(SfxId.ShieldBreak, 0.15f);

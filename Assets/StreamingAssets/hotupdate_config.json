@@ -1,13 +1,13 @@
 {
   "repoSlug": "miao-piap/luoxiang2-remake",
-  "clientVersion": "0.02",
-  "builtInContentVersion": 2,
+  "clientVersion": "0.03",
+  "builtInContentVersion": 3,
   "mirrorPrefixes": [
     "https://gh-proxy.org/",
     "https://gh-proxy.com/"
   ],
-  "announcementId": "v0.02",
-  "announcementTitle": "v0.02 更新公告 · 音乐配音与特效全面升级",
+  "announcementId": "v0.03",
+  "announcementTitle": "v0.03 更新公告 · 缥缈游戏开屏、安卓适配与音画重做",
   "announcementDate": "2026-12-22",
-  "announcementBody": "① 动漫级自适应配乐：5 首 PeriTune 配乐与胜利号角，双轨等功率平滑淡入淡出。\n② 全剧情与战斗中文配音：46 条 7 角色配音，设置新增「角色配音」音量条。\n③ 战斗特效重做：2 款着色器、双 5 帧打击翻页、碎石/破盾粒子与闪避/瞬移残影。\n④ 混音与防重叠：8 声道防重复音效池、立体声声像与剧情配音 BGM 自动闪避。\n⑤ 国内镜像优化：默认优先使用实测可用的 gh-proxy.org 与 gh-proxy.com。"
+  "announcementBody": "① 新增「缥缈游戏」开屏动画：星雾徽章渐入渐出，点击或按空格可跳过。\n② 安卓全面适配：放大字体/界面、CG 超宽屏铺满、原生触屏提示并隐藏电脑键帽。\n③ 全角色与投射物特效重做：夏威松拳风、卓佳滨飞镖查克拉拖尾、苦无/风刃/刀光/喝药/换人升级。\n④ 全面重制战斗音效并移除旧版 AI 配音：实录打击/刀剑/风魔法/重锤/破盾/喝药/落地音效，保留 5 首 PeriTune 自适应配乐。\n⑤ 修复任务栏星标排版、街道接缝与移动端 HUD 间距；对话期自动隐退触屏摇杆。"
 }

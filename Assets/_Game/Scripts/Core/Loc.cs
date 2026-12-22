@@ -14,6 +14,9 @@ namespace Luo2.Core
         private static readonly Dictionary<string, string> _hotEnOverrides = new Dictionary<string, string>();
 
         public static bool IsZh => SaveService.Data.language == "zh";
+        public static bool ForceTouchPromptsForTest;
+        public static bool IsTouchPromptMode =>
+            UnityEngine.Application.isMobilePlatform || SaveService.Data.showTouchOnDesktop || ForceTouchPromptsForTest;
 
         public static void ApplyHotOverrides(Dictionary<string, string> zh, Dictionary<string, string> en)
         {
@@ -78,7 +81,6 @@ namespace Luo2.Core
             ["saves_title"] = ("SAVE SLOTS", "存档管理"),
             ["set_bgm"] = ("MUSIC", "背景音乐"),
             ["set_sfx"] = ("SFX", "游戏音效"),
-            ["set_voice"] = ("VOICE", "角色配音"),
             ["set_display_win"] = ("DISPLAY: WINDOWED", "显示模式：窗口"),
             ["set_display_full"] = ("DISPLAY: FULLSCREEN", "显示模式：全屏"),
             ["slot_empty"] = ("EMPTY SLOT", "空存档"),
@@ -384,11 +386,65 @@ namespace Luo2.Core
             ["notice_sha_fail"] = ("SHA-256 mismatch — hot-update cancelled.", "热更包校验失败（SHA-256 不匹配），已取消应用")
         };
 
+        private static readonly Dictionary<string, (string en, string zh)> TouchTable =
+            new Dictionary<string, (string en, string zh)>
+        {
+            ["cut_next"] = ("TAP TO CONTINUE", "点击屏幕继续"),
+            ["dlg_skip"] = ("TAP OK", "点击继续"),
+            ["dlg_tut_confirm"] = ("TAP TO CONTINUE", "点击屏幕确认继续"),
+            ["dlg_gate_guard_tut"] = ("Wait—did you forget how to fight? Tap [ATK] to punch, and tap [DODGE] when he swings!",
+                                      "他怎么突然动手了？你忘了怎么战斗了吗？点右下角【攻击】出拳，看他抬手就点【闪避】躲开！"),
+            ["dlg_teach_potion"] = ("You're hurt, and bare fists can't get through that shield! Tap [HEAL] to drink a potion first!",
+                                    "你血量不多了，赤手空拳打不动他的盾！先点右下角【喝药】回血！"),
+            ["dlg_teach_swap"] = ("Good! Now tap [SWAP] to switch to me—my hammer will smash his shield apart!",
+                                  "好，现在点右下角【换人】换我上！我的锤子能把他的盾砸碎！"),
+            ["dlg_ambush_xia"] = ("Dummy, use your skill! Tap [SKILL] for an AoE hammer slam—3 hammer hits stun normal enemies!",
+                                  "笨啊，用技能啊！点右下角【技能】释放群伤重锤，而且普攻和技能连砸三下还能把普通敌人震晕！"),
+            ["tut_obj_approach_b"] = ("Drag the left joystick to the security booth on the right and ask the old guard to open the gate.",
+                                      "拖动左下角摇杆走到右侧保安亭，找保安大爷问问能不能开门。"),
+            ["tut_obj_grandpa_b"] = ("Tap [ATK] to punch. Tap [DODGE] when [!] appears overhead.",
+                                     "点右下角【攻击】出拳，看到头顶 [!] 时点【闪避】躲开。"),
+            ["tut_obj_potion_b"] = ("Tap the [HEAL] button at bottom-right to restore 40% HP.",
+                                    "点右下角【喝药】按钮，回复 40% 生命值。"),
+            ["tut_obj_swap_b"] = ("Tap [SWAP] or the portrait on the right to switch to Luo Xiang and smash the shield!",
+                                  "点右下角【换人】或右侧头像切换罗想上场，用八角重锤砸碎防暴盾！"),
+            ["tut_obj_break_b"] = ("Tap [ATK] to swing the hammer and drain the blue shield bar!",
+                                   "点右下角【攻击】挥动八角重锤，打空持盾保安的蓝色盾条！"),
+            ["tut_obj_finish_guard_b"] = ("Shield shattered! Keep tapping [ATK] to defeat him and open the gate.",
+                                          "防暴盾已碎！继续点【攻击】击败保安打开大门。"),
+            ["obj_use_luo_skill_b"] = ("Tap [SKILL] as Luo Xiang to cast Earthshatter Slam! 3 hammer hits stun normal enemies.",
+                                       "操控罗想点右下角【技能】释放群伤【裂地重锤】！普攻或技能连砸 3 下可震晕普通敌人。"),
+            ["obj_pickup_crystals_b"] = ("Walk up to the glowing crystals and tap [PICK] to collect ({0} / 100).",
+                                         "走到地上发光的魔晶旁，点击【拾取】按钮收集（已收集 {0} / 100 魔晶）。"),
+            ["obj_open_shop_b"] = ("Tap the [Shop] icon at top-left to open the Shop.",
+                                   "直接点击左上角的【商城】图标打开商城。"),
+            ["call_shop_alt_hint"] = ("100 CRYSTALS READY · TAP [SHOP] AT TOP-LEFT",
+                                      "魔晶已满 100 · 点击左上角【商城】图标"),
+            ["call_xia_wind_unlocked"] = ("UNLOCKED [XIA · WIND]! TAP [SKILL] AS XIA",
+                                          "已解锁【夏威松 · 风】！切至夏威松点【技能】释放疾风旋涡"),
+            ["obj_team_setup_b"] = ("Tap [Team] at top-left. Replace Xia Classic with [Xia · Wind] and deploy [Zhuo · Ninja].",
+                                    "点击左上角【配队】图标，将夏威松经典替换为【夏威松 · 风】，并将【卓佳滨 · 忍者】上阵。"),
+            ["call_zhuo_joined"] = ("ZHUO JIABIN JOINED · TAP [TEAM] AT TOP-LEFT",
+                                    "卓佳滨加入队伍 · 点击左上角【配队】图标"),
+            ["call_team_ready"] = ("TEAM READY · TAP PORTRAITS OR [SWAP] TO SWITCH",
+                                   "配队完成 · 点击右侧头像或【换人】随时切人"),
+            ["shop_item_xia_wind_desc"] = ("Wind Magic · Unlocks Xia's [Gale Vortex] skill AoE pull & wind-pressure strikes.",
+                                           "风元素魔法 · 解锁夏威松【疾风旋涡】技能群伤聚怪与风压普攻。"),
+            ["form_desc_luo_classic"] = ("Heavy Octagon Hammer · Earthshatter AoE skill, 3 hits stun normal foes.",
+                                         "八角重锤 · 技能「裂地重锤」群伤，普攻与技能连砸 3 下可震晕普通敌人。"),
+            ["form_desc_xia_wind"] = ("Ranged Wind Magic · Gale Vortex skill pulls foes; ALL hits grant +25% team dmg amp.",
+                                      "远程风魔法普攻 · 技能「疾风旋涡」聚怪；所有风系伤害附加全队 +25% 增伤。"),
+            ["form_desc_zhuo_ninja"] = ("3rd hit throws Kunai · Shuriken skill blinks with path + AoE dmg; ALL hits Bleed.",
+                                        "第 3 段普攻甩苦无 · 技能飞镖二段瞬移沿途+范围伤害；所有伤害附加流血（不可叠加）。")
+        };
+
         public static string Get(string key)
         {
             var ov = IsZh ? _hotZhOverrides : _hotEnOverrides;
             if (ov.TryGetValue(key, out string patched) && patched != null)
                 return patched;
+            if (IsTouchPromptMode && TouchTable.TryGetValue(key, out var tp))
+                return IsZh ? tp.zh : tp.en;
             if (Table.TryGetValue(key, out var pair))
                 return IsZh ? pair.zh : pair.en;
             return key;

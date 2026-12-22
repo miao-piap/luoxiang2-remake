@@ -17,6 +17,7 @@ namespace Luo2.UI
         public GameObject hudRoot;
         public TouchControlsView touchControls;
         public OpeningCutsceneView openingCutscene;
+        public PiaomiaoSplashView piaomiaoSplash;
 
         [Header("Title Panel")]
         public GameObject titlePanel;
@@ -77,9 +78,6 @@ namespace Luo2.UI
         public Button sfxVolButton;
         public Text sfxVolBtnText;
         public Image sfxVolFillImg;
-        public Button voiceVolButton;
-        public Text voiceVolBtnText;
-        public Image voiceVolFillImg;
         public Button displayModeButton;
         public Text displayModeBtnText;
         public Button settingsTouchButton;
@@ -195,6 +193,15 @@ namespace Luo2.UI
                 HotUpdateService.Instance.OnStateChanged += RefreshUpdateNoticeUi;
             RefreshAllLabels();
             ShowTitleScreen();
+            if (piaomiaoSplash != null)
+            {
+                piaomiaoSplash.PlaySplash(() =>
+                {
+                    // Seamless reveal of already-prepared Title Screen
+                    if (titlePanel != null && titlePanel.activeSelf)
+                        RefreshAllLabels();
+                });
+            }
         }
 
         public static void ApplyDisplayMode(bool fullscreen)
@@ -236,7 +243,6 @@ namespace Luo2.UI
 
             bgmVolButton?.onClick.AddListener(OnClickCycleBgmVolume);
             sfxVolButton?.onClick.AddListener(OnClickCycleSfxVolume);
-            voiceVolButton?.onClick.AddListener(OnClickCycleVoiceVolume);
             displayModeButton?.onClick.AddListener(OnClickToggleDisplayMode);
             settingsTouchButton?.onClick.AddListener(OnClickToggleTouch);
             settingsBackButton?.onClick.AddListener(OnClickSubPanelBack);
@@ -294,6 +300,7 @@ namespace Luo2.UI
             var input = InputIntentSource.Instance;
             if (input != null && input.PausePressed)
             {
+                if (piaomiaoSplash != null && piaomiaoSplash.IsPlaying) return;
                 if (openingCutscene != null && openingCutscene.IsPlaying) return;
                 if (shopPanel != null && shopPanel.activeSelf)
                 {
@@ -623,10 +630,11 @@ namespace Luo2.UI
                                 || (defeatPanel != null && defeatPanel.activeSelf)
                                 || (victoryPanel != null && victoryPanel.activeSelf);
             bool cutPlaying = openingCutscene != null && openingCutscene.IsPlaying;
+            bool splashPlaying = piaomiaoSplash != null && piaomiaoSplash.IsPlaying;
             bool mandDlg = DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsMandatoryDialogueActive;
             bool touchOn = touchControls != null && touchControls.touchLayerRoot != null && touchControls.touchLayerRoot.activeSelf;
             bool altReveal = InputIntentSource.Instance != null && InputIntentSource.Instance.IsCursorRevealed;
-            Cursor.visible = anyModalOpen || cutPlaying || mandDlg || touchOn || altReveal;
+            Cursor.visible = anyModalOpen || cutPlaying || splashPlaying || mandDlg || touchOn || altReveal;
         }
 
         public void OnClickSubPanelBack()
@@ -785,15 +793,6 @@ namespace Luo2.UI
             RefreshAllLabels();
         }
 
-        private void OnClickCycleVoiceVolume()
-        {
-            float next = StepVolumeDown(SaveService.Data.voiceVolume);
-            SaveService.SetVoiceVolume(next);
-            AudioDirector.Instance?.ApplyVolumeSettings();
-            AudioDirector.Instance?.PlayCombatVoice("vo_luo_swap", 0f);
-            RefreshAllLabels();
-        }
-
         private static float StepVolumeDown(float cur)
         {
             if (cur > 0.85f) return 0.75f;
@@ -933,13 +932,10 @@ namespace Luo2.UI
             SetText(settingsTitleText, Loc.Get("settings_title"));
             int bgmPct = Mathf.RoundToInt(SaveService.Data.bgmVolume * 100f);
             int sfxPct = Mathf.RoundToInt(SaveService.Data.sfxVolume * 100f);
-            int voicePct = Mathf.RoundToInt(SaveService.Data.voiceVolume * 100f);
             SetText(bgmVolBtnText, $"{bgmPct}%");
             SetText(sfxVolBtnText, $"{sfxPct}%");
-            SetText(voiceVolBtnText, $"{voicePct}%");
             if (bgmVolFillImg != null) bgmVolFillImg.fillAmount = Mathf.Clamp01(SaveService.Data.bgmVolume);
             if (sfxVolFillImg != null) sfxVolFillImg.fillAmount = Mathf.Clamp01(SaveService.Data.sfxVolume);
-            if (voiceVolFillImg != null) voiceVolFillImg.fillAmount = Mathf.Clamp01(SaveService.Data.voiceVolume);
             SetText(displayModeBtnText, Loc.IsZh ? (isFull ? "全屏" : "窗口") : (isFull ? "FULLSCREEN" : "WINDOWED"));
             SetText(settingsTouchBtnText, Loc.IsZh ? (touchOn ? "开启" : "关闭") : (touchOn ? "ON" : "OFF"));
             SetText(settingsBackBtnText, Loc.Get("btn_back"));
@@ -984,7 +980,7 @@ namespace Luo2.UI
 
             SetText(noticeModalTitleText, Loc.Get("notice_title"));
             SetText(noticeVersionPillText, $"v{clientVer} · r{contentVer}");
-            SetText(noticeHeadingText, hu != null ? hu.CurrentAnnouncementTitle : "v0.02 更新公告");
+            SetText(noticeHeadingText, hu != null ? hu.CurrentAnnouncementTitle : "v0.03 更新公告");
             SetText(noticeDateText, hu != null ? hu.CurrentAnnouncementDate : "");
             SetText(noticeBodyText, hu != null ? hu.CurrentAnnouncementBody : "");
             if (noticeBodyText != null)

@@ -59,6 +59,12 @@ namespace Luo2.Gameplay
         public Sprite luoSkillQuakeSprite;
         public Sprite xiaWindVortexSprite;
 
+        [Header("V32 Complete Remaining VFX Sprites")]
+        public Sprite fistShockConeSprite;
+        public Sprite fistWhirlwindSprite;
+        public Sprite shurikenAuraSprite;
+        public Sprite healAuraSprite;
+
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
         public float ShakeOffsetX { get; private set; }
@@ -641,27 +647,28 @@ namespace Luo2.Gameplay
             if (spr == null) return;
 
             int dir = facing >= 0 ? 1 : -1;
-            // Inked cel-shaded comic slashes use Sprites/Default so dark outlines & hot core pop crisply!
-            var sr = RentFxRenderer("Fx_Slash", spr, additive: false, SortingOrder.CombatVfx + 1);
+            // V32 Luminous energy blade arc rendered through additive scroll shader for crisp tintable glow
+            var slashMat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
+            var sr = RentFxRenderer("Fx_Slash", spr, additive: true, SortingOrder.CombatVfx + 1, matOverride: slashMat);
             sr.transform.position = pos;
             float baseAng = tiltDeg * dir;
-            float startAng = baseAng + 16f * dir;
-            float endAng = baseAng - 16f * dir;
+            float startAng = baseAng + 18f * dir;
+            float endAng = baseAng - 18f * dir;
             sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
 
-            color.a = Mathf.Clamp01(color.a * 0.94f);
+            color.a = Mathf.Clamp01(color.a * 0.96f);
             sr.color = color;
 
-            float baseSc = isSpin ? scale * 0.44f : (isHeavy ? scale * 0.46f : scale * 0.42f);
+            float baseSc = isSpin ? scale * 0.44f : (isHeavy ? scale * 0.48f : scale * 0.44f);
             Vector3 s0 = new Vector3(dir * baseSc * 0.72f, baseSc * 0.72f, 1f);
-            Vector3 s1 = new Vector3(dir * baseSc * 1.18f, baseSc * 1.12f, 1f);
+            Vector3 s1 = new Vector3(dir * baseSc * 1.24f, baseSc * 1.16f, 1f);
             sr.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx
             {
                 tf = sr.transform,
                 sr = sr,
-                duration = isSpin ? 0.18f : 0.13f,
+                duration = isSpin ? 0.20f : 0.14f,
                 startScale = s0,
                 endScale = s1,
                 startRotZ = startAng,
@@ -669,6 +676,155 @@ namespace Luo2.Gameplay
                 baseColor = color,
                 easeOutQuad = true
             });
+            EmitDirectionalSparks(pos + new Vector3(dir * 0.25f, 0f, 0f), dir, color, isHeavy ? 6 : 3);
+        }
+
+        public void SpawnFistPunchImpact(Vector3 pos, int facing, Color color, bool isWhirlwind = false, bool isHeavy = false)
+        {
+            int dir = facing >= 0 ? 1 : -1;
+            var mat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
+            if (isWhirlwind)
+            {
+                Sprite wSpr = fistWhirlwindSprite != null ? fistWhirlwindSprite : slashSpinSprite;
+                if (wSpr != null)
+                {
+                    var sr = RentFxRenderer("Fx_FistWhirlwind", wSpr, additive: true, SortingOrder.CombatVfx + 2, matOverride: mat);
+                    sr.transform.position = pos;
+                    sr.color = color;
+                    Vector3 s0 = Vector3.one * 0.44f;
+                    Vector3 s1 = Vector3.one * 1.18f;
+                    sr.transform.localScale = s0;
+                    _activeFx.Add(new TransientFx
+                    {
+                        tf = sr.transform,
+                        sr = sr,
+                        duration = 0.28f,
+                        startScale = s0,
+                        endScale = s1,
+                        startRotZ = 0f,
+                        endRotZ = 300f * dir,
+                        baseColor = color,
+                        easeOutQuad = true
+                    });
+                }
+                if (hitRingSharpSprite != null)
+                {
+                    var rs = RentFxRenderer("Fx_FistWhirlRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 1);
+                    rs.transform.position = pos;
+                    Color rc = new Color(color.r, color.g, color.b, 0.85f);
+                    rs.color = rc;
+                    rs.transform.localScale = Vector3.one * 0.25f;
+                    _activeFx.Add(new TransientFx
+                    {
+                        tf = rs.transform,
+                        sr = rs,
+                        duration = 0.24f,
+                        startScale = Vector3.one * 0.25f,
+                        endScale = Vector3.one * 0.96f,
+                        baseColor = rc,
+                        easeOutQuad = true
+                    });
+                }
+                SpawnHitImpact(pos, dir, color, isHeavy: true, isCrit: false);
+                return;
+            }
+
+            Sprite cSpr = fistShockConeSprite != null ? fistShockConeSprite : slashLightSprite;
+            if (cSpr != null)
+            {
+                var sr = RentFxRenderer("Fx_FistShockCone", cSpr, additive: true, SortingOrder.CombatVfx + 2, matOverride: mat);
+                sr.transform.position = pos + new Vector3(dir * 0.22f, 0f, 0f);
+                float tilt = UnityEngine.Random.Range(-8f, 8f);
+                sr.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
+                sr.color = color;
+                float sc = isHeavy ? 0.56f : 0.44f;
+                Vector3 s0 = new Vector3(dir * sc * 0.62f, sc * 0.68f, 1f);
+                Vector3 s1 = new Vector3(dir * sc * 1.32f, sc * 1.08f, 1f);
+                sr.transform.localScale = s0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = sr.transform,
+                    sr = sr,
+                    duration = isHeavy ? 0.20f : 0.16f,
+                    startScale = s0,
+                    endScale = s1,
+                    startRotZ = tilt,
+                    endRotZ = tilt,
+                    baseColor = color,
+                    easeOutQuad = true
+                });
+            }
+            if (hitRingSharpSprite != null)
+            {
+                var rs = RentFxRenderer("Fx_FistRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 3);
+                rs.transform.position = pos + new Vector3(dir * 0.36f, 0f, 0f);
+                Color rc = new Color(1f, 0.90f, 0.45f, 0.86f);
+                rs.color = rc;
+                rs.transform.localScale = Vector3.one * 0.12f;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = rs.transform,
+                    sr = rs,
+                    duration = 0.16f,
+                    startScale = Vector3.one * 0.12f,
+                    endScale = Vector3.one * (isHeavy ? 0.56f : 0.40f),
+                    baseColor = rc,
+                    easeOutQuad = true
+                });
+            }
+            EmitDirectionalSparks(pos + new Vector3(dir * 0.28f, 0f, 0f), dir, color, isHeavy ? 10 : 6);
+        }
+
+        public void SpawnHealBurst(Vector3 groundPos)
+        {
+            if (healAuraSprite != null)
+            {
+                var mat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
+                var sr = RentFxRenderer("Fx_HealAura", healAuraSprite, additive: true, SortingOrder.CombatVfx + 2, matOverride: mat);
+                sr.transform.position = groundPos + Vector3.up * 1.15f;
+                Color hc = new Color(0.55f, 1.0f, 0.72f, 0.96f);
+                sr.color = hc;
+                Vector3 s0 = new Vector3(0.92f, 0.35f, 1f);
+                Vector3 s1 = new Vector3(1.12f, 1.32f, 1f);
+                sr.transform.localScale = s0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = sr.transform,
+                    sr = sr,
+                    duration = 0.70f,
+                    startScale = s0,
+                    endScale = s1,
+                    baseColor = hc,
+                    easeOutQuad = true
+                });
+            }
+            SpawnShockwaveRing(groundPos + Vector3.up * 0.14f, new Color(0.32f, 0.98f, 0.56f, 0.92f), 2.4f, 0.34f, flatGround: true);
+            EmitPickupBurst(groundPos + Vector3.up * 0.9f, new Color(0.52f, 1.0f, 0.72f, 1f), 14);
+        }
+
+        public void SpawnSwapFlash(Vector3 pos, Color heroColor, SpriteRenderer outgoingSr)
+        {
+            if (outgoingSr != null)
+                SpawnAfterimageAt(outgoingSr, pos, new Color(heroColor.r, heroColor.g, heroColor.b, 0.78f), 0.24f);
+            if (hitRingSharpSprite != null)
+            {
+                var sr = RentFxRenderer("Fx_SwapRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 3);
+                sr.transform.position = pos + Vector3.up * 0.9f;
+                Color rc = new Color(heroColor.r, heroColor.g, heroColor.b, 0.90f);
+                sr.color = rc;
+                sr.transform.localScale = Vector3.one * 0.18f;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = sr.transform,
+                    sr = sr,
+                    duration = 0.22f,
+                    startScale = Vector3.one * 0.18f,
+                    endScale = Vector3.one * 0.85f,
+                    baseColor = rc,
+                    easeOutQuad = true
+                });
+            }
+            EmitPickupBurst(pos + Vector3.up * 0.95f, heroColor, 10);
         }
 
         public void SpawnHitImpact(Vector3 pos, int hitDir, Color color, bool isHeavy = false, bool isCrit = false)

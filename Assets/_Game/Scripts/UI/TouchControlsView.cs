@@ -53,10 +53,17 @@ namespace Luo2.UI
         private Vector2 _homeAnchoredPos = new Vector2(210f, 185f);
         private int _activePointerId = -999;
         private Canvas _parentCanvas;
+        private CanvasGroup _touchCanvasGroup;
 
         private void Awake()
         {
             _parentCanvas = GetComponentInParent<Canvas>();
+            if (touchLayerRoot != null)
+            {
+                _touchCanvasGroup = touchLayerRoot.GetComponent<CanvasGroup>();
+                if (_touchCanvasGroup == null)
+                    _touchCanvasGroup = touchLayerRoot.AddComponent<CanvasGroup>();
+            }
             WireButtons();
             RefreshVisibility();
         }
@@ -101,6 +108,23 @@ namespace Luo2.UI
         private void LateUpdate()
         {
             if (touchLayerRoot == null || !touchLayerRoot.activeSelf) return;
+
+            // V32: Hide & release touch raycasts during dialogue so tapping anywhere advances cleanly!
+            bool dialogueOpen = DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsDialogueVisible;
+            if (_touchCanvasGroup != null)
+            {
+                if (dialogueOpen)
+                {
+                    if (_touchCanvasGroup.blocksRaycasts) ResetStick();
+                    _touchCanvasGroup.alpha = 0f;
+                    _touchCanvasGroup.blocksRaycasts = false;
+                    _touchCanvasGroup.interactable = false;
+                    return;
+                }
+                _touchCanvasGroup.alpha = 1f;
+                _touchCanvasGroup.blocksRaycasts = true;
+                _touchCanvasGroup.interactable = true;
+            }
 
             if (attackChargeRing != null)
                 attackChargeRing.enabled = false;

@@ -155,6 +155,7 @@ namespace Luo2.Gameplay
                 {
                     anim?.TriggerLandingSquash(0.10f);
                     GameFeelDirector.Instance?.EmitDustPuff(transform.position, 4);
+                    AudioDirector.Instance?.Play(SfxId.Land, 0f, transform.position.x);
                 }
                 if (IsSlamDiving)
                 {

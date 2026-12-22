@@ -87,14 +87,26 @@ namespace Luo2.UI
                 $"saveFull={SaveService.Data.fullscreen} mode={Screen.fullScreenMode} res={Screen.width}x{Screen.height}");
 
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
-            // Wait for Unity's splash screen fade-out to complete before capturing Title proof
+            // Wait for Unity's splash screen fade-out to complete before capturing Piaomiao splash proof
             float splashWait = 0f;
             while (!UnityEngine.Rendering.SplashScreen.isFinished && splashWait < 3.0f)
             {
                 splashWait += Time.unscaledDeltaTime;
                 yield return null;
             }
-            yield return new WaitForSecondsRealtime(0.85f);
+            // 0A. V32 「缥缈游戏」Opening Splash Screen Check
+            var piaomiao = flowUi != null ? flowUi.piaomiaoSplash : null;
+            bool splashStarted = piaomiao != null && piaomiao.IsPlaying;
+            yield return new WaitForSecondsRealtime(0.95f);
+            bool splashActiveAtPeak = piaomiao != null && piaomiao.IsPlaying && piaomiao.overlayRoot != null && piaomiao.overlayRoot.activeInHierarchy;
+            yield return CapturePng("v32_01_piaomiao_splash.png");
+            if (piaomiao != null && piaomiao.IsPlaying)
+                piaomiao.SkipInstantForTest();
+            yield return new WaitForSecondsRealtime(0.25f);
+            bool splashToTitleOk = piaomiao != null && !piaomiao.IsPlaying && flowUi != null && flowUi.titlePanel != null && flowUi.titlePanel.activeSelf;
+            AssertCheck("V32 Piaomiao Games Opening Splash & Title Transition",
+                splashStarted && splashActiveAtPeak && splashToTitleOk,
+                $"started={splashStarted} peak={splashActiveAtPeak} toTitle={splashToTitleOk}");
 
             // 0. V23 Default Chinese, Stylized Font, Bespoke Title Logo & Buttons
             bool defaultIsZh = Loc.IsZh;
@@ -127,13 +139,13 @@ namespace Luo2.UI
 
             // 0B. V30 Update Notice Button, Version Pill & Modal
             bool noticeBtnOk = flowUi != null && flowUi.titleNoticeButton != null && flowUi.titleNoticeButton.gameObject.activeInHierarchy
-                               && flowUi.titleVersionText != null && flowUi.titleVersionText.text.Contains("0.02");
+                               && flowUi.titleVersionText != null && flowUi.titleVersionText.text.Contains("0.03");
             yield return CapturePng("v30_01_title_with_notice_btn.png");
             flowUi?.OpenNotice(fromPause: false);
             yield return new WaitForSecondsRealtime(0.20f);
             bool noticeModalOk = flowUi != null && flowUi.updateNoticePanel != null && flowUi.updateNoticePanel.activeSelf
                                  && flowUi.noticeHeadingText != null && !string.IsNullOrEmpty(flowUi.noticeHeadingText.text)
-                                 && flowUi.noticeBodyText != null && flowUi.noticeBodyText.text.Contains("PeriTune")
+                                 && flowUi.noticeBodyText != null && flowUi.noticeBodyText.text.Contains("缥缈游戏")
                                  && flowUi.noticeCheckButton != null && flowUi.noticeCheckButton.gameObject.activeInHierarchy;
             AssertCheck("V30 Update Notice Modal & Version Badge", noticeBtnOk && noticeModalOk,
                 $"btn={noticeBtnOk} modal={noticeModalOk} ver={flowUi?.titleVersionText?.text}");
@@ -961,13 +973,10 @@ namespace Luo2.UI
                 badShaRejected && goodPatchApplied && locPatched && Loc.Get("btn_notice") == "公告 / 更新",
                 $"badRej={badShaRejected} applied={goodPatchApplied} patched={locPatched}");
 
-            // 12. V31 Adaptive Multi-Track BGM & Voice Ducking
+            // 12. V32 Adaptive 5-Track PeriTune BGM & Zero Voice Slider (TTS Removed!)
             var audioDir = AudioDirector.Instance;
             bool bgmCountOk = audioDir != null && audioDir.LoadedMusicCount == 5;
             bool transitionsOk = false;
-            float duckBefore = 1f;
-            float duckDuring = 1f;
-            float duckAfter = 0f;
             if (audioDir != null)
             {
                 audioDir.TransitionMusic(MusicState.TitleStory, 0.08f);
@@ -982,49 +991,83 @@ namespace Luo2.UI
                 bool s4 = audioDir.CurrentMusicState == MusicState.Victory;
                 audioDir.TransitionMusic(MusicState.Explore, 0.08f);
                 transitionsOk = s0 && s1 && s2 && s3 && s4;
-
-                SaveService.SetVoiceVolume(1.0f);
-                audioDir.ApplyVolumeSettings();
-                duckBefore = audioDir.CurrentDuckFactor;
-                audioDir.PlayStoryVoice("cut_line_5");
-                yield return new WaitForSecondsRealtime(0.45f);
-                duckDuring = audioDir.CurrentDuckFactor;
-                audioDir.StopStoryVoice();
-                yield return new WaitForSecondsRealtime(0.55f);
-                duckAfter = audioDir.CurrentDuckFactor;
             }
-            AssertCheck("V31 Adaptive Multi-Track BGM & Voice Ducking",
-                bgmCountOk && transitionsOk && duckDuring < 0.70f && duckAfter > duckDuring + 0.15f,
-                $"music={audioDir?.LoadedMusicCount ?? 0}/5 trans={transitionsOk} duck={duckBefore:F2}->{duckDuring:F2}->{duckAfter:F2}");
-
-            // 13. V31 Chinese Voice Acting Loaded & Settings Voice Slider
-            int voCount = audioDir != null ? audioDir.LoadedVoiceCount : 0;
-            SaveService.SetVoiceVolume(1.0f);
             flowUi?.OpenSettings(fromPause: true);
             yield return new WaitForSecondsRealtime(0.18f);
-            bool voiceUiOk = flowUi != null && flowUi.voiceVolButton != null && flowUi.voiceVolFillImg != null
-                             && flowUi.voiceVolButton.gameObject.activeInHierarchy;
-            yield return CapturePng("v31_01_settings_with_voice.png");
-            float prevVoVol = SaveService.Data.voiceVolume;
-            if (flowUi != null && flowUi.voiceVolButton != null)
-                flowUi.voiceVolButton.onClick.Invoke();
-            yield return new WaitForSecondsRealtime(0.10f);
-            float afterVoVol = SaveService.Data.voiceVolume;
-            SaveService.SetVoiceVolume(1.0f);
-            audioDir?.ApplyVolumeSettings();
+            bool noVoiceRow = GameObject.Find("RowVoice") == null;
+            bool fourRowsOk = GameObject.Find("RowBgm") != null && GameObject.Find("RowSfx") != null
+                              && GameObject.Find("RowDisplay") != null && GameObject.Find("RowTouch") != null;
             flowUi?.OnClickSubPanelBack();
             flowUi?.OnClickResume();
             yield return new WaitForSecondsRealtime(0.14f);
-            AssertCheck("V31 Chinese Voice Acting Loaded & Settings Voice Slider",
-                voCount >= 40 && voiceUiOk && Mathf.Approximately(prevVoVol, 1.0f) && Mathf.Approximately(afterVoVol, 0.75f),
-                $"voices={voCount} uiOk={voiceUiOk} vol={prevVoVol:F2}->{afterVoVol:F2}");
+            bool newHeroSfxOk = audioDir != null
+                                && audioDir.HasSfx(SfxId.BladeSlash)
+                                && audioDir.HasSfx(SfxId.WindCast)
+                                && audioDir.HasSfx(SfxId.FistPunch)
+                                && audioDir.HasSfx(SfxId.PotionDrink);
+            AssertCheck("V32 Adaptive 5-Track BGM, New Hero SFX Banks & Zero TTS Voice UI",
+                bgmCountOk && transitionsOk && noVoiceRow && fourRowsOk && newHeroSfxOk,
+                $"music={audioDir?.LoadedMusicCount ?? 0}/5 trans={transitionsOk} noVoiceRow={noVoiceRow} fourRows={fourRowsOk} newSfx={newHeroSfxOk}");
+
+            // 13. V32 Complete Remaining VFX Overhaul Showcase (Xia Classic Fist, Zhuo Shuriken Aura/Trail, Xia Wind Blade + Heal Pillar)
+            var feel = GameFeelDirector.Instance;
+            party.ResetAllCooldowns();
+            Vector3 vfxCenter = new Vector3(11.0f, StreetBounds.DefaultLaneY, 0f);
+
+            // 13A. Xia Classic bare-fist shock cone & whirlwind ring
+            party.TrySwitchToSlot(0);
+            yield return new WaitForSecondsRealtime(0.14f);
+            party.xiaHero?.anim?.SetAlternateForm(false);
+            party.ActiveHero.TeleportTo(vfxCenter);
+            party.ActiveHero.anim?.SetFacing(1);
+            stage.cameraRig?.SnapToHero();
+            yield return new WaitForSecondsRealtime(0.10f);
+            feel?.SpawnFistPunchImpact(vfxCenter + new Vector3(1.1f, 0.95f, 0f), 1, new Color(1f, 0.82f, 0.28f, 1f), isWhirlwind: false, isHeavy: true);
+            feel?.SpawnFistPunchImpact(vfxCenter + new Vector3(2.8f, 0.95f, 0f), 1, new Color(1f, 0.78f, 0.24f, 1f), isWhirlwind: true, isHeavy: true);
+            yield return new WaitForSecondsRealtime(0.08f);
+            yield return CapturePng("v32_06_xia_classic_fist_vfx.png");
+            yield return new WaitForSecondsRealtime(0.55f);
+            party.xiaHero?.anim?.SetAlternateForm(true);
+
+            // 13B. Zhuo Ninja spinning giant shuriken + crimson chakra aura + tapered TrailRenderer
+            party.ResetAllCooldowns();
+            party.TrySwitchToSlot(2);
+            yield return new WaitForSecondsRealtime(0.14f);
+            party.ActiveHero.TeleportTo(new Vector3(9.5f, StreetBounds.DefaultLaneY, 0f));
+            party.ActiveHero.anim?.SetFacing(1);
+            stage.cameraRig?.SnapToHero();
+            yield return new WaitForSecondsRealtime(0.08f);
+            input.ScriptSkill(); // real Stage 1 throw
+            yield return new WaitForSeconds(0.24f);
+            var shurGo = GameObject.Find("ZhuoShuriken");
+            bool shurAuraOk = shurGo != null && shurGo.transform.Find("ShurikenChakraAura") != null && shurGo.GetComponent<TrailRenderer>() != null;
+            yield return CapturePng("v32_07_zhuo_shuriken_aura_vfx.png");
+            if (shurGo != null) Destroy(shurGo);
+            party.ResetAllCooldowns();
+            yield return new WaitForSecondsRealtime(0.35f);
+
+            // 13C. Xia Wind jade crescent blade trail + potion heal light pillar
+            party.TrySwitchToSlot(0);
+            yield return new WaitForSecondsRealtime(0.14f);
+            party.ActiveHero.TeleportTo(new Vector3(9.5f, StreetBounds.DefaultLaneY, 0f));
+            party.ActiveHero.anim?.SetFacing(1);
+            stage.cameraRig?.SnapToHero();
+            yield return new WaitForSecondsRealtime(0.08f);
+            input.ScriptAttack(); // fires real XiaWindBlade with scroll shader + TrailRenderer
+            feel?.SpawnHealBurst(party.ActiveHero.transform.position);
+            yield return new WaitForSeconds(0.16f);
+            var wbGo = GameObject.Find("XiaWindBlade");
+            bool windTrailOk = wbGo != null && wbGo.GetComponent<TrailRenderer>() != null;
+            yield return CapturePng("v32_08_xia_wind_blade_and_heal_vfx.png");
+            if (wbGo != null) Destroy(wbGo);
+            yield return new WaitForSecondsRealtime(0.90f);
+            AssertCheck("V32 Remaining VFX Overhaul (Fist, Shuriken Aura/Trail, Wind Blade Trail & Heal)",
+                shurAuraOk && windTrailOk, $"shurAura={shurAuraOk} windTrail={windTrailOk}");
 
             // 14. V31 Multi-Layer VFX Showcase & Zero Pool Leak
-            var feel = GameFeelDirector.Instance;
             party.ResetAllCooldowns();
             party.TrySwitchToSlot(1); // LuoClassic
             yield return new WaitForSecondsRealtime(0.16f);
-            Vector3 vfxCenter = new Vector3(11.0f, StreetBounds.DefaultLaneY, 0f);
             party.ActiveHero.TeleportTo(vfxCenter);
             party.ActiveHero.anim?.SetFacing(1);
             stage.cameraRig?.SnapToHero();
@@ -1067,11 +1110,113 @@ namespace Luo2.UI
             AssertCheck("V31 Multi-Layer VFX & Zero Pool Leak", remainingFx == 0,
                 $"activeFxAfterDecay={remainingFx} pooled={feel?.PooledFxCount ?? 0}");
 
-            // Restore Chinese default & fresh save
+            // 15. V32 Simulated Android 20:9 Ultrawide (1920x864) Full-Bleed CG, Touch Prompts & Mobile Fonts!
+            MobileUiAdapter.ForceMobileLayoutForTest = true;
+            Loc.ForceTouchPromptsForTest = true;
+            Screen.SetResolution(1920, 864, FullScreenMode.Windowed);
+            touchView?.SetForceVisible(true);
+            MobileUiAdapter.Instance?.ApplyLayout();
+            yield return new WaitForSecondsRealtime(0.28f);
+            Canvas.ForceUpdateCanvases();
+
+            // 15A. Android Ultrawide Full-Bleed CG Check
+            if (cut != null)
+            {
+                cut.PlayOpening(() => { });
+                cut.JumpToBeatForTest(6);
+                yield return new WaitForSecondsRealtime(0.22f);
+                Canvas.ForceUpdateCanvases();
+                Vector3[] cgCorners = new Vector3[4];
+                cut.cgImage.rectTransform.GetWorldCorners(cgCorners);
+                bool coversW = cgCorners[0].x <= 1.5f && cgCorners[2].x >= Screen.width - 1.5f;
+                bool coversH = cgCorners[0].y <= 1.5f && cgCorners[1].y >= Screen.height - 1.5f;
+                bool noSpacePrompt = cut.continuePromptText != null && !cut.continuePromptText.text.Contains("空格");
+                yield return CapturePng("v32_02_android_cg_fullbleed.png");
+                AssertCheck("V32 Android Ultrawide CG Full-Bleed Cover & Touch Prompt",
+                    coversW && coversH && noSpacePrompt,
+                    $"cgX=[{cgCorners[0].x:F1}..{cgCorners[2].x:F1}] (W={Screen.width}) cgY=[{cgCorners[0].y:F1}..{cgCorners[1].y:F1}] (H={Screen.height}) prompt={cut.continuePromptText?.text}");
+                cut.SkipCutscene();
+                yield return new WaitForSecondsRealtime(0.18f);
+            }
+            else
+            {
+                AssertCheck("V32 Android Ultrawide CG Full-Bleed Cover & Touch Prompt", false, "cutscene null");
+            }
+
+            // 15B. Android Native Touch Prompts & Dialogue Hides Touch Controls
+            dlg?.SetTutorialCard(true, Loc.Get("tut_obj_grandpa_t"), Loc.Get("tut_obj_grandpa_b"));
+            dlg?.ShowDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f, isMandatory: true);
+            yield return new WaitForSecondsRealtime(0.22f);
+            Canvas.ForceUpdateCanvases();
+            string dBody = dlg != null && dlg.dialogueBodyText != null ? dlg.dialogueBodyText.text : "";
+            string dSkip = dlg != null && dlg.dialogueSkipText != null ? dlg.dialogueSkipText.text : "";
+            string tBody = dlg != null && dlg.tutorialBodyText != null ? dlg.tutorialBodyText.text : "";
+            string[] forbiddenPc = { "[J]", "[K]", "[Q]", "[E]", "[Tab]", "[Alt]", "[F]", "空格" };
+            bool noPcKeys = true;
+            foreach (var tok in forbiddenPc)
+            {
+                if (dBody.Contains(tok) || dSkip.Contains(tok) || tBody.Contains(tok))
+                {
+                    noPcKeys = false;
+                    break;
+                }
+            }
+            var touchCg = touchView != null && touchView.touchLayerRoot != null ? touchView.touchLayerRoot.GetComponent<CanvasGroup>() : null;
+            bool touchHiddenInDlg = touchCg != null && !touchCg.blocksRaycasts && touchCg.alpha < 0.05f;
+            bool dlgFontBoosted = dlg != null && dlg.dialogueBodyText != null && dlg.dialogueBodyText.fontSize >= 27;
+            bool questStarClear = true;
+            if (dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialBodyText != null)
+            {
+                var qStarTf = dlg.tutorialCardRoot.transform.Find("QuestStar") as RectTransform;
+                if (qStarTf != null)
+                {
+                    Vector3[] sc = new Vector3[4];
+                    Vector3[] bc = new Vector3[4];
+                    qStarTf.GetWorldCorners(sc);
+                    dlg.tutorialBodyText.rectTransform.GetWorldCorners(bc);
+                    questStarClear = sc[2].x <= bc[0].x + 4f || sc[0].y >= bc[1].y - 24f;
+                }
+            }
+            yield return CapturePng("v32_03_android_dialogue_mobile_prompts.png");
+            AssertCheck("V32 Android Touch-Adapted Dialogue, QuestStar Layout & Zero PC Keys",
+                noPcKeys && touchHiddenInDlg && dlgFontBoosted && questStarClear,
+                $"noPc={noPcKeys} touchHid={touchHiddenInDlg} dlgFont={dlg?.dialogueBodyText?.fontSize ?? 0} starClear={questStarClear} skip={dSkip}");
+            dlg?.DismissDialogue();
+            yield return new WaitForSecondsRealtime(0.20f);
+
+            // 15C. Android Mobile HUD Fonts & Zero PC Keycaps
+            var scaler = MobileUiAdapter.Instance != null ? MobileUiAdapter.Instance.canvasScaler : null;
+            bool scalerMobile = scaler != null && scaler.referenceResolution.y <= 850f;
+            bool noEscCap = hud != null && hud.pauseKeycapBadge != null && !hud.pauseKeycapBadge.activeSelf;
+            bool noTabCaps = true;
+            if (hud != null && hud.partyTabKeyBadges != null)
+            {
+                foreach (var b in hud.partyTabKeyBadges)
+                    if (b != null && b.activeSelf) { noTabCaps = false; break; }
+            }
+            bool dockHidden = hud != null && hud.desktopActionDockRoot != null && !hud.desktopActionDockRoot.activeSelf;
+            bool touchActiveAgain = touchCg != null && touchCg.blocksRaycasts && touchCg.alpha > 0.9f;
+            yield return CapturePng("v32_04_android_hud_mobile_fonts.png");
+            AssertCheck("V32 Android Mobile HUD Fonts & Zero PC Keycaps",
+                scalerMobile && noEscCap && noTabCaps && dockHidden && touchActiveAgain,
+                $"refRes={scaler?.referenceResolution} noEsc={noEscCap} noTab={noTabCaps} dockHid={dockHidden} touchOn={touchActiveAgain}");
+
+            flowUi?.OpenSettings(fromPause: true);
+            yield return new WaitForSecondsRealtime(0.20f);
+            yield return CapturePng("v32_05_android_settings_mobile.png");
+            flowUi?.OnClickSubPanelBack();
+            flowUi?.OnClickResume();
+
+            // Restore desktop defaults cleanly
+            touchView?.SetForceVisible(false);
+            MobileUiAdapter.ForceMobileLayoutForTest = false;
+            Loc.ForceTouchPromptsForTest = false;
+            MobileUiAdapter.Instance?.ApplyLayout();
+            Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V31 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            string summary = $"VERIFY V32 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
             File.WriteAllText(Path.Combine(_outDir, "verify_report.txt"), summary);
             Debug.Log(summary);
 

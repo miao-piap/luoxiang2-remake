@@ -24,6 +24,7 @@ namespace Luo2.UI
 
         [Header("Top-Left Nav")]
         public Button pauseButton;
+        public GameObject pauseKeycapBadge;
         public GameObject shopButtonRoot;
         public Button shopButton;
         public Image shopTutorialPulseRing;
@@ -35,6 +36,8 @@ namespace Luo2.UI
 
         [Header("Genshin-Style Pickup Prompt")]
         public GameObject pickupPromptRoot;
+        public Button pickupPromptButton;
+        public GameObject pickupKeycapBadge;
         public Text pickupPromptLabelText;
         public Image pickupPromptIconImg;
         public Sprite crystalIconSprite;
@@ -117,6 +120,8 @@ namespace Luo2.UI
                 potionHudButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchHealPotion());
             if (skillHudButton != null)
                 skillHudButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchSkill());
+            if (pickupPromptButton != null)
+                pickupPromptButton.onClick.AddListener(() => InputIntentSource.Instance?.TouchPickup());
 
             if (partyRowButtons != null)
             {
@@ -217,6 +222,11 @@ namespace Luo2.UI
             }
             if (pickupPromptRoot != null)
                 pickupPromptRoot.SetActive(showPickup);
+            bool touchPrompts = Loc.IsTouchPromptMode;
+            if (pauseKeycapBadge != null)
+                pauseKeycapBadge.SetActive(!touchPrompts);
+            if (pickupKeycapBadge != null)
+                pickupKeycapBadge.SetActive(!touchPrompts);
 
             // Active hero vitals
             if (activeHeroNameText != null)
@@ -285,7 +295,7 @@ namespace Luo2.UI
                                && touchControlsRef.touchLayerRoot != null
                                && touchControlsRef.touchLayerRoot.activeSelf;
             if (desktopActionDockRoot != null)
-                desktopActionDockRoot.SetActive(!touchActive && !dialogueOpen);
+                desktopActionDockRoot.SetActive(!touchActive && !Loc.IsTouchPromptMode && !dialogueOpen);
 
             if (potionSlotRoot != null)
             {
@@ -404,7 +414,7 @@ namespace Luo2.UI
             if (partySwapCdOverlays != null && index < partySwapCdOverlays.Length && partySwapCdOverlays[index] != null)
                 partySwapCdOverlays[index].fillAmount = isActive ? 0f : swapCdRatio;
             if (partyTabKeyBadges != null && index < partyTabKeyBadges.Length && partyTabKeyBadges[index] != null)
-                partyTabKeyBadges[index].SetActive(!isActive);
+                partyTabKeyBadges[index].SetActive(!isActive && !Loc.IsTouchPromptMode);
         }
     }
 }

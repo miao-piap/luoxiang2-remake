@@ -17,6 +17,31 @@ namespace Luo2.Gameplay
         public bool isArcLob;
 
         private float _life = 4.0f;
+        private float _emberTimer;
+
+        private void Start()
+        {
+            if (isArcLob) return;
+            var feel = GameFeelDirector.Instance;
+            var sr = GetComponent<SpriteRenderer>();
+            if (sr != null && feel != null && feel.additiveVfxMaterial != null)
+                sr.sharedMaterial = feel.additiveVfxMaterial;
+
+            var tr = gameObject.AddComponent<TrailRenderer>();
+            tr.time = 0.22f;
+            tr.minVertexDistance = 0.08f;
+            tr.startWidth = 0.42f;
+            tr.endWidth = 0.0f;
+            tr.sortingOrder = SortingOrder.Projectiles - 1;
+            tr.material = (feel != null && feel.additiveVfxMaterial != null)
+                ? feel.additiveVfxMaterial
+                : new Material(Shader.Find("Sprites/Default"));
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(new Color(1f, 0.62f, 0.84f), 0f), new GradientColorKey(new Color(0.95f, 0.12f, 0.48f), 1f) },
+                new[] { new GradientAlphaKey(0.88f, 0f), new GradientAlphaKey(0.0f, 1f) });
+            tr.colorGradient = grad;
+        }
 
         private void OnEnable()
         {
@@ -68,6 +93,12 @@ namespace Luo2.Gameplay
                 laneY = pos.y - 1.15f;
                 transform.position = pos;
                 transform.Rotate(0f, 0f, -220f * dt * Mathf.Sign(velocity.x));
+                _emberTimer -= dt;
+                if (_emberTimer <= 0f)
+                {
+                    _emberTimer = 0.065f;
+                    GameFeelDirector.Instance?.EmitFlameEmbers(pos, new Color(1f, 0.24f, 0.62f, 0.85f), 2);
+                }
             }
 
             var party = HeroPartyDirector.Instance;
@@ -83,6 +114,7 @@ namespace Luo2.Gameplay
                         altitude <= heroAlt + 1.6f)
                     {
                         party.ApplyHeroDamage(damage, velocity.x >= 0f ? 1 : -1, false);
+                        GameFeelDirector.Instance?.SpawnHitImpact(transform.position, velocity.x >= 0f ? 1 : -1, new Color(1f, 0.28f, 0.60f), isHeavy: true);
                         Destroy(gameObject);
                     }
                 }
@@ -92,6 +124,7 @@ namespace Luo2.Gameplay
                         Mathf.Abs(transform.position.y - (heroY + heroAlt + 1.05f)) <= 0.78f)
                     {
                         party.ApplyHeroDamage(damage, velocity.x >= 0f ? 1 : -1, false);
+                        GameFeelDirector.Instance?.SpawnHitImpact(transform.position, velocity.x >= 0f ? 1 : -1, new Color(1f, 0.28f, 0.60f), isHeavy: true);
                         Destroy(gameObject);
                     }
                 }

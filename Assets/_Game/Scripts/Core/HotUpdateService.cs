@@ -14,25 +14,25 @@ namespace Luo2.Core
     public sealed class HotUpdateConfig
     {
         public string repoSlug = "miao-piap/luoxiang2-remake";
-        public string clientVersion = "0.02";
-        public int builtInContentVersion = 2;
+        public string clientVersion = "0.03";
+        public int builtInContentVersion = 3;
         public string[] mirrorPrefixes = { "https://gh-proxy.org/", "https://gh-proxy.com/" };
-        public string announcementId = "v0.02";
-        public string announcementTitle = "v0.02 更新公告 · 音乐配音与特效全面升级";
+        public string announcementId = "v0.03";
+        public string announcementTitle = "v0.03 更新公告 · 缥缈游戏开屏、安卓适配与音画重做";
         public string announcementDate = "2026-12-22";
         public string announcementBody =
-            "① 动漫级自适应配乐：5 首 PeriTune 配乐与胜利号角，双轨等功率平滑淡入淡出。\n" +
-            "② 全剧情与战斗中文配音：46 条 7 角色配音，设置新增「角色配音」音量条。\n" +
-            "③ 战斗特效重做：2 款着色器、双 5 帧打击翻页、碎石/破盾粒子与闪避/瞬移残影。\n" +
-            "④ 混音与防重叠：8 声道防重复音效池、立体声声像与剧情配音 BGM 自动闪避。\n" +
-            "⑤ 国内镜像优化：默认优先使用实测可用的 gh-proxy.org 与 gh-proxy.com。";
+            "① 新增「缥缈游戏」开屏动画：星雾徽章渐入渐出，点击或按空格可跳过。\n" +
+            "② 安卓全面适配：放大字体/界面、CG 超宽屏铺满、原生触屏提示并隐藏电脑键帽。\n" +
+            "③ 全角色与投射物特效重做：夏威松拳风、卓佳滨飞镖查克拉拖尾、苦无/风刃/刀光/喝药/换人升级。\n" +
+            "④ 全面重制战斗音效并移除旧版 AI 配音：实录打击/刀剑/风魔法/重锤/破盾/喝药/落地音效，保留 5 首 PeriTune 自适应配乐。\n" +
+            "⑤ 修复任务栏星标排版、街道接缝与移动端 HUD 间距；对话期自动隐退触屏摇杆。";
     }
 
     [Serializable]
     public sealed class HotUpdateManifest
     {
-        public string clientVersion = "0.02";
-        public int contentVersion = 2;
+        public string clientVersion = "0.03";
+        public int contentVersion = 3;
         public string contentZipUrl = "";
         public string contentSha256 = "";
         public string releasePageUrl = "";
@@ -80,12 +80,12 @@ namespace Luo2.Core
 
         public event Action OnStateChanged;
 
-        public string ClientVersion { get; private set; } = "0.02";
-        public int AppliedContentVersion { get; private set; } = 2;
-        public int LatestContentVersion { get; private set; } = 2;
-        public string LatestClientVersion { get; private set; } = "0.02";
+        public string ClientVersion { get; private set; } = "0.03";
+        public int AppliedContentVersion { get; private set; } = 3;
+        public int LatestContentVersion { get; private set; } = 3;
+        public string LatestClientVersion { get; private set; } = "0.03";
 
-        public string CurrentAnnouncementId { get; private set; } = "v0.02";
+        public string CurrentAnnouncementId { get; private set; } = "v0.03";
         public string CurrentAnnouncementTitle { get; private set; } = "";
         public string CurrentAnnouncementDate { get; private set; } = "";
         public string CurrentAnnouncementBody { get; private set; } = "";
@@ -148,7 +148,7 @@ namespace Luo2.Core
         {
             _config = LoadBuiltInConfig();
             ClientVersion = string.IsNullOrWhiteSpace(_config.clientVersion) ? Application.version : _config.clientVersion;
-            if (string.IsNullOrWhiteSpace(ClientVersion)) ClientVersion = "0.02";
+            if (string.IsNullOrWhiteSpace(ClientVersion)) ClientVersion = "0.03";
             LatestClientVersion = ClientVersion;
 
             _localState = LoadLocalState();

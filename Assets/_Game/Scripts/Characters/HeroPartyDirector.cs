@@ -471,9 +471,10 @@ namespace Luo2.Gameplay
             {
                 GrantInvulnerability(0.15f);
                 AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
-                string swapVo = nextId == HeroId.Luo ? "vo_luo_swap"
-                    : (nextId == HeroId.Zhuo ? "vo_zhuo_swap" : "vo_xia_swap");
-                AudioDirector.Instance?.PlayCombatVoice(swapVo);
+                Color swapCol = nextId == HeroId.Luo
+                    ? new Color(1f, 0.72f, 0.26f, 1f)
+                    : (nextId == HeroId.Zhuo ? new Color(1f, 0.30f, 0.42f, 1f) : new Color(0.38f, 0.96f, 0.82f, 1f));
+                GameFeelDirector.Instance?.SpawnSwapFlash(pos, swapCol, prevHero != null && prevHero.anim != null ? prevHero.anim.bodyRenderer : null);
             }
             OnPartyChanged?.Invoke();
         }
@@ -524,9 +525,9 @@ namespace Luo2.Gameplay
             SetHeroHp(ActiveHeroId, ActiveHp + healAmt);
 
             PotionCount--;
-            AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.08f);
+            AudioDirector.Instance?.Play(SfxId.PotionDrink, 0f, ActiveHero.transform.position.x);
             Vector3 p = ActiveHero.transform.position;
-            GameFeelDirector.Instance?.SpawnShockwaveRing(p + Vector3.up * 0.9f, new Color(0.28f, 0.96f, 0.48f, 0.92f), 2.2f, 0.28f);
+            GameFeelDirector.Instance?.SpawnHealBurst(p);
             GameplayUiEvents.EmitFloatingText(p + Vector3.up * 1.9f, $"+{healAmt}", new Color(0.32f, 0.98f, 0.48f), 32, 0.85f);
             OnPotionDrunk?.Invoke();
             return true;
@@ -831,12 +832,6 @@ namespace Luo2.Gameplay
             _midAttackWindowTimer = startup + step.Cooldown + 0.18f;
             ActiveHero?.SetCombatMovementLock(true);
             ActiveHero?.anim?.PlayAttackWindup(comboIdx, startup, step.Style);
-            AudioDirector.Instance?.Play(heroId == HeroId.Luo || isSignature ? SfxId.SwingHeavy : SfxId.SwingLight, -0.06f);
-            if (isFinisher)
-            {
-                if (heroId == HeroId.Luo) AudioDirector.Instance?.PlayCombatVoice("vo_luo_atk", 0.05f);
-                else if (heroId == HeroId.Xia) AudioDirector.Instance?.PlayCombatVoice("vo_xia_atk", 0.05f);
-            }
         }
 
         private void TickAttackStateMachine(float dt)
@@ -1236,8 +1231,7 @@ namespace Luo2.Gameplay
             actor.SetCombatMovementLock(true);
             GrantInvulnerability(0.50f);
             actor.anim?.PlaySkillClip(0.66f, isRecast: false);
-            AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.10f);
-            AudioDirector.Instance?.PlayCombatVoice("vo_luo_skill");
+            AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.10f, actor.transform.position.x);
 
             // Brief heroic leap-coil before earthshatter slam
             float t = 0f;
@@ -1256,7 +1250,7 @@ namespace Luo2.Gameplay
                 Vector3 impactPos = actor.transform.position;
                 GameFeelDirector.Instance?.SpawnLuoSkillQuake(impactPos, 1.72f);
                 GameFeelDirector.Instance?.TriggerShake(0.34f, 0.24f);
-                AudioDirector.Instance?.Play(SfxId.HammerHit, -0.06f);
+                AudioDirector.Instance?.Play(SfxId.HammerHit, -0.06f, impactPos.x);
                 DealRadial360Area(impactPos + Vector3.up * 0.6f, 4.9f, 68f, 55f,
                     new Vector2(4.4f, 1.6f), breaksShield: false, causesBowling: false, shieldDamage: 60f, addsStunStack: true);
             }
@@ -1287,8 +1281,7 @@ namespace Luo2.Gameplay
             actor.SetCombatMovementLock(true);
             GrantInvulnerability(0.45f);
             actor.anim?.PlaySkillClip(0.76f, isRecast: false);
-            AudioDirector.Instance?.Play(SfxId.SwingLight, 0.14f);
-            AudioDirector.Instance?.PlayCombatVoice("vo_xia_skill");
+            AudioDirector.Instance?.Play(SfxId.WindCast, 0f, actor.transform.position.x);
 
             float t = 0f;
             const float windupDur = 0.12f;
@@ -1306,7 +1299,7 @@ namespace Luo2.Gameplay
                 vortexPos.x = Mathf.Clamp(vortexPos.x, 1.2f, StreetBounds.WorldLength - 1.2f);
                 GameFeelDirector.Instance?.SpawnXiaWindVortex(vortexPos, 1.75f);
                 GameFeelDirector.Instance?.TriggerShake(0.24f, 0.20f);
-                AudioDirector.Instance?.Play(SfxId.SwapWhoosh, 0.18f);
+                AudioDirector.Instance?.Play(SfxId.WindCast, 0.12f, vortexPos.x);
 
                 // 3-pulse Wind Vortex CROWD-PULL + +25% team-wide Wind Vulnerability debuff!
                 for (int pulse = 0; pulse < 3; pulse++)
@@ -1365,8 +1358,7 @@ namespace Luo2.Gameplay
             CancelActiveAttack();
             int dir = zhuoHero.Facing;
             zhuoHero.anim?.PlaySkillClip(0.36f, isRecast: false);
-            AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0.22f);
-            AudioDirector.Instance?.PlayCombatVoice("vo_zhuo_skill1");
+            AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.08f, zhuoHero.transform.position.x);
 
             var go = new GameObject("ZhuoShuriken");
             go.transform.position = zhuoHero.transform.position + new Vector3(dir * 0.9f, 0.88f, 0f);
@@ -1422,7 +1414,7 @@ namespace Luo2.Gameplay
                 _comboResetTimer = 1.0f;
                 _attackCooldown = stepIdx == 2 ? 0.34f : 0.24f;
                 xiaHero.anim?.PlayAttackClip(stepIdx, stepIdx == 2 ? 0.34f : 0.25f);
-                AudioDirector.Instance?.Play(SfxId.SwingLight, 0.16f + stepIdx * 0.05f);
+                AudioDirector.Instance?.Play(SfxId.WindCast, 0.04f * stepIdx, xiaHero.transform.position.x);
                 Color mint = new Color(0.32f, 0.96f, 0.78f);
                 if (stepIdx == 2)
                 {
@@ -1452,7 +1444,7 @@ namespace Luo2.Gameplay
                 {
                     _attackCooldown = 0.36f;
                     zhuoHero.anim?.PlayAttackClip(2, 0.36f);
-                    AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0.20f);
+                    AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.08f, zhuoHero.transform.position.x);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, -8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.56f);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 22f, 0f, 22f, 8f, 9.2f, 2, Color.white, crim, false, true, 0.62f);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, 8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.56f);
@@ -1462,7 +1454,7 @@ namespace Luo2.Gameplay
                     _attackCooldown = 0.22f;
                     zhuoHero.anim?.PlayAttackClip(stepIdx, 0.24f);
                     zhuoHero.ApplyCombatLunge(new Vector2(dir * 4.5f, 0f), 0.14f);
-                    AudioDirector.Instance?.Play(SfxId.SwingLight, 0.18f);
+                    AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.04f * stepIdx, zhuoHero.transform.position.x);
                     Vector3 atkCenter = zhuoHero.transform.position + new Vector3(dir * 1.45f, 0.95f, 0f);
                     GameFeelDirector.Instance?.SpawnSlashArc(atkCenter, dir, crim, 1.55f, stepIdx == 0 ? 18f : -22f, isHeavy: false);
                     DealMeleeArea(atkCenter, 1.85f, stepIdx == 0 ? 26f : 30f, 20f,
@@ -1548,16 +1540,25 @@ namespace Luo2.Gameplay
                 }
             }
 
-            AudioDirector.Instance?.Play(heroId == HeroId.Luo || step.BreaksShield ? SfxId.SwingHeavy : SfxId.SwingLight);
             Vector3 heroPos = actor.transform.position;
+            AudioDirector.Instance?.Play(heroId == HeroId.Luo || step.BreaksShield ? SfxId.SwingHeavy : SfxId.SwingLight, 0f, heroPos.x);
 
             bool addsStun = (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer);
+            bool isXiaBareFist = (heroId == HeroId.Xia && EffectiveWeapon == WeaponId.None);
+            Color fistCol = new Color(1f, 0.82f, 0.28f, 1f);
             float effectiveReach = step.Reach + (heroId == HeroId.Xia && XiaWindUnlocked ? 0.35f : 0f);
             switch (step.Style)
             {
                 case AttackMotionStyle.Whirlwind360:
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + Vector3.up * 0.9f, slashColor, effectiveReach * 1.20f, 0.20f);
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + Vector3.up * 0.95f, dir, slashColor, 1.75f, 0f, isHeavy: true, isSpin: true);
+                    if (isXiaBareFist)
+                    {
+                        GameFeelDirector.Instance?.SpawnFistPunchImpact(heroPos + Vector3.up * 0.95f, dir, fistCol, isWhirlwind: true, isHeavy: true);
+                    }
+                    else
+                    {
+                        GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + Vector3.up * 0.9f, slashColor, effectiveReach * 1.20f, 0.20f);
+                        GameFeelDirector.Instance?.SpawnSlashArc(heroPos + Vector3.up * 0.95f, dir, slashColor, 1.75f, 0f, isHeavy: true, isSpin: true);
+                    }
                     DealRadial360Area(heroPos + Vector3.up * 0.95f, effectiveReach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
@@ -1571,18 +1572,29 @@ namespace Luo2.Gameplay
                     GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 1.1f, 1.15f, 0f), dir, slashColor, 1.90f, -32f, isHeavy: true);
                     GameFeelDirector.Instance?.SpawnGroundCrater(heroPos + new Vector3(dir * 1.25f, 0.04f, 0f), 1.05f);
                     GameFeelDirector.Instance?.SpawnShockwaveRing(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), slashColor, effectiveReach * 1.15f, 0.24f, flatGround: true);
+                    if (heroId == HeroId.Luo)
+                    {
+                        GameFeelDirector.Instance?.EmitRockDebris(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), 7);
+                        GameFeelDirector.Instance?.EmitFlameEmbers(heroPos + new Vector3(dir * 1.25f, 0.24f, 0f), new Color(1f, 0.56f, 0.18f, 0.92f), 6);
+                    }
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 0.85f, 0f), effectiveReach * 0.78f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 case AttackMotionStyle.UppercutLaunch:
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.65f, 45f, isHeavy: step.BreaksShield);
+                    if (isXiaBareFist)
+                        GameFeelDirector.Instance?.SpawnFistPunchImpact(heroPos + new Vector3(dir * 1.05f, 1.15f, 0f), dir, fistCol, isWhirlwind: false, isHeavy: true);
+                    else
+                        GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.65f, 45f, isHeavy: step.BreaksShield);
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 1.05f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 default:
-                    GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.ShieldDamage > 0f);
+                    if (isXiaBareFist)
+                        GameFeelDirector.Instance?.SpawnFistPunchImpact(heroPos + new Vector3(dir * (effectiveReach * 0.62f), 0.95f, 0f), dir, fistCol, isWhirlwind: false, isHeavy: step.BreaksShield || step.ShieldDamage > 0f);
+                    else
+                        GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.ShieldDamage > 0f);
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
@@ -1692,11 +1704,17 @@ namespace Luo2.Gameplay
             else
                 GrantCombatEnergy(luoRage: 0f, xiaForge: traitGain, ultimate: ultGain);
 
-            // Weapon-specific crisp audio clips!
-            SfxId hitSfx = EffectiveWeapon == WeaponId.Wrench
-                ? SfxId.WrenchHit
-                : (EffectiveWeapon == WeaponId.Hammer ? SfxId.HammerHit : (heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight));
-            AudioDirector.Instance?.Play(hitSfx);
+            // V32 Hero-specific studio hit audio profiles!
+            SfxId hitSfx = ActiveFormId == CharacterFormId.LuoClassic
+                ? SfxId.HammerHit
+                : (ActiveFormId == CharacterFormId.XiaClassic
+                    ? (heavyFeel ? SfxId.HitFleshHeavy : SfxId.FistPunch)
+                    : (ActiveFormId == CharacterFormId.ZhuoNinja
+                        ? (heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight)
+                        : (EffectiveWeapon == WeaponId.Wrench
+                            ? SfxId.WrenchHit
+                            : (heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight))));
+            AudioDirector.Instance?.Play(hitSfx, 0f, ActiveHero != null ? ActiveHero.transform.position.x : float.NaN);
             float hitstop = _pendingIsFinisher ? 0.095f : (heavyFeel ? CombatTuning.HitstopHeavy : CombatTuning.HitstopLight);
             GameFeelDirector.Instance?.TriggerHitstop(hitstop);
             GameFeelDirector.Instance?.TriggerShake((_pendingIsFinisher || heavyFeel) ? 0.20f : 0.08f, 0.14f);

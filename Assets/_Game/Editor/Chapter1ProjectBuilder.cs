@@ -136,6 +136,10 @@ namespace Luo2.Editor
             feel.bossRuneCircleSprite = bossRuneSpr;
             feel.luoSkillQuakeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_skill_quake.png");
             feel.xiaWindVortexSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_wind_vortex.png");
+            feel.fistShockConeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_fist_shock_cone.png");
+            feel.fistWhirlwindSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_fist_whirlwind.png");
+            feel.shurikenAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_shuriken_aura.png");
+            feel.healAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_heal_aura.png");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);
@@ -291,7 +295,7 @@ namespace Luo2.Editor
             BuildSceneAndPrefabs();
             ConfigurePlayerSettings();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.luoxiang.hegang2");
-            PlayerSettings.Android.bundleVersionCode = 2;
+            PlayerSettings.Android.bundleVersionCode = 3;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -336,7 +340,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "0.02";
+            PlayerSettings.bundleVersion = "0.03";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -467,7 +471,6 @@ namespace Luo2.Editor
                 if (imp == null) continue;
 
                 bool isMusic = path.Contains("/MusicV31/") || path.Contains("/Music/");
-                bool isVoice = path.Contains("/Voice/");
                 bool isAmb = Path.GetFileName(path).StartsWith("amb_", StringComparison.OrdinalIgnoreCase);
 
                 var s = imp.defaultSampleSettings;
@@ -478,13 +481,6 @@ namespace Luo2.Editor
                     if (s.loadType != AudioClipLoadType.Streaming) { s.loadType = AudioClipLoadType.Streaming; changed = true; }
                     if (s.compressionFormat != AudioCompressionFormat.Vorbis) { s.compressionFormat = AudioCompressionFormat.Vorbis; changed = true; }
                     if (Mathf.Abs(s.quality - 0.7f) > 0.01f) { s.quality = 0.7f; changed = true; }
-                }
-                else if (isVoice)
-                {
-                    if (!imp.forceToMono) { imp.forceToMono = true; changed = true; }
-                    if (s.loadType != AudioClipLoadType.CompressedInMemory) { s.loadType = AudioClipLoadType.CompressedInMemory; changed = true; }
-                    if (s.compressionFormat != AudioCompressionFormat.Vorbis) { s.compressionFormat = AudioCompressionFormat.Vorbis; changed = true; }
-                    if (Mathf.Abs(s.quality - 0.65f) > 0.01f) { s.quality = 0.65f; changed = true; }
                 }
                 else if (!isAmb)
                 {
@@ -1091,23 +1087,7 @@ namespace Luo2.Editor
             audio.musicVictory = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/MusicV31/bgm_victory_fanfare.ogg");
             audio.ambientClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/amb_street_dusk_loop.wav");
 
-            // Auto-wire all Chinese neural voice acting clips in Assets/_Game/Audio/Voice/
-            var voList = new List<VoiceEntry>();
-            const string voiceDir = "Assets/_Game/Audio/Voice";
-            if (Directory.Exists(voiceDir))
-            {
-                string[] voFiles = Directory.GetFiles(voiceDir, "*.ogg", SearchOption.TopDirectoryOnly);
-                Array.Sort(voFiles, StringComparer.Ordinal);
-                foreach (string vf in voFiles)
-                {
-                    string assetPath = vf.Replace('\\', '/');
-                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
-                    if (clip != null)
-                        voList.Add(new VoiceEntry { key = Path.GetFileNameWithoutExtension(assetPath), clip = clip });
-                }
-            }
-            audio.voiceEntries = voList.ToArray();
-            Debug.Log($"[Chapter1ProjectBuilder] V31 Audio wired: music={(audio.musicTitleStory != null ? 1 : 0) + (audio.musicExplore != null ? 1 : 0) + (audio.musicCombat != null ? 1 : 0) + (audio.musicBoss != null ? 1 : 0) + (audio.musicVictory != null ? 1 : 0)}/5, voices={audio.voiceEntries.Length}");
+            Debug.Log($"[Chapter1ProjectBuilder] V32 Audio wired: music={(audio.musicTitleStory != null ? 1 : 0) + (audio.musicExplore != null ? 1 : 0) + (audio.musicCombat != null ? 1 : 0) + (audio.musicBoss != null ? 1 : 0) + (audio.musicVictory != null ? 1 : 0)}/5, voices=removed");
 
             SfxEntry MakeEntry(SfxId id, float vol, params string[] relPaths)
             {
@@ -1124,26 +1104,30 @@ namespace Luo2.Editor
             {
                 MakeEntry(SfxId.UiConfirm, 0.75f, "sfx_ui_confirm_01.wav", "sfx_ui_confirm_02.wav"),
                 MakeEntry(SfxId.UiCancel, 0.75f, "sfx_ui_cancel_01.wav", "sfx_ui_cancel_02.wav"),
-                MakeEntry(SfxId.SwingLight, 0.75f, "sfx_swing_light_01.wav", "sfx_swing_light_02.wav", "sfx_swing_light_03.wav"),
-                MakeEntry(SfxId.SwingHeavy, 0.85f, "sfx_swing_heavy_01.wav", "sfx_swing_heavy_02.wav", "sfx_swing_heavy_03.wav"),
-                MakeEntry(SfxId.HitFleshLight, 0.85f, "sfx_hit_flesh_01.wav", "sfx_hit_flesh_02.wav"),
-                MakeEntry(SfxId.HitFleshHeavy, 0.95f, "sfx_hit_flesh_heavy_01.wav", "sfx_hit_flesh_heavy_02.wav"),
-                MakeEntry(SfxId.HitShield, 0.85f, "sfx_hit_metal_xia_01.wav", "sfx_hit_metal_xia_02.wav"),
-                MakeEntry(SfxId.ShieldBreak, 1.0f, "sfx_shield_break_01.wav", "sfx_shield_break_02.wav"),
-                MakeEntry(SfxId.ParryClang, 1.0f, "sfx_hit_metal_xia_01.wav", "sfx_shield_break_01.wav"),
-                MakeEntry(SfxId.SwapWhoosh, 0.85f, "sfx_swap_01.wav", "sfx_swap_02.wav"),
+                MakeEntry(SfxId.SwingLight, 0.80f, "CombatV32/sfx_swing_light_01.ogg", "CombatV32/sfx_swing_light_02.ogg", "CombatV32/sfx_swing_light_03.ogg"),
+                MakeEntry(SfxId.SwingHeavy, 0.90f, "CombatV32/sfx_swing_heavy_01.ogg", "CombatV32/sfx_swing_heavy_02.ogg", "CombatV32/sfx_swing_heavy_03.ogg"),
+                MakeEntry(SfxId.BladeSlash, 0.88f, "CombatV32/sfx_blade_slash_01.ogg", "CombatV32/sfx_blade_slash_02.ogg", "CombatV32/sfx_blade_slash_03.ogg"),
+                MakeEntry(SfxId.WindCast, 0.86f, "CombatV32/sfx_wind_cast_01.ogg", "CombatV32/sfx_wind_cast_02.ogg", "CombatV32/sfx_wind_cast_03.ogg"),
+                MakeEntry(SfxId.FistPunch, 0.92f, "CombatV32/sfx_fist_punch_01.ogg", "CombatV32/sfx_fist_punch_02.ogg", "CombatV32/sfx_fist_punch_03.ogg"),
+                MakeEntry(SfxId.HitFleshLight, 0.88f, "CombatV32/sfx_hit_light_01.ogg", "CombatV32/sfx_hit_light_02.ogg", "CombatV32/sfx_hit_light_03.ogg"),
+                MakeEntry(SfxId.HitFleshHeavy, 0.96f, "CombatV32/sfx_hit_heavy_01.ogg", "CombatV32/sfx_hit_heavy_02.ogg", "CombatV32/sfx_hit_heavy_03.ogg"),
+                MakeEntry(SfxId.HitShield, 0.90f, "CombatV32/sfx_shield_hit_01.ogg", "CombatV32/sfx_shield_hit_02.ogg", "CombatV32/sfx_shield_hit_03.ogg"),
+                MakeEntry(SfxId.ShieldBreak, 1.00f, "CombatV32/sfx_shield_break_01.ogg", "CombatV32/sfx_shield_break_02.ogg"),
+                MakeEntry(SfxId.ParryClang, 0.98f, "CombatV32/sfx_shield_hit_01.ogg", "CombatV32/sfx_shield_break_01.ogg"),
+                MakeEntry(SfxId.SwapWhoosh, 0.86f, "CombatV32/sfx_swap_01.ogg", "CombatV32/sfx_swap_02.ogg"),
                 MakeEntry(SfxId.Jump, 0.75f, "sfx_jump_01.wav", "sfx_jump_02.wav"),
-                MakeEntry(SfxId.Land, 0.65f, "sfx_land_01.wav"),
-                MakeEntry(SfxId.Dash, 0.75f, "sfx_swap_02.wav"),
-                MakeEntry(SfxId.HeroHurt, 0.90f, "sfx_hurt_01.wav", "sfx_hurt_02.wav"),
-                MakeEntry(SfxId.EnemyDown, 0.85f, "sfx_down_01.wav", "sfx_down_02.wav"),
+                MakeEntry(SfxId.Land, 0.68f, "CombatV32/sfx_land_01.ogg", "CombatV32/sfx_land_02.ogg"),
+                MakeEntry(SfxId.Dash, 0.80f, "CombatV32/sfx_dash_01.ogg", "CombatV32/sfx_dash_02.ogg"),
+                MakeEntry(SfxId.PotionDrink, 0.92f, "CombatV32/sfx_potion_heal_01.ogg", "CombatV32/sfx_potion_heal_02.ogg"),
+                MakeEntry(SfxId.HeroHurt, 0.92f, "CombatV32/sfx_hero_hurt_01.ogg", "CombatV32/sfx_hero_hurt_02.ogg"),
+                MakeEntry(SfxId.EnemyDown, 0.90f, "CombatV32/sfx_enemy_down_01.ogg", "CombatV32/sfx_enemy_down_02.ogg"),
                 MakeEntry(SfxId.WeaponUnlock, 0.95f, "sfx_weapon_unlock_01.wav"),
                 MakeEntry(SfxId.CheckpointBell, 0.95f, "sfx_bell_shatter_wake_01.wav"),
                 MakeEntry(SfxId.NailFire, 0.80f, "Weapons/sfx_nailgun_fire_01.wav", "Weapons/sfx_nailgun_fire_02.wav"),
                 MakeEntry(SfxId.NailPin, 0.85f, "Weapons/sfx_nailgun_pin_01.wav"),
                 MakeEntry(SfxId.CrateBreak, 0.85f, "BreakablesCollectibles/sfx_break_cardboard_break_01.wav"),
                 MakeEntry(SfxId.WrenchHit, 0.92f, "Weapons/sfx_pipe_hit_01.wav", "Weapons/sfx_pipe_hit_02.wav", "Weapons/sfx_pipe_hit_03.wav"),
-                MakeEntry(SfxId.HammerHit, 0.96f, "Weapons/sfx_roadsign_slam_01.wav", "Weapons/sfx_roadsign_slam_02.wav", "Weapons/sfx_roadsign_slam_03.wav"),
+                MakeEntry(SfxId.HammerHit, 1.00f, "CombatV32/sfx_hammer_hit_01.ogg", "CombatV32/sfx_hammer_hit_02.ogg", "CombatV32/sfx_hammer_hit_03.ogg"),
                 MakeEntry(SfxId.PistolFire, 0.88f, "Weapons/sfx_pistol_fire_01.wav", "Weapons/sfx_pistol_fire_02.wav"),
                 MakeEntry(SfxId.DoorLocked, 0.92f, "Door/sfx_door_locked_rattle_01.wav", "Door/sfx_door_locked_rattle_02.wav"),
                 MakeEntry(SfxId.DoorOpen, 0.96f, "Door/sfx_door_creak_open_01.wav", "Door/sfx_door_open_bump_01.wav"),

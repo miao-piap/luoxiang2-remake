@@ -57,6 +57,7 @@ namespace Luo2.Editor
 
             // HoYoverse UI Sprite Kit + Bespoke V23 Title Logo
             Sprite titleLogoSpr = Load(HoyoDir + "hoyo_title_logo.png");
+            Sprite piaomiaoLogoSpr = Load(HoyoDir + "logo_piaomiao_splash.png");
             Sprite panelGlass = Load(HoyoDir + "hoyo_panel_glass.png");
             Sprite panelCard = Load(HoyoDir + "hoyo_panel_card.png");
             Sprite btnIvory = Load(HoyoDir + "hoyo_btn_ivory.png");
@@ -95,6 +96,8 @@ namespace Luo2.Editor
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
+            var mobAdapter = canvasGo.AddComponent<MobileUiAdapter>();
+            mobAdapter.canvasScaler = scaler;
 
             var vigRt = CreateRect("DuskVignette", canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var vigImg = vigRt.gameObject.AddComponent<Image>();
@@ -137,7 +140,8 @@ namespace Luo2.Editor
             AddIcon(menuBtnRt, "MenuGlyph", iconMenu, new Vector2(28f, 28f), Vector2.zero, IvoryText);
             hud.pauseButton = menuBtn;
 
-            CreateKeycap(hudGo, keycapPill, displayFont, "ESC", new Vector2(0f, 1f), new Vector2(43f, -72f), new Vector2(46f, 20f));
+            var escBadge = CreateKeycap(hudGo, keycapPill, displayFont, "ESC", new Vector2(0f, 1f), new Vector2(43f, -72f), new Vector2(46f, 20f));
+            hud.pauseKeycapBadge = escBadge.gameObject;
 
             // V27 Top-Left Shop Medallion + Magic Crystal Counter Pill
             var shopBtnRt = CreateRect("BtnShop", hudGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(84f, -14f), new Vector2(54f, 54f));
@@ -156,7 +160,7 @@ namespace Luo2.Editor
             shopPulseImg.color = ChampagneGold;
             shopPulseImg.raycastTarget = false;
             shopPulseImg.enabled = false;
-            CreateKeycap(shopBtnRt, keycapPill, displayFont, "商城", new Vector2(0.5f, 0f), new Vector2(0f, -4f), new Vector2(46f, 20f));
+            CreateKeycap(shopBtnRt, keycapPill, displayFont, "商城", new Vector2(0.5f, 0f), new Vector2(0f, -13f), new Vector2(52f, 22f));
             hud.shopButtonRoot = shopBtnRt.gameObject;
             hud.shopButton = shopBtn;
             hud.shopTutorialPulseRing = shopPulseImg;
@@ -179,7 +183,7 @@ namespace Luo2.Editor
             teamPulseImg.color = ChampagneGold;
             teamPulseImg.raycastTarget = false;
             teamPulseImg.enabled = false;
-            CreateKeycap(teamBtnRt, keycapPill, displayFont, "配队", new Vector2(0.5f, 0f), new Vector2(0f, -4f), new Vector2(46f, 20f));
+            CreateKeycap(teamBtnRt, keycapPill, displayFont, "配队", new Vector2(0.5f, 0f), new Vector2(0f, -13f), new Vector2(52f, 22f));
             hud.teamButtonRoot = teamBtnRt.gameObject;
             hud.teamButton = teamBtn;
             hud.teamTutorialPulseRing = teamPulseImg;
@@ -196,11 +200,17 @@ namespace Luo2.Editor
             hud.crystalPillRoot = cryPill.gameObject;
             cryPill.gameObject.SetActive(false);
 
-            // V27 Genshin-Style [F] World Pickup Prompt
+            // V27 Genshin-Style [F] World Pickup Prompt (clickable on Android!)
             var pickPrompt = CreateImageRect("PickupPromptPill", hudGo, panelCard, new Color(0.07f, 0.10f, 0.17f, 0.92f),
                 new Vector2(0.5f, 0.5f), new Vector2(240f, -28f), new Vector2(212f, 46f), sliced: true);
             pickPrompt.pivot = new Vector2(0.5f, 0.5f);
-            CreateKeycap(pickPrompt, keycapPill, displayFont, "F", new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(30f, 26f));
+            var pickImg = pickPrompt.GetComponent<Image>();
+            pickImg.raycastTarget = true;
+            var pickBtn = pickPrompt.gameObject.AddComponent<Button>();
+            pickBtn.targetGraphic = pickImg;
+            hud.pickupPromptButton = pickBtn;
+            var fKeyBadge = CreateKeycap(pickPrompt, keycapPill, displayFont, "F", new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(30f, 26f));
+            hud.pickupKeycapBadge = fKeyBadge.gameObject;
             hud.pickupPromptIconImg = AddIcon(pickPrompt, "PickupIcon", iconCrystal, new Vector2(26f, 26f), new Vector2(-42f, 0f), Color.white);
             hud.pickupPromptLabelText = CreateIvoryText("PickupLabel", pickPrompt, displayFont, 19, TextAnchor.MiddleLeft,
                 new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(118f, 30f));
@@ -296,7 +306,7 @@ namespace Luo2.Editor
                 Sprite initPort = i == 0 ? xiaPort : (i == 1 ? luoPort : zhuoPort);
                 string initName = Loc.HeroName(i == 0 ? HeroId.Xia : (i == 1 ? HeroId.Luo : HeroId.Zhuo));
 
-                var rowRt = CreateImageRect($"PartyRow_{i}", partyRoot, gradRight, Color.white,
+                var rowRt = CreateImageRect($"PartyRow_{i}", partyRoot, gradRight, new Color(0.85f, 0.90f, 1f, 0.98f),
                     new Vector2(1f, 1f), new Vector2(0f, rowY), new Vector2(246f, 68f), sliced: false);
                 rowRt.pivot = new Vector2(1f, 1f);
                 rowRt.GetComponent<Image>().raycastTarget = true;
@@ -488,18 +498,39 @@ namespace Luo2.Editor
 
             // Top-Left Borderless Quest Tracker
             var tutCard = CreateImageRect("TutorialObjectiveCard", dlgRt, gradLeft, Color.white,
-                new Vector2(0f, 1f), new Vector2(16f, -106f), new Vector2(492f, 106f), sliced: false);
+                new Vector2(0f, 1f), new Vector2(16f, -114f), new Vector2(492f, 98f), sliced: false);
             tutCard.pivot = new Vector2(0f, 1f);
-            CreateSolidRect("AccentBar", tutCard, ChampagneGold, new Vector2(0f, 0.5f), new Vector2(1.5f, 0f), new Vector2(3f, 92f));
-            AddIcon(tutCard, "QuestStar", starDiamond, new Vector2(20f, 20f), new Vector2(-221f, 25f), ChampagneGold);
+            var accentRt = CreateSolidRect("AccentBar", tutCard, ChampagneGold, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(3f, 0f));
+            accentRt.anchorMin = new Vector2(0f, 0f);
+            accentRt.anchorMax = new Vector2(0f, 1f);
+            accentRt.pivot = new Vector2(0f, 0.5f);
+            accentRt.offsetMin = new Vector2(0f, 8f);
+            accentRt.offsetMax = new Vector2(3f, -8f);
+            var questStar = AddIcon(tutCard, "QuestStar", starDiamond, new Vector2(20f, 20f), new Vector2(22f, -26f), ChampagneGold);
+            var qsRt = questStar.rectTransform;
+            qsRt.anchorMin = new Vector2(0f, 1f);
+            qsRt.anchorMax = new Vector2(0f, 1f);
+            qsRt.pivot = new Vector2(0.5f, 0.5f);
+            qsRt.anchoredPosition = new Vector2(22f, -26f);
+            qsRt.sizeDelta = new Vector2(20f, 20f);
             dlgView.tutorialCardRoot = tutCard.gameObject;
             dlgView.tutorialTitleText = CreateGoldDisplayText("TutTitle", tutCard, displayFont, 20, TextAnchor.MiddleLeft,
-                new Vector2(0f, 1f), new Vector2(44f, -14f), new Vector2(428f, 28f));
-            dlgView.tutorialTitleText.rectTransform.pivot = new Vector2(0f, 1f);
+                new Vector2(0f, 1f), Vector2.zero, new Vector2(428f, 28f));
+            var ttRt = dlgView.tutorialTitleText.rectTransform;
+            ttRt.anchorMin = new Vector2(0f, 1f);
+            ttRt.anchorMax = new Vector2(1f, 1f);
+            ttRt.pivot = new Vector2(0f, 1f);
+            ttRt.offsetMin = new Vector2(42f, -42f);
+            ttRt.offsetMax = new Vector2(-16f, -12f);
             dlgView.tutorialBodyText = CreateIvoryText("TutBody", tutCard, uiFont, 17, TextAnchor.UpperLeft,
-                new Vector2(0f, 1f), new Vector2(44f, -49f), new Vector2(428f, 46f));
-            dlgView.tutorialBodyText.rectTransform.pivot = new Vector2(0f, 1f);
-            dlgView.tutorialBodyText.lineSpacing = 1.24f;
+                new Vector2(0f, 1f), Vector2.zero, new Vector2(428f, 46f));
+            var tbRt = dlgView.tutorialBodyText.rectTransform;
+            tbRt.anchorMin = new Vector2(0f, 0f);
+            tbRt.anchorMax = new Vector2(1f, 1f);
+            tbRt.pivot = new Vector2(0f, 1f);
+            tbRt.offsetMin = new Vector2(42f, 10f);
+            tbRt.offsetMax = new Vector2(-16f, -44f);
+            dlgView.tutorialBodyText.lineSpacing = 1.20f;
             tutCard.gameObject.SetActive(false);
 
             var tutClickRt = CreateRect("TutorialClickCatcher", dlgRt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -554,6 +585,13 @@ namespace Luo2.Editor
             dlgBodyRt.pivot = new Vector2(0.5f, 1f);
             dlgBodyRt.sizeDelta = new Vector2(0f, 68f);
             dlgView.dialogueBodyText.lineSpacing = 1.30f;
+            mobAdapter.activeVitalsRt = vitalsRoot;
+            mobAdapter.partyRosterRt = partyRoot;
+            mobAdapter.tutorialCardRt = tutCard;
+            mobAdapter.tutorialBodyRt = dlgView.tutorialBodyText.rectTransform;
+            mobAdapter.dialogueScrimRt = dlgScrim;
+            mobAdapter.dialogueContentRt = dlgContent;
+            mobAdapter.dialogueBodyRt = dlgView.dialogueBodyText.rectTransform;
 
             var dlgStar = AddIcon(dlgContent, "ContinueStar", starDiamond, new Vector2(16f, 16f), new Vector2(360f, -59f), ChampagneGold);
             dlgView.dialogueContinueStar = dlgStar;
@@ -695,7 +733,7 @@ namespace Luo2.Editor
 
             flow.openingCutscene = BuildOpeningCutsceneOverlay(canvasGo.transform, uiFont, displayFont,
                 btnSlate, gradLeft, gradBottom, circleFill, ringSpr, starDiamond,
-                luoPort, xiaPort, tricksterPort, guardPort, wuPort, hudGo.gameObject);
+                luoPort, xiaPort, tricksterPort, guardPort, wuPort, hudGo.gameObject, mobAdapter);
 
             // --- 4A. Title Screen (Bespoke Sculpted Title Logo floating over open dusk street!) ---
             var titlePnl = CreateModalBackdrop("TitleOverlay", canvasGo.transform, new Color(0.04f, 0.05f, 0.10f, 0.14f));
@@ -743,7 +781,7 @@ namespace Luo2.Editor
             flow.titleVersionText = CreatePlainText("TitleVersionText", titlePnl, uiFont, 18, TextAnchor.LowerLeft, MutedLightText,
                 new Vector2(0f, 0f), new Vector2(28f, 22f), new Vector2(360f, 30f));
             flow.titleVersionText.rectTransform.pivot = new Vector2(0f, 0f);
-            flow.titleVersionText.text = "v0.02 · r2";
+            flow.titleVersionText.text = "v0.03 · r3";
 
             flow.titleSettingsButton = CreateSlatePillButton("BtnTitleSettings", titlePnl, btnSlate, displayFont, "设置", 22, IvoryText,
                 new Vector2(1f, 0f), new Vector2(-136f, 178f), new Vector2(176f, 48f), out flow.titleSettingsBtnText);
@@ -800,14 +838,14 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(356f, 52f), out flow.pauseQuitBtnText);
             pausePnl.gameObject.SetActive(false);
 
-            // --- 4C. Settings Modal (V31: Expanded to 620px for 5 rows incl. Voice Acting!) ---
+            // --- 4C. Settings Modal (4 crisp rows — TTS Voice row cleanly removed per client request!) ---
             var setBackdrop = CreateModalBackdrop("SettingsOverlay", canvasGo.transform, new Color(0.03f, 0.04f, 0.08f, 0.68f));
             flow.settingsPanel = setBackdrop.gameObject;
             var setBox = CreateImageRect("SettingsBox", setBackdrop, panelGlass, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 620f), sliced: true);
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 540f), sliced: true);
             setBox.pivot = new Vector2(0.5f, 0.5f);
 
-            AddIcon(setBox, "SettingsStar", starDiamond, new Vector2(22f, 22f), new Vector2(-362f, 266f), ChampagneGold);
+            AddIcon(setBox, "SettingsStar", starDiamond, new Vector2(22f, 22f), new Vector2(-362f, 226f), ChampagneGold);
             flow.settingsTitleText = CreateGoldDisplayText("SettingsTitle", setBox, displayFont, 34, TextAnchor.MiddleLeft,
                 new Vector2(0f, 1f), new Vector2(68f, -22f), new Vector2(460f, 46f));
             flow.settingsTitleText.rectTransform.pivot = new Vector2(0f, 1f);
@@ -815,18 +853,16 @@ namespace Luo2.Editor
             CreateSolidRect("SettingsRule", setBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(736f, 1.5f));
 
             flow.bgmVolButton = CreateSettingRow("RowBgm", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "背景音乐", "100%", 154f, hasBar: true, out flow.bgmVolFillImg, out flow.bgmVolBtnText);
+                "背景音乐", "100%", 116f, hasBar: true, out flow.bgmVolFillImg, out flow.bgmVolBtnText);
             flow.sfxVolButton = CreateSettingRow("RowSfx", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "游戏音效", "100%", 74f, hasBar: true, out flow.sfxVolFillImg, out flow.sfxVolBtnText);
-            flow.voiceVolButton = CreateSettingRow("RowVoice", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "角色配音", "100%", -6f, hasBar: true, out flow.voiceVolFillImg, out flow.voiceVolBtnText);
+                "游戏音效", "100%", 26f, hasBar: true, out flow.sfxVolFillImg, out flow.sfxVolBtnText);
             flow.displayModeButton = CreateSettingRow("RowDisplay", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "显示模式", "全屏", -86f, hasBar: false, out _, out flow.displayModeBtnText);
+                "显示模式", "全屏", -64f, hasBar: false, out _, out flow.displayModeBtnText);
             flow.settingsTouchButton = CreateSettingRow("RowTouch", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "触屏按键", "关闭", -166f, hasBar: false, out _, out flow.settingsTouchBtnText);
+                "触屏按键", "关闭", -154f, hasBar: false, out _, out flow.settingsTouchBtnText);
 
             flow.settingsBackButton = CreateSlatePillButton("BtnSettingsBack", setBox, btnSlate, displayFont, "返回", 22, IvoryText,
-                new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(220f, 48f), out flow.settingsBackBtnText);
+                new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(220f, 48f), out flow.settingsBackBtnText);
             setBackdrop.gameObject.SetActive(false);
 
             // --- 4D. 3-Slot Save/Load Modal ---
@@ -903,7 +939,7 @@ namespace Luo2.Editor
             flow.noticeVersionPillText = CreateGoldDisplayText("NoticeVersionText", verPill, displayFont, 19, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(158f, 28f));
             flow.noticeVersionPillText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            flow.noticeVersionPillText.text = "v0.02 · r2";
+            flow.noticeVersionPillText.text = "v0.03 · r3";
 
             flow.noticeCloseButton = CreateCloseButton("BtnNoticeClose", notBox, circleRing, iconClose, new Vector2(-42f, -44f));
             CreateSolidRect("NoticeRule", notBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(936f, 1.5f));
@@ -1202,16 +1238,69 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 0.5f), new Vector2(0f, -112f), new Vector2(340f, 58f), out flow.victoryReplayBtnText);
             vicPnl.gameObject.SetActive(false);
 
+            flow.piaomiaoSplash = BuildPiaomiaoSplashOverlay(canvasGo.transform, piaomiaoLogoSpr, softGlowSpr, displayFont);
+
             var verifier = systemsGo.AddComponent<AutoSmokeVerifier>();
             verifier.flowUi = flow;
             verifier.touchView = touchCtrl;
         }
 
+        private static PiaomiaoSplashView BuildPiaomiaoSplashOverlay(Transform canvasTransform,
+            Sprite logoSpr, Sprite softGlowSpr, Font displayFont)
+        {
+            var root = CreateRect("PiaomiaoSplashOverlay", canvasTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var cgRoot = root.gameObject.AddComponent<CanvasGroup>();
+            cgRoot.alpha = 1f;
+            cgRoot.blocksRaycasts = true;
+            cgRoot.interactable = true;
+
+            var bg = root.gameObject.AddComponent<Image>();
+            bg.color = new Color(0.02f, 0.03f, 0.06f, 1f);
+            bg.raycastTarget = true;
+
+            var skipBtn = root.gameObject.AddComponent<Button>();
+            skipBtn.transition = Selectable.Transition.None;
+            skipBtn.targetGraphic = bg;
+
+            var glowRt = CreateImageRect("SplashAmbientGlow", root, softGlowSpr, new Color(0.45f, 0.78f, 0.96f, 0.28f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(1280f, 620f), sliced: false);
+            glowRt.pivot = new Vector2(0.5f, 0.5f);
+            var glowImg = glowRt.GetComponent<Image>();
+
+            var logoHolder = CreateRect("SplashLogoHolder", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060f, 477f));
+            logoHolder.pivot = new Vector2(0.5f, 0.5f);
+            var logoCg = logoHolder.gameObject.AddComponent<CanvasGroup>();
+            logoCg.alpha = 0f;
+
+            var logoImgRt = CreateImageRect("PiaomiaoLogoImage", logoHolder, logoSpr, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060f, 477f), sliced: false);
+            logoImgRt.pivot = new Vector2(0.5f, 0.5f);
+            logoImgRt.GetComponent<Image>().preserveAspect = true;
+
+            var hintTxt = CreateIvoryText("SplashSkipHint", root, displayFont, 20, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0f), new Vector2(0f, 52f), new Vector2(420f, 34f));
+            hintTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
+            hintTxt.text = "点击 / 空格 跳过";
+            hintTxt.color = new Color(0.92f, 0.86f, 0.70f, 0f);
+
+            var view = root.gameObject.AddComponent<PiaomiaoSplashView>();
+            view.overlayRoot = root.gameObject;
+            view.rootCanvasGroup = cgRoot;
+            view.logoCanvasGroup = logoCg;
+            view.logoRect = logoHolder;
+            view.ambientGlowImg = glowImg;
+            view.skipOverlayButton = skipBtn;
+            view.skipHintText = hintTxt;
+            return view;
+        }
+
         private static OpeningCutsceneView BuildOpeningCutsceneOverlay(Transform canvasTransform, Font uiFont, Font displayFont,
             Sprite btnSlate, Sprite gradLeft, Sprite gradBottom, Sprite circleFill, Sprite ringSpr, Sprite starDiamond,
-            Sprite luoPort, Sprite xiaPort, Sprite tricksterPort, Sprite guardPort, Sprite wuPort, GameObject hudRootObj)
+            Sprite luoPort, Sprite xiaPort, Sprite tricksterPort, Sprite guardPort, Sprite wuPort, GameObject hudRootObj,
+            MobileUiAdapter mobAdapter)
         {
             var root = CreateRect("OpeningCutsceneOverlay", canvasTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            root.gameObject.AddComponent<RectMask2D>();
             var bg = root.gameObject.AddComponent<Image>();
             bg.color = new Color(0.02f, 0.03f, 0.06f, 1f);
             bg.raycastTarget = true;
@@ -1220,8 +1309,11 @@ namespace Luo2.Editor
             var cgRt = CreateRect("CgImage", shakeRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var cgImg = cgRt.gameObject.AddComponent<Image>();
             cgImg.color = Color.white;
-            cgImg.preserveAspect = true;
+            cgImg.preserveAspect = false;
             cgImg.raycastTarget = false;
+            var cgFitter = cgRt.gameObject.AddComponent<AspectRatioFitter>();
+            cgFitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            cgFitter.aspectRatio = 16f / 9f;
 
             var glitchARt = CreateRect("GlitchStripA", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 20f));
             glitchARt.pivot = new Vector2(0.5f, 0.5f);
@@ -1250,21 +1342,27 @@ namespace Luo2.Editor
             var advBtn = advRt.gameObject.AddComponent<Button>();
             advBtn.transition = Selectable.Transition.None;
 
-            var actRibbon = CreateImageRect("ActBadge", root, gradLeft, Color.white,
-                new Vector2(0f, 1f), new Vector2(0f, -28f), new Vector2(400f, 48f), sliced: false);
+            var cutSafe = new GameObject("CutsceneSafeHud", typeof(RectTransform));
+            cutSafe.transform.SetParent(root, false);
+            var cutSafeFitter = cutSafe.AddComponent<SafeAreaFitter>();
+            cutSafeFitter.minHorizontalInsetPx = 28f;
+            cutSafeFitter.minVerticalInsetPx = 16f;
+
+            var actRibbon = CreateImageRect("ActBadge", cutSafe.transform, gradLeft, Color.white,
+                new Vector2(0f, 1f), new Vector2(0f, -24f), new Vector2(400f, 48f), sliced: false);
             actRibbon.pivot = new Vector2(0f, 1f);
             AddIcon(actRibbon, "ActStar", starDiamond, new Vector2(18f, 18f), new Vector2(-164f, 0f), ChampagneGold);
             var actTxt = CreateGoldDisplayText("ActBadgeText", actRibbon, displayFont, 22, TextAnchor.MiddleLeft,
                 new Vector2(0f, 0.5f), new Vector2(56f, 0f), new Vector2(320f, 36f));
             actTxt.rectTransform.pivot = new Vector2(0f, 0.5f);
 
-            var progTxt = CreateIvoryText("PanelProgress", root, uiFont, 18, TextAnchor.MiddleLeft,
-                new Vector2(0f, 1f), new Vector2(416f, -34f), new Vector2(120f, 30f));
+            var progTxt = CreateIvoryText("PanelProgress", cutSafe.transform, uiFont, 18, TextAnchor.MiddleLeft,
+                new Vector2(0f, 1f), new Vector2(416f, -30f), new Vector2(120f, 30f));
             progTxt.rectTransform.pivot = new Vector2(0f, 1f);
             progTxt.gameObject.SetActive(false);
 
-            var skipBtn = CreateSlatePillButton("BtnSkipCutscene", root, btnSlate, displayFont, "跳过剧情 >>", 20, IvoryText,
-                new Vector2(1f, 1f), new Vector2(-116f, -52f), new Vector2(168f, 44f), out Text skipTxt);
+            var skipBtn = CreateSlatePillButton("BtnSkipCutscene", cutSafe.transform, btnSlate, displayFont, "跳过剧情 >>", 20, IvoryText,
+                new Vector2(1f, 1f), new Vector2(-108f, -44f), new Vector2(168f, 44f), out Text skipTxt);
 
             var scrim = CreateImageRect("CutsceneDialogueBox", root, gradBottom, Color.white,
                 Vector2.zero, Vector2.zero, new Vector2(0f, 272f), sliced: false);
@@ -1306,6 +1404,13 @@ namespace Luo2.Editor
             view.hudRootToHide = hudRootObj;
             view.panelShakeRoot = shakeRoot;
             view.cgImage = cgImg;
+            view.cgAspectFitter = cgFitter;
+            if (mobAdapter != null)
+            {
+                mobAdapter.cutsceneScrimRt = scrim;
+                mobAdapter.cutsceneContentRt = content;
+                mobAdapter.cutsceneBodyRt = bodyTxt.rectTransform;
+            }
             view.flashOverlay = flashImg;
             view.glitchStripA = glitchA;
             view.glitchStripB = glitchB;
