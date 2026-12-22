@@ -214,13 +214,13 @@ namespace Luo2.UI
             {
                 _isFullyTyped = true;
                 if (bodyText != null) bodyText.text = _fullLine;
-                AudioDirector.Instance?.Play(SfxId.UiConfirm, 0.04f);
+                AudioDirector.Instance?.Play(SfxId.DialogueNext, 0.02f);
                 return;
             }
             if (CurrentBeatIndex + 1 < _activeBeats.Length)
             {
                 CurrentBeatIndex++;
-                AudioDirector.Instance?.Play(SfxId.UiConfirm, 0.06f);
+                AudioDirector.Instance?.Play(SfxId.DialogueNext, 0.05f);
                 ApplyBeat(CurrentBeatIndex, triggerFx: true, instantReveal: false);
             }
             else

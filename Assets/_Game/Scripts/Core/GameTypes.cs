@@ -145,7 +145,18 @@ namespace Luo2.Core
         BladeSlash,
         WindCast,
         FistPunch,
-        PotionDrink
+        PotionDrink,
+        // Ailisi: ElevenLabs SFX pack (appended, do not reorder existing ids)
+        HammerCharge,
+        HammerFullRelease,
+        SwordHit,
+        ShurikenThrow,
+        UiClick,
+        UiOpen,
+        DialogueNext,
+        Pickup,
+        Coin,
+        Footstep
     }
 
     /// <summary>

@@ -362,7 +362,7 @@ namespace Luo2.UI
 
         public void OpenSettings(bool fromPause)
         {
-            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            AudioDirector.Instance?.Play(SfxId.UiOpen);
             _openedSubPanelFromPause = fromPause;
             SetActivePanel(settingsPanel);
             RefreshAllLabels();
@@ -370,7 +370,7 @@ namespace Luo2.UI
 
         public void OpenSaveSlots(bool fromPause)
         {
-            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            AudioDirector.Instance?.Play(SfxId.UiOpen);
             _openedSubPanelFromPause = fromPause;
             SetActivePanel(saveSlotsPanel);
             RefreshAllLabels();
@@ -378,7 +378,7 @@ namespace Luo2.UI
 
         public void OpenNotice(bool fromPause)
         {
-            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            AudioDirector.Instance?.Play(SfxId.UiOpen);
             _openedSubPanelFromPause = fromPause;
             HotUpdateService.Instance?.MarkAnnouncementSeen();
             SetActivePanel(updateNoticePanel);
@@ -393,7 +393,7 @@ namespace Luo2.UI
 
         public void OnClickCheckUpdate()
         {
-            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            AudioDirector.Instance?.Play(SfxId.UiClick);
             HotUpdateService.Instance?.CheckForUpdates(silent: false);
             RefreshUpdateNoticeUi();
         }
@@ -411,7 +411,7 @@ namespace Luo2.UI
 
         public void OpenShop()
         {
-            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            AudioDirector.Instance?.Play(SfxId.UiOpen);
             if (hudRoot != null) hudRoot.SetActive(false);
             if (touchControls != null && touchControls.touchLayerRoot != null)
                 touchControls.touchLayerRoot.SetActive(false);
@@ -436,7 +436,7 @@ namespace Luo2.UI
 
         public void OpenTeam()
         {
-            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            AudioDirector.Instance?.Play(SfxId.UiOpen);
             if (hudRoot != null) hudRoot.SetActive(false);
             if (touchControls != null && touchControls.touchLayerRoot != null)
                 touchControls.touchLayerRoot.SetActive(false);
@@ -473,7 +473,7 @@ namespace Luo2.UI
         public void OnClickTeamSlot(int slotIdx)
         {
             _selectedTeamSlot = Mathf.Clamp(slotIdx, 0, 2);
-            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            AudioDirector.Instance?.Play(SfxId.UiClick);
             if (teamErrorText != null) teamErrorText.text = "";
             RefreshTeamModal();
         }
@@ -500,7 +500,7 @@ namespace Luo2.UI
             if (party == null) return;
             if (party.TryAssignFormToSlot(_selectedTeamSlot, form, out string errKey))
             {
-                AudioDirector.Instance?.Play(SfxId.UiConfirm);
+                AudioDirector.Instance?.Play(SfxId.UiClick);
                 if (teamErrorText != null) teamErrorText.text = "";
             }
             else
@@ -609,7 +609,10 @@ namespace Luo2.UI
         {
             var party = HeroPartyDirector.Instance;
             if (party != null && party.TryPurchaseXiaWind())
+            {
+                AudioDirector.Instance?.Play(SfxId.Coin);
                 RefreshAllLabels();
+            }
             else
                 AudioDirector.Instance?.Play(SfxId.UiCancel);
         }

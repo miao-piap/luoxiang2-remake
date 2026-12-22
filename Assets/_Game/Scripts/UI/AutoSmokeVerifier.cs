@@ -1005,7 +1005,17 @@ namespace Luo2.UI
                                 && audioDir.HasSfx(SfxId.BladeSlash)
                                 && audioDir.HasSfx(SfxId.WindCast)
                                 && audioDir.HasSfx(SfxId.FistPunch)
-                                && audioDir.HasSfx(SfxId.PotionDrink);
+                                && audioDir.HasSfx(SfxId.PotionDrink)
+                                && audioDir.HasSfx(SfxId.HammerCharge)
+                                && audioDir.HasSfx(SfxId.HammerFullRelease)
+                                && audioDir.HasSfx(SfxId.SwordHit)
+                                && audioDir.HasSfx(SfxId.ShurikenThrow)
+                                && audioDir.HasSfx(SfxId.UiClick)
+                                && audioDir.HasSfx(SfxId.UiOpen)
+                                && audioDir.HasSfx(SfxId.DialogueNext)
+                                && audioDir.HasSfx(SfxId.Pickup)
+                                && audioDir.HasSfx(SfxId.Coin)
+                                && audioDir.HasSfx(SfxId.Footstep);
             AssertCheck("V32 Adaptive 5-Track BGM, New Hero SFX Banks & Japanese Voice Acting",
                 bgmCountOk && transitionsOk && voiceRowOk && fiveRowsOk && voiceClipsOk && newHeroSfxOk,
                 $"music={audioDir?.LoadedMusicCount ?? 0}/5 trans={transitionsOk} voiceRow={voiceRowOk} fiveRows={fiveRowsOk} voices={audioDir?.LoadedVoiceCount ?? 0} newSfx={newHeroSfxOk}");

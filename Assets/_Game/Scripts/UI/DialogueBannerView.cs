@@ -231,6 +231,7 @@ namespace Luo2.UI
         private void TryDismissMandatoryFromUser()
         {
             if (!IsMandatoryDialogueActive || _mandatoryGraceTimer > 0f) return;
+            AudioDirector.Instance?.Play(SfxId.DialogueNext, 0.03f);
             DismissDialogue();
         }
 

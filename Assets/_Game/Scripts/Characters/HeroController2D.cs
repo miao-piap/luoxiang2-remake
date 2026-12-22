@@ -52,6 +52,8 @@ namespace Luo2.Gameplay
         private float _slowTimer;
         private Vector2 _lungeVel;
         private bool _wasGroundedLastFrame = true;
+        private float _footstepTimer;
+        private bool _footstepAlt;
         private float _stageMinX = 0f;
         private float _stageMaxX = StreetBounds.WorldLength;
         private float _laneMinY = StreetBounds.LaneMinY;
@@ -262,6 +264,22 @@ namespace Luo2.Gameplay
             _rb.linearVelocity = vel;
             ClampBounds();
             anim?.TickLocomotion(vel.magnitude, moveSpeed, IsGrounded, dt, isDashing: false, dashProgress01: 0f, verticalVel: _verticalVel);
+
+            // Ailisi: street footsteps while actually running on the ground
+            if (IsGrounded && !IsCombatMovementLocked && vel.magnitude > moveSpeed * 0.55f)
+            {
+                _footstepTimer -= dt;
+                if (_footstepTimer <= 0f)
+                {
+                    _footstepTimer = 0.34f;
+                    _footstepAlt = !_footstepAlt;
+                    AudioDirector.Instance?.Play(SfxId.Footstep, _footstepAlt ? 0.06f : -0.04f, transform.position.x);
+                }
+            }
+            else
+            {
+                _footstepTimer = 0.10f;
+            }
         }
 
         private void SpawnDodgeAfterimage()

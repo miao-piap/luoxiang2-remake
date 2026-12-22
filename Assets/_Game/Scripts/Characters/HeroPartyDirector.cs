@@ -1251,7 +1251,7 @@ namespace Luo2.Gameplay
             _luoChargeFullNotified = false;
             ActiveHero.SetCombatMovementLock(true);
             ActiveHero.anim?.PlayChargePose(0.30f);
-            AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.18f, ActiveHero.transform.position.x);
+            AudioDirector.Instance?.Play(SfxId.HammerCharge, 0f, ActiveHero.transform.position.x);
             return true;
         }
 
@@ -1336,7 +1336,7 @@ namespace Luo2.Gameplay
                 GameFeelDirector.Instance?.SpawnLuoSkillQuake(impactPos, charged ? 2.25f : 1.72f);
                 GameFeelDirector.Instance?.TriggerShake(charged ? 0.52f : 0.34f, charged ? 0.32f : 0.24f);
                 if (charged) GameFeelDirector.Instance?.TriggerHitstop(0.09f);
-                AudioDirector.Instance?.Play(SfxId.HammerHit, charged ? 0.10f : -0.06f, impactPos.x);
+                AudioDirector.Instance?.Play(charged ? SfxId.HammerFullRelease : SfxId.HammerHit, charged ? 0f : -0.06f, impactPos.x);
                 // Ailisi: fully charged = 118 dmg (was 68) + instant 2.6s stun on normal foes
                 DealRadial360Area(impactPos + Vector3.up * 0.6f, charged ? 5.6f : 4.9f,
                     charged ? 118f : 68f, charged ? 80f : 55f,
@@ -1450,7 +1450,7 @@ namespace Luo2.Gameplay
             CancelActiveAttack();
             int dir = zhuoHero.Facing;
             zhuoHero.anim?.PlaySkillClip(0.36f, isRecast: false);
-            AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.08f, zhuoHero.transform.position.x);
+            AudioDirector.Instance?.Play(SfxId.ShurikenThrow, 0f, zhuoHero.transform.position.x);
 
             var go = new GameObject("ZhuoShuriken");
             go.transform.position = zhuoHero.transform.position + new Vector3(dir * 0.9f, 0.88f, 0f);
@@ -1852,7 +1852,7 @@ namespace Luo2.Gameplay
                 : (ActiveFormId == CharacterFormId.XiaClassic
                     ? (heavyFeel ? SfxId.HitFleshHeavy : SfxId.FistPunch)
                     : (ActiveFormId == CharacterFormId.ZhuoNinja
-                        ? (heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight)
+                        ? SfxId.SwordHit
                         : (EffectiveWeapon == WeaponId.Wrench
                             ? SfxId.WrenchHit
                             : (heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight))));

@@ -196,7 +196,7 @@ namespace Luo2.Gameplay
             }
 
             if (count > 0)
-                AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.08f);
+                AudioDirector.Instance?.Play(SfxId.Pickup, 0.05f);
             return count;
         }
 

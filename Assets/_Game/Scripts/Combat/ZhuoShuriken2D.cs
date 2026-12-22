@@ -177,7 +177,7 @@ namespace Luo2.Gameplay
             zhuo.TeleportTo(targetPos);
             zhuo.anim?.SetFacing(dir);
             zhuo.anim?.PlaySkillClip(0.42f, isRecast: true);
-            AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.12f, targetPos.x);
+            AudioDirector.Instance?.Play(SfxId.SwordHit, 0.05f, targetPos.x);
             AudioDirector.Instance?.Play(SfxId.HitFleshHeavy, -0.04f, targetPos.x);
             GameFeelDirector.Instance?.TriggerShake(0.28f, 0.22f);
             GameFeelDirector.Instance?.SpawnShockwaveRing(targetPos + Vector3.up * 0.2f,
