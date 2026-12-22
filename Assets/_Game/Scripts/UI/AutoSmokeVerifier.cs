@@ -1036,8 +1036,8 @@ namespace Luo2.UI
             party.ActiveHero.anim?.SetFacing(1);
             stage.cameraRig?.SnapToHero();
             yield return new WaitForSecondsRealtime(0.10f);
-            feel?.SpawnXiaWindGust(vfxCenter + new Vector3(1.35f, 0.95f, 0f), 1, 1.1f);
-            feel?.SpawnXiaTornado(vfxCenter + new Vector3(3.0f, 0f, 0f), 0.85f, 0.95f);
+            party.ActiveHero.anim?.PlayAttackClip(0, 0.36f);
+            feel?.SpawnXiaFistImpact(vfxCenter + new Vector3(1.0f, 0.95f, 0f), 1, 1.0f);
             yield return new WaitForSecondsRealtime(0.08f);
             yield return CapturePng("v32_06_xia_classic_fist_vfx.png");
             yield return new WaitForSecondsRealtime(0.55f);
@@ -1077,6 +1077,52 @@ namespace Luo2.UI
             yield return new WaitForSecondsRealtime(0.90f);
             AssertCheck("V32 Remaining VFX Overhaul (Fist, Shuriken Aura/Trail, Wind Blade Trail & Heal)",
                 shurAuraOk && windTrailOk, $"shurAura={shurAuraOk} windTrail={windTrailOk}");
+
+            // 13D. Fix3 per-hero normal-attack VFX proof (small, anchored, own colors)
+            party.ResetAllCooldowns();
+            party.TrySwitchToSlot(1); // LuoClassic hammer
+            yield return new WaitForSecondsRealtime(0.16f);
+            party.ActiveHero.TeleportTo(vfxCenter);
+            party.ActiveHero.anim?.SetFacing(1);
+            stage.cameraRig?.SnapToHero();
+            yield return new WaitForSecondsRealtime(0.08f);
+            party.ActiveHero.anim?.PlayAttackClip(0, 0.40f);
+            feel?.SpawnSlashArc(vfxCenter + new Vector3(1.15f, 0.95f, 0f), 1,
+                new Color(1f, 0.52f, 0.16f, 1f), 1.45f, 0f, isHeavy: true);
+            feel?.SpawnHitImpact(vfxCenter + new Vector3(2.0f, 1.0f, 0f), 1,
+                new Color(1f, 0.52f, 0.16f, 1f), isHeavy: true);
+            yield return new WaitForSecondsRealtime(0.06f);
+            yield return CapturePng("fix3_luo_normal.png");
+            yield return new WaitForSecondsRealtime(0.45f);
+
+            party.ResetAllCooldowns();
+            party.TrySwitchToSlot(2); // ZhuoNinja blade + kunai fan
+            yield return new WaitForSecondsRealtime(0.16f);
+            party.ActiveHero.TeleportTo(vfxCenter);
+            party.ActiveHero.anim?.SetFacing(1);
+            stage.cameraRig?.SnapToHero();
+            yield return new WaitForSecondsRealtime(0.08f);
+            party.ActiveHero.anim?.PlayAttackClip(0, 0.32f);
+            feel?.SpawnSlashArc(vfxCenter + new Vector3(1.20f, 1.0f, 0f), 1,
+                new Color(1f, 0.28f, 0.36f, 1f), 1.55f, 24f, isHeavy: false);
+            feel?.SpawnHitImpact(vfxCenter + new Vector3(2.0f, 1.0f, 0f), 1,
+                new Color(1f, 0.28f, 0.36f, 1f));
+            yield return new WaitForSecondsRealtime(0.06f);
+            yield return CapturePng("fix3_zhuo_normal.png");
+            yield return new WaitForSecondsRealtime(0.45f);
+            input.ScriptAttack();
+            yield return new WaitForSeconds(0.34f);
+            input.ScriptAttack();
+            yield return new WaitForSeconds(0.34f);
+            input.ScriptAttack();
+            yield return new WaitForSeconds(0.14f);
+            yield return CapturePng("fix3_zhuo_kunai_fan.png");
+            yield return new WaitForSecondsRealtime(0.60f);
+            bool fix3AssetsOk = feel != null && feel.xiaFistImpactSeq != null && feel.xiaFistImpactSeq.Length == 6
+                && feel.impactNeutralSeq != null && feel.impactNeutralSeq.Length == 4
+                && party.kunaiProjSprite != null;
+            AssertCheck("Fix3 Per-Hero VFX Assets (Fist Seq, Neutral Impact, Kunai)",
+                fix3AssetsOk, $"fistSeq={feel?.xiaFistImpactSeq?.Length} neutralSeq={feel?.impactNeutralSeq?.Length} kunai={party.kunaiProjSprite?.name}");
 
             // 14. V31 Multi-Layer VFX Showcase & Zero Pool Leak
             party.ResetAllCooldowns();

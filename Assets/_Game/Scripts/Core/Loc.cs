@@ -323,6 +323,7 @@ namespace Luo2.Core
             ["call_shop_alt_hint"] = ("100 CRYSTALS READY · PRESS [Alt] & CLICK SHOP", "魔晶已满 100 · 按 [Alt] 露出鼠标点击左上角商城"),
             ["call_xia_wind_unlocked"] = ("UNLOCKED [XIA · WIND]! PRESS [E] AS XIA", "已解锁【夏威松 · 风】！切至夏威松按 [E] 释放疾风龙卷"),
             ["skill_xia_wind_name"] = ("GALE TORNADO", "疾风龙卷"),
+            ["skill_xia_fist_name"] = ("FIST SHOCKWAVE", "重拳冲击"),
 
             // V28 Zhuo Jiabin, 3-Slot Team Setup, Forms, Wind Amp & Bleed
             ["hero_zhuo"] = ("ZHUO JIABIN", "卓佳滨"),
@@ -332,10 +333,8 @@ namespace Luo2.Core
             ["form_zhuo_ninja"] = ("Zhuo Jiabin · Ninja", "卓佳滨 · 忍者"),
             ["form_desc_luo_classic"] = ("Heavy Octagon Hammer · [E] Earthshatter AoE; hold [E] to charge for bonus damage and instant stun.",
                                          "八角重锤 · [E] 裂地重锤群伤，长按 [E] 蓄力，蓄满伤害大增并马上震晕敌人。"),
-            ["form_desc_xia_classic"] = ("Wind Support · Slow wind gusts, 3rd hit summons a mini tornado that gathers foes.",
-                                         "风系辅助 · 普攻释放风压，第 3 下小龙卷聚怪，伤害低、控制为主。"),
-            ["form_desc_xia_classic"] = ("Wind Support · Gusts on hits 1-2, mini tornado gathers foes on hit 3; low damage.",
-                                         "风系辅助 · 普攻前两下释放风压，第 3 下小龙卷聚怪，伤害低、控制为主。"),
+            ["form_desc_xia_classic"] = ("Fist Support · Slow heavy punches, 3rd hit knocks foes back; [E] fist shockwave. No wind.",
+                                         "拳击辅助 · 普攻慢速重拳，第 3 下击退敌人；[E] 重拳冲击波。不会放风。"),
             ["form_desc_xia_wind"] = ("Ranged Wind Support · [E] Gale Tornado gathers foes; ALL hits grant +25% team dmg amp.",
                                       "远程风系辅助 · [E] 大龙卷持续聚怪；所有风系伤害附加全队 +25% 增伤。"),
             ["form_desc_zhuo_ninja"] = ("3rd hit throws Kunai · [E] Shuriken, recast blinks with path + AoE dmg; ALL hits Bleed.",

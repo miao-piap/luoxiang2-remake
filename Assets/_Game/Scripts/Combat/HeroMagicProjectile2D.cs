@@ -43,7 +43,7 @@ namespace Luo2.Gameplay
             var tr = gameObject.AddComponent<TrailRenderer>();
             tr.time = 0.16f;
             tr.minVertexDistance = 0.08f;
-            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(applyWindAmp ? 0.34f : 0.24f);
+            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(applyWindAmp ? 0.22f : 0.14f);
             tr.sortingOrder = SortingOrder.Projectiles;
             tr.material = (feel != null && feel.additiveVfxMaterial != null)
                 ? feel.additiveVfxMaterial
@@ -94,8 +94,7 @@ namespace Luo2.Gameplay
                     enemy.ApplyLaunchAndHit(damage, poiseDamage, new Vector2(hitDir * 2.2f, 0.35f),
                         breaksShield: false, startBowling: false, canDetonateNails: false,
                         shieldDamage: shieldDamage, addsStunStack: false,
-                        applyWindAmp: applyWindAmp, applyBleed: applyBleed);
-                    GameFeelDirector.Instance?.SpawnHitImpact(p, hitDir, impactColor, isHeavy: applyBleed || damage >= 30f);
+                        applyWindAmp: applyWindAmp, applyBleed: applyBleed, hitColor: impactColor);
                     AudioDirector.Instance?.Play(applyWindAmp ? SfxId.WindCast : SfxId.HitFleshLight, applyWindAmp ? 0.14f : 0.05f, p.x);
 
                     pierceRemaining--;

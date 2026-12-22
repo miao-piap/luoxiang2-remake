@@ -78,6 +78,10 @@ namespace Luo2.Gameplay
         public Sprite[] xiaWindGustSeq;
         public Sprite xiaTornadoSprite;
         public Sprite[] xiaTornadoSeq;
+        public Sprite xiaFistImpactSprite;
+        public Sprite[] xiaFistImpactSeq;
+        public Sprite impactNeutralSprite;
+        public Sprite[] impactNeutralSeq;
 
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
@@ -680,10 +684,10 @@ namespace Luo2.Gameplay
             // Hand-painted light slash already carries its white-hot/cyan palette;
             // multiplying it by a caller tint would muddy the brushwork.
             color = new Color(1f, 1f, 1f, color.a);
-            color.a = Mathf.Clamp01(color.a * 0.96f);
+            color.a = Mathf.Clamp01(color.a * 0.82f);
             sr.color = color;
 
-            float baseSc = isSpin ? scale * 0.44f : (isHeavy ? scale * 0.48f : scale * 0.44f);
+            float baseSc = isSpin ? scale * 0.24f : (isHeavy ? scale * 0.24f : scale * 0.22f);
             bool handPaintedLight = true;
             Vector3 s0 = new Vector3(dir * baseSc * (handPaintedLight ? 0.92f : 0.72f), baseSc * (handPaintedLight ? 0.92f : 0.72f), 1f);
             Vector3 s1 = new Vector3(dir * baseSc * (handPaintedLight ? 1.06f : 1.24f), baseSc * (handPaintedLight ? 1.02f : 1.16f), 1f);
@@ -693,7 +697,7 @@ namespace Luo2.Gameplay
             {
                 tf = sr.transform,
                 sr = sr,
-                duration = isSpin ? 0.24f : (handPaintedLight ? 0.14f : 0.18f),
+                duration = isSpin ? 0.18f : 0.12f,
                 startScale = s0,
                 endScale = s1,
                 startRotZ = startAng,
@@ -718,12 +722,12 @@ namespace Luo2.Gameplay
             sr.transform.position = pos;
             sr.transform.rotation = Quaternion.identity;
             sr.color = Color.white;
-            Vector3 s0 = new Vector3(dir * 0.36f * scale, 0.36f * scale, 1f);
-            Vector3 s1 = new Vector3(dir * 0.60f * scale, 0.52f * scale, 1f);
+            Vector3 s0 = new Vector3(dir * 0.20f * scale, 0.20f * scale, 1f);
+            Vector3 s1 = new Vector3(dir * 0.33f * scale, 0.29f * scale, 1f);
             sr.transform.localScale = s0;
             _activeFx.Add(new TransientFx
             {
-                tf = sr.transform, sr = sr, duration = 0.30f,
+                tf = sr.transform, sr = sr, duration = 0.24f,
                 startScale = s0, endScale = s1, baseColor = Color.white,
                 easeOutQuad = true, flipbookFrames = xiaWindGustSeq,
                 flipbookWeights = xiaWindGustSeq != null && xiaWindGustSeq.Length == 6
@@ -731,6 +735,32 @@ namespace Luo2.Gameplay
                 alphaHoldUntil = 0.65f, resetFlipX = true
             });
             EmitWindSwirl(pos, 5);
+        }
+
+
+        // Ailisi: Xia CLASSIC fist impact (amber, no wind). Directional, anchored at fist.
+        public void SpawnXiaFistImpact(Vector3 pos, int facing, float scale = 1f)
+        {
+            int dir = facing >= 0 ? 1 : -1;
+            Sprite spr = xiaFistImpactSprite;
+            if (spr == null) return;
+            var sr = RentFxRenderer("Fx_XiaFistImpact", spr, additive: true, SortingOrder.CombatVfx + 2);
+            sr.transform.position = pos;
+            sr.transform.rotation = Quaternion.identity;
+            sr.color = new Color(1f, 1f, 1f, 0.92f);
+            Vector3 s0 = new Vector3(dir * 0.20f * scale, 0.20f * scale, 1f);
+            Vector3 s1 = new Vector3(dir * 0.34f * scale, 0.30f * scale, 1f);
+            sr.transform.localScale = s0;
+            _activeFx.Add(new TransientFx
+            {
+                tf = sr.transform, sr = sr, duration = 0.26f,
+                startScale = s0, endScale = s1, baseColor = new Color(1f, 1f, 1f, 0.92f),
+                easeOutQuad = true, flipbookFrames = xiaFistImpactSeq,
+                flipbookWeights = xiaFistImpactSeq != null && xiaFistImpactSeq.Length == 6
+                    ? new[] { 0.12f, 0.20f, 0.28f, 0.18f, 0.12f, 0.10f } : null,
+                alphaHoldUntil = 0.65f, resetFlipX = true
+            });
+            EmitDirectionalSparks(pos, dir, new Color(1f, 0.72f, 0.28f, 1f), 4);
         }
 
         // Ailisi: Xia tornado (mini on combo 3rd hit, big on skill). Looping hand-painted frames.
@@ -744,11 +774,11 @@ namespace Luo2.Gameplay
             EmitWindSwirl(groundPos + Vector3.up * 0.30f, 10);
             var sr = RentFxRenderer("Fx_XiaTornado", spr, additive: false, SortingOrder.CombatVfx + 1);
             // Tornado art: base at bottom of frame; anchor so base sits on groundPos
-            sr.transform.position = groundPos + Vector3.up * (scale * 1.05f);
+            sr.transform.position = groundPos + Vector3.up * (scale * 0.78f);
             sr.transform.rotation = Quaternion.identity;
             sr.color = new Color(1f, 1f, 1f, 0.97f);
-            Vector3 s0 = new Vector3(scale * 0.42f, scale * 0.42f, 1f);
-            Vector3 s1 = new Vector3(scale * 0.62f, scale * 0.62f, 1f);
+            Vector3 s0 = new Vector3(scale * 0.30f, scale * 0.30f, 1f);
+            Vector3 s1 = new Vector3(scale * 0.44f, scale * 0.44f, 1f);
             sr.transform.localScale = s0;
             _activeFx.Add(new TransientFx
             {
@@ -815,7 +845,7 @@ namespace Luo2.Gameplay
         public void SpawnHitImpact(Vector3 pos, int hitDir, Color color, bool isHeavy = false, bool isCrit = false)
         {
             bool isCrimson = color.r > 0.75f && color.g < 0.45f;
-            bool hasHandPaintedBurst = impactBurstSeq != null && impactBurstSeq.Length > 0;
+            bool hasHandPaintedBurst = impactNeutralSeq != null && impactNeutralSeq.Length > 0;
             Sprite[] fb = hasHandPaintedBurst ? null : isCrimson
                 ? (impactFlipbookCrimson != null && impactFlipbookCrimson.Length > 0 ? impactFlipbookCrimson : impactFlipbookGold)
                 : ((isHeavy || isCrit) && impactFlipbookGold != null && impactFlipbookGold.Length > 0 ? impactFlipbookGold : null);
@@ -870,18 +900,18 @@ namespace Luo2.Gameplay
                 });
             }
 
-            Sprite burst = impactBurstSprite != null ? impactBurstSprite : impactStarSprite;
+            Sprite burst = impactNeutralSprite != null ? impactNeutralSprite : (impactBurstSprite != null ? impactBurstSprite : impactStarSprite);
             if (burst != null)
             {
                 // Inked 6-point kinetic burst uses Sprites/Default for razor-sharp manga readability!
-                var sr = RentFxRenderer("Fx_ImpactBurst", burst, additive: false, SortingOrder.CombatVfx + 2);
+                var sr = RentFxRenderer("Fx_ImpactBurst", burst, additive: true, SortingOrder.CombatVfx + 2);
                 sr.transform.position = pos;
                 float rot = UnityEngine.Random.Range(0f, 360f);
                 sr.transform.rotation = Quaternion.Euler(0f, 0f, rot);
                 Color c = isCrit ? new Color(1f, 0.88f, 0.34f, 0.98f) : new Color(color.r, color.g, color.b, isHeavy ? 0.95f : 0.88f);
                 sr.color = c;
 
-                float s = isCrit ? 0.34f : (isHeavy ? 0.28f : 0.21f);
+                float s = isCrit ? 0.22f : (isHeavy ? 0.18f : 0.14f);
                 Vector3 s0 = Vector3.one * (s * 0.48f);
                 Vector3 s1 = Vector3.one * (s * 1.18f);
                 sr.transform.localScale = s0;
@@ -897,7 +927,7 @@ namespace Luo2.Gameplay
                     endRotZ = rot + (hasHandPaintedBurst ? 4f : 14f),
                     baseColor = c,
                     easeOutQuad = true,
-                    flipbookFrames = impactBurstSeq,
+                    flipbookFrames = hasHandPaintedBurst ? impactNeutralSeq : impactBurstSeq,
                     flipbookWeights = hasHandPaintedBurst ? new[] { 0.16f, 0.34f, 0.30f, 0.20f } : null,
                     alphaHoldUntil = hasHandPaintedBurst ? 0.70f : 0f,
                     resetFlipX = true
@@ -954,7 +984,7 @@ namespace Luo2.Gameplay
             color.a = Mathf.Clamp(color.a * (flatGround ? 0.34f : 0.30f), 0.08f, 0.34f);
             sr.color = color;
 
-            float norm = flatGround ? 0.30f : 0.17f;
+            float norm = flatGround ? 0.18f : 0.12f;
             Vector3 s0 = (flatGround ? new Vector3(endScale * 0.35f, endScale * 0.35f, 1f) : Vector3.one * (endScale * 0.25f)) * norm;
             Vector3 s1 = (flatGround ? new Vector3(endScale, endScale, 1f) : Vector3.one * endScale) * norm;
             sr.transform.localScale = s0;

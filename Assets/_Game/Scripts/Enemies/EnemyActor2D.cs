@@ -924,7 +924,8 @@ namespace Luo2.Gameplay
 
         public void ApplyLaunchAndHit(float damage, float poiseDmg, Vector2 launchVelocity,
             bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true,
-            float shieldDamage = 0f, bool addsStunStack = false, bool applyWindAmp = false, bool applyBleed = false)
+            float shieldDamage = 0f, bool addsStunStack = false, bool applyWindAmp = false, bool applyBleed = false,
+            Color? hitColor = null)
         {
             if (IsDead || _awakenedFleeing) return;
 
@@ -1095,7 +1096,7 @@ namespace Luo2.Gameplay
                 GameFeelDirector.Instance?.SpawnHitImpact(
                     transform.position + Vector3.up * 1.05f,
                     hitDir,
-                    isCrit ? new Color(1f, 0.88f, 0.24f, 1f) : new Color(1f, 0.78f, 0.30f, 1f),
+                    isCrit ? new Color(1f, 0.88f, 0.24f, 1f) : (hitColor ?? new Color(1f, 0.78f, 0.30f, 1f)),
                     isHeavy: breaksShield,
                     isCrit: isCrit);
                 if (isCrit)

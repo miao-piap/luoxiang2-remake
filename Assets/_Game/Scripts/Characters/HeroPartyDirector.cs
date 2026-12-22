@@ -143,6 +143,7 @@ namespace Luo2.Gameplay
 
         public bool ActiveHeroHasSkillUnlocked =>
             (ActiveFormId == CharacterFormId.LuoClassic && LuoSkillUnlocked)
+            || (ActiveFormId == CharacterFormId.XiaClassic && LuoSkillUnlocked)
             || (ActiveFormId == CharacterFormId.XiaWind && XiaWindUnlocked)
             || (ActiveFormId == CharacterFormId.ZhuoNinja && ZhuoUnlocked);
         public float ActiveHeroSkillCooldownRemaining =>
@@ -1023,6 +1024,7 @@ namespace Luo2.Gameplay
             else if (input.SkillPressed && !IsCastingSkill)
             {
                 if (ActiveFormId == CharacterFormId.LuoClassic) BeginLuoCharge();
+                else if (ActiveFormId == CharacterFormId.XiaClassic) TryCastXiaFistSkill();
                 else if (ActiveFormId == CharacterFormId.XiaWind) TryCastXiaWindSkill();
                 else if (ActiveFormId == CharacterFormId.ZhuoNinja) TryCastOrRecastZhuoSkill();
             }
@@ -1351,6 +1353,63 @@ namespace Luo2.Gameplay
             _skillCastRoutine = null;
         }
 
+
+        // Ailisi: each form owns its hit-impact color (no shared yellow/blue for everyone).
+        private Color ActiveFormHitColor => ActiveFormId switch
+        {
+            CharacterFormId.LuoClassic => new Color(1f, 0.52f, 0.16f, 1f),   // hammer orange-red
+            CharacterFormId.XiaClassic => new Color(1f, 0.74f, 0.28f, 1f),   // fist amber
+            CharacterFormId.XiaWind => new Color(0.32f, 0.96f, 0.78f, 1f),   // wind teal
+            CharacterFormId.ZhuoNinja => new Color(1f, 0.28f, 0.36f, 1f),    // blade crimson
+            _ => new Color(1f, 0.78f, 0.30f, 1f)
+        };
+
+        // Ailisi: Xia CLASSIC skill = heavy fist shockwave (no wind; wind is XiaWind only).
+        public bool TryCastXiaFistSkill()
+        {
+            if (!LuoSkillUnlocked || ActiveFormId != CharacterFormId.XiaClassic || xiaHero == null) return false;
+            if (XiaSkillCooldownRemaining > 0f || _skillCastRoutine != null) return false;
+            CancelActiveAttack();
+            XiaSkillCooldownRemaining = XiaSkillCooldownDuration;
+            AudioDirector.Instance?.PlayBattleVoice("voice_xia_skill", 3);
+            OnXiaSkillCast?.Invoke();
+            _skillCastRoutine = StartCoroutine(RunXiaFistSkillRoutine());
+            return true;
+        }
+
+        private IEnumerator RunXiaFistSkillRoutine()
+        {
+            var actor = xiaHero;
+            if (actor == null) { _skillCastRoutine = null; yield break; }
+            int dir = actor.Facing;
+            actor.SetCombatMovementLock(true);
+            GrantInvulnerability(0.40f);
+            actor.anim?.PlaySkillClip(0.52f, isRecast: false);
+            AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0f, actor.transform.position.x);
+            yield return new WaitForSeconds(0.14f);
+            if (actor != null)
+            {
+                Vector3 fistPos = actor.transform.position + new Vector3(dir * 1.05f, 0.95f, 0f);
+                GameFeelDirector.Instance?.SpawnXiaFistImpact(fistPos, dir, 1.9f);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(
+                    actor.transform.position + new Vector3(dir * 1.6f, 0.12f, 0f),
+                    new Color(1f, 0.72f, 0.26f, 0.80f), 2.6f, 0.28f, flatGround: true);
+                GameFeelDirector.Instance?.EmitDustPuff(
+                    actor.transform.position + new Vector3(dir * 1.5f, 0.10f, 0f), 8,
+                    new Color(0.78f, 0.66f, 0.50f, 0.60f));
+                GameFeelDirector.Instance?.TriggerShake(0.24f, 0.20f);
+                AudioDirector.Instance?.Play(SfxId.HitFleshHeavy, 0f, actor.transform.position.x);
+                // Support numbers: modest damage, big knockback to make space.
+                DealMeleeArea(actor.transform.position + new Vector3(dir * 1.9f, 0.95f, 0f), 2.3f,
+                    28f, 30f, new Vector2(dir * 6.5f, 1.6f),
+                    breaksShield: false, causesBowling: false, shieldDamage: 24f,
+                    addsStunStack: false, applyWindAmp: false, applyBleed: false);
+            }
+            yield return new WaitForSeconds(0.22f);
+            actor?.SetCombatMovementLock(false);
+            _skillCastRoutine = null;
+        }
+
         public bool TryCastXiaWindSkill()
         {
             if (!XiaWindUnlocked || ActiveFormId != CharacterFormId.XiaWind || ActiveHero == null) return false;
@@ -1454,7 +1513,7 @@ namespace Luo2.Gameplay
 
             var go = new GameObject("ZhuoShuriken");
             go.transform.position = zhuoHero.transform.position + new Vector3(dir * 0.9f, 0.88f, 0f);
-            go.transform.localScale = Vector3.one * 0.72f;
+            go.transform.localScale = Vector3.one * 0.42f;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = shurikenProjSprite != null ? shurikenProjSprite : Texture2DSpriteCache.WhiteSquare;
             sr.sortingOrder = SortingOrder.Projectiles + 2;
@@ -1475,7 +1534,7 @@ namespace Luo2.Gameplay
             if (actor == null) return;
             int dir = actor.Facing;
             var go = new GameObject(applyWindAmp ? "XiaWindBlade" : "ZhuoKunai");
-            go.transform.position = actor.transform.position + new Vector3(dir * 0.82f, 0.88f, 0f);
+            go.transform.position = actor.transform.position + new Vector3(dir * 0.82f, 1.05f, 0f);
             go.transform.localScale = new Vector3(dir * scale, scale, 1f);
             go.transform.rotation = Quaternion.Euler(0f, 0f, spreadDeg * dir);
             var sr = go.AddComponent<SpriteRenderer>();
@@ -1525,8 +1584,8 @@ namespace Luo2.Gameplay
 
         private void PerformNormalComboStep()
         {
-            // Ailisi: Xia Weisong = wind SUPPORT. Slow deliberate combo, low damage.
-            // Hit 1-2 release wind, hit 3 summons a mini tornado that gathers foes.
+            // Ailisi: Xia Weisong SUPPORT. Slow deliberate combo, low damage.
+            // CLASSIC = bare fists only (no wind). WIND form = wind gust + mini tornado.
             if ((ActiveFormId == CharacterFormId.XiaClassic || ActiveFormId == CharacterFormId.XiaWind) && xiaHero != null)
             {
                 AutoSnapMeleeFacing();
@@ -1536,35 +1595,52 @@ namespace Luo2.Gameplay
                 _comboResetTimer = 1.25f;
                 int dir = xiaHero.Facing;
                 Color mint = new Color(0.32f, 0.96f, 0.78f);
-                AudioDirector.Instance?.Play(SfxId.WindCast, 0.04f * stepIdx, xiaHero.transform.position.x);
+                AudioDirector.Instance?.Play(windForm ? SfxId.WindCast : SfxId.SwingLight,
+                    0.04f * stepIdx, xiaHero.transform.position.x);
                 if (stepIdx == 2)
                 {
                     _attackCooldown = 0.60f;
                     xiaHero.anim?.PlayAttackClip(2, 0.48f);
-                    Vector3 torPos = xiaHero.transform.position + new Vector3(dir * (windForm ? 3.0f : 2.3f), 0f, 0f);
-                    torPos.x = Mathf.Clamp(torPos.x, 1.2f, StreetBounds.WorldLength - 1.2f);
-                    GameFeelDirector.Instance?.SpawnXiaTornado(torPos, 0.85f, 0.95f);
-                    StartCoroutine(RunXiaMiniTornadoRoutine(torPos, windForm ? 14f : 13f));
+                    if (windForm)
+                    {
+                        Vector3 torPos = xiaHero.transform.position + new Vector3(dir * 3.0f, 0f, 0f);
+                        torPos.x = Mathf.Clamp(torPos.x, 1.2f, StreetBounds.WorldLength - 1.2f);
+                        GameFeelDirector.Instance?.SpawnXiaTornado(torPos, 0.85f, 0.95f);
+                        StartCoroutine(RunXiaMiniTornadoRoutine(torPos, 14f));
+                    }
+                    else
+                    {
+                        // Classic 3rd hit: heavy straight punch, bigger fist impact + knockback.
+                        xiaHero.ApplyCombatLunge(new Vector2(dir * 2.2f, 0f), 0.18f);
+                        GameFeelDirector.Instance?.SpawnXiaFistImpact(
+                            xiaHero.transform.position + new Vector3(dir * 1.05f, 0.95f, 0f), dir, 1.35f);
+                        DealMeleeArea(xiaHero.transform.position + new Vector3(dir * 1.45f, 0.95f, 0f), 1.75f,
+                            13f, 12f, new Vector2(dir * 4.2f, 0.8f),
+                            breaksShield: false, causesBowling: false, shieldDamage: 6f,
+                            addsStunStack: false, applyWindAmp: false, applyBleed: false);
+                    }
                 }
                 else
                 {
                     _attackCooldown = stepIdx == 0 ? 0.44f : 0.46f;
                     xiaHero.anim?.PlayAttackClip(stepIdx, 0.36f);
                     xiaHero.ApplyCombatLunge(new Vector2(dir * 1.6f, 0f), 0.16f);
-                    GameFeelDirector.Instance?.SpawnXiaWindGust(
-                        xiaHero.transform.position + new Vector3(dir * 1.35f, 0.95f, 0f), dir, stepIdx == 0 ? 1f : 1.12f);
                     if (windForm)
                     {
+                        GameFeelDirector.Instance?.SpawnXiaWindGust(
+                            xiaHero.transform.position + new Vector3(dir * 1.15f, 0.95f, 0f), dir, stepIdx == 0 ? 1f : 1.12f);
                         SpawnHeroMagicProj(xiaHero, windBladeProjSprite, 15.5f, 0f,
-                            stepIdx == 0 ? 9f : 10f, 4f, 9.2f, 2, Color.white, mint, true, false, 0.66f);
+                            stepIdx == 0 ? 9f : 10f, 4f, 9.2f, 2, Color.white, mint, true, false, 0.30f);
                     }
                     else
                     {
-                        Vector3 atkCenter = xiaHero.transform.position + new Vector3(dir * 1.55f, 0.95f, 0f);
-                        DealMeleeArea(atkCenter, 1.95f, stepIdx == 0 ? 8f : 9f, stepIdx == 0 ? 6f : 7f,
+                        GameFeelDirector.Instance?.SpawnXiaFistImpact(
+                            xiaHero.transform.position + new Vector3(dir * 1.0f, 0.95f, 0f), dir, stepIdx == 0 ? 0.95f : 1.05f);
+                        Vector3 atkCenter = xiaHero.transform.position + new Vector3(dir * 1.35f, 0.95f, 0f);
+                        DealMeleeArea(atkCenter, 1.60f, stepIdx == 0 ? 8f : 9f, stepIdx == 0 ? 6f : 7f,
                             new Vector2(dir * (stepIdx == 0 ? 2.2f : 2.6f), 0.4f),
                             breaksShield: false, causesBowling: false, shieldDamage: 0f,
-                            addsStunStack: false, applyWindAmp: true, applyBleed: false);
+                            addsStunStack: false, applyWindAmp: false, applyBleed: false);
                     }
                 }
                 return;
@@ -1585,9 +1661,9 @@ namespace Luo2.Gameplay
                     _attackCooldown = 0.42f;
                     zhuoHero.anim?.PlayAttackClip(2, 0.40f);
                     AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.08f, zhuoHero.transform.position.x);
-                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, -8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.56f);
-                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 22f, 0f, 22f, 8f, 9.2f, 2, Color.white, crim, false, true, 0.62f);
-                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, 8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.56f);
+                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, -8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
+                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 22f, 0f, 22f, 8f, 9.2f, 2, Color.white, crim, false, true, 0.26f);
+                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, 8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
                 }
                 else
                 {
@@ -1595,8 +1671,9 @@ namespace Luo2.Gameplay
                     zhuoHero.anim?.PlayAttackClip(stepIdx, 0.32f);
                     zhuoHero.ApplyCombatLunge(new Vector2(dir * 5.4f, 0f), 0.16f);
                     AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.04f * stepIdx, zhuoHero.transform.position.x);
-                    Vector3 atkCenter = zhuoHero.transform.position + new Vector3(dir * 1.45f, 0.95f, 0f);
-                    GameFeelDirector.Instance?.SpawnSlashArc(atkCenter, dir, crim, 1.95f, stepIdx == 0 ? 24f : -30f, isHeavy: true);
+                    Vector3 atkCenter = zhuoHero.transform.position + new Vector3(dir * 1.20f, 1.0f, 0f);
+                    // Blue-white light blade arc (Zhuo's own color), sized to the blade, not the body.
+                    GameFeelDirector.Instance?.SpawnSlashArc(atkCenter, dir, crim, 1.55f, stepIdx == 0 ? 24f : -30f, isHeavy: false);
                     GameFeelDirector.Instance?.TriggerShake(0.13f, 0.13f);
                     DealMeleeArea(atkCenter, 1.85f, stepIdx == 0 ? 26f : 30f, 20f,
                         new Vector2(dir * 3.0f, 0.5f), breaksShield: false, causesBowling: false, shieldDamage: 10f,
@@ -1693,7 +1770,7 @@ namespace Luo2.Gameplay
                 case AttackMotionStyle.Whirlwind360:
                     if (isXiaBareFist)
                     {
-                        GameFeelDirector.Instance?.SpawnXiaTornado(heroPos, 0.8f, 0.7f);
+                        GameFeelDirector.Instance?.SpawnXiaFistImpact(heroPos + new Vector3(dir * 1.0f, 0.95f, 0f), dir, 1.3f);
                     }
                     else
                     {
@@ -1724,18 +1801,18 @@ namespace Luo2.Gameplay
 
                 case AttackMotionStyle.UppercutLaunch:
                     if (isXiaBareFist)
-                        GameFeelDirector.Instance?.SpawnXiaWindGust(heroPos + new Vector3(dir * 1.15f, 1.05f, 0f), dir, 1.15f);
+                        GameFeelDirector.Instance?.SpawnXiaFistImpact(heroPos + new Vector3(dir * 1.0f, 1.05f, 0f), dir, 1.15f);
                     else
-                        GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.65f, 45f, isHeavy: step.BreaksShield);
+                        GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * 0.95f, 1.25f, 0f), dir, slashColor, 1.65f, 45f, isHeavy: heroId == HeroId.Luo || step.BreaksShield);
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 1.05f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
 
                 default:
                     if (isXiaBareFist)
-                        GameFeelDirector.Instance?.SpawnXiaWindGust(heroPos + new Vector3(dir * (effectiveReach * 0.62f), 0.95f, 0f), dir, 1f);
+                        GameFeelDirector.Instance?.SpawnXiaFistImpact(heroPos + new Vector3(dir * 1.0f, 0.95f, 0f), dir, 1f);
                     else
-                        GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: step.BreaksShield || step.ShieldDamage > 0f);
+                        GameFeelDirector.Instance?.SpawnSlashArc(heroPos + new Vector3(dir * (effectiveReach * 0.52f), 0.95f, 0f), dir, slashColor, 1.45f, 0f, isHeavy: heroId == HeroId.Luo || step.BreaksShield || step.ShieldDamage > 0f);
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
                     break;
@@ -1791,7 +1868,8 @@ namespace Luo2.Gameplay
                 if (dx <= radius && dy <= StreetBounds.LaneDepthHitTolerance)
                 {
                     enemy.ApplyLaunchAndHit(dmg, poise, knockVel, breaksShield, startBowling: false, canDetonateNails: false,
-                        shieldDamage: shieldDamage, addsStunStack: addsStunStack, applyWindAmp: applyWindAmp, applyBleed: applyBleed);
+                        shieldDamage: shieldDamage, addsStunStack: addsStunStack, applyWindAmp: applyWindAmp, applyBleed: applyBleed,
+                        hitColor: ActiveFormHitColor);
                     hits++;
                 }
             }
@@ -1814,7 +1892,8 @@ namespace Luo2.Gameplay
                 {
                     int outDir = enemy.transform.position.x >= center.x ? 1 : -1;
                     enemy.ApplyLaunchAndHit(dmg, poise, new Vector2(outDir * Mathf.Abs(knockSpeed.x), knockSpeed.y),
-                        breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage, addsStunStack: addsStunStack);
+                        breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage, addsStunStack: addsStunStack,
+                        hitColor: ActiveFormHitColor);
                     if (instantStunSeconds > 0f) enemy.ApplyInstantStun(instantStunSeconds);
                     hits++;
                 }

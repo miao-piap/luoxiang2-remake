@@ -50,11 +50,11 @@ namespace Luo2.Gameplay
             {
                 var auraGo = new GameObject("ShurikenChakraAura");
                 auraGo.transform.SetParent(transform, false);
-                auraGo.transform.localScale = Vector3.one * 1.48f;
+                auraGo.transform.localScale = Vector3.one * 0.42f;
                 var aSr = auraGo.AddComponent<SpriteRenderer>();
                 aSr.sprite = feel.shurikenAuraSprite;
-                aSr.sharedMaterial = feel.energyScrollVfxMaterial != null ? feel.energyScrollVfxMaterial : feel.additiveVfxMaterial;
-                aSr.color = new Color(1f, 0.34f, 0.44f, 0.94f);
+                aSr.sharedMaterial = feel.additiveVfxMaterial;
+                aSr.color = new Color(1f, 0.34f, 0.44f, 0.55f);
                 aSr.sortingOrder = SortingOrder.Projectiles + 1;
                 _auraTf = auraGo.transform;
             }
@@ -63,7 +63,7 @@ namespace Luo2.Gameplay
             var tr = gameObject.AddComponent<TrailRenderer>();
             tr.time = 0.22f;
             tr.minVertexDistance = 0.08f;
-            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(0.46f);
+            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(0.28f);
             tr.sortingOrder = SortingOrder.Projectiles;
             tr.material = (feel != null && feel.additiveVfxMaterial != null)
                 ? feel.additiveVfxMaterial
@@ -113,8 +113,8 @@ namespace Luo2.Gameplay
                         _flightHitEnemies.Add(enemy);
                         enemy.ApplyLaunchAndHit(flightDamage, 22f, new Vector2(direction * 3.0f, 0.6f),
                             breaksShield: false, startBowling: false, canDetonateNails: false,
-                            shieldDamage: 12f, addsStunStack: false, applyWindAmp: false, applyBleed: true);
-                        GameFeelDirector.Instance?.SpawnHitImpact(p, direction, new Color(1f, 0.28f, 0.36f), isHeavy: true);
+                            shieldDamage: 12f, addsStunStack: false, applyWindAmp: false, applyBleed: true,
+                            hitColor: new Color(1f, 0.28f, 0.36f, 1f));
                     }
                 }
 
@@ -130,7 +130,7 @@ namespace Luo2.Gameplay
                 float pulse = 1.0f + 0.14f * Mathf.Sin(Time.time * 12f);
                 transform.localScale = Vector3.one * (0.72f * pulse);
                 if (_auraTf != null)
-                    _auraTf.localScale = Vector3.one * (1.36f + 0.26f * Mathf.Sin(Time.time * 14f));
+                    _auraTf.localScale = Vector3.one * (0.40f + 0.05f * Mathf.Sin(Time.time * 14f));
                 _emberTimer -= dt;
                 if (_emberTimer <= 0f)
                 {
@@ -193,8 +193,8 @@ namespace Luo2.Gameplay
                 {
                     enemy.ApplyLaunchAndHit(pathDamage, 28f, new Vector2(dir * 3.8f, 0.9f),
                         breaksShield: false, startBowling: false, canDetonateNails: false,
-                        shieldDamage: 14f, addsStunStack: false, applyWindAmp: false, applyBleed: true);
-                    GameFeelDirector.Instance?.SpawnHitImpact(ep + Vector3.up * 0.9f, dir, new Color(1f, 0.22f, 0.28f), isHeavy: true);
+                        shieldDamage: 14f, addsStunStack: false, applyWindAmp: false, applyBleed: true,
+                        hitColor: new Color(1f, 0.28f, 0.36f, 1f));
                     pathHits++;
                 }
             }
@@ -211,8 +211,8 @@ namespace Luo2.Gameplay
                     int outDir = ep.x >= targetPos.x ? 1 : -1;
                     enemy.ApplyLaunchAndHit(landingAoeDamage, 36f, new Vector2(outDir * 4.5f, 1.4f),
                         breaksShield: false, startBowling: false, canDetonateNails: false,
-                        shieldDamage: landingShieldDamage, addsStunStack: false, applyWindAmp: false, applyBleed: true);
-                    GameFeelDirector.Instance?.SpawnHitImpact(ep + Vector3.up * 0.9f, outDir, new Color(1f, 0.28f, 0.32f), isHeavy: true, isCrit: true);
+                        shieldDamage: landingShieldDamage, addsStunStack: false, applyWindAmp: false, applyBleed: true,
+                        hitColor: new Color(1f, 0.28f, 0.36f, 1f));
                     aoeHits++;
                 }
             }

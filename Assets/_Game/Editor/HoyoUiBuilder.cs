@@ -76,6 +76,7 @@ namespace Luo2.Editor
             Sprite iconAttack = Load(HoyoDir + "hoyo_icon_attack.png");
             Sprite iconSkillLuo = Load(HoyoDir + "hoyo_icon_skill_luo.png");
             Sprite iconSkillXiaWind = Load(HoyoDir + "hoyo_icon_skill_xia_wind.png");
+            Sprite iconSkillXiaFist = Load("Assets/_Game/Art/VFX/vfx_xia_fist_impact.png");
             Sprite iconSkillZhuo = Load(HoyoDir + "hoyo_icon_skill_zhuo.png");
             Sprite iconShop = Load(HoyoDir + "hoyo_icon_shop.png");
             Sprite iconTeam = Load(HoyoDir + "hoyo_icon_team.png");
@@ -381,6 +382,7 @@ namespace Luo2.Editor
             hud.skillHudButton = skillBtn;
             hud.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
             hud.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : hud.luoSkillIcon;
+            hud.xiaFistSkillIcon = iconSkillXiaFist;
             hud.zhuoSkillIcon = iconSkillZhuo != null ? iconSkillZhuo : hud.luoSkillIcon;
             hud.skillIconImg = AddIcon(skillMed, "SkillIcon", hud.luoSkillIcon, new Vector2(46f, 46f), Vector2.zero, Color.white);
             var recastRt = CreateRect("SkillRecastGlowRing", skillMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 88f));
@@ -699,6 +701,7 @@ namespace Luo2.Editor
                 new Vector2(-246f, 392f), 122f, new Color(0.18f, 0.14f, 0.09f, 0.88f), ChampagneGold, out touchCtrl.skillLabelText);
             touchCtrl.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
             touchCtrl.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : touchCtrl.luoSkillIcon;
+            touchCtrl.xiaFistSkillIcon = iconSkillXiaFist;
             touchCtrl.zhuoSkillIcon = iconSkillZhuo != null ? iconSkillZhuo : touchCtrl.luoSkillIcon;
             var tSkillIconTf = touchCtrl.skillPad.transform.Find("Icon");
             if (tSkillIconTf != null)
