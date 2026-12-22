@@ -77,6 +77,7 @@ namespace Luo2.UI
         public Image skillIconImg;
         public Sprite luoSkillIcon;
         public Sprite xiaWindSkillIcon;
+        public Sprite xiaFistSkillIcon;
         public Sprite zhuoSkillIcon;
         public Image skillRecastGlowRing;
         public Image skillCdOverlay;
@@ -282,7 +283,12 @@ namespace Luo2.UI
                             partyRowRoots[i].SetActive(occupied);
                         else if (partyRowButtons != null && i < partyRowButtons.Length && partyRowButtons[i] != null)
                             partyRowButtons[i].gameObject.SetActive(occupied);
-                        if (!occupied) continue;
+                        if (!occupied)
+                        {
+                            if (partyTabKeyBadges != null && i < partyTabKeyBadges.Length && partyTabKeyBadges[i] != null)
+                                partyTabKeyBadges[i].SetActive(false);
+                            continue;
+                        }
 
                         HeroId hid = CharacterFormMeta.GetBaseHero(f);
                         Sprite port = GetPortraitForForm(f, party.IsLuoRedHot);
@@ -323,7 +329,8 @@ namespace Luo2.UI
                 if (skillIconImg != null)
                 {
                     skillIconImg.sprite = party.ActiveFormId == CharacterFormId.LuoClassic ? luoSkillIcon
-                        : (party.ActiveFormId == CharacterFormId.ZhuoNinja ? zhuoSkillIcon : xiaWindSkillIcon);
+                        : (party.ActiveFormId == CharacterFormId.ZhuoNinja ? zhuoSkillIcon
+                            : (party.ActiveFormId == CharacterFormId.XiaClassic ? xiaFistSkillIcon : xiaWindSkillIcon));
                 }
                 bool recastWindow = party.ActiveFormId == CharacterFormId.ZhuoNinja && party.IsZhuoRecastWindowOpen;
                 if (skillRecastGlowRing != null)

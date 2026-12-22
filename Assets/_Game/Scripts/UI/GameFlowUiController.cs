@@ -142,10 +142,11 @@ namespace Luo2.UI
 
         private int _selectedTeamSlot = 0;
         private float _teamErrorTimer = 0f;
+        // Team setup has NO Xia Weisong (classic is a temporary opening form,
+        // wind leaves with him): only Luo + Zhuo are selectable.
         private static readonly CharacterFormId[] AllTeamForms =
         {
             CharacterFormId.LuoClassic,
-            CharacterFormId.XiaWind,
             CharacterFormId.ZhuoNinja
         };
 

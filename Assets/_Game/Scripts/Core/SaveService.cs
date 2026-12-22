@@ -20,7 +20,7 @@ namespace Luo2.Core
         public float luoHp = 220f;
         public float xiaHp = 180f;
         public float zhuoHp = 190f;
-        public int partySlot0 = (int)CharacterFormId.XiaWind;
+        public int partySlot0 = (int)CharacterFormId.XiaClassic;
         public int partySlot1 = (int)CharacterFormId.LuoClassic;
         public int partySlot2 = 0;
         public int activeSlotIndex = 0;

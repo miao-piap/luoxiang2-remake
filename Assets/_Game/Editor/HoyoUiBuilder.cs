@@ -76,11 +76,13 @@ namespace Luo2.Editor
             Sprite iconAttack = Load(HoyoDir + "hoyo_icon_attack.png");
             Sprite iconSkillLuo = Load(HoyoDir + "hoyo_icon_skill_luo.png");
             Sprite iconSkillXiaWind = Load(HoyoDir + "hoyo_icon_skill_xia_wind.png");
+            Sprite iconSkillXiaFist = Load(HoyoDir + "hoyo_icon_skill_xia_fist.png");
             Sprite iconSkillZhuo = Load(HoyoDir + "hoyo_icon_skill_zhuo.png");
             Sprite iconShop = Load(HoyoDir + "hoyo_icon_shop.png");
             Sprite iconTeam = Load(HoyoDir + "hoyo_icon_team.png");
             Sprite iconCrystal = Load("Assets/_Game/Art/Props/prop_magic_crystal.png");
             Sprite tachieLuoClassic = Load("Assets/_Game/Art/Tachie/tachie_luo_classic.png");
+            Sprite tachieXiaClassic = Load("Assets/_Game/Art/Tachie/tachie_xia_classic.png");
             Sprite tachieXiaWind = Load("Assets/_Game/Art/Tachie/tachie_xia_wind.png");
             Sprite tachieZhuoNinja = Load("Assets/_Game/Art/Tachie/tachie_zhuo_ninja.png");
 
@@ -380,6 +382,7 @@ namespace Luo2.Editor
             hud.skillHudButton = skillBtn;
             hud.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
             hud.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : hud.luoSkillIcon;
+            hud.xiaFistSkillIcon = iconSkillXiaFist != null ? iconSkillXiaFist : hud.luoSkillIcon;
             hud.zhuoSkillIcon = iconSkillZhuo != null ? iconSkillZhuo : hud.luoSkillIcon;
             hud.skillIconImg = AddIcon(skillMed, "SkillIcon", hud.luoSkillIcon, new Vector2(46f, 46f), Vector2.zero, Color.white);
             var recastRt = CreateRect("SkillRecastGlowRing", skillMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 88f));
@@ -700,6 +703,7 @@ namespace Luo2.Editor
                 new Vector2(-246f, 392f), 122f, new Color(0.18f, 0.14f, 0.09f, 0.88f), ChampagneGold, out touchCtrl.skillLabelText);
             touchCtrl.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
             touchCtrl.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : touchCtrl.luoSkillIcon;
+            touchCtrl.xiaFistSkillIcon = iconSkillXiaFist != null ? iconSkillXiaFist : touchCtrl.luoSkillIcon;
             touchCtrl.zhuoSkillIcon = iconSkillZhuo != null ? iconSkillZhuo : touchCtrl.luoSkillIcon;
             var tSkillIconTf = touchCtrl.skillPad.transform.Find("Icon");
             if (tSkillIconTf != null)
@@ -1049,7 +1053,7 @@ namespace Luo2.Editor
             {
                 null,
                 tachieLuoClassic,
-                tachieXiaWind, // XiaClassic enum slot kept for save compat; form removed
+                tachieXiaClassic, // opening slot display only; classic is never a selectable card
                 tachieXiaWind,
                 tachieZhuoNinja
             };
@@ -1121,17 +1125,17 @@ namespace Luo2.Editor
 
             CreateSolidRect("TeamMidRule", teamBox, SoftGoldLine, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(1212f, 1.5f));
 
-            // Bottom Row: 3 Selectable Character Forms (Xia classic removed)
-            flow.teamFormTachies = new Image[3];
-            flow.teamFormBorders = new Image[3];
-            flow.teamFormNameTexts = new Text[3];
-            flow.teamFormDescTexts = new Text[3];
-            flow.teamFormStatusTexts = new Text[3];
-            flow.teamFormButtons = new Button[3];
-            Sprite[] formTachies4 = { tachieLuoClassic, tachieXiaWind, tachieZhuoNinja };
-            for (int i = 0; i < 3; i++)
+            // Bottom Row: 2 Selectable Forms (Luo + Zhuo; Xia is not in team setup)
+            flow.teamFormTachies = new Image[2];
+            flow.teamFormBorders = new Image[2];
+            flow.teamFormNameTexts = new Text[2];
+            flow.teamFormDescTexts = new Text[2];
+            flow.teamFormStatusTexts = new Text[2];
+            flow.teamFormButtons = new Button[2];
+            Sprite[] formTachies4 = { tachieLuoClassic, tachieZhuoNinja };
+            for (int i = 0; i < 2; i++)
             {
-                float fx = -304f + i * 304f;
+                float fx = -152f + i * 304f;
                 var fCard = CreateImageRect($"TeamFormCard_{i}", teamBox, panelCard, Color.white,
                     new Vector2(0.5f, 0.5f), new Vector2(fx, -156f), new Vector2(284f, 326f), sliced: true);
                 fCard.pivot = new Vector2(0.5f, 0.5f);

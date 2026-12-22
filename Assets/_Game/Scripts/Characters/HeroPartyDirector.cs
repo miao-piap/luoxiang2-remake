@@ -44,9 +44,13 @@ namespace Luo2.Gameplay
         public Sprite shurikenProjSprite;
 
         // V28 3-Slot Party Roster (same base HeroId may appear at most once!)
+        // Opening roster: Xia has NO magic crystal yet, so he can only use his
+        // fists (XiaClassic is a temporary story form, never a selectable card).
+        // Buying wind magic in the shop turns him into XiaWind; at team setup
+        // Xia leaves the party entirely (team = Luo + Zhuo).
         public readonly CharacterFormId[] PartySlots = new CharacterFormId[3]
         {
-            CharacterFormId.XiaWind,
+            CharacterFormId.XiaClassic,
             CharacterFormId.LuoClassic,
             CharacterFormId.None
         };
@@ -55,7 +59,8 @@ namespace Luo2.Gameplay
             (ActiveSlotIndex >= 0 && ActiveSlotIndex < 3 && PartySlots[ActiveSlotIndex] != CharacterFormId.None)
                 ? PartySlots[ActiveSlotIndex]
                 : (ActiveHeroId == HeroId.Luo ? CharacterFormId.LuoClassic
-                    : (ActiveHeroId == HeroId.Zhuo ? CharacterFormId.ZhuoNinja : CharacterFormId.XiaWind));
+                    : (ActiveHeroId == HeroId.Zhuo ? CharacterFormId.ZhuoNinja
+                        : (XiaWindUnlocked ? CharacterFormId.XiaWind : CharacterFormId.XiaClassic)));
 
         public HeroId ActiveHeroId { get; private set; } = HeroId.Xia;
         public HeroController2D ActiveHero => GetHeroController(ActiveHeroId);
@@ -129,8 +134,11 @@ namespace Luo2.Gameplay
         public bool TeamUnlocked { get; private set; }
         public bool ZhuoUnlocked { get; private set; }
         public bool IsXiaWindDeployed => ArrayContainsForm(CharacterFormId.XiaWind);
+        public bool IsXiaDeployed => ArrayContainsForm(CharacterFormId.XiaClassic) || IsXiaWindDeployed;
         public bool IsZhuoDeployed => ArrayContainsForm(CharacterFormId.ZhuoNinja);
-        public bool HasTeamTutorialGoalMet => IsXiaWindDeployed && IsZhuoDeployed;
+        public bool IsLuoDeployed => ArrayContainsForm(CharacterFormId.LuoClassic);
+        // Team setup goal: Luo + Zhuo deployed, Xia NOT in the team.
+        public bool HasTeamTutorialGoalMet => IsLuoDeployed && IsZhuoDeployed && !IsXiaDeployed;
 
         public const float XiaSkillCooldownDuration = 4.5f;
         public float XiaSkillCooldownRemaining { get; private set; }
@@ -149,6 +157,7 @@ namespace Luo2.Gameplay
 
         public bool ActiveHeroHasSkillUnlocked =>
             (ActiveFormId == CharacterFormId.LuoClassic && LuoSkillUnlocked)
+            || (ActiveFormId == CharacterFormId.XiaClassic && LuoSkillUnlocked)
             || (ActiveFormId == CharacterFormId.XiaWind && XiaWindUnlocked)
             || (ActiveFormId == CharacterFormId.ZhuoNinja && ZhuoUnlocked);
         public float ActiveHeroSkillCooldownRemaining =>
@@ -305,7 +314,7 @@ namespace Luo2.Gameplay
             XiaHp = XiaMaxHp;
             ZhuoHp = ZhuoMaxHp;
             IsGodMode = false;
-            PartySlots[0] = CharacterFormId.XiaWind;
+            PartySlots[0] = CharacterFormId.XiaClassic;
             PartySlots[1] = CharacterFormId.LuoClassic;
             PartySlots[2] = CharacterFormId.None;
             ActiveSlotIndex = 0;
@@ -392,7 +401,26 @@ namespace Luo2.Gameplay
         {
             ZhuoUnlocked = true;
             TeamUnlocked = true;
+            RemoveXiaFromParty();
             OnPartyChanged?.Invoke();
+        }
+
+        // Story rule: at team setup Xia Weisong is NOT in the team.
+        // His slot empties; if he was active, control passes to Luo (or first occupied).
+        public void RemoveXiaFromParty()
+        {
+            bool activeWasXia = ActiveHeroId == HeroId.Xia;
+            for (int i = 0; i < 3; i++)
+                if (CharacterFormMeta.GetBaseHero(PartySlots[i]) == HeroId.Xia && PartySlots[i] != CharacterFormId.None)
+                    PartySlots[i] = CharacterFormId.None;
+            if (activeWasXia || PartySlots[ActiveSlotIndex] == CharacterFormId.None)
+            {
+                int target = FindSlotOfForm(CharacterFormId.LuoClassic);
+                if (target < 0)
+                    for (int i = 0; i < 3; i++)
+                        if (PartySlots[i] != CharacterFormId.None) { target = i; break; }
+                if (target >= 0) SwitchSlotInternal(target, silent: true);
+            }
         }
 
         public void FullHealAllHeroes()
@@ -418,10 +446,12 @@ namespace Luo2.Gameplay
         {
             switch (form)
             {
-                case CharacterFormId.LuoClassic:
-                // Xia classic form was removed: Xia only has the wind form now.
-                // XiaWindUnlocked now gates the wind SKILL/story purchase, not the form.
-                case CharacterFormId.XiaWind: return true;
+                case CharacterFormId.LuoClassic: return true;
+                // XiaClassic is a temporary opening form (no magic crystal = fists
+                // only). It is NEVER a selectable team/shop card; same for XiaWind:
+                // Xia is not part of team setup at all.
+                case CharacterFormId.XiaClassic:
+                case CharacterFormId.XiaWind: return false;
                 case CharacterFormId.ZhuoNinja: return ZhuoUnlocked;
                 default: return false;
             }
@@ -456,6 +486,12 @@ namespace Luo2.Gameplay
                 return true;
             }
 
+            if (CharacterFormMeta.GetBaseHero(form) == HeroId.Xia)
+            {
+                // Xia (classic or wind) can never be assigned in team setup.
+                errorKey = "team_locked";
+                return false;
+            }
             if (!IsFormUnlocked(form))
             {
                 errorKey = "team_locked";
@@ -529,6 +565,14 @@ namespace Luo2.Gameplay
             if (XiaWindUnlocked || MagicCrystals < 100) return false;
             MagicCrystals -= 100;
             XiaWindUnlocked = true;
+            // With a magic crystal Xia can finally use wind magic:
+            // classic (fists) disappears, only XiaWind remains.
+            for (int i = 0; i < 3; i++)
+                if (PartySlots[i] == CharacterFormId.XiaClassic)
+                    PartySlots[i] = CharacterFormId.XiaWind;
+            if (ActiveHeroId == HeroId.Xia)
+                xiaHero?.anim?.SetAlternateForm(true);
+            OnPartyChanged?.Invoke();
             OnCrystalsChanged?.Invoke(MagicCrystals);
             AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.12f);
             OnXiaWindPurchased?.Invoke();
@@ -602,6 +646,7 @@ namespace Luo2.Gameplay
             XiaWindUnlocked = true;
             ZhuoUnlocked = true;
             TeamUnlocked = true;
+            RemoveXiaFromParty();
             OnPartyChanged?.Invoke();
         }
 
@@ -641,17 +686,35 @@ namespace Luo2.Gameplay
             XiaSkillCooldownRemaining = 0f;
             ZhuoSkillCooldownRemaining = 0f;
 
-            PartySlots[0] = Enum.IsDefined(typeof(CharacterFormId), slot.partySlot0) ? (CharacterFormId)slot.partySlot0 : CharacterFormId.XiaWind;
+            PartySlots[0] = Enum.IsDefined(typeof(CharacterFormId), slot.partySlot0) ? (CharacterFormId)slot.partySlot0 : CharacterFormId.XiaClassic;
             PartySlots[1] = Enum.IsDefined(typeof(CharacterFormId), slot.partySlot1) ? (CharacterFormId)slot.partySlot1 : CharacterFormId.LuoClassic;
             PartySlots[2] = Enum.IsDefined(typeof(CharacterFormId), slot.partySlot2) ? (CharacterFormId)slot.partySlot2 : CharacterFormId.None;
             if (PartySlots[0] == CharacterFormId.None && PartySlots[1] == CharacterFormId.None && PartySlots[2] == CharacterFormId.None)
             {
-                PartySlots[0] = CharacterFormId.XiaWind;
+                PartySlots[0] = CharacterFormId.XiaClassic;
                 PartySlots[1] = CharacterFormId.LuoClassic;
             }
-            // Save migration: Xia classic form removed -> old saves convert to wind form.
+            // Save migration to current story rules (enum values unchanged):
+            // - No wind magic bought yet -> Xia is fists-only classic, even if an
+            //   old save stored XiaWind from the opening.
+            // - Wind bought -> classic is gone, Xia is wind form.
+            // - Team setup reached -> Xia is not in the team at all.
             for (int i = 0; i < 3; i++)
-                if (PartySlots[i] == CharacterFormId.XiaClassic) PartySlots[i] = CharacterFormId.XiaWind;
+            {
+                if (PartySlots[i] == CharacterFormId.XiaWind && !XiaWindUnlocked)
+                    PartySlots[i] = CharacterFormId.XiaClassic;
+                else if (PartySlots[i] == CharacterFormId.XiaClassic && XiaWindUnlocked)
+                    PartySlots[i] = CharacterFormId.XiaWind;
+            }
+            if (TeamUnlocked || ZhuoUnlocked)
+            {
+                for (int i = 0; i < 3; i++)
+                    if (PartySlots[i] != CharacterFormId.None
+                        && CharacterFormMeta.GetBaseHero(PartySlots[i]) == HeroId.Xia)
+                        PartySlots[i] = CharacterFormId.None;
+                if (PartySlots[0] == CharacterFormId.None && PartySlots[1] == CharacterFormId.None && PartySlots[2] == CharacterFormId.None)
+                    PartySlots[1] = CharacterFormId.LuoClassic;
+            }
             ActiveSlotIndex = Mathf.Clamp(slot.activeSlotIndex, 0, 2);
             if (PartySlots[ActiveSlotIndex] == CharacterFormId.None)
             {
@@ -666,7 +729,7 @@ namespace Luo2.Gameplay
             luoHero?.ResetDashCharges();
             xiaHero?.ResetDashCharges();
             zhuoHero?.ResetDashCharges();
-            xiaHero?.anim?.SetAlternateForm(ArrayContainsForm(CharacterFormId.XiaWind));
+            xiaHero?.anim?.SetAlternateForm(XiaWindUnlocked);
             HeroId targetId = CharacterFormMeta.GetBaseHero(PartySlots[ActiveSlotIndex]);
             ActivateSingleHero(targetId, new Vector3(slot.heroX, slot.heroY, 0f), 1, cancelRelayGhost: true);
             RefreshHeldWeaponVisuals();
@@ -1066,6 +1129,7 @@ namespace Luo2.Gameplay
             else if (input.SkillPressed && !IsCastingSkill)
             {
                 if (ActiveFormId == CharacterFormId.LuoClassic) BeginLuoCharge();
+                else if (ActiveFormId == CharacterFormId.XiaClassic) TryCastXiaFistSkill();
                 else if (ActiveFormId == CharacterFormId.XiaWind) TryCastXiaWindSkill();
                 else if (ActiveFormId == CharacterFormId.ZhuoNinja) TryCastOrRecastZhuoSkill();
             }
@@ -1402,10 +1466,56 @@ namespace Luo2.Gameplay
         private Color ActiveFormHitColor => ActiveFormId switch
         {
             CharacterFormId.LuoClassic => new Color(1f, 0.52f, 0.16f, 1f),   // hammer orange-red
+            CharacterFormId.XiaClassic => new Color(1f, 0.74f, 0.28f, 1f),   // fist amber
             CharacterFormId.XiaWind => new Color(0.32f, 0.96f, 0.78f, 1f),   // wind teal
             CharacterFormId.ZhuoNinja => new Color(1f, 0.28f, 0.36f, 1f),    // blade crimson
             _ => new Color(1f, 0.78f, 0.30f, 1f)
         };
+
+        // Xia CLASSIC skill = heavy fist shockwave. No magic crystal = no wind magic.
+        public bool TryCastXiaFistSkill()
+        {
+            if (!LuoSkillUnlocked || ActiveFormId != CharacterFormId.XiaClassic || xiaHero == null) return false;
+            if (XiaSkillCooldownRemaining > 0f || _skillCastRoutine != null) return false;
+            CancelActiveAttack();
+            XiaSkillCooldownRemaining = XiaSkillCooldownDuration;
+            AudioDirector.Instance?.PlayBattleVoice("voice_xia_skill", 3);
+            OnXiaSkillCast?.Invoke();
+            _skillCastRoutine = StartCoroutine(RunXiaFistSkillRoutine());
+            return true;
+        }
+
+        private IEnumerator RunXiaFistSkillRoutine()
+        {
+            var actor = xiaHero;
+            if (actor == null) { _skillCastRoutine = null; yield break; }
+            int dir = actor.Facing;
+            actor.SetCombatMovementLock(true);
+            GrantInvulnerability(0.40f);
+            actor.anim?.PlaySkillClip(0.52f, isRecast: false);
+            AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0f, actor.transform.position.x);
+            yield return new WaitForSeconds(0.14f);
+            if (actor != null)
+            {
+                Vector3 fistPos = actor.transform.position + new Vector3(dir * 1.05f, 0.95f, 0f);
+                GameFeelDirector.Instance?.SpawnXiaFistImpact(fistPos, dir, 1.9f);
+                GameFeelDirector.Instance?.SpawnShockwaveRing(
+                    actor.transform.position + new Vector3(dir * 1.6f, 0.12f, 0f),
+                    new Color(1f, 0.72f, 0.26f, 0.80f), 2.6f, 0.28f, flatGround: true);
+                GameFeelDirector.Instance?.EmitDustPuff(
+                    actor.transform.position + new Vector3(dir * 1.5f, 0.10f, 0f), 8,
+                    new Color(0.78f, 0.66f, 0.50f, 0.60f));
+                GameFeelDirector.Instance?.TriggerShake(0.24f, 0.20f);
+                AudioDirector.Instance?.Play(SfxId.HitFleshHeavy, 0f, actor.transform.position.x);
+                DealMeleeArea(actor.transform.position + new Vector3(dir * 1.9f, 0.95f, 0f), 2.3f,
+                    28f, 30f, new Vector2(dir * 6.5f, 1.6f),
+                    breaksShield: false, causesBowling: false, shieldDamage: 24f,
+                    addsStunStack: false, applyWindAmp: false, applyBleed: false);
+            }
+            yield return new WaitForSeconds(0.22f);
+            actor?.SetCombatMovementLock(false);
+            _skillCastRoutine = null;
+        }
 
         public bool TryCastXiaWindSkill()
         {
@@ -1583,12 +1693,13 @@ namespace Luo2.Gameplay
 
         private void PerformNormalComboStep()
         {
-            // Ailisi: Xia Weisong SUPPORT (wind form only; classic form removed).
-            // Slow deliberate combo, low damage: wind gust + mini tornado.
-            if (ActiveFormId == CharacterFormId.XiaWind && xiaHero != null)
+            // Ailisi: Xia Weisong SUPPORT. Slow deliberate combo, low damage.
+            // No magic crystal (classic) = bare fists only, NO wind.
+            // Wind form (after buying magic) = wind gust + mini tornado.
+            if ((ActiveFormId == CharacterFormId.XiaClassic || ActiveFormId == CharacterFormId.XiaWind) && xiaHero != null)
             {
                 AutoSnapMeleeFacing();
-                bool windForm = true;
+                bool windForm = ActiveFormId == CharacterFormId.XiaWind;
                 int stepIdx = _comboStep % 3;
                 _comboStep = (stepIdx + 1) % 3;
                 _comboResetTimer = 1.25f;
@@ -1607,6 +1718,17 @@ namespace Luo2.Gameplay
                         GameFeelDirector.Instance?.SpawnXiaTornado(torPos, 0.85f, 0.95f);
                         StartCoroutine(RunXiaMiniTornadoRoutine(torPos, 14f));
                     }
+                    else
+                    {
+                        // Classic 3rd hit: heavy straight punch + knockback (no wind).
+                        xiaHero.ApplyCombatLunge(new Vector2(dir * 2.2f, 0f), 0.18f);
+                        GameFeelDirector.Instance?.SpawnXiaFistImpact(
+                            xiaHero.transform.position + new Vector3(dir * 1.05f, 0.95f, 0f), dir, 1.35f);
+                        DealMeleeArea(xiaHero.transform.position + new Vector3(dir * 1.45f, 0.95f, 0f), 1.75f,
+                            13f, 12f, new Vector2(dir * 4.2f, 0.8f),
+                            breaksShield: false, causesBowling: false, shieldDamage: 6f,
+                            addsStunStack: false, applyWindAmp: false, applyBleed: false);
+                    }
                 }
                 else
                 {
@@ -1619,6 +1741,16 @@ namespace Luo2.Gameplay
                             xiaHero.transform.position + new Vector3(dir * 1.15f, 0.95f, 0f), dir, stepIdx == 0 ? 1f : 1.12f);
                         SpawnHeroMagicProj(xiaHero, windBladeProjSprite, 15.5f, 0f,
                             stepIdx == 0 ? 9f : 10f, 4f, 9.2f, 2, Color.white, mint, true, false, 0.30f);
+                    }
+                    else
+                    {
+                        GameFeelDirector.Instance?.SpawnXiaFistImpact(
+                            xiaHero.transform.position + new Vector3(dir * 1.0f, 0.95f, 0f), dir, stepIdx == 0 ? 0.95f : 1.05f);
+                        Vector3 atkCenter = xiaHero.transform.position + new Vector3(dir * 1.35f, 0.95f, 0f);
+                        DealMeleeArea(atkCenter, 1.60f, stepIdx == 0 ? 8f : 9f, stepIdx == 0 ? 6f : 7f,
+                            new Vector2(dir * (stepIdx == 0 ? 2.2f : 2.6f), 0.4f),
+                            breaksShield: false, causesBowling: false, shieldDamage: 0f,
+                            addsStunStack: false, applyWindAmp: false, applyBleed: false);
                     }
                 }
                 return;
@@ -1742,7 +1874,7 @@ namespace Luo2.Gameplay
             bool addsStun = (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer);
             bool isXiaBareFist = (heroId == HeroId.Xia && EffectiveWeapon == WeaponId.None);
             Color fistCol = new Color(1f, 0.82f, 0.28f, 1f);
-            float effectiveReach = step.Reach + (heroId == HeroId.Xia && XiaWindUnlocked ? 0.35f : 0f);
+            float effectiveReach = step.Reach + (heroId == HeroId.Xia && ActiveFormId == CharacterFormId.XiaWind ? 0.35f : 0f);
             switch (step.Style)
             {
                 case AttackMotionStyle.Whirlwind360:

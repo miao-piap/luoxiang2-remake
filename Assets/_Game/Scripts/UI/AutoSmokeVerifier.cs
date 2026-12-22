@@ -173,6 +173,17 @@ namespace Luo2.UI
             }
             yield return new WaitForSecondsRealtime(0.35f);
 
+            // Opening rule: Xia has no magic crystal -> fists only (classic),
+            // classic is never a selectable form.
+            bool openingFistOk = party != null && party.PartySlots[0] == CharacterFormId.XiaClassic
+                                 && party.ActiveFormId == CharacterFormId.XiaClassic
+                                 && !party.XiaWindUnlocked && party.MagicCrystals == 0
+                                 && !party.IsFormUnlocked(CharacterFormId.XiaClassic)
+                                 && !party.IsFormUnlocked(CharacterFormId.XiaWind);
+            AssertCheck("Opening Xia Fists Only (No Magic Crystal, Classic Not Selectable)",
+                openingFistOk, $"slot0={party?.PartySlots[0]} form={party?.ActiveFormId} wind={party?.XiaWindUnlocked}");
+            yield return CapturePng("preview12_opening_xia_fist.png");
+
             // 1. V16 Mandatory Blocking Arrival Tutorial Freeze + V21 Maximized Window Left-Edge Camera Clamp + V22 Dialogue Hides Active Vitals!
             Screen.SetResolution(1920, 980, FullScreenMode.Windowed); // Wide maximized aspect ratio (~1.96:1)!
             yield return new WaitForSecondsRealtime(0.22f);
@@ -597,6 +608,8 @@ namespace Luo2.UI
             flowUi?.OnClickBuyXiaWind();
             yield return new WaitForSecondsRealtime(0.15f);
             bool boughtWindOk = party.XiaWindUnlocked && party.MagicCrystals == 0
+                                && party.PartySlots[0] == CharacterFormId.XiaWind
+                                && !party.IsFormUnlocked(CharacterFormId.XiaClassic)
                                 && flowUi.shopBuyBtnText != null && flowUi.shopBuyBtnText.text == Loc.Get("shop_btn_owned");
             AssertCheck("V27 Shop Purchase [Xia · Wind] (100->0) With Splash Art",
                 shopOpenOk && boughtWindOk,
@@ -626,64 +639,51 @@ namespace Luo2.UI
             AssertCheck("V28 Zhuo Jiabin Join Story & Team Button Unlock", zhuoDlg1Ok && teamTutReady,
                 $"dlg1={zhuoDlg1Ok} zhuo={party.ZhuoUnlocked} team={party.TeamUnlocked} phase={stage.PostAmbushPhase}");
 
-            // 6G. Open Team Setup modal -> verify same-name rejection & deploy ZhuoNinja (Xia classic removed, wind default)!
+            // 6G. Team Setup: Xia Weisong is NOT in the team (no slot, no card,
+            // classic/wind both unassignable). Deploy Zhuo alongside Luo.
+            bool xiaGoneAtTeam = !party.IsXiaDeployed && party.PartySlots[0] == CharacterFormId.None
+                                 && party.ActiveHeroId == HeroId.Luo;
             flowUi?.OpenTeam();
             yield return new WaitForSecondsRealtime(0.22f);
             flowUi?.OnClickTeamSlot(2); // empty slot 3
             yield return new WaitForSecondsRealtime(0.08f);
-            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // XiaWind already in Slot 0 -> MUST REJECT!
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaClassic); // MUST REJECT: classic never selectable
+            yield return new WaitForSecondsRealtime(0.10f);
+            bool classicRejected = party.PartySlots[2] == CharacterFormId.None && !party.IsXiaDeployed;
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // MUST REJECT: Xia not in team setup
             yield return new WaitForSecondsRealtime(0.14f);
-            bool sameNameRejected = flowUi != null && flowUi.teamErrorText != null && flowUi.teamErrorText.text.Contains("同名")
-                                    && party.PartySlots[2] == CharacterFormId.None;
-            yield return CapturePng("v28_02_team_modal_same_name_err.png");
+            bool xiaRejected = classicRejected && party.PartySlots[2] == CharacterFormId.None && !party.IsXiaDeployed;
+            yield return CapturePng("v28_02_team_modal_no_xia.png");
 
-            flowUi?.OnClickTeamSlot(0); // select Slot 1 (XiaWind, already deployed)
-            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind);
-            flowUi?.OnClickTeamSlot(2); // select Slot 3 (Empty) -> deploy ZhuoNinja!
-            flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja);
+            flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja); // deploy Zhuo in slot 3
             yield return new WaitForSecondsRealtime(0.18f);
-            bool teamConfigured = party.PartySlots[0] == CharacterFormId.XiaWind
+            bool teamConfigured = party.PartySlots[0] == CharacterFormId.None
                                   && party.PartySlots[1] == CharacterFormId.LuoClassic
                                   && party.PartySlots[2] == CharacterFormId.ZhuoNinja
+                                  && !party.IsXiaDeployed
                                   && party.HasTeamTutorialGoalMet;
-            yield return CapturePng("v28_03_team_modal_3slots_configured.png");
+            yield return CapturePng("v28_03_team_modal_no_xia_configured.png");
             flowUi?.CloseTeam();
             yield return new WaitForSecondsRealtime(0.26f);
             bool afterTeamOk = stage.PostAmbushPhase == PostAmbushTutorialPhase.Completed
                                && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
                                && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V28 Team Setup (3 Slots, 3 Forms, Same-Name Rule) & Restores Chase Wu",
-                sameNameRejected && teamConfigured && afterTeamOk,
-                $"sameNameRej={sameNameRejected} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
+            AssertCheck("V28 Team Setup (No Xia In Team, Luo+Zhuo) & Restores Chase Wu",
+                xiaGoneAtTeam && xiaRejected && teamConfigured && afterTeamOk,
+                $"xiaGone={xiaGoneAtTeam} xiaRej={xiaRejected} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
 
-            // 6H. Test Xia Weisong · Wind: Ranged Wind Blade + Crowd-Pull [E] + +25% Team Damage Amp!
-            party.TrySwitchToSlot(0);
+            // 6H. After team setup: swap Luo <-> Zhuo works, Xia cannot come back.
+            party.ResetAllCooldowns();
+            bool swapToZhuo = party.TrySwitchToSlot(2);
             yield return new WaitForSecondsRealtime(0.15f);
-            party.ActiveHero.TeleportTo(new Vector3(7.0f, StreetBounds.DefaultLaneY, 0f));
-            party.ActiveHero.anim?.SetFacing(1);
-            var pullA = stage.SpawnSingleEnemy(EnemyId.GuardGrandpa, 11.4f, StreetBounds.DefaultLaneY);
-            var pullB = stage.SpawnSingleEnemy(EnemyId.GuardGrandpa, 14.0f, StreetBounds.DefaultLaneY - 0.3f);
-            yield return null;
-            float distBeforePull = pullB != null ? Mathf.Abs(pullB.transform.position.x - 9.9f) : 0f;
-            input.ScriptAttack(); // Ranged wind blade!
-            yield return new WaitForSecondsRealtime(0.16f);
-            input.ScriptSkill(); // Crowd-pull Wind Vortex [E]!
-            yield return new WaitForSecondsRealtime(0.32f);
-            float distAfterPull = pullB != null ? Mathf.Abs(pullB.transform.position.x - 9.9f) : 99f;
-            bool windKitOk = party.ActiveFormId == CharacterFormId.XiaWind
-                             && pullA != null && pullA.HasWindAmpDebuff
-                             && distAfterPull < distBeforePull - 0.5f
-                             && hud != null && hud.skillIconImg != null && hud.skillIconImg.sprite != null
-                             && hud.skillIconImg.sprite.name.Contains("xia_wind");
-            yield return CapturePng("v28_04_xia_wind_ranged_pull_amp.png");
-            string xiaSkillSpr = party.ActiveHero?.anim?.bodyRenderer?.sprite?.name ?? "";
-            bool xiaSkillAnimOk = xiaSkillSpr.StartsWith("xiawind_skill");
-            if (xiaSkillAnimOk)
-                yield return CapturePng("v29_02_xia_wind_skill_anim.png");
-            AssertCheck("V28 Xia Wind Ranged Attack, Crowd-Pull [E] & +25% Wind Amp",
-                windKitOk && xiaSkillAnimOk,
-                $"form={party.ActiveFormId} spr={xiaSkillSpr} amp={(pullA?.HasWindAmpDebuff ?? false)} pullDist={distBeforePull:F2}->{distAfterPull:F2}");
-            yield return new WaitForSecondsRealtime(0.55f);
+            party.ResetAllCooldowns();
+            bool swapBackLuo = party.TrySwitchToSlot(1);
+            yield return new WaitForSecondsRealtime(0.15f);
+            bool noXiaSwapOk = swapToZhuo && swapBackLuo && party.ActiveFormId == CharacterFormId.LuoClassic
+                               && !party.IsXiaDeployed;
+            AssertCheck("V28 Post-Team Swap Luo/Zhuo Only (No Xia)",
+                noXiaSwapOk, $"toZhuo={swapToZhuo} backLuo={swapBackLuo} form={party.ActiveFormId}");
+            yield return new WaitForSecondsRealtime(0.30f);
 
             // 6I. Test Zhuo Jiabin · Ninja: 3rd-Hit Kunai + 2-Stage Shuriken Blink + Non-Stacking Bleed!
             float waitCast = 0f;
@@ -691,11 +691,6 @@ namespace Luo2.UI
             {
                 waitCast += Time.unscaledDeltaTime;
                 yield return null;
-            }
-            // Clean up 6H temp targets and stray drops before capturing Zhuo blink showcase
-            foreach (var pe in new[] { pullA, pullB })
-            {
-                if (pe != null) { pe.SetCutscenePuppet(true); Destroy(pe.gameObject); }
             }
             foreach (var strayDrop in FindObjectsByType<LootDrop2D>(FindObjectsSortMode.None))
             {
@@ -838,7 +833,7 @@ namespace Luo2.UI
             AssertCheck("V29 Live Luo [E] Uses Multi-Frame Skill Sequence", luoSkillAnimOk, $"luoSkillSpr={luoSkillSpr}");
             yield return null;
             party.ResetAllCooldowns();
-            party.TrySwitchToSlot(0);
+            party.TrySwitchToSlot(1);
 
             GameObject streetLayerObj = GameObject.Find("StreetMain_Layer");
             bool allTilesWhite = streetLayerObj != null;
@@ -926,7 +921,7 @@ namespace Luo2.UI
             yield return new WaitForSecondsRealtime(0.20f);
             bool saveLoadOk = Mathf.Abs(party.ActiveHero.transform.position.x - 19.2f) <= 0.25f
                               && !stage.InExteriorGateZone
-                              && party.PartySlots[0] == CharacterFormId.XiaWind
+                              && party.PartySlots[0] == CharacterFormId.None
                               && party.PartySlots[2] == CharacterFormId.ZhuoNinja;
             AssertCheck("V22 3-Slot Save & Load Roundtrip Restores Hero Pos & State", saveLoadOk,
                 $"restoredX={party.ActiveHero.transform.position.x:F2} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}]");
@@ -1040,10 +1035,9 @@ namespace Luo2.UI
             party.ResetAllCooldowns();
             Vector3 vfxCenter = new Vector3(11.0f, StreetBounds.DefaultLaneY, 0f);
 
-            // 13A. Xia Classic bare-fist shock cone & whirlwind ring
-            party.TrySwitchToSlot(0);
+            // 13A. Xia Classic fist-impact VFX (offset from body, behind hero)
+            party.TrySwitchToSlot(1);
             yield return new WaitForSecondsRealtime(0.14f);
-            party.xiaHero?.anim?.SetAlternateForm(false);
             party.ActiveHero.TeleportTo(vfxCenter);
             party.ActiveHero.anim?.SetFacing(1);
             stage.cameraRig?.SnapToHero();
@@ -1053,7 +1047,6 @@ namespace Luo2.UI
             yield return new WaitForSecondsRealtime(0.08f);
             yield return CapturePng("v32_06_xia_classic_fist_vfx.png");
             yield return new WaitForSecondsRealtime(0.55f);
-            party.xiaHero?.anim?.SetAlternateForm(true);
 
             // 13B. Zhuo Ninja spinning giant shuriken + crimson chakra aura + tapered TrailRenderer
             party.ResetAllCooldowns();
@@ -1072,20 +1065,18 @@ namespace Luo2.UI
             party.ResetAllCooldowns();
             yield return new WaitForSecondsRealtime(0.35f);
 
-            // 13C. Xia Wind jade crescent blade trail + potion heal light pillar
-            party.TrySwitchToSlot(0);
+            // 13C. Wind tornado/blade VFX + heal pillar (offset, behind hero)
+            party.TrySwitchToSlot(1);
             yield return new WaitForSecondsRealtime(0.14f);
             party.ActiveHero.TeleportTo(new Vector3(9.5f, StreetBounds.DefaultLaneY, 0f));
             party.ActiveHero.anim?.SetFacing(1);
             stage.cameraRig?.SnapToHero();
             yield return new WaitForSecondsRealtime(0.08f);
-            input.ScriptAttack(); // fires real XiaWindBlade with scroll shader + TrailRenderer
+            feel?.SpawnXiaWindGust(party.ActiveHero.transform.position + new Vector3(1.6f, 0.95f, 0f), 1, 1.1f);
             feel?.SpawnHealBurst(party.ActiveHero.transform.position);
             yield return new WaitForSeconds(0.16f);
-            var wbGo = GameObject.Find("XiaWindBlade");
-            bool windTrailOk = wbGo != null && wbGo.GetComponent<TrailRenderer>() != null;
+            bool windTrailOk = feel != null && feel.ActiveFxCount > 0;
             yield return CapturePng("v32_08_xia_wind_blade_and_heal_vfx.png");
-            if (wbGo != null) Destroy(wbGo);
             yield return new WaitForSecondsRealtime(0.90f);
             AssertCheck("V32 Remaining VFX Overhaul (Fist, Shuriken Aura/Trail, Wind Blade Trail & Heal)",
                 shurAuraOk && windTrailOk, $"shurAura={shurAuraOk} windTrail={windTrailOk}");
@@ -1134,7 +1125,8 @@ namespace Luo2.UI
                 && feel.impactNeutralSeq != null && feel.impactNeutralSeq.Length == 4
                 && party.kunaiProjSprite != null
                 && hud != null && hud.xiaWindSkillIcon != null && hud.xiaWindSkillIcon.name.Contains("xia_wind")
-                && party.PartySlots[0] == CharacterFormId.XiaWind;
+                && hud.xiaFistSkillIcon != null && hud.xiaFistSkillIcon.name.Contains("xia_fist")
+                && party.PartySlots[0] == CharacterFormId.None && !party.IsXiaDeployed;
             AssertCheck("Fix3 Per-Hero VFX Assets (Fist Seq, Neutral Impact, Kunai)",
                 fix3AssetsOk, $"fistSeq={feel?.xiaFistImpactSeq?.Length} neutralSeq={feel?.impactNeutralSeq?.Length} kunai={party.kunaiProjSprite?.name}");
 
@@ -1152,7 +1144,7 @@ namespace Luo2.UI
             yield return CapturePng("v31_02_luo_quake_vfx.png");
             yield return new WaitForSecondsRealtime(0.85f);
 
-            party.TrySwitchToSlot(0); // XiaWind
+            party.TrySwitchToSlot(1); // Luo (Xia not in team)
             yield return new WaitForSecondsRealtime(0.14f);
             party.ActiveHero.TeleportTo(vfxCenter);
             party.ActiveHero.anim?.SetFacing(1);

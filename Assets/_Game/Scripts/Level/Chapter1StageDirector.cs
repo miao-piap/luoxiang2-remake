@@ -318,7 +318,7 @@ namespace Luo2.Gameplay
                 luoHp = party != null ? party.LuoHp : 220f,
                 xiaHp = party != null ? party.XiaHp : 180f,
                 zhuoHp = party != null ? party.ZhuoHp : 190f,
-                partySlot0 = party != null ? (int)party.PartySlots[0] : (int)CharacterFormId.XiaWind,
+                partySlot0 = party != null ? (int)party.PartySlots[0] : (int)CharacterFormId.XiaClassic,
                 partySlot1 = party != null ? (int)party.PartySlots[1] : (int)CharacterFormId.LuoClassic,
                 partySlot2 = party != null ? (int)party.PartySlots[2] : 0,
                 activeSlotIndex = party != null ? party.ActiveSlotIndex : 0,
