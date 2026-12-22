@@ -57,7 +57,6 @@ namespace Luo2.Editor
             Sprite circleSpr = LoadSprite("Assets/_Game/Art/UI/ui_circle.png");
             Sprite ringSpr = LoadSprite("Assets/_Game/Art/UI/ui_ring.png");
             Sprite slashSpr = LoadSprite("Assets/_Game/Art/UI/vfx_slash_arc.png");
-            Sprite mealBoxSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_mealbox.png");
             Sprite nailSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_nail.png");
             Sprite hellfireOrbSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_hellfire_orb.png");
             Sprite bellIntactSpr = LoadSprite("Assets/_Game/Art/Props/icon_bell_intact.png");
@@ -79,18 +78,14 @@ namespace Luo2.Editor
             Sprite impactBurstSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_impact_burst.png");
             Sprite dustRingSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_dust_ring.png");
             Sprite pickupGlintSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_pickup_glint.png");
-            Sprite oilPuddleSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_oil_puddle.png");
             Sprite bossRuneSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_boss_rune_circle.png");
-            Sprite rhythmAuraSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_rhythm_aura.png");
 
             Material additiveVfxMat = CreateOrLoadAdditiveVfxMaterial();
 
-            // 1. Save 4-phase stride Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
-            GameObject dancerPrefab = CreateEnemyPrefab("Enemy_Dancer", EnemyId.Dancer, "Dancer", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
-            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
-            GameObject deliveryPrefab = CreateEnemyPrefab("Enemy_Delivery", EnemyId.Delivery, "Delivery", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
-            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, hellfireOrbSpr, additiveVfxMat);
-            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, shockWaveSpr, mealBoxSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
+            // 1. Save Chapter 1 multi-frame Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
+            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, shockWaveSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
+            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, shockWaveSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, hellfireOrbSpr, additiveVfxMat);
+            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, shockWaveSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
 
             // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
             GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, 13.0f, shadowSpr, anchorJson);
@@ -127,9 +122,7 @@ namespace Luo2.Editor
             feel.slashSpinSprite = slashSpinSpr;
             feel.impactBurstSprite = impactBurstSpr;
             feel.dustRingSprite = dustRingSpr;
-            feel.oilPuddleSprite = oilPuddleSpr;
             feel.bossRuneCircleSprite = bossRuneSpr;
-            feel.rhythmAuraSprite = rhythmAuraSpr;
             feel.luoSkillQuakeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_skill_quake.png");
             feel.xiaWindVortexSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_wind_vortex.png");
 
@@ -225,7 +218,7 @@ namespace Luo2.Editor
             stage.fullStageMinX = StreetBounds.EntranceMinX;
             stage.fullStageMaxX = StreetBounds.WorldLength;
             stage.streetFloorY = StreetBounds.DefaultLaneY;
-            stage.enemyPrefabs = new[] { dancerPrefab, guardPrefab, deliveryPrefab, wuShuruiPrefab, grandpaPrefab };
+            stage.enemyPrefabs = new[] { guardPrefab, wuShuruiPrefab, grandpaPrefab };
             stage.weaponPickups = new WeaponPickup2D[0];
             stage.checkpoints = new[] { bellCp1, bellCp2 };
             stage.breakables = crates;
@@ -779,7 +772,7 @@ namespace Luo2.Editor
         }
 
         private static GameObject CreateEnemyPrefab(string prefabName, EnemyId id, string folder,
-            Sprite shadowSpr, Sprite circleSpr, Sprite ringSpr, Sprite mealBoxSpr, Sprite nailSpr,
+            Sprite shadowSpr, Sprite circleSpr, Sprite ringSpr, Sprite nailSpr,
             Sprite bellIntactSpr, Sprite bellShatterSpr, Sprite parryGlintSpr, Sprite hellfireOrbSpr, Material additiveVfxMat)
         {
             var root = new GameObject(prefabName);
@@ -836,20 +829,10 @@ namespace Luo2.Editor
             anim.shadowTransform = shadowGo.transform;
             switch (id)
             {
-                case EnemyId.Dancer:
-                    anim.strideBobHeight = 0.065f;
-                    anim.runForwardLeanDeg = 2.5f;
-                    anim.strideRateMultiplier = 1.35f;
-                    break;
                 case EnemyId.Guard:
                     anim.strideBobHeight = 0.03f;
                     anim.runForwardLeanDeg = 2.0f;
                     anim.strideRateMultiplier = 1.20f;
-                    break;
-                case EnemyId.Delivery:
-                    anim.strideBobHeight = 0.05f;
-                    anim.runForwardLeanDeg = 6.5f;
-                    anim.strideRateMultiplier = 1.35f;
                     break;
                 case EnemyId.WuShuruiTieflingBoss:
                     anim.strideBobHeight = 0.035f;
@@ -864,7 +847,6 @@ namespace Luo2.Editor
             actor.anim = anim;
             actor.circleSprite = circleSpr;
             actor.ringSprite = ringSpr;
-            actor.mealBoxSprite = mealBoxSpr;
             actor.nailStuckSprite = nailSpr;
             actor.bellIntactSprite = bellIntactSpr;
             actor.bellShatterSprite = bellShatterSpr;

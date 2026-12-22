@@ -40,9 +40,7 @@ namespace Luo2.Gameplay
         public Sprite slashSpinSprite;
         public Sprite impactBurstSprite;
         public Sprite dustRingSprite;
-        public Sprite oilPuddleSprite;
         public Sprite bossRuneCircleSprite;
-        public Sprite rhythmAuraSprite;
         public Sprite luoSkillQuakeSprite;
         public Sprite xiaWindVortexSprite;
 

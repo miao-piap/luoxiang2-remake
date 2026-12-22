@@ -5,9 +5,7 @@ namespace Luo2.Gameplay
 {
     public enum GroundZoneKind
     {
-        ChiliOilPuddle = 0,     // Dropped by Delivery meal boxes -> slows hero & gentle burn ticks!
-        BossHellfireCircle = 1, // Wu Shurui P2 delayed floor rune -> step off lane before eruption!
-        RhythmAuraPulse = 2     // Square-Dance Auntie decorative expanding buff wave!
+        BossHellfireCircle = 0 // Wu Shurui P2 delayed floor rune -> step off lane before eruption!
     }
 
     /// <summary>
@@ -39,8 +37,8 @@ namespace Luo2.Gameplay
             sr.sortingOrder = SortingOrder.GroundDecals + 2;
             if (mat != null) sr.sharedMaterial = mat;
 
-            float sx = kind == GroundZoneKind.ChiliOilPuddle ? radiusX * 0.90f : radiusX * 0.42f;
-            float sy = kind == GroundZoneKind.ChiliOilPuddle ? radiusY * 1.45f : radiusY * 0.85f;
+            float sx = radiusX * 0.42f;
+            float sy = radiusY * 0.85f;
             go.transform.localScale = new Vector3(sx, sy, 1f);
 
             var hz = go.AddComponent<StreetGroundHazard2D>();
@@ -60,47 +58,6 @@ namespace Luo2.Gameplay
             _elapsed += dt;
             var party = HeroPartyDirector.Instance;
             var hero = party != null ? party.ActiveHero : null;
-
-            if (kind == GroundZoneKind.RhythmAuraPulse)
-            {
-                float t = Mathf.Clamp01(_elapsed / Mathf.Max(0.1f, duration));
-                transform.localScale = _baseScale * Mathf.Lerp(0.35f, 1.85f, t);
-                if (sr != null)
-                {
-                    Color c = sr.color;
-                    c.a = (1f - t) * 0.85f;
-                    sr.color = c;
-                }
-                if (_elapsed >= duration) Destroy(gameObject);
-                return;
-            }
-
-            if (kind == GroundZoneKind.ChiliOilPuddle)
-            {
-                if (hero != null && hero.IsGrounded)
-                {
-                    float dx = Mathf.Abs(hero.transform.position.x - transform.position.x);
-                    float dy = Mathf.Abs(hero.transform.position.y - transform.position.y);
-                    if (dx <= radiusX && dy <= radiusY)
-                    {
-                        hero.ApplySlow(0.35f);
-                        _tickTimer -= dt;
-                        if (_tickTimer <= 0f)
-                        {
-                            _tickTimer = 0.85f;
-                            party.ApplyHeroDamage(damage, hero.Facing * -1, unblockable: false);
-                        }
-                    }
-                }
-                if (sr != null && _elapsed > duration - 0.8f)
-                {
-                    Color c = sr.color;
-                    c.a = Mathf.Clamp01((duration - _elapsed) / 0.8f) * 0.88f;
-                    sr.color = c;
-                }
-                if (_elapsed >= duration) Destroy(gameObject);
-                return;
-            }
 
             if (kind == GroundZoneKind.BossHellfireCircle)
             {

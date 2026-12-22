@@ -11,7 +11,7 @@ namespace Luo2.Gameplay
     /// - Air Juggling, Wall-Bounce, and Bowling-Ball chain collisions (knocked enemies bowl through crowds!).
     /// - Nail-Stack Cross-Weapon Synergy: Nails embed into the enemy; hitting a nailed enemy with heavy melee
     ///   or swap strike triggers an explosive NAIL DETONATION that shatters poise & splashes neighbors!
-    /// - Patrol Captain Mini-Boss Phase 2 fury + Bronze Bell Shatter & Awakened Citizen flee animation!
+    /// - Wu Shurui Mini-Boss Phase 2 fury + Awakened Citizen flee animation!
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public sealed class EnemyActor2D : MonoBehaviour
@@ -20,7 +20,6 @@ namespace Luo2.Gameplay
 
         public EnemyId enemyId;
         public CharacterAnimator2D anim;
-        public Sprite mealBoxSprite;
         public Sprite ringSprite;
         public Sprite circleSprite;
         public Sprite bellIntactSprite;
@@ -524,37 +523,10 @@ namespace Luo2.Gameplay
             }
 
             float dx = hero.transform.position.x - transform.position.x;
-            float dy = (hero.transform.position.y + (enemyId == EnemyId.Dancer ? _laneFlankOffset : 0f)) - transform.position.y;
+            float dy = hero.transform.position.y - transform.position.y;
             float dist = Mathf.Abs(dx);
-            float distY = Mathf.Abs(hero.transform.position.y - transform.position.y);
+            float distY = Mathf.Abs(dy);
             int dirToHero = dx >= 0f ? 1 : -1;
-
-            // Dancer Rhythm Rally Dance: visually pulses purple wave & grants nearby allies +35% speed/attack haste!
-            if (enemyId == EnemyId.Dancer && _auraBuffTimer <= 0f && dist < 10f)
-            {
-                _auraBuffTimer = 5.5f;
-                if (GameFeelDirector.Instance != null && GameFeelDirector.Instance.rhythmAuraSprite != null)
-                {
-                    StreetGroundHazard2D.Spawn(
-                        GroundZoneKind.RhythmAuraPulse,
-                        transform.position,
-                        GameFeelDirector.Instance.rhythmAuraSprite,
-                        duration: 0.72f,
-                        radiusX: 4.5f,
-                        radiusY: 1.8f,
-                        damage: 0f,
-                        color: new Color(0.88f, 0.45f, 1f, 0.90f),
-                        mat: GameFeelDirector.Instance.additiveVfxMaterial);
-                }
-                foreach (var ally in ActiveEnemies)
-                {
-                    if (ally != null && !ally.IsDead && Vector2.Distance(ally.transform.position, transform.position) < 5.5f)
-                    {
-                        ally._hasteBuffTimer = 4.0f;
-                        ally._attackCooldown = Mathf.Min(ally._attackCooldown, 0.35f);
-                    }
-                }
-            }
 
             // Wu Shurui Boss Phase 2: cast 2 delayed Hellfire Rune Circles directly under hero's XY lane!
             if (IsMiniBoss && _bossEnraged && _bossRuneTimer <= 0f && GameFeelDirector.Instance != null && GameFeelDirector.Instance.bossRuneCircleSprite != null)
@@ -596,14 +568,10 @@ namespace Luo2.Gameplay
             if (dist > _spec.PreferredRange + 0.25f && dist < 16f)
                 vx = dirToHero * _spec.MoveSpeed * speedMul;
             else if (_spec.ThrowsProjectiles && dist < 3.6f)
-                vx = -dirToHero * (_spec.MoveSpeed * 0.85f); // Delivery actively kites away!
+                vx = -dirToHero * (_spec.MoveSpeed * 0.85f);
 
             if (Mathf.Abs(dy) > 0.16f && dist < 14f)
                 vy = Mathf.Sign(dy) * _spec.MoveSpeed * 0.62f * speedMul;
-
-            // Keep Delivery slightly strafing vertically so shots sweep lanes!
-            if (enemyId == EnemyId.Delivery && dist >= 3.6f && dist <= 6.2f)
-                vy = Mathf.Sin(Time.time * 1.9f + _laneFlankOffset * 8f) * 1.65f;
 
             _rb.linearVelocity = new Vector2(vx, vy);
 
@@ -684,12 +652,6 @@ namespace Luo2.Gameplay
                 ActiveTelegraph = TelegraphType.RedUnblockable;
                 _windupRemaining = CombatTuning.RedWindup;
                 _pendingAttackIdx = 0; // Shield bash frames = atk1_0..1!
-            }
-            else if (enemyId == EnemyId.Delivery && distToHero > 2.8f)
-            {
-                ActiveTelegraph = TelegraphType.GoldParry;
-                _windupRemaining = CombatTuning.YellowWindup;
-                _pendingAttackIdx = 0;
             }
             else
             {
@@ -832,32 +794,7 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            // Express Rider lobbed meal box -> lands at target XY lane & leaves 4s Chili Oil Puddle!
-            if (enemyId == EnemyId.Delivery && Vector2.Distance(hero.transform.position, transform.position) > 2.4f && mealBoxSprite != null)
-            {
-                var boxGo = new GameObject("MealBoxProjectile");
-                boxGo.transform.position = transform.position + new Vector3(dir * 0.55f, 1.15f, 0f);
-                boxGo.transform.localScale = Vector3.one * 0.85f;
-                var sr = boxGo.AddComponent<SpriteRenderer>();
-                sr.sprite = mealBoxSprite;
-                sr.sortingOrder = SortingOrder.Projectiles;
-                var proj = boxGo.AddComponent<EnemyProjectile2D>();
-                proj.damage = _spec.Damage;
-                proj.isArcLob = true;
-                proj.spawnOilOnLand = true;
-                proj.laneY = hero.transform.position.y;
-                proj.altitude = 1.15f;
-                proj.gravity = 12.5f;
-                float dx = hero.transform.position.x - transform.position.x;
-                proj.velocity = new Vector2(Mathf.Clamp(dx * 1.35f, -7.8f, 7.8f), 4.6f);
-                AudioDirector.Instance?.Play(SfxId.SwingLight);
-                return;
-            }
-
-            // Dancer forward Fan-Gust Dash knockback
-            if (enemyId == EnemyId.Dancer)
-                _knockVelX = dir * 9.0f;
-            else if (firedType == TelegraphType.RedUnblockable || IsMiniBoss)
+            if (firedType == TelegraphType.RedUnblockable || IsMiniBoss)
                 _knockVelX = dir * (IsMiniBoss ? 8.8f : 7.2f);
 
             Color arcCol = firedType == TelegraphType.RedUnblockable
@@ -1295,7 +1232,7 @@ namespace Luo2.Gameplay
             _fleeDir = hitDir >= 0 ? 1 : -1;
             _fleeTimer = IsMiniBoss ? 1.1f : 0.75f;
             if (IsMiniBoss)
-                anim?.PlayHurtPose(1.2f); // Captain drops to his knees holding his head as his trance shatters!
+                anim?.PlayHurtPose(1.2f); // Mini-boss reels back in shock as his trance shatters!
         }
     }
 

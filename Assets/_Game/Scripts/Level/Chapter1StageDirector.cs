@@ -64,7 +64,7 @@ namespace Luo2.Gameplay
         public float fullStageMaxX = StreetBounds.WorldLength;
         public float streetFloorY = StreetBounds.DefaultLaneY;
 
-        public GameObject[] enemyPrefabs; // 0 Dancer, 1 Guard, 2 Delivery, 3 WuShuruiTieflingBoss, 4 GuardGrandpa
+        public GameObject[] enemyPrefabs; // 0 Guard, 1 WuShuruiTieflingBoss, 2 GuardGrandpa
         public WaveZoneSpec[] waveZones;
         public EnemySpawnPoint[] spawnTable;
         public bool allowAutoBossSpawn = false;

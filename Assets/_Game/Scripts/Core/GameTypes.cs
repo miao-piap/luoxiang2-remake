@@ -68,11 +68,9 @@ namespace Luo2.Core
 
     public enum EnemyId
     {
-        Dancer = 0,
-        Guard = 1,
-        Delivery = 2,
-        WuShuruiTieflingBoss = 3,
-        GuardGrandpa = 4
+        Guard = 0,
+        WuShuruiTieflingBoss = 1,
+        GuardGrandpa = 2
     }
 
     public enum PoseState

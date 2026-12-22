@@ -4,7 +4,7 @@ using Luo2.Core;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// Thrown enemy projectile (e.g. Express Rider's thermal meal box).
+    /// Thrown enemy projectile (e.g. Wu Shurui's hellfire orb or arc-lobbed projectile).
     /// </summary>
     public sealed class EnemyProjectile2D : MonoBehaviour
     {
@@ -14,7 +14,6 @@ namespace Luo2.Gameplay
         public float floorY = -3.2f;
         public float laneY = -3.25f;
         public float altitude = 1.15f;
-        public bool spawnOilOnLand;
         public bool isArcLob;
 
         private float _life = 4.0f;
@@ -57,18 +56,6 @@ namespace Luo2.Gameplay
 
                 if (altitude <= 0f)
                 {
-                    if (spawnOilOnLand && GameFeelDirector.Instance != null && GameFeelDirector.Instance.oilPuddleSprite != null)
-                    {
-                        StreetGroundHazard2D.Spawn(
-                            GroundZoneKind.ChiliOilPuddle,
-                            new Vector3(x, laneY, 0f),
-                            GameFeelDirector.Instance.oilPuddleSprite,
-                            duration: 4.0f,
-                            radiusX: 1.05f,
-                            radiusY: 0.48f,
-                            damage: 4f,
-                            color: new Color(1f, 1f, 1f, 0.92f));
-                    }
                     GameFeelDirector.Instance?.EmitDustPuff(new Vector3(x, laneY, 0f), 4, new Color(0.95f, 0.56f, 0.28f, 0.7f));
                     Destroy(gameObject);
                     return;

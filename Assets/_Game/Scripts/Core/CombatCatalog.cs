@@ -256,19 +256,6 @@ namespace Luo2.Core
         private static readonly Dictionary<EnemyId, EnemySpec> Enemies =
             new Dictionary<EnemyId, EnemySpec>
         {
-            [EnemyId.Dancer] = new EnemySpec
-            {
-                Id = EnemyId.Dancer,
-                NameEn = "Square-Dance Auntie",
-                NameZh = "广场舞阿姨",
-                MaxHp = 120f,
-                MaxPoise = 65f,
-                MoveSpeed = 2.90f,
-                AttackRange = 1.65f,
-                PreferredRange = 1.45f,
-                Damage = 18f,
-                PrimaryTelegraph = TelegraphType.GoldParry
-            },
             [EnemyId.Guard] = new EnemySpec
             {
                 Id = EnemyId.Guard,
@@ -282,20 +269,6 @@ namespace Luo2.Core
                 Damage = 24f,
                 PrimaryTelegraph = TelegraphType.GoldParry,
                 HasFrontShield = true
-            },
-            [EnemyId.Delivery] = new EnemySpec
-            {
-                Id = EnemyId.Delivery,
-                NameEn = "Express Rider",
-                NameZh = "狂飙外卖员",
-                MaxHp = 135f,
-                MaxPoise = 60f,
-                MoveSpeed = 3.30f,
-                AttackRange = 5.4f,
-                PreferredRange = 4.1f,
-                Damage = 20f,
-                PrimaryTelegraph = TelegraphType.RedUnblockable,
-                ThrowsProjectiles = true
             },
             [EnemyId.WuShuruiTieflingBoss] = new EnemySpec
             {
