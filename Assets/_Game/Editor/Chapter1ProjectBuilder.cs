@@ -351,6 +351,8 @@ namespace Luo2.Editor
 
         private static void BuildWindowsInternal(string relExePath, BuildOptions opts, string[] extraDefines = null)
         {
+            ConfigurePlayerSettings();
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relExePath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
 
@@ -407,7 +409,8 @@ namespace Luo2.Editor
                 PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
             }
             PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Android, new[] { icon });
-            Debug.Log("[Chapter1ProjectBuilder] Android app icon set to pangmao.");
+            PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Standalone, new[] { icon });
+            Debug.Log("[Chapter1ProjectBuilder] Android/Standalone app icon set to pangmao.");
         }
 
         private static void ImportAllArtSprites()
