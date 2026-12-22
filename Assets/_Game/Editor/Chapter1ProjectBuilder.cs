@@ -59,8 +59,6 @@ namespace Luo2.Editor
             Sprite slashSpr = LoadSprite("Assets/_Game/Art/UI/vfx_slash_arc.png");
             Sprite nailSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_nail.png");
             Sprite hellfireOrbSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_hellfire_orb.png");
-            Sprite bellIntactSpr = LoadSprite("Assets/_Game/Art/Props/icon_bell_intact.png");
-            Sprite bellShatterSpr = LoadSprite("Assets/_Game/Art/Props/vfx_bell_shatter.png");
             Sprite parryGlintSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_parry_star.png");
             Sprite softGlowSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_soft_glow.png");
             Sprite sparkStreakSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_spark_streak.png");
@@ -83,9 +81,9 @@ namespace Luo2.Editor
             Material additiveVfxMat = CreateOrLoadAdditiveVfxMaterial();
 
             // 1. Save Chapter 1 multi-frame Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
-            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, shockWaveSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
-            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, shockWaveSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, hellfireOrbSpr, additiveVfxMat);
-            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, shockWaveSpr, nailSpr, bellIntactSpr, bellShatterSpr, parryGlintSpr, null, additiveVfxMat);
+            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, null, additiveVfxMat);
+            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, hellfireOrbSpr, additiveVfxMat);
+            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, null, additiveVfxMat);
 
             // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
             GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, 13.0f, shadowSpr, anchorJson);
@@ -196,13 +194,7 @@ namespace Luo2.Editor
             HegangVillageGate2D entranceGate = CreateCompoundGate("HegangVillageGate", retractSpr, barrierArmSpr, barrierBoxSpr, softGlowSpr, additiveVfxMat,
                 new Vector3(-2.55f, -2.72f, 0f), interactablesRoot);
 
-            // V15 Clean Street: ALL shared weapon pickups REMOVED per client spec!
-            var bellSpr = LoadSprite("Assets/_Game/Art/Props/prop_bell_shrine.png");
-            var bellCp1 = CreateCheckpointShrine("BellShrine_Checkpoint1", 1, bellSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(68.0f, -3.18f, 0f), interactablesRoot);
-            var bellCp2 = CreateCheckpointShrine("BellShrine_Checkpoint2", 2, bellSpr, softGlowSpr, additiveVfxMat,
-                new Vector3(142.0f, -3.18f, 0f), interactablesRoot);
-
+            // V15 Clean Street: ALL shared weapon pickups REMOVED; V30: Bell Shrines REMOVED per client spec!
             var crateSpr = LoadSprite("Assets/_Game/Art/Props/prop_crate.png");
             var crates = new[]
             {
@@ -220,7 +212,6 @@ namespace Luo2.Editor
             stage.streetFloorY = StreetBounds.DefaultLaneY;
             stage.enemyPrefabs = new[] { guardPrefab, wuShuruiPrefab, grandpaPrefab };
             stage.weaponPickups = new WeaponPickup2D[0];
-            stage.checkpoints = new[] { bellCp1, bellCp2 };
             stage.breakables = crates;
             stage.streetHazards = new StreetHazard2D[0];
             stage.entranceGate = entranceGate;
@@ -243,6 +234,8 @@ namespace Luo2.Editor
             Font displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/HoyoDisplayFont.ttf");
             if (displayFont == null)
                 displayFont = uiFont;
+
+            systemsGo.AddComponent<HotUpdateService>();
 
             HoyoUiBuilder.BuildAdaptiveCanvasUi(systemsGo, uiFont, displayFont, circleSpr, ringSpr, softGlowSpr, additiveVfxMat, party);
 
@@ -285,6 +278,7 @@ namespace Luo2.Editor
             BuildSceneAndPrefabs();
             ConfigurePlayerSettings();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.luoxiang.hegang2");
+            PlayerSettings.Android.bundleVersionCode = 1;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -329,7 +323,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "29.0.0";
+            PlayerSettings.bundleVersion = "0.01";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -353,7 +347,7 @@ namespace Luo2.Editor
                 bool isChar = path.Contains("/Characters/");
                 bool isCutscene = path.Contains("/Cutscenes/");
                 bool isTachie = path.Contains("/Tachie/");
-                bool isBottomProp = path.Contains("prop_bell_shrine") || path.Contains("prop_crate")
+                bool isBottomProp = path.Contains("prop_crate")
                                     || path.Contains("prop_hegang_gate")
                                     || path.Contains("hazard_hydrant") || path.Contains("vfx_water_geyser")
                                     || path.Contains("hazard_powerbox") || path.Contains("hazard_scooter");
@@ -773,7 +767,7 @@ namespace Luo2.Editor
 
         private static GameObject CreateEnemyPrefab(string prefabName, EnemyId id, string folder,
             Sprite shadowSpr, Sprite circleSpr, Sprite ringSpr, Sprite nailSpr,
-            Sprite bellIntactSpr, Sprite bellShatterSpr, Sprite parryGlintSpr, Sprite hellfireOrbSpr, Material additiveVfxMat)
+            Sprite parryGlintSpr, Sprite hellfireOrbSpr, Material additiveVfxMat)
         {
             var root = new GameObject(prefabName);
             var rb = root.AddComponent<Rigidbody2D>();
@@ -848,8 +842,6 @@ namespace Luo2.Editor
             actor.circleSprite = circleSpr;
             actor.ringSprite = ringSpr;
             actor.nailStuckSprite = nailSpr;
-            actor.bellIntactSprite = bellIntactSpr;
-            actor.bellShatterSprite = bellShatterSpr;
             actor.parryGlintSprite = parryGlintSpr;
             actor.attackAlertSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_attack_alert.png");
             actor.stunStarsSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_stun_stars.png");
@@ -945,34 +937,6 @@ namespace Luo2.Editor
             pickup.iconTransform = iconGo.transform;
             pickup.glowRenderer = glowSr;
             return pickup;
-        }
-
-        private static CheckpointBell2D CreateCheckpointShrine(string name, int index, Sprite shrineSpr, Sprite glowSpr, Material additiveMat,
-            Vector3 pos, Transform parent)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-            go.transform.localScale = Vector3.one * 0.72f;
-
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = shrineSpr;
-            sr.sortingOrder = SortingOrder.StageProps;
-
-            var haloGo = new GameObject("BellHalo");
-            haloGo.transform.SetParent(go.transform, false);
-            haloGo.transform.localPosition = new Vector3(0f, 1.55f, 0f);
-            haloGo.transform.localScale = Vector3.one * 0.68f;
-            var haloSr = haloGo.AddComponent<SpriteRenderer>();
-            haloSr.sprite = glowSpr;
-            if (additiveMat != null) haloSr.sharedMaterial = additiveMat;
-            haloSr.color = new Color(1f, 0.86f, 0.34f, 0f);
-            haloSr.sortingOrder = SortingOrder.StageProps - 1;
-
-            var cp = go.AddComponent<CheckpointBell2D>();
-            cp.checkpointIndex = index;
-            cp.haloRenderer = haloSr;
-            return cp;
         }
 
         private static HegangVillageGate2D CreateCompoundGate(string name, Sprite retractSpr, Sprite barrierArmSpr, Sprite barrierBoxSpr,

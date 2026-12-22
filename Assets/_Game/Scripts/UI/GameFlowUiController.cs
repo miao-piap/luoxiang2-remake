@@ -28,6 +28,10 @@ namespace Luo2.UI
         public Text continueBtnText;
         public Button titleSettingsButton;
         public Text titleSettingsBtnText;
+        public Button titleNoticeButton;
+        public Text titleNoticeBtnText;
+        public Image titleNoticeUnreadDot;
+        public Text titleVersionText;
         public Button titleSaveButton;
         public Text titleSaveBtnText;
         public Button titleQuitButton;
@@ -51,6 +55,8 @@ namespace Luo2.UI
         public Text resumeBtnText;
         public Button pauseRestartButton;
         public Text pauseRestartBtnText;
+        public Button pauseNoticeButton;
+        public Text pauseNoticeBtnText;
         public Button pauseSettingsButton;
         public Text pauseSettingsBtnText;
         public Button pauseSaveButton;
@@ -138,6 +144,23 @@ namespace Luo2.UI
             CharacterFormId.ZhuoNinja
         };
 
+        [Header("Update Notice & Hot-Update Panel (V30)")]
+        public GameObject updateNoticePanel;
+        public Text noticeModalTitleText;
+        public Text noticeVersionPillText;
+        public Text noticeDateText;
+        public Text noticeHeadingText;
+        public Text noticeBodyText;
+        public Text noticeStatusText;
+        public Image noticeProgressFillImg;
+        public Button noticeCheckButton;
+        public Text noticeCheckBtnText;
+        public Button noticePrimaryActionButton;
+        public Text noticePrimaryActionBtnText;
+        public Button noticeBackButton;
+        public Text noticeBackBtnText;
+        public Button noticeCloseButton;
+
         [Header("Defeat Panel")]
         public GameObject defeatPanel;
         public Text defeatTitleText;
@@ -165,6 +188,8 @@ namespace Luo2.UI
             ApplyDisplayMode(SaveService.Data.fullscreen);
             WireEvents();
             Loc.OnLanguageChanged += RefreshAllLabels;
+            if (HotUpdateService.Instance != null)
+                HotUpdateService.Instance.OnStateChanged += RefreshUpdateNoticeUi;
             RefreshAllLabels();
             ShowTitleScreen();
         }
@@ -186,6 +211,8 @@ namespace Luo2.UI
         private void OnDestroy()
         {
             Loc.OnLanguageChanged -= RefreshAllLabels;
+            if (HotUpdateService.Instance != null)
+                HotUpdateService.Instance.OnStateChanged -= RefreshUpdateNoticeUi;
         }
 
         private void WireEvents()
@@ -193,11 +220,13 @@ namespace Luo2.UI
             startNewButton?.onClick.AddListener(OnClickNewGame);
             continueButton?.onClick.AddListener(OnClickContinue);
             titleSettingsButton?.onClick.AddListener(() => OpenSettings(fromPause: false));
+            titleNoticeButton?.onClick.AddListener(() => OpenNotice(fromPause: false));
             titleSaveButton?.onClick.AddListener(() => OpenSaveSlots(fromPause: false));
             titleQuitButton?.onClick.AddListener(OnClickQuit);
 
             resumeButton?.onClick.AddListener(OnClickResume);
             pauseRestartButton?.onClick.AddListener(OnClickRestartGameplayDirect);
+            pauseNoticeButton?.onClick.AddListener(() => OpenNotice(fromPause: true));
             pauseSettingsButton?.onClick.AddListener(() => OpenSettings(fromPause: true));
             pauseSaveButton?.onClick.AddListener(() => OpenSaveSlots(fromPause: true));
             pauseQuitButton?.onClick.AddListener(OnClickQuit);
@@ -211,6 +240,10 @@ namespace Luo2.UI
 
             saveSlotsBackButton?.onClick.AddListener(OnClickSubPanelBack);
             saveSlotsCloseButton?.onClick.AddListener(OnClickSubPanelBack);
+            noticeCheckButton?.onClick.AddListener(OnClickCheckUpdate);
+            noticePrimaryActionButton?.onClick.AddListener(OnClickPrimaryUpdateAction);
+            noticeBackButton?.onClick.AddListener(OnClickSubPanelBack);
+            noticeCloseButton?.onClick.AddListener(OnClickSubPanelBack);
             shopBuyButton?.onClick.AddListener(OnClickBuyXiaWind);
             shopCloseButton?.onClick.AddListener(CloseShop);
             shopBackButton?.onClick.AddListener(CloseShop);
@@ -269,7 +302,8 @@ namespace Luo2.UI
                     return;
                 }
                 if ((settingsPanel != null && settingsPanel.activeSelf) ||
-                    (saveSlotsPanel != null && saveSlotsPanel.activeSelf))
+                    (saveSlotsPanel != null && saveSlotsPanel.activeSelf) ||
+                    (updateNoticePanel != null && updateNoticePanel.activeSelf))
                 {
                     OnClickSubPanelBack();
                     return;
@@ -324,6 +358,39 @@ namespace Luo2.UI
             _openedSubPanelFromPause = fromPause;
             SetActivePanel(saveSlotsPanel);
             RefreshAllLabels();
+        }
+
+        public void OpenNotice(bool fromPause)
+        {
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            _openedSubPanelFromPause = fromPause;
+            HotUpdateService.Instance?.MarkAnnouncementSeen();
+            SetActivePanel(updateNoticePanel);
+            RefreshAllLabels();
+        }
+
+        public void CloseNotice()
+        {
+            if (updateNoticePanel != null && updateNoticePanel.activeSelf)
+                OnClickSubPanelBack();
+        }
+
+        public void OnClickCheckUpdate()
+        {
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            HotUpdateService.Instance?.CheckForUpdates(silent: false);
+            RefreshUpdateNoticeUi();
+        }
+
+        public void OnClickPrimaryUpdateAction()
+        {
+            var hu = HotUpdateService.Instance;
+            if (hu == null) return;
+            AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            if (hu.HasClientUpgradeAvailable)
+                hu.OpenClientUpgradeDownload();
+            else if (hu.HasHotPatchAvailable)
+                hu.DownloadAndApplyHotPatch();
         }
 
         public void OpenShop()
@@ -541,6 +608,7 @@ namespace Luo2.UI
                                 || (pausePanel != null && pausePanel.activeSelf)
                                 || (settingsPanel != null && settingsPanel.activeSelf)
                                 || (saveSlotsPanel != null && saveSlotsPanel.activeSelf)
+                                || (updateNoticePanel != null && updateNoticePanel.activeSelf)
                                 || (shopPanel != null && shopPanel.activeSelf)
                                 || (teamPanel != null && teamPanel.activeSelf)
                                 || (testCheatPanel != null && testCheatPanel.IsDrawerOpen)
@@ -746,6 +814,7 @@ namespace Luo2.UI
             if (pausePanel != null) pausePanel.SetActive(target == pausePanel);
             if (settingsPanel != null) settingsPanel.SetActive(target == settingsPanel);
             if (saveSlotsPanel != null) saveSlotsPanel.SetActive(target == saveSlotsPanel);
+            if (updateNoticePanel != null) updateNoticePanel.SetActive(target == updateNoticePanel);
             if (shopPanel != null) shopPanel.SetActive(target == shopPanel);
             if (teamPanel != null) teamPanel.SetActive(target == teamPanel);
             if (defeatPanel != null) defeatPanel.SetActive(target == defeatPanel);
@@ -816,6 +885,7 @@ namespace Luo2.UI
             SetText(startNewBtnText, Loc.Get("btn_start"));
             SetText(continueBtnText, Loc.Get("btn_continue"));
             SetText(titleSettingsBtnText, Loc.Get("btn_settings"));
+            SetText(titleNoticeBtnText, Loc.Get("btn_notice"));
             SetText(titleSaveBtnText, Loc.Get("btn_saves"));
             SetText(titleQuitBtnText, Loc.Get("btn_quit"));
 
@@ -835,6 +905,7 @@ namespace Luo2.UI
                 SetText(pauseLocationText, Loc.Get(stage.InExteriorGateZone ? "loc_gate_out" : "loc_village_in"));
             SetText(resumeBtnText, Loc.Get("btn_resume"));
             SetText(pauseRestartBtnText, Loc.Get("btn_restart"));
+            SetText(pauseNoticeBtnText, Loc.Get("btn_notice"));
             SetText(pauseSettingsBtnText, Loc.Get("btn_settings"));
             SetText(pauseSaveBtnText, Loc.Get("btn_saves"));
             SetText(pauseQuitBtnText, Loc.Get("btn_quit"));
@@ -874,6 +945,53 @@ namespace Luo2.UI
             SetText(victoryTitleText, Loc.Get("victory_title"));
             SetText(victoryDescText, Loc.Get("victory_desc"));
             SetText(victoryReplayBtnText, Loc.Get("btn_restart"));
+
+            RefreshUpdateNoticeUi();
+        }
+
+        private void RefreshUpdateNoticeUi()
+        {
+            var hu = HotUpdateService.Instance;
+            string clientVer = hu != null ? hu.ClientVersion : Application.version;
+            int contentVer = hu != null ? hu.AppliedContentVersion : 1;
+
+            SetText(titleVersionText, $"v{clientVer} · r{contentVer}");
+            if (titleNoticeUnreadDot != null)
+                titleNoticeUnreadDot.gameObject.SetActive(hu != null && (hu.HasUnreadAnnouncement || hu.HasHotPatchAvailable || hu.HasClientUpgradeAvailable));
+
+            SetText(noticeModalTitleText, Loc.Get("notice_title"));
+            SetText(noticeVersionPillText, $"v{clientVer} · r{contentVer}");
+            SetText(noticeHeadingText, hu != null ? hu.CurrentAnnouncementTitle : "v0.01 更新公告");
+            SetText(noticeDateText, hu != null ? hu.CurrentAnnouncementDate : "");
+            SetText(noticeBodyText, hu != null ? hu.CurrentAnnouncementBody : "");
+            if (noticeBodyText != null)
+            {
+                // Avoid Unity legacy UI Text putting a space after "2." at line break by using explicit full-width/no-wrap markers
+                noticeBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                noticeBodyText.verticalOverflow = VerticalWrapMode.Truncate;
+                noticeBodyText.fontSize = 19;
+                noticeBodyText.lineSpacing = 1.28f;
+            }
+            SetText(noticeStatusText, hu != null ? hu.StatusMessage : Loc.Get("notice_repo_unconfigured"));
+            if (noticeProgressFillImg != null)
+                noticeProgressFillImg.fillAmount = hu != null ? Mathf.Clamp01(hu.Progress) : 0f;
+
+            SetText(noticeCheckBtnText, Loc.Get("btn_check_update"));
+            SetText(noticeBackBtnText, Loc.Get("btn_back"));
+            if (noticeCheckButton != null)
+                noticeCheckButton.interactable = hu == null || !hu.IsBusy;
+
+            bool showPrimary = hu != null && (hu.HasClientUpgradeAvailable || hu.HasHotPatchAvailable);
+            if (noticePrimaryActionButton != null)
+            {
+                noticePrimaryActionButton.gameObject.SetActive(showPrimary);
+                noticePrimaryActionButton.interactable = showPrimary && !hu.IsBusy;
+            }
+            if (showPrimary)
+            {
+                SetText(noticePrimaryActionBtnText,
+                    hu.HasClientUpgradeAvailable ? Loc.Get("btn_download_client") : Loc.Get("btn_apply_hotpatch"));
+            }
         }
 
         private static void SetText(Text t, string val)

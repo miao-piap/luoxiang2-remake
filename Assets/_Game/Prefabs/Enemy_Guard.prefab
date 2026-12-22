@@ -419,8 +419,6 @@ MonoBehaviour:
   anim: {fileID: 7448907331644140383}
   ringSprite: {fileID: 21300000, guid: e68405626c8d7684fa417ede227b4735, type: 3}
   circleSprite: {fileID: 21300000, guid: 34357043c4ec340498a43ea7aae766a9, type: 3}
-  bellIntactSprite: {fileID: 21300000, guid: e6978d2fb964d4848b3c3abd0ffda53c, type: 3}
-  bellShatterSprite: {fileID: 21300000, guid: eb10d707fd53a0142bf6c65994631439, type: 3}
   parryGlintSprite: {fileID: 21300000, guid: 0f7c2e6f419b6084aa104136c50f68c0, type: 3}
   attackAlertSprite: {fileID: 21300000, guid: dcbeb18acee15c34fbecbee1a5ba34f7, type: 3}
   stunStarsSprite: {fileID: 21300000, guid: 01dd747622dd7a1479f1cd07c45dcbe4, type: 3}

@@ -22,8 +22,6 @@ namespace Luo2.Gameplay
         public CharacterAnimator2D anim;
         public Sprite ringSprite;
         public Sprite circleSprite;
-        public Sprite bellIntactSprite;
-        public Sprite bellShatterSprite;
         public Sprite parryGlintSprite;
         public Sprite attackAlertSprite;
         public Sprite stunStarsSprite;

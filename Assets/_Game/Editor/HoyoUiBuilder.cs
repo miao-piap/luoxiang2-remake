@@ -732,6 +732,19 @@ namespace Luo2.Editor
             flow.continueButton = CreateSlatePillButton("BtnContinue", titlePnl, btnSlate, displayFont, "继续闯关", 23, IvoryText,
                 new Vector2(0.5f, 0.5f), new Vector2(0f, -124f), new Vector2(348f, 54f), out flow.continueBtnText);
 
+            flow.titleNoticeButton = CreateSlatePillButton("BtnTitleNotice", titlePnl, btnSlate, displayFont, "公告 / 更新", 22, IvoryText,
+                new Vector2(1f, 0f), new Vector2(-136f, 238f), new Vector2(176f, 48f), out flow.titleNoticeBtnText);
+            var noticeDotRt = CreateImageRect("NoticeUnreadDot", flow.titleNoticeButton.transform, circleFill, new Color(0.98f, 0.78f, 0.28f, 1f),
+                new Vector2(1f, 1f), new Vector2(-10f, -8f), new Vector2(12f, 12f), sliced: false);
+            noticeDotRt.pivot = new Vector2(0.5f, 0.5f);
+            flow.titleNoticeUnreadDot = noticeDotRt.GetComponent<Image>();
+            flow.titleNoticeUnreadDot.raycastTarget = false;
+
+            flow.titleVersionText = CreatePlainText("TitleVersionText", titlePnl, uiFont, 18, TextAnchor.LowerLeft, MutedLightText,
+                new Vector2(0f, 0f), new Vector2(28f, 22f), new Vector2(360f, 30f));
+            flow.titleVersionText.rectTransform.pivot = new Vector2(0f, 0f);
+            flow.titleVersionText.text = "v0.01 · r1";
+
             flow.titleSettingsButton = CreateSlatePillButton("BtnTitleSettings", titlePnl, btnSlate, displayFont, "设置", 22, IvoryText,
                 new Vector2(1f, 0f), new Vector2(-136f, 178f), new Vector2(176f, 48f), out flow.titleSettingsBtnText);
             flow.titleSaveButton = CreateSlatePillButton("BtnTitleSaves", titlePnl, btnSlate, displayFont, "存档", 22, IvoryText,
@@ -780,6 +793,8 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 1f), new Vector2(0f, -412f), new Vector2(356f, 54f), out flow.pauseSettingsBtnText);
             flow.pauseRestartButton = CreateSlatePillButton("BtnPauseRestart", drawer, btnSlate, displayFont, "重玩第一章", 23, IvoryText,
                 new Vector2(0.5f, 1f), new Vector2(0f, -484f), new Vector2(356f, 54f), out flow.pauseRestartBtnText);
+            flow.pauseNoticeButton = CreateSlatePillButton("BtnPauseNotice", drawer, btnSlate, displayFont, "公告 / 更新", 23, ChampagneGold,
+                new Vector2(0.5f, 1f), new Vector2(0f, -556f), new Vector2(356f, 54f), out flow.pauseNoticeBtnText);
 
             flow.pauseQuitButton = CreateSlatePillButton("BtnPauseQuit", drawer, btnSlate, displayFont, "退出游戏", 22, CoralDangerText,
                 new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(356f, 52f), out flow.pauseQuitBtnText);
@@ -866,6 +881,74 @@ namespace Luo2.Editor
             flow.saveSlotsBackButton = CreateSlatePillButton("BtnSaveSlotsBack", savBox, btnSlate, displayFont, "返回", 22, IvoryText,
                 new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(220f, 48f), out flow.saveSlotsBackBtnText);
             savBackdrop.gameObject.SetActive(false);
+
+            // --- 4D-1B. V30 Update Announcement & Hot-Update Modal ---
+            var notBackdrop = CreateModalBackdrop("UpdateNoticeOverlay", canvasGo.transform, new Color(0.03f, 0.04f, 0.08f, 0.70f));
+            flow.updateNoticePanel = notBackdrop.gameObject;
+            var notBox = CreateImageRect("NoticeBox", notBackdrop, panelGlass, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1020f, 680f), sliced: true);
+            notBox.pivot = new Vector2(0.5f, 0.5f);
+
+            AddIcon(notBox, "NoticeStar", starDiamond, new Vector2(22f, 22f), new Vector2(-462f, 296f), ChampagneGold);
+            flow.noticeModalTitleText = CreateGoldDisplayText("NoticeModalTitle", notBox, displayFont, 34, TextAnchor.MiddleLeft,
+                new Vector2(0f, 1f), new Vector2(68f, -22f), new Vector2(560f, 46f));
+            flow.noticeModalTitleText.rectTransform.pivot = new Vector2(0f, 1f);
+            flow.noticeModalTitleText.text = "更新公告与热更新";
+
+            var verPill = CreateImageRect("NoticeVersionPill", notBox, keycapPill, new Color(0.07f, 0.10f, 0.17f, 0.94f),
+                new Vector2(1f, 1f), new Vector2(-88f, -26f), new Vector2(170f, 38f), sliced: true);
+            verPill.pivot = new Vector2(1f, 1f);
+            flow.noticeVersionPillText = CreateGoldDisplayText("NoticeVersionText", verPill, displayFont, 19, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(158f, 28f));
+            flow.noticeVersionPillText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            flow.noticeVersionPillText.text = "v0.01 · r1";
+
+            flow.noticeCloseButton = CreateCloseButton("BtnNoticeClose", notBox, circleRing, iconClose, new Vector2(-42f, -44f));
+            CreateSolidRect("NoticeRule", notBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(936f, 1.5f));
+
+            var bodyCard = CreateImageRect("NoticeBodyCard", notBox, panelCard, Color.white,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 52f), new Vector2(936f, 388f), sliced: true);
+            bodyCard.pivot = new Vector2(0.5f, 0.5f);
+
+            flow.noticeHeadingText = CreateGoldDisplayText("NoticeHeading", bodyCard, displayFont, 25, TextAnchor.MiddleLeft,
+                new Vector2(0f, 1f), new Vector2(30f, -18f), new Vector2(680f, 38f));
+            flow.noticeHeadingText.rectTransform.pivot = new Vector2(0f, 1f);
+            flow.noticeDateText = CreatePlainText("NoticeDate", bodyCard, uiFont, 18, TextAnchor.MiddleRight, MutedLightText,
+                new Vector2(1f, 1f), new Vector2(-30f, -22f), new Vector2(180f, 30f));
+            flow.noticeDateText.rectTransform.pivot = new Vector2(1f, 1f);
+            CreateSolidRect("NoticeBodyRule", bodyCard, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(876f, 1f));
+
+            flow.noticeBodyText = CreateIvoryText("NoticeBodyText", bodyCard, uiFont, 19, TextAnchor.UpperLeft,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -32f), new Vector2(876f, 294f));
+            flow.noticeBodyText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            flow.noticeBodyText.lineSpacing = 1.28f;
+            flow.noticeBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            flow.noticeBodyText.verticalOverflow = VerticalWrapMode.Truncate;
+            flow.noticeBodyText.supportRichText = true;
+            flow.noticeBodyText.resizeTextForBestFit = false;
+            flow.noticeBodyText.fontSize = 18;
+            // Remove line-breaking glitch: set alignment + explicit best fit disabled so Unity wraps cleanly!
+
+            var statusCard = CreateImageRect("NoticeStatusCard", notBox, panelCard, Color.white,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -198f), new Vector2(936f, 84f), sliced: true);
+            statusCard.pivot = new Vector2(0.5f, 0.5f);
+            flow.noticeStatusText = CreateIvoryText("NoticeStatusText", statusCard, uiFont, 19, TextAnchor.MiddleLeft,
+                new Vector2(0f, 1f), new Vector2(28f, -14f), new Vector2(880f, 30f));
+            flow.noticeStatusText.rectTransform.pivot = new Vector2(0f, 1f);
+            var progTrack = CreateImageRect("NoticeProgressTrack", statusCard, barTrack, Color.white,
+                new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(880f, 14f), sliced: true);
+            progTrack.pivot = new Vector2(0.5f, 0.5f);
+            flow.noticeProgressFillImg = CreateFillBar("NoticeProgressFill", progTrack, barFill, AstralCyan, 872f, 8f);
+            flow.noticeProgressFillImg.fillAmount = 0f;
+
+            flow.noticeCheckButton = CreateSlatePillButton("BtnNoticeCheck", notBox, btnSlate, displayFont, "检查更新", 22, IvoryText,
+                new Vector2(0.5f, 0f), new Vector2(-250f, 46f), new Vector2(216f, 48f), out flow.noticeCheckBtnText);
+            flow.noticePrimaryActionButton = CreateIvoryPillButton("BtnNoticePrimaryAction", notBox, btnIvory, displayFont, "下载并应用热更", 22,
+                new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(246f, 50f), out flow.noticePrimaryActionBtnText);
+            flow.noticePrimaryActionButton.gameObject.SetActive(false);
+            flow.noticeBackButton = CreateSlatePillButton("BtnNoticeBack", notBox, btnSlate, displayFont, "返回", 22, IvoryText,
+                new Vector2(0.5f, 0f), new Vector2(250f, 46f), new Vector2(216f, 48f), out flow.noticeBackBtnText);
+            notBackdrop.gameObject.SetActive(false);
 
             // --- 4D-2. V28 Frosted Glass Shop Modal (showcasing full-body gacha tachie!) ---
             var shopBackdrop = CreateModalBackdrop("ShopOverlay", canvasGo.transform, new Color(0.03f, 0.04f, 0.08f, 0.68f));

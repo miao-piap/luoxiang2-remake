@@ -10,7 +10,36 @@ namespace Luo2.Core
     {
         public static event Action OnLanguageChanged;
 
+        private static readonly Dictionary<string, string> _hotZhOverrides = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> _hotEnOverrides = new Dictionary<string, string>();
+
         public static bool IsZh => SaveService.Data.language == "zh";
+
+        public static void ApplyHotOverrides(Dictionary<string, string> zh, Dictionary<string, string> en)
+        {
+            _hotZhOverrides.Clear();
+            _hotEnOverrides.Clear();
+            if (zh != null)
+            {
+                foreach (var kv in zh)
+                    if (!string.IsNullOrEmpty(kv.Key) && kv.Value != null)
+                        _hotZhOverrides[kv.Key] = kv.Value;
+            }
+            if (en != null)
+            {
+                foreach (var kv in en)
+                    if (!string.IsNullOrEmpty(kv.Key) && kv.Value != null)
+                        _hotEnOverrides[kv.Key] = kv.Value;
+            }
+            OnLanguageChanged?.Invoke();
+        }
+
+        public static void ClearHotOverrides()
+        {
+            _hotZhOverrides.Clear();
+            _hotEnOverrides.Clear();
+            OnLanguageChanged?.Invoke();
+        }
 
         public static void ToggleLanguage()
         {
@@ -334,11 +363,31 @@ namespace Luo2.Core
             ["pop_wind_amp"] = ("WIND +25%", "风蚀增伤"),
             ["pop_bleed"] = ("BLEED", "流血"),
             ["skill_zhuo_name"] = ("SHURIKEN BLINK", "忍镖瞬影"),
-            ["skill_zhuo_recast"] = ("BLINK!", "瞬移!")
+            ["skill_zhuo_recast"] = ("BLINK!", "瞬移!"),
+
+            // V30 Update Announcement & Hot-Update System
+            ["btn_notice"] = ("NOTICE / UPDATE", "公告 / 更新"),
+            ["notice_title"] = ("UPDATE NOTICE & HOT-UPDATE", "更新公告与热更新"),
+            ["btn_check_update"] = ("CHECK UPDATE", "检查更新"),
+            ["btn_apply_hotpatch"] = ("DOWNLOAD PATCH", "下载并应用热更"),
+            ["btn_download_client"] = ("DOWNLOAD CLIENT", "下载新版安装包"),
+            ["notice_checking"] = ("Connecting to update server...", "正在连接服务器检查更新..."),
+            ["notice_up_to_date"] = ("Already up to date", "当前已是最新版本"),
+            ["notice_repo_unconfigured"] = ("Remote repo not configured yet. Showing built-in notes.", "未配置远程仓库，当前显示内置更新公告"),
+            ["notice_offline"] = ("Cannot reach update server. Showing local notes.", "暂未连上更新服务器，已加载本地公告"),
+            ["notice_hotpatch_avail"] = ("Hot-update pack r{0} ready — apply without reinstall.", "发现热更新内容包 r{0}，点击即可免重装更新"),
+            ["notice_client_avail"] = ("New version v{0} available (current v{1}).", "发现新版本 v{0}（当前 v{1}），请下载新版"),
+            ["notice_downloading"] = ("Downloading hot-update pack... {0}%", "正在下载热更包... {0}%"),
+            ["notice_verifying"] = ("Verifying SHA-256 checksum...", "正在校验 SHA-256 完整性..."),
+            ["notice_applied"] = ("Hot-update pack r{0} applied!", "热更新内容包 r{0} 已生效！"),
+            ["notice_sha_fail"] = ("SHA-256 mismatch — hot-update cancelled.", "热更包校验失败（SHA-256 不匹配），已取消应用")
         };
 
         public static string Get(string key)
         {
+            var ov = IsZh ? _hotZhOverrides : _hotEnOverrides;
+            if (ov.TryGetValue(key, out string patched) && patched != null)
+                return patched;
             if (Table.TryGetValue(key, out var pair))
                 return IsZh ? pair.zh : pair.en;
             return key;

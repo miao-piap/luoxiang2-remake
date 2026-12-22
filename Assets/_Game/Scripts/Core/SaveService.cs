@@ -47,6 +47,7 @@ namespace Luo2.Core
         public string language = "zh"; // Default Simplified Chinese (V21)
         public bool fullscreen = true; // Default Borderless Fullscreen (V23)
         public bool showTouchOnDesktop = false;
+        public string lastSeenAnnouncementId = "";
         public float bgmVolume = 1.0f;
         public float sfxVolume = 1.0f;
         public int checkpointIndex = 0;
@@ -176,6 +177,12 @@ namespace Luo2.Core
         public static void SetSfxVolume(float vol)
         {
             Data.sfxVolume = Mathf.Clamp01(vol);
+            Save();
+        }
+
+        public static void SetLastSeenAnnouncementId(string id)
+        {
+            Data.lastSeenAnnouncementId = id ?? "";
             Save();
         }
 

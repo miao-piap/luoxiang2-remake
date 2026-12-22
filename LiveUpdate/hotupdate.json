@@ -1,0 +1,13 @@
+{
+  "clientVersion": "0.01",
+  "contentVersion": 1,
+  "contentZipUrl": "",
+  "contentSha256": "a3502037e3bbfeedc18af4806a8b18570a866541e0467f95fa4cb294fed95a3c",
+  "releasePageUrl": "",
+  "windowsDownloadUrl": "",
+  "androidDownloadUrl": "",
+  "announcementId": "v0.01",
+  "announcementTitle": "v0.01 更新公告 · 动作重制与热更新上线",
+  "announcementDate": "2026-12-22",
+  "announcementBody": "① 全新独立多帧动作（V29–V29.1）：8 个第一章角色与形态共 154 帧独立动作，零混用。\n② 角色精修：统一三名保安站定造型（正常眼神、无胸铃）；卓佳滨待机背刀、二段斩单刀单鞘。\n③ 场景精简：移除未使用的旧版敌人与街边钟架，打包体积更精简。\n④ 更新公告与热更新：支持免重装拉取内容热更包（SHA-256 校验），主界面与暂停菜单随时查看。\n⑤ 双端发行：同步提供 Windows 电脑版（EXE / 便携 ZIP）与安卓横屏版（APK）。"
+}

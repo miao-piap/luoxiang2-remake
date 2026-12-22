@@ -125,6 +125,22 @@ namespace Luo2.UI
             flowUi?.OnClickSubPanelBack();
             yield return new WaitForSecondsRealtime(0.12f);
 
+            // 0B. V30 Update Notice Button, Version Pill & Modal
+            bool noticeBtnOk = flowUi != null && flowUi.titleNoticeButton != null && flowUi.titleNoticeButton.gameObject.activeInHierarchy
+                               && flowUi.titleVersionText != null && flowUi.titleVersionText.text.Contains("0.01");
+            yield return CapturePng("v30_01_title_with_notice_btn.png");
+            flowUi?.OpenNotice(fromPause: false);
+            yield return new WaitForSecondsRealtime(0.20f);
+            bool noticeModalOk = flowUi != null && flowUi.updateNoticePanel != null && flowUi.updateNoticePanel.activeSelf
+                                 && flowUi.noticeHeadingText != null && !string.IsNullOrEmpty(flowUi.noticeHeadingText.text)
+                                 && flowUi.noticeBodyText != null && flowUi.noticeBodyText.text.Contains("154")
+                                 && flowUi.noticeCheckButton != null && flowUi.noticeCheckButton.gameObject.activeInHierarchy;
+            AssertCheck("V30 Update Notice Modal & Version Badge", noticeBtnOk && noticeModalOk,
+                $"btn={noticeBtnOk} modal={noticeModalOk} ver={flowUi?.titleVersionText?.text}");
+            yield return CapturePng("v30_02_update_notice_modal.png");
+            flowUi?.CloseNotice();
+            yield return new WaitForSecondsRealtime(0.12f);
+
             flowUi?.OnClickNewGame();
             yield return new WaitForSecondsRealtime(0.35f);
 
@@ -895,12 +911,62 @@ namespace Luo2.UI
                 $"restoredX={party.ActiveHero.transform.position.x:F2} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}]");
             SaveService.DeleteSlot(0);
 
+            // 10. V30 Bell Shrines Removed Check
+            bool noBell1 = GameObject.Find("BellShrine_Checkpoint1") == null;
+            bool noBell2 = GameObject.Find("BellShrine_Checkpoint2") == null;
+            bool noBellSprite = true;
+            foreach (var sr in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (sr != null && sr.sprite != null && sr.sprite.name.Contains("bell_shrine"))
+                {
+                    noBellSprite = false;
+                    break;
+                }
+            }
+            AssertCheck("V30 Bell Shrines Removed", noBell1 && noBell2 && noBellSprite,
+                $"noBell1={noBell1} noBell2={noBell2} noBellSpr={noBellSprite}");
+
+            // 11. V30 Hot-Update SHA-256 Verification & Live Zip Patch Roundtrip
+            var huSvc = HotUpdateService.Instance;
+            bool badShaRejected = false;
+            bool goodPatchApplied = false;
+            bool locPatched = false;
+            string testZip = Path.Combine(Path.GetTempPath(), "luo2_v30_hotpatch_test.zip");
+            try
+            {
+                if (File.Exists(testZip)) File.Delete(testZip);
+                using (var fs = new FileStream(testZip, FileMode.Create))
+                using (var za = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    var entry = za.CreateEntry("loc_overrides.json");
+                    using (var sw = new StreamWriter(entry.Open(), System.Text.Encoding.UTF8))
+                    {
+                        sw.Write("{\"contentVersion\":99,\"zh\":[{\"key\":\"btn_notice\",\"value\":\"热更验证成功\"}],\"en\":[{\"key\":\"btn_notice\",\"value\":\"PATCH OK\"}]}");
+                    }
+                }
+                string realSha = HotUpdateService.ComputeSha256Hex(testZip);
+                if (huSvc != null)
+                {
+                    badShaRejected = !huSvc.TryApplyLocalHotPatchZipForTest(testZip, "0000000000000000000000000000000000000000000000000000000000000000", out _);
+                    goodPatchApplied = huSvc.TryApplyLocalHotPatchZipForTest(testZip, realSha, out _);
+                    locPatched = Loc.Get("btn_notice") == "热更验证成功";
+                    huSvc.ClearLocalHotPatchForTest();
+                }
+            }
+            finally
+            {
+                try { if (File.Exists(testZip)) File.Delete(testZip); } catch { }
+            }
+            AssertCheck("V30 Hot-Update SHA-256 Verification & Live Zip Patch",
+                badShaRejected && goodPatchApplied && locPatched && Loc.Get("btn_notice") == "公告 / 更新",
+                $"badRej={badShaRejected} applied={goodPatchApplied} patched={locPatched}");
+
             // Restore Chinese default & fresh save
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V29 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v29_report.txt"), summary);
+            string summary = $"VERIFY V30 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_v30_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

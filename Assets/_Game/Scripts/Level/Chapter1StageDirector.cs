@@ -72,7 +72,6 @@ namespace Luo2.Gameplay
         public float bossSpawnX = 204.0f;
 
         public WeaponPickup2D[] weaponPickups;
-        public CheckpointBell2D[] checkpoints;
         public BreakableProp2D[] breakables;
         public StreetHazard2D[] streetHazards;
         public HegangVillageGate2D entranceGate;
@@ -215,7 +214,6 @@ namespace Luo2.Gameplay
             CombatTokenPool.ResetAll();
 
             if (weaponPickups != null) foreach (var p in weaponPickups) if (p != null) p.ResetForNewRun();
-            if (checkpoints != null) foreach (var c in checkpoints) if (c != null) c.ResetForNewRun();
             if (breakables != null) foreach (var b in breakables) if (b != null) b.ResetForNewRun();
 
             ClearSpawnedEnemies();
