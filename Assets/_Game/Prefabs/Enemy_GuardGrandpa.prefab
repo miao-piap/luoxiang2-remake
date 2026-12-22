@@ -125,8 +125,10 @@ MonoBehaviour:
   idleSprite: {fileID: 21300000, guid: e784617921e06254eac33db6bf64a369, type: 3}
   runFrames:
   - {fileID: 21300000, guid: 4d946909b40bc604382c57a487dc06e0, type: 3}
+  - {fileID: 21300000, guid: d2f442791959ff14ea05b80415d1ddd9, type: 3}
   - {fileID: 21300000, guid: e566245f976703748a45b008bfaea2e3, type: 3}
   - {fileID: 21300000, guid: 790587b683e18f6488b427ab48a972f4, type: 3}
+  - {fileID: 21300000, guid: 0e475382a6f3bd59f930fcf8260bd8af, type: 3}
   - {fileID: 21300000, guid: 10f4894c7fc9f734aa62fdcbab750121, type: 3}
   - {fileID: 21300000, guid: 8d29bd65c7fb8c246b8d4008fe4b8f7c, type: 3}
   - {fileID: 21300000, guid: 4908800c39c013d4280e93d6fe4bfc96, type: 3}
@@ -134,19 +136,26 @@ MonoBehaviour:
   attack2Sprite: {fileID: 21300000, guid: 7e48a52f291a16b45a04cec0a9366cf7, type: 3}
   hurtSprite: {fileID: 21300000, guid: 9b819f13f05cbd84083116954facbf3f, type: 3}
   skillSprite: {fileID: 0}
+  idleFrames:
+  - {fileID: 21300000, guid: e784617921e06254eac33db6bf64a369, type: 3}
+  - {fileID: 21300000, guid: 0b247562d9d216fd8b870b2802ecafb0, type: 3}
   jumpFrames: []
   dodgeFrames: []
   attack1Frames:
   - {fileID: 21300000, guid: aa902659bea99064a9005cf9c6c23dcf, type: 3}
+  - {fileID: 21300000, guid: ef1c89ae0cd4af7d69cb54f135d80ecf, type: 3}
   - {fileID: 21300000, guid: 7d06f7867f96350459132a1261948b0f, type: 3}
   attack2Frames:
   - {fileID: 21300000, guid: b6604c014a02e844ba373043f01e3ce2, type: 3}
+  - {fileID: 21300000, guid: 0043b50d687fac5d5a04957e803cb2f1, type: 3}
   - {fileID: 21300000, guid: fb903152426d7594bba8457cb1340145, type: 3}
   attack3Frames: []
   skillFrames: []
   skillRecastFrames: []
+  combo3UsesSkillFrames: 0
   hurtFrames:
   - {fileID: 21300000, guid: 310eeacc12fa24c41b6686daac881cde, type: 3}
+  - {fileID: 21300000, guid: 9df09d6134cbd249b8a9c59bbad3e28f, type: 3}
   - {fileID: 21300000, guid: 51717d80253372d4f839f78f2f25b5e7, type: 3}
   - {fileID: 21300000, guid: 0c72608c735a4944e85c232b851ea81b, type: 3}
   armedIdleSprite: {fileID: 0}
@@ -155,6 +164,7 @@ MonoBehaviour:
   armedAttack2Sprite: {fileID: 0}
   armedHurtSprite: {fileID: 0}
   altIdleSprite: {fileID: 0}
+  altIdleFrames: []
   altRunFrames: []
   altAttackSprite: {fileID: 0}
   altAttack2Sprite: {fileID: 0}

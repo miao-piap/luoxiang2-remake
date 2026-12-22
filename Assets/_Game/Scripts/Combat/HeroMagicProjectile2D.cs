@@ -43,8 +43,7 @@ namespace Luo2.Gameplay
             var tr = gameObject.AddComponent<TrailRenderer>();
             tr.time = 0.16f;
             tr.minVertexDistance = 0.08f;
-            tr.startWidth = applyWindAmp ? 0.42f : 0.28f;
-            tr.endWidth = 0.0f;
+            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(applyWindAmp ? 0.34f : 0.24f);
             tr.sortingOrder = SortingOrder.Projectiles;
             tr.material = (feel != null && feel.additiveVfxMaterial != null)
                 ? feel.additiveVfxMaterial

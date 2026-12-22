@@ -536,13 +536,15 @@ namespace Luo2.Gameplay
                     GameFeelDirector.Instance.bossRuneCircleSprite,
                     duration: 1.05f, radiusX: 1.35f, radiusY: 0.65f, damage: 26f,
                     color: new Color(1f, 0.40f, 0.58f, 0.90f),
-                    mat: GameFeelDirector.Instance.additiveVfxMaterial);
+                    mat: GameFeelDirector.Instance.additiveVfxMaterial,
+                    flipbookFrames: GameFeelDirector.Instance.bossRuneCircleSeq);
                 StreetGroundHazard2D.Spawn(
                     GroundZoneKind.BossHellfireCircle, hp + new Vector3(dirToHero * 2.2f, UnityEngine.Random.Range(-0.85f, 0.85f), 0f),
                     GameFeelDirector.Instance.bossRuneCircleSprite,
                     duration: 1.15f, radiusX: 1.35f, radiusY: 0.65f, damage: 26f,
                     color: new Color(1f, 0.40f, 0.58f, 0.90f),
-                    mat: GameFeelDirector.Instance.additiveVfxMaterial);
+                    mat: GameFeelDirector.Instance.additiveVfxMaterial,
+                    flipbookFrames: GameFeelDirector.Instance.bossRuneCircleSeq);
             }
 
             // Active Telegraph Windup

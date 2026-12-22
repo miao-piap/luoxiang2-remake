@@ -24,6 +24,7 @@ namespace Luo2.Gameplay
         public Sprite skillSprite;
 
         [Header("V29 Dedicated Multi-Frame Action Sets (Zero Reuse)")]
+        public Sprite[] idleFrames;
         public Sprite[] jumpFrames;
         public Sprite[] dodgeFrames;
         public Sprite[] attack1Frames;
@@ -31,6 +32,7 @@ namespace Luo2.Gameplay
         public Sprite[] attack3Frames;
         public Sprite[] skillFrames;
         public Sprite[] skillRecastFrames;
+        public bool combo3UsesSkillFrames;
         public Sprite[] hurtFrames;
 
         [Header("Armed Body 8-Frame Pose Set (far arm hidden for Modular Weapon-Arm Rig)")]
@@ -42,6 +44,7 @@ namespace Luo2.Gameplay
 
         [Header("Alternate Form Pose Set (XiaWind / GuardBroken / LuoRage)")]
         public Sprite altIdleSprite;
+        public Sprite[] altIdleFrames;
         public Sprite[] altRunFrames;
         public Sprite altAttackSprite;
         public Sprite altAttack2Sprite;
@@ -242,6 +245,21 @@ namespace Luo2.Gameplay
             : (IsUsingModularArm && armedIdleSprite != null) ? armedIdleSprite
             : idleSprite;
 
+        private Sprite[] ActiveIdleFrames =>
+            (IsAlternateFormActive && HasFrames(altIdleFrames)) ? altIdleFrames : idleFrames;
+
+        private Sprite CurrentIdleFrame()
+        {
+            var arr = ActiveIdleFrames;
+            if (!HasFrames(arr) || arr.Length < 2) return ActiveIdle;
+            // 2-frame breathing cycle, ~0.5s per frame, ping-pong for longer sets
+            int step = Mathf.FloorToInt(Time.time / 0.5f);
+            int period = (arr.Length - 1) * 2;
+            int idx = period > 0 ? step % period : 0;
+            if (idx >= arr.Length) idx = period - idx;
+            return arr[idx] ?? ActiveIdle;
+        }
+
         private Sprite[] ActiveRunFrames =>
             (IsAlternateFormActive && HasFrames(altRunFrames)) ? altRunFrames
             : (IsUsingModularArm && HasFrames(armedRunFrames)) ? armedRunFrames
@@ -264,7 +282,8 @@ namespace Luo2.Gameplay
             }
             if (!HasFrames(arr))
             {
-                arr = idx == 0 ? attack1Frames : (idx == 1 ? attack2Frames : attack3Frames);
+                arr = idx == 0 ? attack1Frames : (idx == 1 ? attack2Frames
+                    : (combo3UsesSkillFrames && HasFrames(skillFrames) ? skillFrames : attack3Frames));
                 if (!HasFrames(arr) && idx == 2) arr = attack2Frames;
             }
             return HasFrames(arr) ? arr : null;
@@ -358,7 +377,7 @@ namespace Luo2.Gameplay
                 {
                     int ci = pose == PoseState.AttackA ? 0 : (pose == PoseState.AttackB ? 1 : 2);
                     var seq = ActiveAttackFramesForCombo(ci);
-                    Sprite s = seq != null ? (seq.Length > 1 ? seq[1] : seq[0]) : (ci == 1 ? ActiveAttack2 : ActiveAttack);
+                    Sprite s = seq != null ? seq[seq.Length - 1] : (ci == 1 ? ActiveAttack2 : ActiveAttack);
                     ApplyFrame(s, IsAlternateFormActive ? null : (ci == 1 ? attack2FingerSprite : attackFingerSprite),
                         ci == 1 ? attack2Grip : attackGrip, ci == 1 ? attack2Shoulder : attackShoulder, force);
                     break;
@@ -455,7 +474,7 @@ namespace Luo2.Gameplay
             _activeClip = null;
             CurrentPose = ComboIdxToPose(comboIdx);
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
-            Sprite strikeSpr = seq.Length > 1 ? seq[1] : seq[0];
+            Sprite strikeSpr = seq[seq.Length - 1];
             ApplyFrame(strikeSpr, null, attackGrip, attackShoulder, force: true);
         }
 
@@ -475,6 +494,8 @@ namespace Luo2.Gameplay
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
             if (seq.Length == 2)
                 StartClip(seq, lockSeconds, new[] { 0.30f });
+            else if (seq.Length == 3)
+                StartClip(seq, lockSeconds, new[] { 0.32f, 0.62f });
             else
                 StartClip(seq, lockSeconds);
         }
@@ -510,7 +531,7 @@ namespace Luo2.Gameplay
 
             if (seq != null)
             {
-                ApplyFrame(seq.Length > 1 ? seq[1] : seq[0], null, effSecondary ? attack2Grip : attackGrip, effSecondary ? attack2Shoulder : attackShoulder, force: true);
+                ApplyFrame(seq[seq.Length - 1], null, effSecondary ? attack2Grip : attackGrip, effSecondary ? attack2Shoulder : attackShoulder, force: true);
                 return;
             }
             if (effSecondary)
@@ -552,10 +573,7 @@ namespace Luo2.Gameplay
             var hf = ActiveHurtFrames;
             if (HasFrames(hf))
             {
-                if (lockSeconds >= 0.34f || hf.Length < 3)
-                    StartClip(hf, lockSeconds);
-                else
-                    StartClip(new[] { hf[0], hf[1] }, lockSeconds);
+                StartClip(hf, lockSeconds);
                 return;
             }
             _activeClip = null;
@@ -587,7 +605,7 @@ namespace Luo2.Gameplay
                 _poseLockTimer = 0f;
                 CurrentPose = PoseState.Dodge;
                 var df = ActiveDodgeFrames;
-                int di = dashProgress01 < 0.18f ? 0 : (dashProgress01 < 0.80f ? Mathf.Min(1, df.Length - 1) : df.Length - 1);
+                int di = Mathf.Clamp(Mathf.FloorToInt(Mathf.Clamp01(dashProgress01) * df.Length), 0, df.Length - 1);
                 ApplyFrame(df[di], null, idleGrip, idleShoulder);
             }
             else if (_poseLockTimer > 0f)
@@ -610,11 +628,14 @@ namespace Luo2.Gameplay
                     var jf = ActiveJumpFrames;
                     if (HasFrames(jf))
                     {
-                        int ji;
-                        if (CurrentAltitude < 0.25f && verticalVel > 2f) ji = 0;
-                        else if (verticalVel > 3.5f) ji = Mathf.Min(1, jf.Length - 1);
-                        else if (verticalVel >= -3.5f) ji = Mathf.Min(2, jf.Length - 1);
-                        else ji = jf.Length - 1;
+                        float jumpU;
+                        if (CurrentAltitude < 0.25f && verticalVel > 2f) jumpU = 0f;
+                        else if (verticalVel > 5f) jumpU = 0.22f;
+                        else if (verticalVel > 1.5f) jumpU = 0.42f;
+                        else if (verticalVel >= -1.5f) jumpU = 0.58f;
+                        else if (verticalVel >= -5f) jumpU = 0.78f;
+                        else jumpU = 0.95f;
+                        int ji = Mathf.Clamp(Mathf.FloorToInt(jumpU * jf.Length), 0, jf.Length - 1);
                         ApplyFrame(jf[ji], null, idleGrip, idleShoulder);
                     }
                     else
@@ -630,7 +651,7 @@ namespace Luo2.Gameplay
                 else if (absSpeed > 0.35f)
                 {
                     int runCount = HasFrames(ActiveRunFrames) ? ActiveRunFrames.Length : 1;
-                    float rate = Mathf.Clamp(absSpeed * strideRateMultiplier, runCount >= 6 ? 7.8f : 4.8f, runCount >= 6 ? 13.5f : 9.2f);
+                    float rate = Mathf.Clamp(absSpeed * strideRateMultiplier * (runCount / 6f), runCount >= 6 ? 7.8f * (runCount / 6f) : 4.8f, runCount >= 6 ? 13.5f * (runCount / 6f) : 9.2f);
                     _stridePhase += rate * dt;
                     int frameIdx = Mathf.FloorToInt(_stridePhase) % runCount;
                     CurrentPose = PoseState.Run;
@@ -642,7 +663,7 @@ namespace Luo2.Gameplay
                 {
                     CurrentPose = PoseState.Idle;
                     _stridePhase = 0f;
-                    ApplyFrame(ActiveIdle, ActiveIdleFinger, idleGrip, idleShoulder);
+                    ApplyFrame(CurrentIdleFrame(), ActiveIdleFinger, idleGrip, idleShoulder);
                 }
             }
 

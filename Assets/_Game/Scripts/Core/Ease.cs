@@ -9,6 +9,16 @@ namespace Luo2.Core
     /// </summary>
     public static class Ease
     {
+        /// <summary>Spindle trail profile: narrow head, wide middle, pointed tail (HANDOFF wind-blade fix).</summary>
+        public static AnimationCurve SpindleTrailCurve(float maxWidth)
+        {
+            return new AnimationCurve(
+                new Keyframe(0f, maxWidth * 0.22f),
+                new Keyframe(0.30f, maxWidth),
+                new Keyframe(0.65f, maxWidth * 0.55f),
+                new Keyframe(1f, 0f));
+        }
+
         public static float OutCubic(float t)
         {
             t = Mathf.Clamp01(t);

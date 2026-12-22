@@ -65,6 +65,22 @@ namespace Luo2.Gameplay
         public Sprite shurikenAuraSprite;
         public Sprite healAuraSprite;
 
+        [Header("Ailisi Flipbook Sequences (multi-frame VFX)")]
+        public Sprite[] slashLightSeq;
+        public Sprite[] slashHeavySeq;
+        public Sprite[] slashSpinSeq;
+        public Sprite[] fistShockConeSeq;
+        public Sprite[] fistWhirlwindSeq;
+        public Sprite[] impactBurstSeq;
+        public Sprite[] dustRingSeq;
+        public Sprite[] shockWaveSeq;
+        public Sprite[] healAuraSeq;
+        public Sprite[] luoSkillQuakeSeq;
+        public Sprite[] xiaWindVortexSeq;
+        public Sprite[] bossRuneCircleSeq;
+        public Sprite[] crossSlashSeq;
+        public Sprite[] blinkBeamSeq;
+
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
         public float ShakeOffsetX { get; private set; }
@@ -644,6 +660,7 @@ namespace Luo2.Gameplay
                 : isHeavy
                     ? (slashHeavySprite != null ? slashHeavySprite : slashSprite)
                     : (slashLightSprite != null ? slashLightSprite : slashSprite);
+            Sprite[] slashSeq = isSpin ? slashSpinSeq : (isHeavy ? slashHeavySeq : slashLightSeq);
             if (spr == null) return;
 
             int dir = facing >= 0 ? 1 : -1;
@@ -668,13 +685,14 @@ namespace Luo2.Gameplay
             {
                 tf = sr.transform,
                 sr = sr,
-                duration = isSpin ? 0.20f : 0.14f,
+                duration = isSpin ? 0.24f : 0.18f,
                 startScale = s0,
                 endScale = s1,
                 startRotZ = startAng,
                 endRotZ = endAng,
                 baseColor = color,
-                easeOutQuad = true
+                easeOutQuad = true,
+                flipbookFrames = slashSeq
             });
             EmitDirectionalSparks(pos + new Vector3(dir * 0.25f, 0f, 0f), dir, color, isHeavy ? 6 : 3);
         }
@@ -692,26 +710,27 @@ namespace Luo2.Gameplay
                     sr.transform.position = pos;
                     sr.color = color;
                     Vector3 s0 = Vector3.one * 0.44f;
-                    Vector3 s1 = Vector3.one * 1.18f;
+                    Vector3 s1 = Vector3.one * 0.50f;
                     sr.transform.localScale = s0;
                     _activeFx.Add(new TransientFx
                     {
                         tf = sr.transform,
                         sr = sr,
-                        duration = 0.28f,
+                        duration = 0.34f,
                         startScale = s0,
                         endScale = s1,
                         startRotZ = 0f,
                         endRotZ = 300f * dir,
                         baseColor = color,
-                        easeOutQuad = true
+                        easeOutQuad = true,
+                        flipbookFrames = fistWhirlwindSeq
                     });
                 }
                 if (hitRingSharpSprite != null)
                 {
                     var rs = RentFxRenderer("Fx_FistWhirlRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 1);
                     rs.transform.position = pos;
-                    Color rc = new Color(color.r, color.g, color.b, 0.85f);
+                    Color rc = new Color(color.r, color.g, color.b, 0.50f);
                     rs.color = rc;
                     rs.transform.localScale = Vector3.one * 0.25f;
                     _activeFx.Add(new TransientFx
@@ -720,7 +739,7 @@ namespace Luo2.Gameplay
                         sr = rs,
                         duration = 0.24f,
                         startScale = Vector3.one * 0.25f,
-                        endScale = Vector3.one * 0.96f,
+                        endScale = Vector3.one * 0.60f,
                         baseColor = rc,
                         easeOutQuad = true
                     });
@@ -745,13 +764,14 @@ namespace Luo2.Gameplay
                 {
                     tf = sr.transform,
                     sr = sr,
-                    duration = isHeavy ? 0.20f : 0.16f,
+                    duration = isHeavy ? 0.24f : 0.20f,
                     startScale = s0,
                     endScale = s1,
                     startRotZ = tilt,
                     endRotZ = tilt,
                     baseColor = color,
-                    easeOutQuad = true
+                    easeOutQuad = true,
+                    flipbookFrames = fistShockConeSeq
                 });
             }
             if (hitRingSharpSprite != null)
@@ -795,7 +815,8 @@ namespace Luo2.Gameplay
                     startScale = s0,
                     endScale = s1,
                     baseColor = hc,
-                    easeOutQuad = true
+                    easeOutQuad = true,
+                    flipbookFrames = healAuraSeq
                 });
             }
             SpawnShockwaveRing(groundPos + Vector3.up * 0.14f, new Color(0.32f, 0.98f, 0.56f, 0.92f), 2.4f, 0.34f, flatGround: true);
@@ -904,13 +925,14 @@ namespace Luo2.Gameplay
                 {
                     tf = sr.transform,
                     sr = sr,
-                    duration = isCrit ? 0.11f : 0.085f,
+                    duration = isCrit ? 0.20f : 0.16f,
                     startScale = s0,
                     endScale = s1,
                     startRotZ = rot,
                     endRotZ = rot + 14f,
                     baseColor = c,
-                    easeOutQuad = true
+                    easeOutQuad = true,
+                    flipbookFrames = impactBurstSeq
                 });
             }
 
@@ -956,10 +978,10 @@ namespace Luo2.Gameplay
             sr.transform.position = pos;
             sr.transform.rotation = Quaternion.identity;
             // Restrained alpha so rings never look like opaque yellow donuts!
-            color.a = Mathf.Clamp(color.a * (flatGround ? 0.52f : 0.48f), 0.12f, 0.52f);
+            color.a = Mathf.Clamp(color.a * (flatGround ? 0.34f : 0.30f), 0.08f, 0.34f);
             sr.color = color;
 
-            float norm = flatGround ? 0.36f : 0.24f;
+            float norm = flatGround ? 0.30f : 0.17f;
             Vector3 s0 = (flatGround ? new Vector3(endScale * 0.35f, endScale * 0.35f, 1f) : Vector3.one * (endScale * 0.25f)) * norm;
             Vector3 s1 = (flatGround ? new Vector3(endScale, endScale, 1f) : Vector3.one * endScale) * norm;
             sr.transform.localScale = s0;
@@ -972,7 +994,8 @@ namespace Luo2.Gameplay
                 startScale = s0,
                 endScale = s1,
                 baseColor = color,
-                easeOutQuad = true
+                easeOutQuad = true,
+                flipbookFrames = flatGround ? dustRingSeq : shockWaveSeq
             });
         }
 
@@ -990,10 +1013,10 @@ namespace Luo2.Gameplay
                 var ringSr = RentFxRenderer("Fx_QuakeSharpRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 2, matOverride: energyScrollVfxMaterial);
                 ringSr.transform.position = groundPos + Vector3.up * 0.22f;
                 ringSr.transform.rotation = Quaternion.identity;
-                Color rc = new Color(1f, 0.78f, 0.26f, 0.95f);
+                Color rc = new Color(1f, 0.78f, 0.26f, 0.55f);
                 ringSr.color = rc;
                 Vector3 rs0 = new Vector3(scale * 0.22f, scale * 0.12f, 1f);
-                Vector3 rs1 = new Vector3(scale * 1.25f, scale * 0.52f, 1f);
+                Vector3 rs1 = new Vector3(scale * 0.85f, scale * 0.36f, 1f);
                 ringSr.transform.localScale = rs0;
                 _activeFx.Add(new TransientFx
                 {
@@ -1013,8 +1036,8 @@ namespace Luo2.Gameplay
             sr.transform.rotation = Quaternion.identity;
             sr.color = Color.white;
 
-            Vector3 s0 = new Vector3(scale * 0.42f, scale * 0.42f, 1f);
-            Vector3 s1 = new Vector3(scale * 1.18f, scale * 1.12f, 1f);
+            Vector3 s0 = new Vector3(scale * 0.25f, scale * 0.25f, 1f);
+            Vector3 s1 = new Vector3(scale * 0.55f, scale * 0.52f, 1f);
             sr.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx
@@ -1025,7 +1048,8 @@ namespace Luo2.Gameplay
                 startScale = s0,
                 endScale = s1,
                 baseColor = Color.white,
-                easeOutQuad = true
+                easeOutQuad = true,
+                flipbookFrames = luoSkillQuakeSeq
             });
         }
 
@@ -1071,7 +1095,7 @@ namespace Luo2.Gameplay
             sr.color = new Color(1f, 1f, 1f, 0.96f);
 
             Vector3 s0 = new Vector3(scale * 0.32f, scale * 0.32f, 1f);
-            Vector3 s1 = new Vector3(scale * 1.08f, scale * 1.08f, 1f);
+            Vector3 s1 = new Vector3(scale * 0.42f, scale * 0.42f, 1f);
             sr.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx
@@ -1082,9 +1106,10 @@ namespace Luo2.Gameplay
                 startScale = s0,
                 endScale = s1,
                 startRotZ = 0f,
-                endRotZ = 340f,
+                endRotZ = 0f,
                 baseColor = new Color(1f, 1f, 1f, 0.96f),
-                easeOutQuad = true
+                easeOutQuad = true,
+                flipbookFrames = xiaWindVortexSeq
             });
         }
 
@@ -1117,7 +1142,8 @@ namespace Luo2.Gameplay
                     startScale = bs0,
                     endScale = bs1,
                     baseColor = bc,
-                    easeOutQuad = true
+                    easeOutQuad = true,
+                    flipbookFrames = blinkBeamSeq
                 });
             }
 
@@ -1148,11 +1174,12 @@ namespace Luo2.Gameplay
                 {
                     tf = xSr.transform,
                     sr = xSr,
-                    duration = 0.22f,
+                    duration = 0.26f,
                     startScale = xs0,
                     endScale = xs1,
                     baseColor = xc,
-                    easeOutQuad = true
+                    easeOutQuad = true,
+                    flipbookFrames = crossSlashSeq
                 });
             }
 
