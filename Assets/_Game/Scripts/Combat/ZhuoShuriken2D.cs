@@ -117,22 +117,19 @@ namespace Luo2.Gameplay
             float midY = (startPos.y + targetPos.y) * 0.5f;
             int dir = targetPos.x >= startPos.x ? 1 : -1;
 
-            // Leave ninja flash trail along blink corridor
-            int trailPuffs = Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(targetPos.x - startPos.x) / 1.1f), 2, 7);
-            for (int t = 0; t <= trailPuffs; t++)
-            {
-                float u = t / (float)trailPuffs;
-                Vector3 tp = Vector3.Lerp(startPos, targetPos, u) + Vector3.up * 0.85f;
-                GameFeelDirector.Instance?.SpawnSlashArc(tp, dir, new Color(1f, 0.30f, 0.36f, 0.92f), 1.35f, 0f, isHeavy: true);
-                GameFeelDirector.Instance?.EmitDustPuff(tp - Vector3.up * 0.5f, 2, new Color(0.86f, 0.24f, 0.30f, 0.65f));
-            }
+            // V31 Razor crimson blink beam + 3 fading ninja afterimages + X-cross slash (replaces 6 stamped crescents!)
+            GameFeelDirector.Instance?.SpawnZhuoBlinkSlash(
+                startPos, targetPos,
+                zhuo.anim != null ? zhuo.anim.bodyRenderer : null,
+                landingAoeRadius);
 
             // Teleport Zhuo instantly to the shuriken beacon!
             zhuo.TeleportTo(targetPos);
             zhuo.anim?.SetFacing(dir);
             zhuo.anim?.PlaySkillClip(0.42f, isRecast: true);
-            AudioDirector.Instance?.Play(SfxId.SwapWhoosh, 0.20f);
-            AudioDirector.Instance?.Play(SfxId.HitFleshHeavy, 0.08f);
+            AudioDirector.Instance?.Play(SfxId.SwapWhoosh, 0.20f, targetPos.x);
+            AudioDirector.Instance?.Play(SfxId.HitFleshHeavy, 0.08f, targetPos.x);
+            AudioDirector.Instance?.PlayCombatVoice("vo_zhuo_skill2");
             GameFeelDirector.Instance?.TriggerShake(0.28f, 0.22f);
             GameFeelDirector.Instance?.SpawnShockwaveRing(targetPos + Vector3.up * 0.2f,
                 new Color(1f, 0.28f, 0.34f, 0.95f), landingAoeRadius * 1.45f, 0.32f, flatGround: true);

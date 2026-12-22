@@ -104,6 +104,15 @@ namespace Luo2.Core
         ChainFinisher = 5
     }
 
+    public enum MusicState
+    {
+        TitleStory = 0,
+        Explore = 1,
+        Combat = 2,
+        Boss = 3,
+        Victory = 4
+    }
+
     public enum SfxId
     {
         UiConfirm,

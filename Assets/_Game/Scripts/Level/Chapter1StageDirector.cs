@@ -273,8 +273,11 @@ namespace Luo2.Gameplay
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = true;
 
+            AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.8f);
             GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo),
-                Loc.Get(IsGateTutorialActive ? "dlg_gate_arrive" : "dlg_open_luo"), 4.2f, isMandatory: IsGateTutorialActive);
+                Loc.Get(IsGateTutorialActive ? "dlg_gate_arrive" : "dlg_open_luo"), 4.2f,
+                isMandatory: IsGateTutorialActive,
+                voiceKey: IsGateTutorialActive ? "dlg_gate_arrive" : null);
 
             CheckZoneAndWaveTriggers();
         }
@@ -291,6 +294,7 @@ namespace Luo2.Gameplay
             LoadSubStage(resumeStage, repositionHero: true);
 
             GameFeelDirector.Instance?.SetMenuPause(false);
+            AudioDirector.Instance?.TransitionMusic(resumeStage >= 3 ? MusicState.Boss : MusicState.Explore, 0.8f);
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = true;
         }
@@ -404,6 +408,7 @@ namespace Luo2.Gameplay
 
             HeroPartyDirector.Instance?.RestoreFromSlot(slot);
             cameraRig?.SnapToHero();
+            AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.8f);
 
             GameFeelDirector.Instance?.SetTutorialPause(false);
             GameFeelDirector.Instance?.SetMenuPause(false);
@@ -549,6 +554,7 @@ namespace Luo2.Gameplay
             ActiveBoss = SpawnSingleEnemy(EnemyId.WuShuruiTieflingBoss, bossSpawnX, StreetBounds.DefaultLaneY);
             if (ActiveBoss != null)
             {
+                AudioDirector.Instance?.TransitionMusic(MusicState.Boss, 0.7f);
                 AudioDirector.Instance?.Play(SfxId.CheckpointBell, 0.05f);
                 GameFeelDirector.Instance?.TriggerShake(0.26f, 0.28f);
                 cameraRig?.TriggerFocusZoom(-0.55f, 1.4f);
@@ -566,6 +572,7 @@ namespace Luo2.Gameplay
             float rightX = Mathf.Min(_unlockedMaxX - 2.0f, bossSpawnX + 4.0f);
             SpawnSingleEnemy(EnemyId.Guard, leftX, -3.25f);
             SpawnSingleEnemy(EnemyId.Guard, rightX, -4.25f);
+            AudioDirector.Instance?.PlayCombatVoice("call_boss_summon");
             HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_boss_summon"), new Color(1f, 0.52f, 0.68f));
         }
 
@@ -582,9 +589,10 @@ namespace Luo2.Gameplay
                 GameFeelDirector.Instance?.SpawnShockwaveRing(gp + Vector3.up * 1.15f,
                     new Color(0.82f, 0.34f, 1f, 0.92f), 2.8f, 0.32f);
             }
+            AudioDirector.Instance?.TransitionMusic(MusicState.Combat, 0.6f);
             AudioDirector.Instance?.Play(SfxId.GuardRage, 0.05f);
             GameFeelDirector.Instance?.TriggerShake(0.20f, 0.18f);
-            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 1.8f);
+            GameplayUiEvents.EmitDialogue(null, Loc.Get("spk_guard"), Loc.Get("dlg_gate_guard_snap"), 1.8f, isMandatory: false, voiceKey: "dlg_gate_guard_snap");
 
             if (_gateTutDialogueRoutine != null) StopCoroutine(_gateTutDialogueRoutine);
             _gateTutDialogueRoutine = StartCoroutine(DelayedGateGuardTutorialTip());
@@ -597,7 +605,7 @@ namespace Luo2.Gameplay
             if (IsGateTutorialActive && TutorialPhase == GateTutorialPhase.FightGrandpa && GateTutorialGuard != null && !GateTutorialGuard.IsDead)
             {
                 HeroPartyDirector.Instance?.UnlockCombatBasics();
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f, isMandatory: true);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f, isMandatory: true, voiceKey: "dlg_gate_guard_tut");
             }
         }
 
@@ -606,7 +614,7 @@ namespace Luo2.Gameplay
             if (!IsGateTutorialActive || TutorialPhase != GateTutorialPhase.TeachPotion) return;
             TutorialPhase = GateTutorialPhase.TeachSwapAndBreakShield;
             HeroPartyDirector.Instance?.UnlockPartnerSwap();
-            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_swap"), 5.5f, isMandatory: true);
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_swap"), 5.5f, isMandatory: true, voiceKey: "dlg_teach_swap");
         }
 
         public void NotifyShieldBlockedHero()
@@ -667,7 +675,7 @@ namespace Luo2.Gameplay
                     TutorialShieldGuard.anim?.SetFacing(-1);
                 }
                 AudioDirector.Instance?.Play(SfxId.GuardRage, -0.05f);
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_shield_guard_enter"), 3.8f, isMandatory: true);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_shield_guard_enter"), 3.8f, isMandatory: true, voiceKey: "dlg_shield_guard_enter");
                 return;
             }
 
@@ -681,8 +689,9 @@ namespace Luo2.Gameplay
                 _currentMinX = StreetBounds.EntranceMinX;
                 _unlockedMaxX = -2.2f;
                 ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
+                AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.8f);
                 HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_gate_open"), new Color(0.45f, 0.96f, 0.65f));
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_all_clear"), 3.8f);
+                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_all_clear"), 3.8f, isMandatory: false, voiceKey: "dlg_gate_all_clear");
                 return;
             }
 
@@ -696,6 +705,7 @@ namespace Luo2.Gameplay
                     _currentMinX = 0f;
                     _unlockedMaxX = fullStageMaxX;
                     ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                    AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.9f);
                     if (_postGateStoryRoutine != null) StopCoroutine(_postGateStoryRoutine);
                     _postGateStoryRoutine = StartCoroutine(StartPostAmbushLootTutorialRoutine());
                     return;
@@ -717,6 +727,7 @@ namespace Luo2.Gameplay
                     _currentMinX = 0f;
                     _unlockedMaxX = fullStageMaxX;
                     ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                    AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.9f);
                     HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_go_next"), new Color(0.45f, 0.96f, 0.65f));
                 }
             }
@@ -751,7 +762,7 @@ namespace Luo2.Gameplay
                 {
                     TutorialPhase = GateTutorialPhase.TeachPotion;
                     party.UnlockPotion();
-                    GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_potion"), 5.5f, isMandatory: true);
+                    GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_potion"), 5.5f, isMandatory: true, voiceKey: "dlg_teach_potion");
                 }
                 return;
             }
@@ -939,6 +950,7 @@ namespace Luo2.Gameplay
 
             PostGateAmbushActive = true;
             HasCastLuoSkillInAmbush = false;
+            AudioDirector.Instance?.TransitionMusic(MusicState.Combat, 0.7f);
 
             float waitReveal = 0f;
             while (waitReveal < 0.22f)
@@ -948,14 +960,14 @@ namespace Luo2.Gameplay
             }
 
             _waitingDialogueDismiss = true;
-            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_ambush_luo"), 6.0f, isMandatory: true);
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_ambush_luo"), 6.0f, isMandatory: true, voiceKey: "dlg_ambush_luo");
             while (_waitingDialogueDismiss)
                 yield return null;
 
             party?.UnlockLuoSkill();
 
             _waitingDialogueDismiss = true;
-            GameplayUiEvents.EmitDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_ambush_xia"), 6.0f, isMandatory: true);
+            GameplayUiEvents.EmitDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_ambush_xia"), 6.0f, isMandatory: true, voiceKey: "dlg_ambush_xia");
             while (_waitingDialogueDismiss)
                 yield return null;
 
@@ -989,7 +1001,7 @@ namespace Luo2.Gameplay
             foreach (var ln in lines)
             {
                 _waitingDialogueDismiss = true;
-                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true);
+                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true, voiceKey: ln.key);
                 while (_waitingDialogueDismiss)
                     yield return null;
             }
@@ -1093,7 +1105,7 @@ namespace Luo2.Gameplay
             foreach (var ln in lines)
             {
                 _waitingDialogueDismiss = true;
-                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true);
+                GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true, voiceKey: ln.key);
                 while (_waitingDialogueDismiss)
                     yield return null;
             }

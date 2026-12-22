@@ -14,25 +14,25 @@ namespace Luo2.Core
     public sealed class HotUpdateConfig
     {
         public string repoSlug = "miao-piap/luoxiang2-remake";
-        public string clientVersion = "0.01";
-        public int builtInContentVersion = 1;
-        public string[] mirrorPrefixes = { "https://gh-proxy.org/", "https://ghproxy.net/", "https://gh-proxy.com/" };
-        public string announcementId = "v0.01";
-        public string announcementTitle = "v0.01 更新公告 · 动作重制与热更新上线";
+        public string clientVersion = "0.02";
+        public int builtInContentVersion = 2;
+        public string[] mirrorPrefixes = { "https://gh-proxy.org/", "https://gh-proxy.com/" };
+        public string announcementId = "v0.02";
+        public string announcementTitle = "v0.02 更新公告 · 音乐配音与特效全面升级";
         public string announcementDate = "2026-12-22";
         public string announcementBody =
-            "① 全新独立多帧动作（V29–V29.1）：8 个第一章角色与形态共 154 帧独立动作，零混用。\n" +
-            "② 角色精修：统一三名保安站定造型（正常眼神、无胸铃）；卓佳滨待机背刀、二段斩单刀单鞘。\n" +
-            "③ 场景精简：移除未使用的旧版敌人与街边钟架，打包体积更精简。\n" +
-            "④ 更新公告与热更新：支持免重装拉取内容热更包（SHA-256 校验），主界面与暂停菜单随时查看。\n" +
-            "⑤ 双端发行：同步提供 Windows 电脑版（EXE / 便携 ZIP）与安卓横屏版（APK）。";
+            "① 动漫级自适应配乐：5 首 PeriTune 配乐与胜利号角，双轨等功率平滑淡入淡出。\n" +
+            "② 全剧情与战斗中文配音：46 条 7 角色配音，设置新增「角色配音」音量条。\n" +
+            "③ 战斗特效重做：2 款着色器、双 5 帧打击翻页、碎石/破盾粒子与闪避/瞬移残影。\n" +
+            "④ 混音与防重叠：8 声道防重复音效池、立体声声像与剧情配音 BGM 自动闪避。\n" +
+            "⑤ 国内镜像优化：默认优先使用实测可用的 gh-proxy.org 与 gh-proxy.com。";
     }
 
     [Serializable]
     public sealed class HotUpdateManifest
     {
-        public string clientVersion = "0.01";
-        public int contentVersion = 1;
+        public string clientVersion = "0.02";
+        public int contentVersion = 2;
         public string contentZipUrl = "";
         public string contentSha256 = "";
         public string releasePageUrl = "";
@@ -80,12 +80,12 @@ namespace Luo2.Core
 
         public event Action OnStateChanged;
 
-        public string ClientVersion { get; private set; } = "0.01";
-        public int AppliedContentVersion { get; private set; } = 1;
-        public int LatestContentVersion { get; private set; } = 1;
-        public string LatestClientVersion { get; private set; } = "0.01";
+        public string ClientVersion { get; private set; } = "0.02";
+        public int AppliedContentVersion { get; private set; } = 2;
+        public int LatestContentVersion { get; private set; } = 2;
+        public string LatestClientVersion { get; private set; } = "0.02";
 
-        public string CurrentAnnouncementId { get; private set; } = "v0.01";
+        public string CurrentAnnouncementId { get; private set; } = "v0.02";
         public string CurrentAnnouncementTitle { get; private set; } = "";
         public string CurrentAnnouncementDate { get; private set; } = "";
         public string CurrentAnnouncementBody { get; private set; } = "";
@@ -148,7 +148,7 @@ namespace Luo2.Core
         {
             _config = LoadBuiltInConfig();
             ClientVersion = string.IsNullOrWhiteSpace(_config.clientVersion) ? Application.version : _config.clientVersion;
-            if (string.IsNullOrWhiteSpace(ClientVersion)) ClientVersion = "0.01";
+            if (string.IsNullOrWhiteSpace(ClientVersion)) ClientVersion = "0.02";
             LatestClientVersion = ClientVersion;
 
             _localState = LoadLocalState();
@@ -157,7 +157,7 @@ namespace Luo2.Core
 
             ApplyAnnouncement(_config.announcementId, _config.announcementTitle, _config.announcementDate, _config.announcementBody);
 
-            // Overlay cached remote manifest announcement if it is newer or matches
+            // Overlay cached remote manifest announcement only if it is at least as new as the built-in config
             if (File.Exists(CachedManifestPath))
             {
                 try
@@ -165,10 +165,19 @@ namespace Luo2.Core
                     var cached = JsonUtility.FromJson<HotUpdateManifest>(File.ReadAllText(CachedManifestPath, Encoding.UTF8));
                     if (cached != null)
                     {
-                        _remoteManifest = cached;
-                        if (!string.IsNullOrEmpty(cached.announcementTitle))
-                            ApplyAnnouncement(cached.announcementId, cached.announcementTitle, cached.announcementDate, cached.announcementBody);
-                        EvaluateRemoteFlags(cached);
+                        int verCmp = CompareSemVer(cached.clientVersion, ClientVersion);
+                        bool cachedIsNewerOrSame = verCmp > 0 || (verCmp == 0 && cached.contentVersion >= _config.builtInContentVersion);
+                        if (cachedIsNewerOrSame)
+                        {
+                            _remoteManifest = cached;
+                            if (!string.IsNullOrEmpty(cached.announcementTitle))
+                                ApplyAnnouncement(cached.announcementId, cached.announcementTitle, cached.announcementDate, cached.announcementBody);
+                            EvaluateRemoteFlags(cached);
+                        }
+                        else
+                        {
+                            try { File.Delete(CachedManifestPath); } catch { }
+                        }
                     }
                 }
                 catch { }

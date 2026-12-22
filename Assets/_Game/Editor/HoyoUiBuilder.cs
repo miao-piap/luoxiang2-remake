@@ -743,7 +743,7 @@ namespace Luo2.Editor
             flow.titleVersionText = CreatePlainText("TitleVersionText", titlePnl, uiFont, 18, TextAnchor.LowerLeft, MutedLightText,
                 new Vector2(0f, 0f), new Vector2(28f, 22f), new Vector2(360f, 30f));
             flow.titleVersionText.rectTransform.pivot = new Vector2(0f, 0f);
-            flow.titleVersionText.text = "v0.01 · r1";
+            flow.titleVersionText.text = "v0.02 · r2";
 
             flow.titleSettingsButton = CreateSlatePillButton("BtnTitleSettings", titlePnl, btnSlate, displayFont, "设置", 22, IvoryText,
                 new Vector2(1f, 0f), new Vector2(-136f, 178f), new Vector2(176f, 48f), out flow.titleSettingsBtnText);
@@ -800,14 +800,14 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(356f, 52f), out flow.pauseQuitBtnText);
             pausePnl.gameObject.SetActive(false);
 
-            // --- 4C. Settings Modal ---
+            // --- 4C. Settings Modal (V31: Expanded to 620px for 5 rows incl. Voice Acting!) ---
             var setBackdrop = CreateModalBackdrop("SettingsOverlay", canvasGo.transform, new Color(0.03f, 0.04f, 0.08f, 0.68f));
             flow.settingsPanel = setBackdrop.gameObject;
             var setBox = CreateImageRect("SettingsBox", setBackdrop, panelGlass, Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 540f), sliced: true);
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 620f), sliced: true);
             setBox.pivot = new Vector2(0.5f, 0.5f);
 
-            AddIcon(setBox, "SettingsStar", starDiamond, new Vector2(22f, 22f), new Vector2(-362f, 226f), ChampagneGold);
+            AddIcon(setBox, "SettingsStar", starDiamond, new Vector2(22f, 22f), new Vector2(-362f, 266f), ChampagneGold);
             flow.settingsTitleText = CreateGoldDisplayText("SettingsTitle", setBox, displayFont, 34, TextAnchor.MiddleLeft,
                 new Vector2(0f, 1f), new Vector2(68f, -22f), new Vector2(460f, 46f));
             flow.settingsTitleText.rectTransform.pivot = new Vector2(0f, 1f);
@@ -815,16 +815,18 @@ namespace Luo2.Editor
             CreateSolidRect("SettingsRule", setBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(736f, 1.5f));
 
             flow.bgmVolButton = CreateSettingRow("RowBgm", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "背景音乐", "100%", 116f, hasBar: true, out flow.bgmVolFillImg, out flow.bgmVolBtnText);
+                "背景音乐", "100%", 154f, hasBar: true, out flow.bgmVolFillImg, out flow.bgmVolBtnText);
             flow.sfxVolButton = CreateSettingRow("RowSfx", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "游戏音效", "100%", 26f, hasBar: true, out flow.sfxVolFillImg, out flow.sfxVolBtnText);
+                "游戏音效", "100%", 74f, hasBar: true, out flow.sfxVolFillImg, out flow.sfxVolBtnText);
+            flow.voiceVolButton = CreateSettingRow("RowVoice", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
+                "角色配音", "100%", -6f, hasBar: true, out flow.voiceVolFillImg, out flow.voiceVolBtnText);
             flow.displayModeButton = CreateSettingRow("RowDisplay", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "显示模式", "全屏", -64f, hasBar: false, out _, out flow.displayModeBtnText);
+                "显示模式", "全屏", -86f, hasBar: false, out _, out flow.displayModeBtnText);
             flow.settingsTouchButton = CreateSettingRow("RowTouch", setBox, panelCard, barTrack, barFill, btnIvory, uiFont, displayFont,
-                "触屏按键", "关闭", -154f, hasBar: false, out _, out flow.settingsTouchBtnText);
+                "触屏按键", "关闭", -166f, hasBar: false, out _, out flow.settingsTouchBtnText);
 
             flow.settingsBackButton = CreateSlatePillButton("BtnSettingsBack", setBox, btnSlate, displayFont, "返回", 22, IvoryText,
-                new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(220f, 48f), out flow.settingsBackBtnText);
+                new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(220f, 48f), out flow.settingsBackBtnText);
             setBackdrop.gameObject.SetActive(false);
 
             // --- 4D. 3-Slot Save/Load Modal ---
@@ -901,7 +903,7 @@ namespace Luo2.Editor
             flow.noticeVersionPillText = CreateGoldDisplayText("NoticeVersionText", verPill, displayFont, 19, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(158f, 28f));
             flow.noticeVersionPillText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            flow.noticeVersionPillText.text = "v0.01 · r1";
+            flow.noticeVersionPillText.text = "v0.02 · r2";
 
             flow.noticeCloseButton = CreateCloseButton("BtnNoticeClose", notBox, circleRing, iconClose, new Vector2(-42f, -44f));
             CreateSolidRect("NoticeRule", notBox, SoftGoldLine, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(936f, 1.5f));

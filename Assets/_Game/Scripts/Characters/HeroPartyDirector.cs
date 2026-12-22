@@ -471,6 +471,9 @@ namespace Luo2.Gameplay
             {
                 GrantInvulnerability(0.15f);
                 AudioDirector.Instance?.Play(SfxId.SwapWhoosh);
+                string swapVo = nextId == HeroId.Luo ? "vo_luo_swap"
+                    : (nextId == HeroId.Zhuo ? "vo_zhuo_swap" : "vo_xia_swap");
+                AudioDirector.Instance?.PlayCombatVoice(swapVo);
             }
             OnPartyChanged?.Invoke();
         }
@@ -829,6 +832,11 @@ namespace Luo2.Gameplay
             ActiveHero?.SetCombatMovementLock(true);
             ActiveHero?.anim?.PlayAttackWindup(comboIdx, startup, step.Style);
             AudioDirector.Instance?.Play(heroId == HeroId.Luo || isSignature ? SfxId.SwingHeavy : SfxId.SwingLight, -0.06f);
+            if (isFinisher)
+            {
+                if (heroId == HeroId.Luo) AudioDirector.Instance?.PlayCombatVoice("vo_luo_atk", 0.05f);
+                else if (heroId == HeroId.Xia) AudioDirector.Instance?.PlayCombatVoice("vo_xia_atk", 0.05f);
+            }
         }
 
         private void TickAttackStateMachine(float dt)
@@ -1229,6 +1237,7 @@ namespace Luo2.Gameplay
             GrantInvulnerability(0.50f);
             actor.anim?.PlaySkillClip(0.66f, isRecast: false);
             AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.10f);
+            AudioDirector.Instance?.PlayCombatVoice("vo_luo_skill");
 
             // Brief heroic leap-coil before earthshatter slam
             float t = 0f;
@@ -1279,6 +1288,7 @@ namespace Luo2.Gameplay
             GrantInvulnerability(0.45f);
             actor.anim?.PlaySkillClip(0.76f, isRecast: false);
             AudioDirector.Instance?.Play(SfxId.SwingLight, 0.14f);
+            AudioDirector.Instance?.PlayCombatVoice("vo_xia_skill");
 
             float t = 0f;
             const float windupDur = 0.12f;
@@ -1356,6 +1366,7 @@ namespace Luo2.Gameplay
             int dir = zhuoHero.Facing;
             zhuoHero.anim?.PlaySkillClip(0.36f, isRecast: false);
             AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0.22f);
+            AudioDirector.Instance?.PlayCombatVoice("vo_zhuo_skill1");
 
             var go = new GameObject("ZhuoShuriken");
             go.transform.position = zhuoHero.transform.position + new Vector3(dir * 0.9f, 0.88f, 0f);

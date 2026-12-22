@@ -127,13 +127,13 @@ namespace Luo2.UI
 
             // 0B. V30 Update Notice Button, Version Pill & Modal
             bool noticeBtnOk = flowUi != null && flowUi.titleNoticeButton != null && flowUi.titleNoticeButton.gameObject.activeInHierarchy
-                               && flowUi.titleVersionText != null && flowUi.titleVersionText.text.Contains("0.01");
+                               && flowUi.titleVersionText != null && flowUi.titleVersionText.text.Contains("0.02");
             yield return CapturePng("v30_01_title_with_notice_btn.png");
             flowUi?.OpenNotice(fromPause: false);
             yield return new WaitForSecondsRealtime(0.20f);
             bool noticeModalOk = flowUi != null && flowUi.updateNoticePanel != null && flowUi.updateNoticePanel.activeSelf
                                  && flowUi.noticeHeadingText != null && !string.IsNullOrEmpty(flowUi.noticeHeadingText.text)
-                                 && flowUi.noticeBodyText != null && flowUi.noticeBodyText.text.Contains("154")
+                                 && flowUi.noticeBodyText != null && flowUi.noticeBodyText.text.Contains("PeriTune")
                                  && flowUi.noticeCheckButton != null && flowUi.noticeCheckButton.gameObject.activeInHierarchy;
             AssertCheck("V30 Update Notice Modal & Version Badge", noticeBtnOk && noticeModalOk,
                 $"btn={noticeBtnOk} modal={noticeModalOk} ver={flowUi?.titleVersionText?.text}");
@@ -961,12 +961,118 @@ namespace Luo2.UI
                 badShaRejected && goodPatchApplied && locPatched && Loc.Get("btn_notice") == "公告 / 更新",
                 $"badRej={badShaRejected} applied={goodPatchApplied} patched={locPatched}");
 
+            // 12. V31 Adaptive Multi-Track BGM & Voice Ducking
+            var audioDir = AudioDirector.Instance;
+            bool bgmCountOk = audioDir != null && audioDir.LoadedMusicCount == 5;
+            bool transitionsOk = false;
+            float duckBefore = 1f;
+            float duckDuring = 1f;
+            float duckAfter = 0f;
+            if (audioDir != null)
+            {
+                audioDir.TransitionMusic(MusicState.TitleStory, 0.08f);
+                bool s0 = audioDir.CurrentMusicState == MusicState.TitleStory;
+                audioDir.TransitionMusic(MusicState.Explore, 0.08f);
+                bool s1 = audioDir.CurrentMusicState == MusicState.Explore;
+                audioDir.TransitionMusic(MusicState.Combat, 0.08f);
+                bool s2 = audioDir.CurrentMusicState == MusicState.Combat;
+                audioDir.TransitionMusic(MusicState.Boss, 0.08f);
+                bool s3 = audioDir.CurrentMusicState == MusicState.Boss;
+                audioDir.TransitionMusic(MusicState.Victory, 0.08f);
+                bool s4 = audioDir.CurrentMusicState == MusicState.Victory;
+                audioDir.TransitionMusic(MusicState.Explore, 0.08f);
+                transitionsOk = s0 && s1 && s2 && s3 && s4;
+
+                SaveService.SetVoiceVolume(1.0f);
+                audioDir.ApplyVolumeSettings();
+                duckBefore = audioDir.CurrentDuckFactor;
+                audioDir.PlayStoryVoice("cut_line_5");
+                yield return new WaitForSecondsRealtime(0.45f);
+                duckDuring = audioDir.CurrentDuckFactor;
+                audioDir.StopStoryVoice();
+                yield return new WaitForSecondsRealtime(0.55f);
+                duckAfter = audioDir.CurrentDuckFactor;
+            }
+            AssertCheck("V31 Adaptive Multi-Track BGM & Voice Ducking",
+                bgmCountOk && transitionsOk && duckDuring < 0.70f && duckAfter > duckDuring + 0.15f,
+                $"music={audioDir?.LoadedMusicCount ?? 0}/5 trans={transitionsOk} duck={duckBefore:F2}->{duckDuring:F2}->{duckAfter:F2}");
+
+            // 13. V31 Chinese Voice Acting Loaded & Settings Voice Slider
+            int voCount = audioDir != null ? audioDir.LoadedVoiceCount : 0;
+            SaveService.SetVoiceVolume(1.0f);
+            flowUi?.OpenSettings(fromPause: true);
+            yield return new WaitForSecondsRealtime(0.18f);
+            bool voiceUiOk = flowUi != null && flowUi.voiceVolButton != null && flowUi.voiceVolFillImg != null
+                             && flowUi.voiceVolButton.gameObject.activeInHierarchy;
+            yield return CapturePng("v31_01_settings_with_voice.png");
+            float prevVoVol = SaveService.Data.voiceVolume;
+            if (flowUi != null && flowUi.voiceVolButton != null)
+                flowUi.voiceVolButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.10f);
+            float afterVoVol = SaveService.Data.voiceVolume;
+            SaveService.SetVoiceVolume(1.0f);
+            audioDir?.ApplyVolumeSettings();
+            flowUi?.OnClickSubPanelBack();
+            flowUi?.OnClickResume();
+            yield return new WaitForSecondsRealtime(0.14f);
+            AssertCheck("V31 Chinese Voice Acting Loaded & Settings Voice Slider",
+                voCount >= 40 && voiceUiOk && Mathf.Approximately(prevVoVol, 1.0f) && Mathf.Approximately(afterVoVol, 0.75f),
+                $"voices={voCount} uiOk={voiceUiOk} vol={prevVoVol:F2}->{afterVoVol:F2}");
+
+            // 14. V31 Multi-Layer VFX Showcase & Zero Pool Leak
+            var feel = GameFeelDirector.Instance;
+            party.ResetAllCooldowns();
+            party.TrySwitchToSlot(1); // LuoClassic
+            yield return new WaitForSecondsRealtime(0.16f);
+            Vector3 vfxCenter = new Vector3(11.0f, StreetBounds.DefaultLaneY, 0f);
+            party.ActiveHero.TeleportTo(vfxCenter);
+            party.ActiveHero.anim?.SetFacing(1);
+            stage.cameraRig?.SnapToHero();
+            yield return new WaitForSecondsRealtime(0.12f);
+
+            feel?.SpawnLuoSkillQuake(vfxCenter + Vector3.right * 1.2f, 1.72f);
+            yield return new WaitForSecondsRealtime(0.14f);
+            yield return CapturePng("v31_02_luo_quake_vfx.png");
+            yield return new WaitForSecondsRealtime(0.85f);
+
+            party.TrySwitchToSlot(0); // XiaWind
+            yield return new WaitForSecondsRealtime(0.14f);
+            party.ActiveHero.TeleportTo(vfxCenter);
+            party.ActiveHero.anim?.SetFacing(1);
+            feel?.SpawnXiaWindVortex(vfxCenter + Vector3.right * 2.5f, 1.72f);
+            yield return new WaitForSecondsRealtime(0.14f);
+            yield return CapturePng("v31_03_xia_wind_vfx.png");
+            yield return new WaitForSecondsRealtime(0.85f);
+
+            party.TrySwitchToSlot(2); // ZhuoNinja
+            yield return new WaitForSecondsRealtime(0.14f);
+            Vector3 blinkStart = new Vector3(8.5f, StreetBounds.DefaultLaneY, 0f);
+            Vector3 blinkEnd = new Vector3(14.5f, StreetBounds.DefaultLaneY, 0f);
+            party.ActiveHero.TeleportTo(blinkEnd);
+            party.ActiveHero.anim?.SetFacing(1);
+            feel?.SpawnZhuoBlinkSlash(blinkStart, blinkEnd, party.ActiveHero?.anim?.bodyRenderer, 3.2f);
+            yield return new WaitForSecondsRealtime(0.08f);
+            yield return CapturePng("v31_04_zhuo_blink_vfx.png");
+            yield return new WaitForSecondsRealtime(0.85f);
+
+            var sbDummy = stage.SpawnSingleEnemy(EnemyId.Guard, 13.0f, StreetBounds.DefaultLaneY);
+            yield return null;
+            feel?.SpawnShieldBreakBurst(new Vector3(13.0f, StreetBounds.DefaultLaneY + 0.95f, 0f));
+            yield return new WaitForSecondsRealtime(0.10f);
+            yield return CapturePng("v31_05_shield_break_vfx.png");
+            yield return new WaitForSecondsRealtime(1.10f);
+            if (sbDummy != null) { sbDummy.SetCutscenePuppet(true); Destroy(sbDummy.gameObject); }
+            yield return new WaitForSecondsRealtime(0.20f);
+            int remainingFx = feel != null ? feel.ActiveFxCount : -1;
+            AssertCheck("V31 Multi-Layer VFX & Zero Pool Leak", remainingFx == 0,
+                $"activeFxAfterDecay={remainingFx} pooled={feel?.PooledFxCount ?? 0}");
+
             // Restore Chinese default & fresh save
             Loc.SetLanguage("zh");
             SaveService.ResetRunProgress(saveToDisk: true);
 
-            string summary = $"VERIFY V30 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
-            File.WriteAllText(Path.Combine(_outDir, "verify_v30_report.txt"), summary);
+            string summary = $"VERIFY V31 SUMMARY: {_passCount} PASS, {_failCount} FAIL\n" + string.Join("\n", _results);
+            File.WriteAllText(Path.Combine(_outDir, "verify_report.txt"), summary);
             Debug.Log(summary);
 
             Application.Quit(_failCount == 0 ? 0 : 2);

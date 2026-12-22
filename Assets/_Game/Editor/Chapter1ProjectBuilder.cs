@@ -46,6 +46,7 @@ namespace Luo2.Editor
         {
             ConfigurePlayerSettings();
             ImportAllArtSprites();
+            ImportAllAudioClips();
 
             string anchorJsonPath = "Assets/_Game/Art/Characters/hand_anchors.json";
             string anchorJson = File.Exists(anchorJsonPath) ? File.ReadAllText(anchorJsonPath) : "";
@@ -79,6 +80,8 @@ namespace Luo2.Editor
             Sprite bossRuneSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_boss_rune_circle.png");
 
             Material additiveVfxMat = CreateOrLoadAdditiveVfxMaterial();
+            Material energyScrollMat = CreateOrLoadVfxMaterial("Assets/_Game/Art/VFX/Mat_VfxEnergyScroll.mat", "Luo2/VfxEnergyScroll");
+            Material afterimageMat = CreateOrLoadVfxMaterial("Assets/_Game/Art/VFX/Mat_Afterimage.mat", "Luo2/Afterimage");
 
             // 1. Save Chapter 1 multi-frame Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
             GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, null, additiveVfxMat);
@@ -105,6 +108,16 @@ namespace Luo2.Editor
             feel.ringSprite = ringSpr;
             feel.slashSprite = slashSpr;
             feel.additiveVfxMaterial = additiveVfxMat;
+            feel.energyScrollVfxMaterial = energyScrollMat;
+            feel.afterimageVfxMaterial = afterimageMat;
+            feel.blinkBeamSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_blink_beam.png");
+            feel.crossSlashSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_cross_slash.png");
+            feel.windRibbonSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_wind_ribbon.png");
+            feel.rockChunkSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_rock_chunk.png");
+            feel.shieldShardSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_shield_shard.png");
+            feel.hitRingSharpSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_hit_ring_sharp.png");
+            feel.impactFlipbookGold = LoadFrameSeq("Assets/_Game/Art/VFX/vfx_impact_gold_", 5);
+            feel.impactFlipbookCrimson = LoadFrameSeq("Assets/_Game/Art/VFX/vfx_impact_crimson_", 5);
             feel.softGlowSprite = softGlowSpr;
             feel.sparkStreakSprite = sparkStreakSpr;
             feel.impactStarSprite = impactStarSpr;
@@ -278,7 +291,7 @@ namespace Luo2.Editor
             BuildSceneAndPrefabs();
             ConfigurePlayerSettings();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.luoxiang.hegang2");
-            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.Android.bundleVersionCode = 2;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -323,7 +336,7 @@ namespace Luo2.Editor
         {
             PlayerSettings.companyName = "LuoXiangStudio";
             PlayerSettings.productName = "Luo Xiang & Xia Weisong 2";
-            PlayerSettings.bundleVersion = "0.01";
+            PlayerSettings.bundleVersion = "0.02";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -416,6 +429,74 @@ namespace Luo2.Editor
                 imp.SaveAndReimport();
             }
             AssetDatabase.Refresh();
+        }
+
+        private static Material CreateOrLoadVfxMaterial(string matPath, string shaderName)
+        {
+            Shader sh = Shader.Find(shaderName);
+            if (sh == null)
+            {
+                Debug.LogWarning($"[Chapter1ProjectBuilder] Shader {shaderName} not found; falling back to Sprites/Default.");
+                sh = Shader.Find("Sprites/Default");
+            }
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(sh);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            else
+            {
+                mat.shader = sh;
+            }
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+            return mat;
+        }
+
+        private static void ImportAllAudioClips()
+        {
+            if (!Directory.Exists("Assets/_Game/Audio")) return;
+            string[] files = Directory.GetFiles("Assets/_Game/Audio", "*.*", SearchOption.AllDirectories);
+            foreach (string rawPath in files)
+            {
+                string ext = Path.GetExtension(rawPath).ToLowerInvariant();
+                if (ext != ".ogg" && ext != ".wav" && ext != ".mp3") continue;
+                string path = rawPath.Replace('\\', '/');
+                var imp = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (imp == null) continue;
+
+                bool isMusic = path.Contains("/MusicV31/") || path.Contains("/Music/");
+                bool isVoice = path.Contains("/Voice/");
+                bool isAmb = Path.GetFileName(path).StartsWith("amb_", StringComparison.OrdinalIgnoreCase);
+
+                var s = imp.defaultSampleSettings;
+                bool changed = false;
+                if (isMusic)
+                {
+                    if (imp.forceToMono) { imp.forceToMono = false; changed = true; }
+                    if (s.loadType != AudioClipLoadType.Streaming) { s.loadType = AudioClipLoadType.Streaming; changed = true; }
+                    if (s.compressionFormat != AudioCompressionFormat.Vorbis) { s.compressionFormat = AudioCompressionFormat.Vorbis; changed = true; }
+                    if (Mathf.Abs(s.quality - 0.7f) > 0.01f) { s.quality = 0.7f; changed = true; }
+                }
+                else if (isVoice)
+                {
+                    if (!imp.forceToMono) { imp.forceToMono = true; changed = true; }
+                    if (s.loadType != AudioClipLoadType.CompressedInMemory) { s.loadType = AudioClipLoadType.CompressedInMemory; changed = true; }
+                    if (s.compressionFormat != AudioCompressionFormat.Vorbis) { s.compressionFormat = AudioCompressionFormat.Vorbis; changed = true; }
+                    if (Mathf.Abs(s.quality - 0.65f) > 0.01f) { s.quality = 0.65f; changed = true; }
+                }
+                else if (!isAmb)
+                {
+                    if (!imp.forceToMono) { imp.forceToMono = true; changed = true; }
+                    if (s.loadType != AudioClipLoadType.DecompressOnLoad) { s.loadType = AudioClipLoadType.DecompressOnLoad; changed = true; }
+                }
+                if (changed)
+                {
+                    imp.defaultSampleSettings = s;
+                    imp.SaveAndReimport();
+                }
+            }
         }
 
         private static Material CreateOrLoadAdditiveVfxMaterial()
@@ -1003,7 +1084,30 @@ namespace Luo2.Editor
         private static void WireAudioClips(AudioDirector audio)
         {
             audio.bgmClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/Music/bgm_combat_bell_loop.ogg");
+            audio.musicTitleStory = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/MusicV31/bgm_title_story.ogg");
+            audio.musicExplore = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/MusicV31/bgm_explore_dusk.ogg");
+            audio.musicCombat = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/MusicV31/bgm_combat_rock.ogg");
+            audio.musicBoss = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/MusicV31/bgm_boss_wushurui.ogg");
+            audio.musicVictory = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/MusicV31/bgm_victory_fanfare.ogg");
             audio.ambientClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/amb_street_dusk_loop.wav");
+
+            // Auto-wire all Chinese neural voice acting clips in Assets/_Game/Audio/Voice/
+            var voList = new List<VoiceEntry>();
+            const string voiceDir = "Assets/_Game/Audio/Voice";
+            if (Directory.Exists(voiceDir))
+            {
+                string[] voFiles = Directory.GetFiles(voiceDir, "*.ogg", SearchOption.TopDirectoryOnly);
+                Array.Sort(voFiles, StringComparer.Ordinal);
+                foreach (string vf in voFiles)
+                {
+                    string assetPath = vf.Replace('\\', '/');
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
+                    if (clip != null)
+                        voList.Add(new VoiceEntry { key = Path.GetFileNameWithoutExtension(assetPath), clip = clip });
+                }
+            }
+            audio.voiceEntries = voList.ToArray();
+            Debug.Log($"[Chapter1ProjectBuilder] V31 Audio wired: music={(audio.musicTitleStory != null ? 1 : 0) + (audio.musicExplore != null ? 1 : 0) + (audio.musicCombat != null ? 1 : 0) + (audio.musicBoss != null ? 1 : 0) + (audio.musicVictory != null ? 1 : 0)}/5, voices={audio.voiceEntries.Length}");
 
             SfxEntry MakeEntry(SfxId id, float vol, params string[] relPaths)
             {

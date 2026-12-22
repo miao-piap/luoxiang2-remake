@@ -47,6 +47,9 @@ namespace Luo2.Gameplay
         private float _jumpBufferTimer;
         private int _airJumpsRemaining = 1;
         private float _dashTimer;
+        private Vector2 _dashStartPos;
+        private float _dodgeAfterimageTimer;
+        private int _dodgeAfterimagesSpawned;
         private float _dashRechargeTimer;
         private Vector2 _dashDir = Vector2.right;
         private float _airHangTimer;
@@ -198,14 +201,18 @@ namespace Luo2.Gameplay
                 _dashDir = raw.sqrMagnitude > 0.04f ? raw.normalized : new Vector2(Facing, 0f);
                 if (Mathf.Abs(_dashDir.x) > 0.1f) anim?.SetFacing(_dashDir.x > 0f ? 1 : -1);
                 _dashTimer = dashDuration;
+                _dashStartPos = transform.position;
+                _dodgeAfterimagesSpawned = 0;
                 _lungeOverrideTimer = 0f;
                 IsSlamDiving = false;
                 _airHangTimer = 0f;
                 HeroPartyDirector.Instance?.GrantInvulnerability(0.36f);
                 anim?.TriggerFlash(new Color(0.68f, 0.94f, 1f, 0.72f), 0.22f);
-                AudioDirector.Instance?.Play(SfxId.Dash);
+                AudioDirector.Instance?.Play(SfxId.Dash, 0.08f, transform.position.x);
                 GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 0.55f, new Color(0.55f, 0.92f, 1f, 0.65f), 1.35f, 0.16f);
                 GameFeelDirector.Instance?.EmitDustPuff(transform.position, 6);
+                _dodgeAfterimageTimer = 0.0f;
+                SpawnDodgeAfterimage();
             }
 
             // Air Meteor Slam Dive disabled in V15
@@ -213,16 +220,32 @@ namespace Luo2.Gameplay
             if (_dashTimer > 0f)
             {
                 _dashTimer -= dt;
-                Vector2 dv = _dashDir * dashSpeed;
-                _rb.linearVelocity = dv;
-                ClampBounds();
-                if (_dashTimer <= 0f)
+                _dodgeAfterimageTimer += dt;
+                if (_dodgeAfterimagesSpawned < 2 && _dodgeAfterimageTimer >= 0.075f)
                 {
-                    // Stop crisply at end of short dodge hop (no slippery post-dash coasting!)
+                    _dodgeAfterimageTimer = 0f;
+                    SpawnDodgeAfterimage();
+                }
+                float maxDist = dashSpeed * dashDuration;
+                float traveled = Vector2.Distance(_rb.position, _dashStartPos);
+                if (traveled >= maxDist - 0.05f || _dashTimer <= 0f)
+                {
+                    // Cap exact dodge distance cleanly even if a frame hitch occurred mid-dodge!
+                    Vector2 clampedEnd = _dashStartPos + _dashDir * Mathf.Min(traveled, maxDist);
+                    _rb.position = clampedEnd;
+                    transform.position = new Vector3(clampedEnd.x, clampedEnd.y, 0f);
                     _rb.linearVelocity = Vector2.zero;
+                    _dashTimer = 0f;
+                    ClampBounds();
+                }
+                else
+                {
+                    Vector2 dv = _dashDir * dashSpeed;
+                    _rb.linearVelocity = dv;
+                    ClampBounds();
                 }
                 float dashProg = 1f - Mathf.Clamp01(_dashTimer / Mathf.Max(0.01f, dashDuration));
-                anim?.TickLocomotion(dv.magnitude, moveSpeed, IsGrounded, dt, isDashing: true, dashProgress01: dashProg, verticalVel: _verticalVel);
+                anim?.TickLocomotion(_rb.linearVelocity.magnitude, moveSpeed, IsGrounded, dt, isDashing: true, dashProgress01: dashProg, verticalVel: _verticalVel);
                 return;
             }
 
@@ -280,6 +303,18 @@ namespace Luo2.Gameplay
             _rb.linearVelocity = vel;
             ClampBounds();
             anim?.TickLocomotion(vel.magnitude, moveSpeed, IsGrounded, dt, isDashing: false, dashProgress01: 0f, verticalVel: _verticalVel);
+        }
+
+        private void SpawnDodgeAfterimage()
+        {
+            if (anim == null || anim.bodyRenderer == null) return;
+            Color tint = heroId == HeroId.Luo
+                ? new Color(0.95f, 0.76f, 0.26f, 0.62f)
+                : (heroId == HeroId.Zhuo
+                    ? new Color(1.0f, 0.26f, 0.34f, 0.65f)
+                    : new Color(0.34f, 0.88f, 1.0f, 0.62f));
+            GameFeelDirector.Instance?.SpawnAfterimage(anim.bodyRenderer, tint, 0.24f);
+            _dodgeAfterimagesSpawned++;
         }
 
         public void StartMeteorSlamDive()

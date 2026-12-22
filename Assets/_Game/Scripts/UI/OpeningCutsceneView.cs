@@ -185,6 +185,8 @@ namespace Luo2.UI
             if (_pausedTimeForCutscene)
                 GameFeelDirector.Instance?.SetTutorialPause(true);
 
+            AudioDirector.Instance?.TransitionMusic(_activeBeats == PostGateWuBeats ? MusicState.Boss : MusicState.TitleStory, 0.7f);
+
             if (overlayRoot != null)
             {
                 overlayRoot.SetActive(true);
@@ -242,6 +244,7 @@ namespace Luo2.UI
 
         private void CompleteCutscene()
         {
+            AudioDirector.Instance?.StopStoryVoice();
             IsPlaying = false;
             if (overlayRoot != null) overlayRoot.SetActive(false);
             if (panelShakeRoot != null)
@@ -307,6 +310,7 @@ namespace Luo2.UI
 
             if (triggerFx)
             {
+                AudioDirector.Instance?.PlayStoryVoice(b.LineKey);
                 switch (b.Fx)
                 {
                     case CutsceneFx.FlashSoft:

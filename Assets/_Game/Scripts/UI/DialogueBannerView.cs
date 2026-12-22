@@ -93,6 +93,7 @@ namespace Luo2.UI
 
         private void HideDialogueInstant()
         {
+            AudioDirector.Instance?.StopStoryVoice();
             ReleaseMandatoryLock();
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(false);
@@ -165,7 +166,7 @@ namespace Luo2.UI
             }
         }
 
-        public void ShowDialogue(HeroId? speakerHero, string speakerName, string body, float autoSeconds = 3.8f, bool isMandatory = false)
+        public void ShowDialogue(HeroId? speakerHero, string speakerName, string body, float autoSeconds = 3.8f, bool isMandatory = false, string voiceKey = null)
         {
             if (dialogueRoot == null) return;
             dialogueRoot.SetActive(true);
@@ -174,6 +175,8 @@ namespace Luo2.UI
             if (dialogueBodyText != null) dialogueBodyText.text = body;
             if (dialogueSkipText != null)
                 dialogueSkipText.text = Loc.Get(isMandatory ? "dlg_tut_confirm" : "dlg_skip");
+            if (!string.IsNullOrEmpty(voiceKey))
+                AudioDirector.Instance?.PlayStoryVoice(voiceKey);
             if (speakerPortraitImg != null)
             {
                 Sprite sp = speakerHero == HeroId.Xia ? xiaPortrait
@@ -245,6 +248,7 @@ namespace Luo2.UI
 
         public void DismissDialogue()
         {
+            AudioDirector.Instance?.StopStoryVoice();
             _dialogueTimer = 0f;
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             ReleaseMandatoryLock();
@@ -295,7 +299,7 @@ namespace Luo2.UI
             if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, 0f);
 
             // THEN show Boss taunt line cleanly after Title Card clears!
-            ShowDialogue(null, bossTitle, tauntLine, 2.8f);
+            ShowDialogue(null, bossTitle, tauntLine, 2.8f, isMandatory: false, voiceKey: "boss_taunt_1");
             _bossIntroRoutine = null;
         }
 

@@ -43,13 +43,14 @@ namespace Luo2.Core
     [Serializable]
     public sealed class SaveData
     {
-        public int version = 3;
+        public int version = 4;
         public string language = "zh"; // Default Simplified Chinese (V21)
         public bool fullscreen = true; // Default Borderless Fullscreen (V23)
         public bool showTouchOnDesktop = false;
         public string lastSeenAnnouncementId = "";
         public float bgmVolume = 1.0f;
         public float sfxVolume = 1.0f;
+        public float voiceVolume = 1.0f;
         public int checkpointIndex = 0;
         public float checkpointX = 2.0f;
         public List<int> unlockedWeaponIds = new List<int>();
@@ -96,12 +97,18 @@ namespace Luo2.Core
                             _current.version = 3;
                             _current.fullscreen = true;
                         }
+                        if (_current.version < 4)
+                        {
+                            _current.version = 4;
+                            _current.voiceVolume = 1.0f;
+                        }
                         if (string.IsNullOrEmpty(_current.language))
                             _current.language = "zh";
                         if (_current.unlockedWeaponIds == null)
                             _current.unlockedWeaponIds = new List<int>();
                         _current.bgmVolume = Mathf.Clamp01(_current.bgmVolume);
                         _current.sfxVolume = Mathf.Clamp01(_current.sfxVolume);
+                        _current.voiceVolume = Mathf.Clamp01(_current.voiceVolume);
                         EnsureSlotsArray(_current);
                         return;
                     }
@@ -177,6 +184,12 @@ namespace Luo2.Core
         public static void SetSfxVolume(float vol)
         {
             Data.sfxVolume = Mathf.Clamp01(vol);
+            Save();
+        }
+
+        public static void SetVoiceVolume(float vol)
+        {
+            Data.voiceVolume = Mathf.Clamp01(vol);
             Save();
         }
 

@@ -9,7 +9,7 @@ namespace Luo2.Core
     public static class GameplayUiEvents
     {
         public static event Action<Vector3, string, Color, int, float> OnFloatingText;
-        public static event Action<HeroId?, string, string, float, bool> OnShowDialogue;
+        public static event Action<HeroId?, string, string, float, bool, string> OnShowDialogue;
         public static event Action<string, string, string> OnShowBossIntro;
         public static event Action<bool, string, string> OnSetTutorialCard;
         public static event Action OnTriggerParryFreeze;
@@ -21,8 +21,8 @@ namespace Luo2.Core
         public static void EmitFloatingText(Vector3 worldPos, string label, Color color, int fontSize = 26, float duration = 0.65f)
             => OnFloatingText?.Invoke(worldPos, label, color, fontSize, duration);
 
-        public static void EmitDialogue(HeroId? speakerHero, string speakerName, string body, float autoSeconds = 3.8f, bool isMandatory = false)
-            => OnShowDialogue?.Invoke(speakerHero, speakerName, body, autoSeconds, isMandatory);
+        public static void EmitDialogue(HeroId? speakerHero, string speakerName, string body, float autoSeconds = 3.8f, bool isMandatory = false, string voiceKey = null)
+            => OnShowDialogue?.Invoke(speakerHero, speakerName, body, autoSeconds, isMandatory, voiceKey);
 
         public static void EmitBossIntro(string bossTitle, string subtitle, string tauntLine)
             => OnShowBossIntro?.Invoke(bossTitle, subtitle, tauntLine);

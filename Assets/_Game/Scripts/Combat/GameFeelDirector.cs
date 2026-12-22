@@ -24,6 +24,21 @@ namespace Luo2.Gameplay
         [Header("V10 Additive Shader Material")]
         public Material additiveVfxMaterial;
 
+        [Header("V31 Custom Shaders & Multi-Frame Flipbooks")]
+        public Material energyScrollVfxMaterial;
+        public Material afterimageVfxMaterial;
+        public Sprite blinkBeamSprite;
+        public Sprite crossSlashSprite;
+        public Sprite windRibbonSprite;
+        public Sprite rockChunkSprite;
+        public Sprite shieldShardSprite;
+        public Sprite hitRingSharpSprite;
+        public Sprite[] impactFlipbookGold;
+        public Sprite[] impactFlipbookCrimson;
+
+        public int ActiveFxCount => _activeFx.Count;
+        public int PooledFxCount => _fxPool.Count;
+
         [Header("V10 Kenney CC0 & Comic VFX Sprites")]
         public Sprite softGlowSprite;
         public Sprite sparkStreakSprite;
@@ -71,6 +86,9 @@ namespace Luo2.Gameplay
         private ParticleSystem _emberSteamPs;
         private ParticleSystem _electricSparkPs;
         private ParticleSystem _woodDebrisPs;
+        private ParticleSystem _rockDebrisPs;
+        private ParticleSystem _shieldShardPs;
+        private ParticleSystem _windSwirlPs;
 
         private struct TransientFx
         {
@@ -88,6 +106,8 @@ namespace Luo2.Gameplay
             public float endRotZ;
             public Color baseColor;
             public bool easeOutQuad;
+            public Sprite[] flipbookFrames;
+            public bool resetFlipX;
         }
 
         private void Awake()
@@ -224,6 +244,78 @@ namespace Luo2.Gameplay
             _woodDebrisPs = CreatePooledEmitter("Ps_WoodDebris", bloodSplatSprite, additive: false,
                 SortingOrder.CombatVfx + 1, 0.22f, 0.42f, 0.35f, 0.60f, 2.6f, 5.8f, 2.2f, 80,
                 randomRotation: true, spinOverLife: true);
+
+            _rockDebrisPs = CreatePooledEmitter("Ps_RockDebris", rockChunkSprite != null ? rockChunkSprite : bloodSplatSprite, additive: false,
+                SortingOrder.CombatVfx + 2, 0.24f, 0.46f, 0.42f, 0.72f, 3.0f, 6.8f, 2.8f, 96,
+                randomRotation: true, spinOverLife: true);
+
+            _shieldShardPs = CreatePooledEmitter("Ps_ShieldShards", shieldShardSprite != null ? shieldShardSprite : impactStarSprite, additive: false,
+                SortingOrder.CombatVfx + 3, 0.24f, 0.48f, 0.40f, 0.70f, 3.4f, 7.6f, 2.2f, 96,
+                randomRotation: true, spinOverLife: true);
+
+            _windSwirlPs = CreatePooledEmitter("Ps_WindSwirl", windRibbonSprite != null ? windRibbonSprite : smokePuffSprite, additive: true,
+                SortingOrder.CombatVfx + 2, 0.40f, 0.85f, 0.36f, 0.62f, 1.0f, 2.6f, -0.75f, 72,
+                randomRotation: true, spinOverLife: true);
+        }
+
+        public void EmitRockDebris(Vector3 pos, int count = 14)
+        {
+            if (_rockDebrisPs == null) return;
+            int n = Mathf.Clamp(count, 4, 24);
+            for (int i = 0; i < n; i++)
+            {
+                float vx = UnityEngine.Random.Range(-5.6f, 5.6f);
+                float vy = UnityEngine.Random.Range(4.2f, 8.8f);
+                var ep = new ParticleSystem.EmitParams
+                {
+                    position = pos + new Vector3(UnityEngine.Random.Range(-0.9f, 0.9f), UnityEngine.Random.Range(0.05f, 0.25f), 0f),
+                    velocity = new Vector3(vx, vy, 0f),
+                    startColor = Color.white,
+                    startSize = UnityEngine.Random.Range(0.24f, 0.48f),
+                    startLifetime = UnityEngine.Random.Range(0.45f, 0.74f)
+                };
+                _rockDebrisPs.Emit(ep, 1);
+            }
+        }
+
+        public void EmitShieldShards(Vector3 pos, int count = 16)
+        {
+            if (_shieldShardPs == null) return;
+            int n = Mathf.Clamp(count, 6, 28);
+            for (int i = 0; i < n; i++)
+            {
+                float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                float spd = UnityEngine.Random.Range(3.2f, 8.2f);
+                var ep = new ParticleSystem.EmitParams
+                {
+                    position = pos + new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), UnityEngine.Random.Range(-0.28f, 0.28f), 0f),
+                    velocity = new Vector3(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd + 2.8f, 0f),
+                    startColor = new Color(0.92f, 0.98f, 1f, 0.95f),
+                    startSize = UnityEngine.Random.Range(0.22f, 0.48f),
+                    startLifetime = UnityEngine.Random.Range(0.40f, 0.72f)
+                };
+                _shieldShardPs.Emit(ep, 1);
+            }
+        }
+
+        public void EmitWindSwirl(Vector3 pos, int count = 12)
+        {
+            if (_windSwirlPs == null) return;
+            int n = Mathf.Clamp(count, 4, 20);
+            for (int i = 0; i < n; i++)
+            {
+                float ang = (i / (float)n) * Mathf.PI * 2f;
+                float r = UnityEngine.Random.Range(0.35f, 1.45f);
+                var ep = new ParticleSystem.EmitParams
+                {
+                    position = pos + new Vector3(Mathf.Cos(ang) * r, UnityEngine.Random.Range(0.05f, 0.65f), 0f),
+                    velocity = new Vector3(-Mathf.Sin(ang) * 2.2f, UnityEngine.Random.Range(1.8f, 4.0f), 0f),
+                    startColor = new Color(0.44f, 1.0f, 0.86f, 0.82f),
+                    startSize = UnityEngine.Random.Range(0.38f, 0.82f),
+                    startLifetime = UnityEngine.Random.Range(0.38f, 0.62f)
+                };
+                _windSwirlPs.Emit(ep, 1);
+            }
         }
 
         public void EmitHitSparks(Vector3 pos, Color color, int count = 10)
@@ -463,7 +555,7 @@ namespace Luo2.Gameplay
             TickTransientFx(Time.deltaTime);
         }
 
-        private SpriteRenderer RentFxRenderer(string objName, Sprite spr, bool additive, int order)
+        private SpriteRenderer RentFxRenderer(string objName, Sprite spr, bool additive, int order, Material matOverride = null)
         {
             SpriteRenderer sr = null;
             while (_fxPool.Count > 0 && sr == null)
@@ -482,8 +574,14 @@ namespace Luo2.Gameplay
             }
 
             sr.sprite = spr;
+            sr.flipX = false;
+            sr.flipY = false;
+            sr.transform.rotation = Quaternion.identity;
+            sr.transform.localScale = Vector3.one;
             sr.sortingOrder = order;
-            sr.sharedMaterial = additive && _cachedAdditiveBase != null ? _cachedAdditiveBase : _defaultSpriteMat;
+            sr.sharedMaterial = matOverride != null
+                ? matOverride
+                : (additive && _cachedAdditiveBase != null ? _cachedAdditiveBase : _defaultSpriteMat);
             return sr;
         }
 
@@ -492,10 +590,45 @@ namespace Luo2.Gameplay
             if (sr == null) return;
             sr.gameObject.SetActive(false);
             sr.sprite = null;
+            sr.flipX = false;
+            sr.flipY = false;
+            sr.sharedMaterial = _defaultSpriteMat;
             if (_fxPool.Count < 64)
                 _fxPool.Enqueue(sr);
             else
                 Destroy(sr.gameObject);
+        }
+
+        public void SpawnAfterimage(SpriteRenderer sourceSr, Color tint, float duration = 0.24f)
+        {
+            if (sourceSr == null || sourceSr.sprite == null) return;
+            SpawnAfterimageAt(sourceSr, sourceSr.transform.position, tint, duration);
+        }
+
+        public void SpawnAfterimageAt(SpriteRenderer sourceSr, Vector3 worldPos, Color tint, float duration = 0.24f)
+        {
+            if (sourceSr == null || sourceSr.sprite == null) return;
+            var mat = afterimageVfxMaterial != null ? afterimageVfxMaterial : _defaultSpriteMat;
+            var sr = RentFxRenderer("Fx_Afterimage", sourceSr.sprite, additive: false,
+                Mathf.Max(SortingOrder.Shadows + 1, sourceSr.sortingOrder - 1), matOverride: mat);
+            sr.transform.position = worldPos;
+            sr.transform.rotation = sourceSr.transform.rotation;
+            sr.transform.localScale = sourceSr.transform.lossyScale;
+            sr.flipX = sourceSr.flipX;
+            sr.flipY = sourceSr.flipY;
+            sr.color = tint;
+
+            _activeFx.Add(new TransientFx
+            {
+                tf = sr.transform,
+                sr = sr,
+                duration = Mathf.Max(0.08f, duration),
+                startScale = sr.transform.localScale,
+                endScale = sr.transform.localScale * 1.03f,
+                baseColor = tint,
+                easeOutQuad = true,
+                resetFlipX = true
+            });
         }
 
         public void SpawnSlashArc(Vector3 pos, int facing, Color color, float scale = 1.45f, float tiltDeg = 0f, bool isHeavy = false, bool isSpin = false)
@@ -540,6 +673,61 @@ namespace Luo2.Gameplay
 
         public void SpawnHitImpact(Vector3 pos, int hitDir, Color color, bool isHeavy = false, bool isCrit = false)
         {
+            bool isCrimson = color.r > 0.75f && color.g < 0.45f;
+            Sprite[] fb = isCrimson
+                ? (impactFlipbookCrimson != null && impactFlipbookCrimson.Length > 0 ? impactFlipbookCrimson : impactFlipbookGold)
+                : ((isHeavy || isCrit) && impactFlipbookGold != null && impactFlipbookGold.Length > 0 ? impactFlipbookGold : null);
+
+            if (fb != null && fb.Length > 0 && fb[0] != null)
+            {
+                var fbSr = RentFxRenderer("Fx_ImpactFlipbook", fb[0], additive: true, SortingOrder.CombatVfx + 3);
+                fbSr.transform.position = pos;
+                float rot = UnityEngine.Random.Range(0f, 360f);
+                fbSr.transform.rotation = Quaternion.Euler(0f, 0f, rot);
+                Color fbCol = isCrimson ? new Color(1f, 0.36f, 0.48f, 1f) : Color.white;
+                fbSr.color = fbCol;
+                float fs = isCrit ? 0.92f : (isHeavy ? 0.76f : 0.62f);
+                Vector3 fs0 = Vector3.one * (fs * 0.75f);
+                Vector3 fs1 = Vector3.one * (fs * 1.25f);
+                fbSr.transform.localScale = fs0;
+
+                _activeFx.Add(new TransientFx
+                {
+                    tf = fbSr.transform,
+                    sr = fbSr,
+                    duration = isCrit ? 0.22f : 0.18f,
+                    startScale = fs0,
+                    endScale = fs1,
+                    startRotZ = rot,
+                    endRotZ = rot + 18f,
+                    baseColor = fbCol,
+                    easeOutQuad = true,
+                    flipbookFrames = fb
+                });
+            }
+
+            if (hitRingSharpSprite != null && (isHeavy || isCrit))
+            {
+                var rsSr = RentFxRenderer("Fx_HitRingSharp", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 2);
+                rsSr.transform.position = pos;
+                rsSr.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(0f, 360f));
+                Color rc = isCrit ? new Color(1f, 0.88f, 0.38f, 0.90f) : new Color(color.r, color.g, color.b, 0.82f);
+                rsSr.color = rc;
+                Vector3 r0 = Vector3.one * 0.12f;
+                Vector3 r1 = Vector3.one * (isCrit ? 0.56f : 0.44f);
+                rsSr.transform.localScale = r0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = rsSr.transform,
+                    sr = rsSr,
+                    duration = 0.16f,
+                    startScale = r0,
+                    endScale = r1,
+                    baseColor = rc,
+                    easeOutQuad = true
+                });
+            }
+
             Sprite burst = impactBurstSprite != null ? impactBurstSprite : impactStarSprite;
             if (burst != null)
             {
@@ -638,6 +826,30 @@ namespace Luo2.Gameplay
             SpawnShockwaveRing(groundPos + Vector3.up * 0.14f, new Color(1f, 0.72f, 0.18f, 0.85f), scale * 2.15f, 0.34f, flatGround: true);
             EmitDustPuff(groundPos + Vector3.up * 0.10f, 10, new Color(0.76f, 0.66f, 0.52f, 0.68f));
             EmitFlameEmbers(groundPos + Vector3.up * 0.38f, new Color(1f, 0.54f, 0.14f, 0.96f), 14);
+            EmitRockDebris(groundPos + Vector3.up * 0.18f, 14);
+            AddTrauma(0.45f);
+
+            if (hitRingSharpSprite != null)
+            {
+                var ringSr = RentFxRenderer("Fx_QuakeSharpRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 2, matOverride: energyScrollVfxMaterial);
+                ringSr.transform.position = groundPos + Vector3.up * 0.22f;
+                ringSr.transform.rotation = Quaternion.identity;
+                Color rc = new Color(1f, 0.78f, 0.26f, 0.95f);
+                ringSr.color = rc;
+                Vector3 rs0 = new Vector3(scale * 0.22f, scale * 0.12f, 1f);
+                Vector3 rs1 = new Vector3(scale * 1.25f, scale * 0.52f, 1f);
+                ringSr.transform.localScale = rs0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = ringSr.transform,
+                    sr = ringSr,
+                    duration = 0.28f,
+                    startScale = rs0,
+                    endScale = rs1,
+                    baseColor = rc,
+                    easeOutQuad = true
+                });
+            }
 
             if (luoSkillQuakeSprite == null) return;
             var sr = RentFxRenderer("Fx_LuoSkillQuake", luoSkillQuakeSprite, additive: false, SortingOrder.GroundDecals + 6);
@@ -666,6 +878,35 @@ namespace Luo2.Gameplay
             SpawnShockwaveRing(groundPos + Vector3.up * 0.16f, new Color(0.32f, 0.96f, 0.78f, 0.85f), scale * 1.95f, 0.36f, flatGround: true);
             EmitDustPuff(groundPos + Vector3.up * 0.10f, 9, new Color(0.62f, 0.96f, 0.86f, 0.65f));
             EmitDirectionalSparks(groundPos + Vector3.up * 0.55f, 1, new Color(0.45f, 1.0f, 0.86f, 0.95f), 10);
+            EmitWindSwirl(groundPos + Vector3.up * 0.25f, 12);
+
+            if (windRibbonSprite != null)
+            {
+                var ribMat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
+                for (int layer = 0; layer < 2; layer++)
+                {
+                    var rSr = RentFxRenderer($"Fx_WindRibbon_{layer}", windRibbonSprite, additive: true, SortingOrder.CombatVfx + 2 + layer, matOverride: ribMat);
+                    rSr.transform.position = groundPos + Vector3.up * (0.28f + layer * 0.34f);
+                    rSr.transform.rotation = Quaternion.Euler(0f, 0f, layer * 90f);
+                    Color rc = layer == 0 ? new Color(0.28f, 0.98f, 0.80f, 0.92f) : new Color(0.72f, 1.0f, 0.94f, 0.86f);
+                    rSr.color = rc;
+                    Vector3 rs0 = new Vector3(scale * 0.36f, scale * (0.20f + layer * 0.04f), 1f);
+                    Vector3 rs1 = new Vector3(scale * (1.24f - layer * 0.18f), scale * (0.56f - layer * 0.08f), 1f);
+                    rSr.transform.localScale = rs0;
+                    _activeFx.Add(new TransientFx
+                    {
+                        tf = rSr.transform,
+                        sr = rSr,
+                        duration = 0.54f,
+                        startScale = rs0,
+                        endScale = rs1,
+                        startRotZ = layer * 90f,
+                        endRotZ = layer == 0 ? 420f : -360f,
+                        baseColor = rc,
+                        easeOutQuad = true
+                    });
+                }
+            }
 
             if (xiaWindVortexSprite == null) return;
             var sr = RentFxRenderer("Fx_XiaWindVortex", xiaWindVortexSprite, additive: false, SortingOrder.CombatVfx + 1);
@@ -689,6 +930,126 @@ namespace Luo2.Gameplay
                 baseColor = new Color(1f, 1f, 1f, 0.96f),
                 easeOutQuad = true
             });
+        }
+
+        public void SpawnZhuoBlinkSlash(Vector3 startPos, Vector3 endPos, SpriteRenderer zhuoSr, float aoeRadius)
+        {
+            Vector3 a = startPos + Vector3.up * 0.92f;
+            Vector3 b = endPos + Vector3.up * 0.92f;
+            Vector3 delta = b - a;
+            float dist = Mathf.Max(0.8f, delta.magnitude);
+            float angleDeg = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+
+            // 1. Single stretched razor crimson blink beam using custom energy scroll shader
+            if (blinkBeamSprite != null)
+            {
+                var mat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
+                var beamSr = RentFxRenderer("Fx_ZhuoBlinkBeam", blinkBeamSprite, additive: true, SortingOrder.CombatVfx + 3, matOverride: mat);
+                beamSr.transform.position = (a + b) * 0.5f;
+                beamSr.transform.rotation = Quaternion.Euler(0f, 0f, angleDeg);
+                Color bc = new Color(1f, 0.28f, 0.38f, 1f);
+                beamSr.color = bc;
+                float lenScale = (dist * 100f) / Mathf.Max(1f, blinkBeamSprite.rect.width);
+                Vector3 bs0 = new Vector3(lenScale * 1.04f, 0.68f, 1f);
+                Vector3 bs1 = new Vector3(lenScale * 1.08f, 0.14f, 1f);
+                beamSr.transform.localScale = bs0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = beamSr.transform,
+                    sr = beamSr,
+                    duration = 0.26f,
+                    startScale = bs0,
+                    endScale = bs1,
+                    baseColor = bc,
+                    easeOutQuad = true
+                });
+            }
+
+            // 2. Three fading crimson ninja afterimages along blink trajectory
+            if (zhuoSr != null)
+            {
+                float[] us = { 0.0f, 0.35f, 0.70f };
+                for (int i = 0; i < us.Length; i++)
+                {
+                    Vector3 ghostPos = Vector3.Lerp(startPos, endPos, us[i]);
+                    float alpha = Mathf.Lerp(0.45f, 0.80f, us[i]);
+                    SpawnAfterimageAt(zhuoSr, ghostPos, new Color(1f, 0.24f, 0.36f, alpha), 0.24f + i * 0.05f);
+                }
+            }
+
+            // 3. Razor anime X-cross slash flash + crimson flipbook + kinetic AoE ring at landing point
+            if (crossSlashSprite != null)
+            {
+                var xSr = RentFxRenderer("Fx_ZhuoCrossSlash", crossSlashSprite, additive: true, SortingOrder.CombatVfx + 4);
+                xSr.transform.position = b;
+                xSr.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-10f, 10f));
+                Color xc = new Color(1f, 0.32f, 0.42f, 1f);
+                xSr.color = xc;
+                Vector3 xs0 = Vector3.one * 0.42f;
+                Vector3 xs1 = Vector3.one * 1.08f;
+                xSr.transform.localScale = xs0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = xSr.transform,
+                    sr = xSr,
+                    duration = 0.22f,
+                    startScale = xs0,
+                    endScale = xs1,
+                    baseColor = xc,
+                    easeOutQuad = true
+                });
+            }
+
+            SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(1f, 0.22f, 0.34f, 1f), isHeavy: true, isCrit: true);
+            if (hitRingSharpSprite != null)
+            {
+                var lrSr = RentFxRenderer("Fx_ZhuoLandingRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 1);
+                lrSr.transform.position = endPos + Vector3.up * 0.16f;
+                lrSr.transform.rotation = Quaternion.identity;
+                Color lc = new Color(1f, 0.30f, 0.40f, 0.90f);
+                lrSr.color = lc;
+                Vector3 ls0 = new Vector3(0.32f, 0.14f, 1f);
+                Vector3 ls1 = new Vector3(aoeRadius * 0.56f, aoeRadius * 0.24f, 1f);
+                lrSr.transform.localScale = ls0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = lrSr.transform,
+                    sr = lrSr,
+                    duration = 0.30f,
+                    startScale = ls0,
+                    endScale = ls1,
+                    baseColor = lc,
+                    easeOutQuad = true
+                });
+            }
+            EmitDirectionalSparks(b, delta.x >= 0f ? 1 : -1, new Color(1f, 0.35f, 0.45f, 1f), 14);
+        }
+
+        public void SpawnShieldBreakBurst(Vector3 pos)
+        {
+            EmitShieldShards(pos, 16);
+            if (hitRingSharpSprite != null)
+            {
+                var rsSr = RentFxRenderer("Fx_ShieldBreakRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 4);
+                rsSr.transform.position = pos;
+                Color rc = new Color(0.55f, 0.92f, 1f, 0.96f);
+                rsSr.color = rc;
+                Vector3 r0 = Vector3.one * 0.18f;
+                Vector3 r1 = Vector3.one * 0.95f;
+                rsSr.transform.localScale = r0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = rsSr.transform,
+                    sr = rsSr,
+                    duration = 0.24f,
+                    startScale = r0,
+                    endScale = r1,
+                    baseColor = rc,
+                    easeOutQuad = true
+                });
+            }
+            TriggerHitstop(0.08f);
+            AddTrauma(0.38f);
         }
 
         public void SpawnGroundCrater(Vector3 pos, float scale = 1.2f)
@@ -811,6 +1172,13 @@ namespace Luo2.Gameplay
                         _activeFx.RemoveAt(i);
                         continue;
                     }
+                }
+
+                if (fx.flipbookFrames != null && fx.flipbookFrames.Length > 0)
+                {
+                    int fi = Mathf.Clamp(Mathf.FloorToInt(t * fx.flipbookFrames.Length), 0, fx.flipbookFrames.Length - 1);
+                    if (fx.flipbookFrames[fi] != null)
+                        fx.sr.sprite = fx.flipbookFrames[fi];
                 }
 
                 fx.tf.localScale = Vector3.Lerp(fx.startScale, fx.endScale, et);
