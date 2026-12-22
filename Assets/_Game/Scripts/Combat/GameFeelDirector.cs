@@ -669,26 +669,23 @@ namespace Luo2.Gameplay
             // V32 Luminous energy blade arc rendered through additive scroll shader for crisp tintable glow
             // Hand-painted light slash uses plain additive so the scroll shader
             // does not band or blow out its brush texture.
-            var slashMat = (!isHeavy && !isSpin)
-                ? _cachedAdditiveBase
-                : (energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase);
+            var slashMat = _cachedAdditiveBase;
             var sr = RentFxRenderer("Fx_Slash", spr, additive: true, SortingOrder.CombatVfx + 1, matOverride: slashMat);
             sr.transform.position = pos;
             float baseAng = tiltDeg * dir;
-            float sweep = (!isHeavy && !isSpin) ? 8f : 18f;
+            float sweep = 8f;
             float startAng = baseAng + sweep * dir;
             float endAng = baseAng - sweep * dir;
             sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
 
             // Hand-painted light slash already carries its white-hot/cyan palette;
             // multiplying it by a caller tint would muddy the brushwork.
-            if (!isHeavy && !isSpin)
-                color = new Color(1f, 1f, 1f, color.a);
+            color = new Color(1f, 1f, 1f, color.a);
             color.a = Mathf.Clamp01(color.a * 0.96f);
             sr.color = color;
 
             float baseSc = isSpin ? scale * 0.44f : (isHeavy ? scale * 0.48f : scale * 0.44f);
-            bool handPaintedLight = !isHeavy && !isSpin;
+            bool handPaintedLight = true;
             Vector3 s0 = new Vector3(dir * baseSc * (handPaintedLight ? 0.92f : 0.72f), baseSc * (handPaintedLight ? 0.92f : 0.72f), 1f);
             Vector3 s1 = new Vector3(dir * baseSc * (handPaintedLight ? 1.06f : 1.24f), baseSc * (handPaintedLight ? 1.02f : 1.16f), 1f);
             sr.transform.localScale = s0;
@@ -705,7 +702,7 @@ namespace Luo2.Gameplay
                 baseColor = color,
                 easeOutQuad = true,
                 flipbookFrames = slashSeq,
-                flipbookWeights = handPaintedLight ? new[] { 0.18f, 0.34f, 0.30f, 0.18f } : null,
+                flipbookWeights = slashSeq != null && slashSeq.Length >= 6 ? new[] { 0.14f, 0.24f, 0.24f, 0.18f, 0.12f, 0.08f } : new[] { 0.18f, 0.34f, 0.30f, 0.18f },
                 alphaHoldUntil = handPaintedLight ? 0.68f : 0f
             });
             EmitDirectionalSparks(pos + new Vector3(dir * 0.25f, 0f, 0f), dir, color, isHeavy ? 6 : 3);
