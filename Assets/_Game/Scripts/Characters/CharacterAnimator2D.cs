@@ -251,14 +251,10 @@ namespace Luo2.Gameplay
 
         private Sprite CurrentIdleFrame()
         {
-            var arr = ActiveIdleFrames;
-            if (!HasFrames(arr) || arr.Length < 2) return ActiveIdle;
-            // 2-frame breathing cycle, ~0.5s per frame, ping-pong for longer sets
-            int step = Mathf.FloorToInt(Time.time / 0.5f);
-            int period = (arr.Length - 1) * 2;
-            int idx = period > 0 ? step % period : 0;
-            if (idx >= arr.Length) idx = period - idx;
-            return arr[idx] ?? ActiveIdle;
+            // Single original idle frame only. The generated 2nd breathing frame
+            // mismatched in color/pose and had white cutout fringe, and two frames
+            // can never look continuous. Breathing is procedural (see Idle pose).
+            return ActiveIdle;
         }
 
         private Sprite[] ActiveRunFrames =>
@@ -745,9 +741,13 @@ namespace Luo2.Gameplay
                 }
                 else if (CurrentPose == PoseState.Idle)
                 {
-                    float breath = Mathf.Sin(Time.time * (IsAlternateFormActive ? 4.4f : 3.0f)) * 0.015f;
-                    sy *= 1f + breath;
-                    sx *= 1f - breath * 0.5f;
+                    // Smooth procedural breathing on the single idle frame:
+                    // gentle vertical bob + squash, phase-offset per character.
+                    float phase = (transform.position.x * 1.37f + transform.position.y * 2.11f);
+                    float s = Mathf.Sin(Time.time * 2.4f + phase);
+                    localPos.y += s * 0.022f;
+                    sy *= 1f + s * 0.016f;
+                    sx *= 1f - s * 0.008f;
                 }
 
                 if (_landingSquashTimer > 0f)

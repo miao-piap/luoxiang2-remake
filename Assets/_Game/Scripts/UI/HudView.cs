@@ -77,7 +77,6 @@ namespace Luo2.UI
         public Image skillIconImg;
         public Sprite luoSkillIcon;
         public Sprite xiaWindSkillIcon;
-        public Sprite xiaFistSkillIcon;
         public Sprite zhuoSkillIcon;
         public Image skillRecastGlowRing;
         public Image skillCdOverlay;
@@ -133,7 +132,7 @@ namespace Luo2.UI
                     partyRowButtons[i].onClick.AddListener(() =>
                     {
                         var p = HeroPartyDirector.Instance;
-                        if (p != null && p.PartnerSwapUnlocked && p.ActiveSlotIndex != slotIdx)
+                        if (p != null && p.PartnerSwapUnlocked && !p.IsSwapLocked && p.ActiveSlotIndex != slotIdx)
                             p.TrySwitchToSlot(slotIdx);
                     });
                 }
@@ -324,24 +323,35 @@ namespace Luo2.UI
                 if (skillIconImg != null)
                 {
                     skillIconImg.sprite = party.ActiveFormId == CharacterFormId.LuoClassic ? luoSkillIcon
-                        : (party.ActiveFormId == CharacterFormId.ZhuoNinja ? zhuoSkillIcon
-                            : (party.ActiveFormId == CharacterFormId.XiaClassic && xiaFistSkillIcon != null ? xiaFistSkillIcon : xiaWindSkillIcon));
+                        : (party.ActiveFormId == CharacterFormId.ZhuoNinja ? zhuoSkillIcon : xiaWindSkillIcon);
                 }
+                bool recastWindow = party.ActiveFormId == CharacterFormId.ZhuoNinja && party.IsZhuoRecastWindowOpen;
                 if (skillRecastGlowRing != null)
                 {
-                    bool recastReady = party.ActiveFormId == CharacterFormId.ZhuoNinja && party.IsZhuoShurikenActive;
-                    skillRecastGlowRing.enabled = recastReady;
-                    if (recastReady)
-                        skillRecastGlowRing.rectTransform.localScale = Vector3.one * (1.0f + 0.12f * Mathf.Sin(Time.unscaledTime * 10f));
+                    skillRecastGlowRing.enabled = recastWindow;
+                    if (recastWindow)
+                    {
+                        float urgency = party.ZhuoRecastWindowRemaining < 1.0f ? 16f : 10f;
+                        skillRecastGlowRing.rectTransform.localScale = Vector3.one * (1.0f + 0.12f * Mathf.Sin(Time.unscaledTime * urgency));
+                        skillRecastGlowRing.color = party.ZhuoRecastWindowRemaining < 1.0f
+                            ? new Color(1f, 0.18f, 0.2f, 1f) : new Color(1f, 0.34f, 0.38f, 0.95f);
+                    }
                 }
                 float cdRemain = party.ActiveHeroSkillCooldownRemaining;
                 if (skillCdOverlay != null)
-                    skillCdOverlay.fillAmount = party.ActiveHeroSkillCooldownRatio;
+                {
+                    // Recast window: overlay drains with the window; cooldown: normal CD sweep.
+                    skillCdOverlay.fillAmount = recastWindow ? party.ZhuoRecastWindowRatio : party.ActiveHeroSkillCooldownRatio;
+                    skillCdOverlay.color = recastWindow
+                        ? new Color(0.55f, 0.08f, 0.12f, 0.45f) : new Color(0.05f, 0.08f, 0.14f, 0.76f);
+                }
                 if (skillCdText != null)
                 {
                     bool cooling = cdRemain > 0.05f;
-                    skillCdText.enabled = cooling;
-                    if (cooling)
+                    skillCdText.enabled = recastWindow || cooling;
+                    if (recastWindow)
+                        skillCdText.text = party.ZhuoRecastWindowRemaining.ToString("F1");
+                    else if (cooling)
                         skillCdText.text = cdRemain.ToString("F1");
                 }
             }

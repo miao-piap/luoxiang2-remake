@@ -62,6 +62,8 @@ namespace Luo2.UI
         public Text pauseSettingsBtnText;
         public Button pauseSaveButton;
         public Text pauseSaveBtnText;
+        public Button pauseBacklogButton;
+        public Text pauseBacklogBtnText;
         public Button pauseQuitButton;
         public Text pauseQuitBtnText;
         public Button pauseLangButton;
@@ -143,7 +145,6 @@ namespace Luo2.UI
         private static readonly CharacterFormId[] AllTeamForms =
         {
             CharacterFormId.LuoClassic,
-            CharacterFormId.XiaClassic,
             CharacterFormId.XiaWind,
             CharacterFormId.ZhuoNinja
         };
@@ -243,6 +244,7 @@ namespace Luo2.UI
             pauseSettingsButton?.onClick.AddListener(() => OpenSettings(fromPause: true));
             pauseSaveButton?.onClick.AddListener(() => OpenSaveSlots(fromPause: true));
             pauseQuitButton?.onClick.AddListener(OnClickQuit);
+            pauseBacklogButton?.onClick.AddListener(StoryBacklogView.Open);
 
             bgmVolButton?.onClick.AddListener(OnClickCycleBgmVolume);
             sfxVolButton?.onClick.AddListener(OnClickCycleSfxVolume);

@@ -318,6 +318,7 @@ namespace Luo2.UI
             if (triggerFx)
             {
                 // Japanese voice line for this beat; advancing/skipping stops it.
+                StoryBacklogView.Record(spkName, _fullLine, b.LineKey);
                 AudioDirector.Instance?.PlayVoice(b.LineKey);
                 switch (b.Fx)
                 {

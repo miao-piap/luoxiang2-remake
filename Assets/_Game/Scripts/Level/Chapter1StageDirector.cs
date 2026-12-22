@@ -131,6 +131,7 @@ namespace Luo2.Gameplay
         private EnemyActor2D _cutsceneWuPuppet;
         private HeroController2D _storyStandbyHero;
         private bool _zhuoJoinStoryPlayed;
+        private bool _enteredGateOnce;
         private bool _waitingDialogueDismiss;
 
         private void Awake()
@@ -227,6 +228,7 @@ namespace Luo2.Gameplay
             HasCastLuoSkillInAmbush = false;
             _zhuoJoinStoryPlayed = false;
             PostAmbushPhase = PostAmbushTutorialPhase.None;
+            _enteredGateOnce = false;
             if (_gateTutDialogueRoutine != null)
             {
                 StopCoroutine(_gateTutDialogueRoutine);
@@ -316,7 +318,7 @@ namespace Luo2.Gameplay
                 luoHp = party != null ? party.LuoHp : 220f,
                 xiaHp = party != null ? party.XiaHp : 180f,
                 zhuoHp = party != null ? party.ZhuoHp : 190f,
-                partySlot0 = party != null ? (int)party.PartySlots[0] : (int)CharacterFormId.XiaClassic,
+                partySlot0 = party != null ? (int)party.PartySlots[0] : (int)CharacterFormId.XiaWind,
                 partySlot1 = party != null ? (int)party.PartySlots[1] : (int)CharacterFormId.LuoClassic,
                 partySlot2 = party != null ? (int)party.PartySlots[2] : 0,
                 activeSlotIndex = party != null ? party.ActiveSlotIndex : 0,
@@ -383,6 +385,7 @@ namespace Luo2.Gameplay
             entranceGate?.UnlockAndOpen(silent: true);
 
             InExteriorGateZone = slot.inExteriorGate;
+            _enteredGateOnce = !slot.inExteriorGate;
             CurrentSubStage = slot.inExteriorGate ? 0 : Mathf.Clamp(slot.subStage, 1, 3);
             if (slot.inExteriorGate)
             {
@@ -787,6 +790,7 @@ namespace Luo2.Gameplay
 
         private void EnterInteriorVillage()
         {
+            _enteredGateOnce = true;
             InExteriorGateZone = false;
             CurrentSubStage = 1;
             _currentMinX = 0f;
@@ -1283,8 +1287,24 @@ namespace Luo2.Gameplay
                 }
             }
 
+            SyncSwapLocks();
             CheckZoneAndWaveTriggers();
             UpdateTutorialObjectiveCard();
+        }
+
+        // Swap rules (two separate locks):
+        // 1) Story lock: after entering the gate, until team setup is completed.
+        // 2) Shield-guard rule: tutorial guides swapping to Luo; once on Luo, swap
+        //    locks and STAYS locked through entering the gate until team setup completes.
+        private void SyncSwapLocks()
+        {
+            var party = HeroPartyDirector.Instance;
+            if (party == null) return;
+            party.SetStorySwapLocked(_enteredGateOnce && PostAmbushPhase != PostAmbushTutorialPhase.Completed);
+            if (PostAmbushPhase == PostAmbushTutorialPhase.Completed)
+                party.NotifyTeamSetupCompleted();
+            bool shieldFight = IsGateTutorialActive && TutorialShieldGuard != null && !TutorialShieldGuard.IsDead;
+            party.SetShieldFightSwapRule(shieldFight);
         }
 
         private void UpdateTutorialObjectiveCard()

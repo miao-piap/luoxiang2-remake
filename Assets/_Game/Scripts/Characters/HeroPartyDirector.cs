@@ -46,7 +46,7 @@ namespace Luo2.Gameplay
         // V28 3-Slot Party Roster (same base HeroId may appear at most once!)
         public readonly CharacterFormId[] PartySlots = new CharacterFormId[3]
         {
-            CharacterFormId.XiaClassic,
+            CharacterFormId.XiaWind,
             CharacterFormId.LuoClassic,
             CharacterFormId.None
         };
@@ -55,7 +55,7 @@ namespace Luo2.Gameplay
             (ActiveSlotIndex >= 0 && ActiveSlotIndex < 3 && PartySlots[ActiveSlotIndex] != CharacterFormId.None)
                 ? PartySlots[ActiveSlotIndex]
                 : (ActiveHeroId == HeroId.Luo ? CharacterFormId.LuoClassic
-                    : (ActiveHeroId == HeroId.Zhuo ? CharacterFormId.ZhuoNinja : CharacterFormId.XiaClassic));
+                    : (ActiveHeroId == HeroId.Zhuo ? CharacterFormId.ZhuoNinja : CharacterFormId.XiaWind));
 
         public HeroId ActiveHeroId { get; private set; } = HeroId.Xia;
         public HeroController2D ActiveHero => GetHeroController(ActiveHeroId);
@@ -140,10 +140,15 @@ namespace Luo2.Gameplay
         public float ZhuoSkillCooldownRemaining { get; private set; }
         public float ZhuoSkillCooldownRatio => Mathf.Clamp01(ZhuoSkillCooldownRemaining / ZhuoSkillCooldownDuration);
         public bool IsZhuoShurikenActive => _activeZhuoShuriken != null;
+        // Zhuo stage-2 (blink recast) window: opens on stage-1 throw, lasts 3s.
+        // Cooldown only starts after stage 2 is cast OR the window expires.
+        public const float ZhuoRecastWindowDuration = 3.0f;
+        public float ZhuoRecastWindowRemaining { get; private set; }
+        public float ZhuoRecastWindowRatio => Mathf.Clamp01(ZhuoRecastWindowRemaining / ZhuoRecastWindowDuration);
+        public bool IsZhuoRecastWindowOpen => _activeZhuoShuriken != null && ZhuoRecastWindowRemaining > 0f;
 
         public bool ActiveHeroHasSkillUnlocked =>
             (ActiveFormId == CharacterFormId.LuoClassic && LuoSkillUnlocked)
-            || (ActiveFormId == CharacterFormId.XiaClassic && LuoSkillUnlocked)
             || (ActiveFormId == CharacterFormId.XiaWind && XiaWindUnlocked)
             || (ActiveFormId == CharacterFormId.ZhuoNinja && ZhuoUnlocked);
         public float ActiveHeroSkillCooldownRemaining =>
@@ -174,6 +179,23 @@ namespace Luo2.Gameplay
 
         public int AssistPoints { get; private set; } = CombatTuning.StartAssistPoints;
         public float SwapCooldownRemaining { get; private set; }
+        // Story lock: after entering the village gate, before team setup is done.
+        public bool StorySwapLocked { get; private set; }
+        // Shield-guard story rule: tutorial guides swapping TO Luo (hammer breaks shield);
+        // once on Luo the swap lock LATCHES and stays until team setup is completed
+        // (same line as: shield fight -> enter gate -> ambush/shop -> team setup -> unlock).
+        public bool ShieldFightSwapRuleActive { get; private set; }
+        public bool ShieldSwapLockLatched { get; private set; }
+        public bool ShieldFightSwapLocked => ShieldSwapLockLatched;
+        public bool IsSwapLocked => StorySwapLocked || ShieldFightSwapLocked;
+        public void SetStorySwapLocked(bool locked) => StorySwapLocked = locked;
+        public void NotifyTeamSetupCompleted() => ShieldSwapLockLatched = false;
+        public void SetShieldFightSwapRule(bool active)
+        {
+            if (ShieldFightSwapRuleActive == active) return;
+            ShieldFightSwapRuleActive = active;
+            if (active && ActiveHeroId == HeroId.Luo) ShieldSwapLockLatched = true;
+        }
         public float DualRelayCooldownRemaining { get; private set; }
         public float SwapCooldownRatio => Mathf.Clamp01(SwapCooldownRemaining / 0.80f);
 
@@ -283,18 +305,21 @@ namespace Luo2.Gameplay
             XiaHp = XiaMaxHp;
             ZhuoHp = ZhuoMaxHp;
             IsGodMode = false;
-            PartySlots[0] = CharacterFormId.XiaClassic;
+            PartySlots[0] = CharacterFormId.XiaWind;
             PartySlots[1] = CharacterFormId.LuoClassic;
             PartySlots[2] = CharacterFormId.None;
             ActiveSlotIndex = 0;
             AssistPoints = 0;
             _hitsTowardAssist = 0;
             SwapCooldownRemaining = 0f;
+            ShieldSwapLockLatched = false;
+            StorySwapLocked = false;
             DualRelayCooldownRemaining = 0f;
             ChainWindowRemaining = 0f;
             CancelActiveAttack();
             if (_activeZhuoShuriken != null) { Destroy(_activeZhuoShuriken.gameObject); _activeZhuoShuriken = null; }
             _zhuoRecastLockTimer = 0f;
+            ZhuoRecastWindowRemaining = 0f;
             ChainTarget = null;
             ComboHits = 0;
             LuoRageGauge = 0f;
@@ -394,8 +419,9 @@ namespace Luo2.Gameplay
             switch (form)
             {
                 case CharacterFormId.LuoClassic:
-                case CharacterFormId.XiaClassic: return true;
-                case CharacterFormId.XiaWind: return XiaWindUnlocked;
+                // Xia classic form was removed: Xia only has the wind form now.
+                // XiaWindUnlocked now gates the wind SKILL/story purchase, not the form.
+                case CharacterFormId.XiaWind: return true;
                 case CharacterFormId.ZhuoNinja: return ZhuoUnlocked;
                 default: return false;
             }
@@ -463,7 +489,7 @@ namespace Luo2.Gameplay
             CharacterFormId targetForm = PartySlots[slotIdx];
             if (targetForm == CharacterFormId.None) return false;
             HeroId targetHero = CharacterFormMeta.GetBaseHero(targetForm);
-            if (GetHeroHp(targetHero) <= 0f || SwapCooldownRemaining > 0f || IsCastingSkill) return false;
+            if (IsSwapLocked || GetHeroHp(targetHero) <= 0f || SwapCooldownRemaining > 0f || IsCastingSkill) return false;
 
             SwapCooldownRemaining = 0.65f;
             SwitchSlotInternal(slotIdx, silent: false);
@@ -597,6 +623,7 @@ namespace Luo2.Gameplay
             if (slot == null) return;
             CancelActiveAttack();
             if (_activeZhuoShuriken != null) { Destroy(_activeZhuoShuriken.gameObject); _activeZhuoShuriken = null; }
+            ZhuoRecastWindowRemaining = 0f;
             LuoHp = Mathf.Clamp(slot.luoHp > 0f ? slot.luoHp : LuoMaxHp, 1f, LuoMaxHp);
             XiaHp = Mathf.Clamp(slot.xiaHp > 0f ? slot.xiaHp : XiaMaxHp, 1f, XiaMaxHp);
             ZhuoHp = Mathf.Clamp(slot.zhuoHp > 0f ? slot.zhuoHp : ZhuoMaxHp, 1f, ZhuoMaxHp);
@@ -614,14 +641,17 @@ namespace Luo2.Gameplay
             XiaSkillCooldownRemaining = 0f;
             ZhuoSkillCooldownRemaining = 0f;
 
-            PartySlots[0] = Enum.IsDefined(typeof(CharacterFormId), slot.partySlot0) ? (CharacterFormId)slot.partySlot0 : CharacterFormId.XiaClassic;
+            PartySlots[0] = Enum.IsDefined(typeof(CharacterFormId), slot.partySlot0) ? (CharacterFormId)slot.partySlot0 : CharacterFormId.XiaWind;
             PartySlots[1] = Enum.IsDefined(typeof(CharacterFormId), slot.partySlot1) ? (CharacterFormId)slot.partySlot1 : CharacterFormId.LuoClassic;
             PartySlots[2] = Enum.IsDefined(typeof(CharacterFormId), slot.partySlot2) ? (CharacterFormId)slot.partySlot2 : CharacterFormId.None;
             if (PartySlots[0] == CharacterFormId.None && PartySlots[1] == CharacterFormId.None && PartySlots[2] == CharacterFormId.None)
             {
-                PartySlots[0] = CharacterFormId.XiaClassic;
+                PartySlots[0] = CharacterFormId.XiaWind;
                 PartySlots[1] = CharacterFormId.LuoClassic;
             }
+            // Save migration: Xia classic form removed -> old saves convert to wind form.
+            for (int i = 0; i < 3; i++)
+                if (PartySlots[i] == CharacterFormId.XiaClassic) PartySlots[i] = CharacterFormId.XiaWind;
             ActiveSlotIndex = Mathf.Clamp(slot.activeSlotIndex, 0, 2);
             if (PartySlots[ActiveSlotIndex] == CharacterFormId.None)
             {
@@ -922,11 +952,23 @@ namespace Luo2.Gameplay
             var input = InputIntentSource.Instance;
             float dt = Time.deltaTime;
 
-            if (SwapCooldownRemaining > 0f) SwapCooldownRemaining = Mathf.Max(0f, SwapCooldownRemaining - dt);
+            if (ShieldFightSwapRuleActive && ActiveHeroId == HeroId.Luo) ShieldSwapLockLatched = true;
+            if (SwapCooldownRemaining > 0f) SwapCooldownRemaining = Mathf.Max(0f, SwapCooldownRemaining - Time.unscaledDeltaTime);
             if (LuoSkillCooldownRemaining > 0f) LuoSkillCooldownRemaining = Mathf.Max(0f, LuoSkillCooldownRemaining - dt);
             if (XiaSkillCooldownRemaining > 0f) XiaSkillCooldownRemaining = Mathf.Max(0f, XiaSkillCooldownRemaining - dt);
             if (ZhuoSkillCooldownRemaining > 0f) ZhuoSkillCooldownRemaining = Mathf.Max(0f, ZhuoSkillCooldownRemaining - dt);
             if (_zhuoRecastLockTimer > 0f) _zhuoRecastLockTimer = Mathf.Max(0f, _zhuoRecastLockTimer - Time.unscaledDeltaTime);
+            if (ZhuoRecastWindowRemaining > 0f)
+            {
+                ZhuoRecastWindowRemaining = Mathf.Max(0f, ZhuoRecastWindowRemaining - dt);
+                if (ZhuoRecastWindowRemaining <= 0f && _activeZhuoShuriken != null)
+                {
+                    // Window expired without stage 2: shuriken fades, cooldown starts now.
+                    Destroy(_activeZhuoShuriken.gameObject);
+                    _activeZhuoShuriken = null;
+                    ZhuoSkillCooldownRemaining = ZhuoSkillCooldownDuration;
+                }
+            }
             if (DualRelayCooldownRemaining > 0f) DualRelayCooldownRemaining = Mathf.Max(0f, DualRelayCooldownRemaining - dt);
             if (ChainWindowRemaining > 0f) ChainWindowRemaining = Mathf.Max(0f, ChainWindowRemaining - dt);
             if (_attackCooldown > 0f) _attackCooldown -= dt;
@@ -1024,7 +1066,6 @@ namespace Luo2.Gameplay
             else if (input.SkillPressed && !IsCastingSkill)
             {
                 if (ActiveFormId == CharacterFormId.LuoClassic) BeginLuoCharge();
-                else if (ActiveFormId == CharacterFormId.XiaClassic) TryCastXiaFistSkill();
                 else if (ActiveFormId == CharacterFormId.XiaWind) TryCastXiaWindSkill();
                 else if (ActiveFormId == CharacterFormId.ZhuoNinja) TryCastOrRecastZhuoSkill();
             }
@@ -1036,6 +1077,9 @@ namespace Luo2.Gameplay
                 else if (input.Slot3Pressed) TrySwitchToSlot(2);
             }
 
+            if (input.SwapPressed && IsSwapLocked && PartnerSwapUnlocked)
+                NotifyCallout(Loc.Get(ShieldFightSwapLocked ? "call_swap_used_shield" : "call_swap_locked_story"),
+                    new Color(0.95f, 0.62f, 0.40f));
             if (input.SwapPressed && !IsCastingSkill)
             {
                 if (TryExecuteSwap() != SwapActionKind.None)
@@ -1174,7 +1218,7 @@ namespace Luo2.Gameplay
 
         public SwapActionKind TryExecuteSwap()
         {
-            if (!PartnerSwapUnlocked || SwapCooldownRemaining > 0f || ActiveHero == null) return SwapActionKind.None;
+            if (!PartnerSwapUnlocked || IsSwapLocked || SwapCooldownRemaining > 0f || ActiveHero == null) return SwapActionKind.None;
 
             // Cycle to the next alive occupied slot among [0, 1, 2]!
             int nextSlot = -1;
@@ -1358,57 +1402,10 @@ namespace Luo2.Gameplay
         private Color ActiveFormHitColor => ActiveFormId switch
         {
             CharacterFormId.LuoClassic => new Color(1f, 0.52f, 0.16f, 1f),   // hammer orange-red
-            CharacterFormId.XiaClassic => new Color(1f, 0.74f, 0.28f, 1f),   // fist amber
             CharacterFormId.XiaWind => new Color(0.32f, 0.96f, 0.78f, 1f),   // wind teal
             CharacterFormId.ZhuoNinja => new Color(1f, 0.28f, 0.36f, 1f),    // blade crimson
             _ => new Color(1f, 0.78f, 0.30f, 1f)
         };
-
-        // Ailisi: Xia CLASSIC skill = heavy fist shockwave (no wind; wind is XiaWind only).
-        public bool TryCastXiaFistSkill()
-        {
-            if (!LuoSkillUnlocked || ActiveFormId != CharacterFormId.XiaClassic || xiaHero == null) return false;
-            if (XiaSkillCooldownRemaining > 0f || _skillCastRoutine != null) return false;
-            CancelActiveAttack();
-            XiaSkillCooldownRemaining = XiaSkillCooldownDuration;
-            AudioDirector.Instance?.PlayBattleVoice("voice_xia_skill", 3);
-            OnXiaSkillCast?.Invoke();
-            _skillCastRoutine = StartCoroutine(RunXiaFistSkillRoutine());
-            return true;
-        }
-
-        private IEnumerator RunXiaFistSkillRoutine()
-        {
-            var actor = xiaHero;
-            if (actor == null) { _skillCastRoutine = null; yield break; }
-            int dir = actor.Facing;
-            actor.SetCombatMovementLock(true);
-            GrantInvulnerability(0.40f);
-            actor.anim?.PlaySkillClip(0.52f, isRecast: false);
-            AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0f, actor.transform.position.x);
-            yield return new WaitForSeconds(0.14f);
-            if (actor != null)
-            {
-                Vector3 fistPos = actor.transform.position + new Vector3(dir * 1.05f, 0.95f, 0f);
-                GameFeelDirector.Instance?.SpawnXiaFistImpact(fistPos, dir, 1.9f);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(
-                    actor.transform.position + new Vector3(dir * 1.6f, 0.12f, 0f),
-                    new Color(1f, 0.72f, 0.26f, 0.80f), 2.6f, 0.28f, flatGround: true);
-                GameFeelDirector.Instance?.EmitDustPuff(
-                    actor.transform.position + new Vector3(dir * 1.5f, 0.10f, 0f), 8,
-                    new Color(0.78f, 0.66f, 0.50f, 0.60f));
-                GameFeelDirector.Instance?.TriggerShake(0.24f, 0.20f);
-                AudioDirector.Instance?.Play(SfxId.HitFleshHeavy, 0f, actor.transform.position.x);
-                // Support numbers: modest damage, big knockback to make space.
-                DealMeleeArea(actor.transform.position + new Vector3(dir * 1.9f, 0.95f, 0f), 2.3f,
-                    28f, 30f, new Vector2(dir * 6.5f, 1.6f),
-                    breaksShield: false, causesBowling: false, shieldDamage: 24f,
-                    addsStunStack: false, applyWindAmp: false, applyBleed: false);
-            }
-            yield return new WaitForSeconds(0.22f);
-            actor?.SetCombatMovementLock(false);
-            _skillCastRoutine = null;
-        }
 
         public bool TryCastXiaWindSkill()
         {
@@ -1497,6 +1494,7 @@ namespace Luo2.Gameplay
                 if (_zhuoRecastLockTimer > 0f) return false;
                 var sh = _activeZhuoShuriken;
                 _activeZhuoShuriken = null;
+                ZhuoRecastWindowRemaining = 0f;
                 ZhuoSkillCooldownRemaining = ZhuoSkillCooldownDuration;
                 sh.TriggerTeleportRecast(zhuoHero, out int pathHits, out int aoeHits);
                 RegisterLandedHits(pathHits + aoeHits, heavyFeel: true);
@@ -1522,6 +1520,7 @@ namespace Luo2.Gameplay
             shur.direction = dir;
             _activeZhuoShuriken = shur;
             _zhuoRecastLockTimer = 0.14f;
+            ZhuoRecastWindowRemaining = ZhuoRecastWindowDuration;
             AudioDirector.Instance?.PlayBattleVoice("voice_zhuo_skill", 3);
             OnZhuoSkillCast?.Invoke();
             return true;
@@ -1584,12 +1583,12 @@ namespace Luo2.Gameplay
 
         private void PerformNormalComboStep()
         {
-            // Ailisi: Xia Weisong SUPPORT. Slow deliberate combo, low damage.
-            // CLASSIC = bare fists only (no wind). WIND form = wind gust + mini tornado.
-            if ((ActiveFormId == CharacterFormId.XiaClassic || ActiveFormId == CharacterFormId.XiaWind) && xiaHero != null)
+            // Ailisi: Xia Weisong SUPPORT (wind form only; classic form removed).
+            // Slow deliberate combo, low damage: wind gust + mini tornado.
+            if (ActiveFormId == CharacterFormId.XiaWind && xiaHero != null)
             {
                 AutoSnapMeleeFacing();
-                bool windForm = ActiveFormId == CharacterFormId.XiaWind;
+                bool windForm = true;
                 int stepIdx = _comboStep % 3;
                 _comboStep = (stepIdx + 1) % 3;
                 _comboResetTimer = 1.25f;
@@ -1608,17 +1607,6 @@ namespace Luo2.Gameplay
                         GameFeelDirector.Instance?.SpawnXiaTornado(torPos, 0.85f, 0.95f);
                         StartCoroutine(RunXiaMiniTornadoRoutine(torPos, 14f));
                     }
-                    else
-                    {
-                        // Classic 3rd hit: heavy straight punch, bigger fist impact + knockback.
-                        xiaHero.ApplyCombatLunge(new Vector2(dir * 2.2f, 0f), 0.18f);
-                        GameFeelDirector.Instance?.SpawnXiaFistImpact(
-                            xiaHero.transform.position + new Vector3(dir * 1.05f, 0.95f, 0f), dir, 1.35f);
-                        DealMeleeArea(xiaHero.transform.position + new Vector3(dir * 1.45f, 0.95f, 0f), 1.75f,
-                            13f, 12f, new Vector2(dir * 4.2f, 0.8f),
-                            breaksShield: false, causesBowling: false, shieldDamage: 6f,
-                            addsStunStack: false, applyWindAmp: false, applyBleed: false);
-                    }
                 }
                 else
                 {
@@ -1631,16 +1619,6 @@ namespace Luo2.Gameplay
                             xiaHero.transform.position + new Vector3(dir * 1.15f, 0.95f, 0f), dir, stepIdx == 0 ? 1f : 1.12f);
                         SpawnHeroMagicProj(xiaHero, windBladeProjSprite, 15.5f, 0f,
                             stepIdx == 0 ? 9f : 10f, 4f, 9.2f, 2, Color.white, mint, true, false, 0.30f);
-                    }
-                    else
-                    {
-                        GameFeelDirector.Instance?.SpawnXiaFistImpact(
-                            xiaHero.transform.position + new Vector3(dir * 1.0f, 0.95f, 0f), dir, stepIdx == 0 ? 0.95f : 1.05f);
-                        Vector3 atkCenter = xiaHero.transform.position + new Vector3(dir * 1.35f, 0.95f, 0f);
-                        DealMeleeArea(atkCenter, 1.60f, stepIdx == 0 ? 8f : 9f, stepIdx == 0 ? 6f : 7f,
-                            new Vector2(dir * (stepIdx == 0 ? 2.2f : 2.6f), 0.4f),
-                            breaksShield: false, causesBowling: false, shieldDamage: 0f,
-                            addsStunStack: false, applyWindAmp: false, applyBleed: false);
                     }
                 }
                 return;
@@ -1928,13 +1906,11 @@ namespace Luo2.Gameplay
             // V32 Hero-specific studio hit audio profiles!
             SfxId hitSfx = ActiveFormId == CharacterFormId.LuoClassic
                 ? SfxId.HammerHit
-                : (ActiveFormId == CharacterFormId.XiaClassic
-                    ? (heavyFeel ? SfxId.HitFleshHeavy : SfxId.FistPunch)
-                    : (ActiveFormId == CharacterFormId.ZhuoNinja
+                : (ActiveFormId == CharacterFormId.ZhuoNinja
                         ? SfxId.SwordHit
                         : (EffectiveWeapon == WeaponId.Wrench
                             ? SfxId.WrenchHit
-                            : (heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight))));
+                            : (heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight)));
             AudioDirector.Instance?.Play(hitSfx, 0f, ActiveHero != null ? ActiveHero.transform.position.x : float.NaN);
             float hitstop = _pendingIsFinisher ? 0.095f : (heavyFeel ? CombatTuning.HitstopHeavy : CombatTuning.HitstopLight);
             GameFeelDirector.Instance?.TriggerHitstop(hitstop);

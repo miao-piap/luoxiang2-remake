@@ -117,6 +117,11 @@ namespace Luo2.Core
             ["dlg_parry_freeze_title"] = ("PERFECT PARRY WINDOW!", "金闪弹反教学！"),
             ["dlg_parry_freeze_body"] = ("Enemy attack glinted! Press [Tab / SWAP] now to PARRY & shatter poise, or [K] to dodge!", "敌人武器闪金光了！趁现在立刻按 [Tab/换人] 触发【弹反】，或按 [K] 闪避！"),
             ["dlg_skip"] = ("[Space] OK", "[空格] 继续"),
+            ["backlog_title"] = ("STORY LOG", "剧情回顾"),
+            ["backlog_hint"] = ("Tap a line with ♪ to replay its voice", "点带 ♪ 的台词可重听语音"),
+            ["backlog_close"] = ("CLOSE", "关闭"),
+            ["backlog_empty"] = ("No story lines yet", "还没有播过的剧情台词"),
+            ["backlog_btn"] = ("LOG", "回顾"),
             ["dlg_tut_confirm"] = ("[Space / Click] CONTINUE", "[空格 / 点击] 确认继续"),
             ["pop_blocked"] = ("BLOCKED!", "格挡!"),
             ["pop_shield_break"] = ("BREAK!", "破盾!"),
@@ -254,6 +259,8 @@ namespace Luo2.Core
             ["dlg_gate_opened"] = ("Ow... why did I attack you? Everyone inside this village has gone crazy... I've opened the gate for you, be careful!",
                                    "哎哟……我刚才怎么动手打人了？这村子里的人全都不正常了……门给你们打开了，你们自己小心！"),
             ["call_gate_open"] = ("GATE OPENED · ENTER HEGANG VILLAGE >>", "小区大门已开启 · 进入何岗村 >>"),
+            ["call_swap_locked_story"] = ("CANNOT SWAP YET · FINISH TEAM SETUP FIRST", "现在不能换人 · 先完成编队"),
+            ["call_swap_used_shield"] = ("STAY ON LUO XIANG · BREAK THE SHIELD", "用罗想破盾 · 不能换人"),
             ["call_gate_locked"] = ("GATE LOCKED · SUBDUE THE GUARD!", "大门关着 · 先制服保安大爷！"),
 
             // V24 Post-Gate Wu Shurui Confrontation & Objective

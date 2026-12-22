@@ -138,7 +138,6 @@ MonoBehaviour:
   skillSprite: {fileID: 0}
   idleFrames:
   - {fileID: 21300000, guid: e784617921e06254eac33db6bf64a369, type: 3}
-  - {fileID: 21300000, guid: 0b247562d9d216fd8b870b2802ecafb0, type: 3}
   jumpFrames: []
   dodgeFrames: []
   attack1Frames:

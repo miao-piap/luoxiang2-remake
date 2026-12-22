@@ -24,6 +24,8 @@ namespace Luo2.UI
         public Text dialogueSkipText;
         public Graphic dialogueContinueStar;
         public Button tutorialClickCatcherButton;
+        public Button backlogButton;
+        public Text backlogButtonText;
         public Sprite luoPortrait;
         public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
@@ -66,6 +68,11 @@ namespace Luo2.UI
         private void Awake()
         {
             Instance = this;
+            if (backlogButton != null)
+            {
+                backlogButton.onClick.RemoveAllListeners();
+                backlogButton.onClick.AddListener(StoryBacklogView.Open);
+            }
             if (tutorialClickCatcherButton != null)
             {
                 tutorialClickCatcherButton.onClick.RemoveAllListeners();
@@ -171,6 +178,8 @@ namespace Luo2.UI
         {
             if (dialogueRoot == null) return;
             dialogueRoot.SetActive(true);
+            StoryBacklogView.Record(speakerName, body, voiceKey);
+            if (backlogButtonText != null) backlogButtonText.text = Loc.Get("backlog_btn");
             if (!string.IsNullOrEmpty(voiceKey))
                 AudioDirector.Instance?.PlayVoice(voiceKey);
             else

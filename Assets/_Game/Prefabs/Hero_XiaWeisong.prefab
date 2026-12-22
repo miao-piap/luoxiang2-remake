@@ -264,7 +264,6 @@ MonoBehaviour:
   skillSprite: {fileID: 0}
   idleFrames:
   - {fileID: 21300000, guid: 6a3930eeab0463649a8ab7c702d059f9, type: 3}
-  - {fileID: 21300000, guid: 5863cc0d3ac3a9346a5621ad0f826e7e, type: 3}
   jumpFrames: []
   dodgeFrames:
   - {fileID: 21300000, guid: 0a273a49a2f344d429025e93f8943538, type: 3}
@@ -305,7 +304,6 @@ MonoBehaviour:
   altIdleSprite: {fileID: 21300000, guid: 3510f413b0466ca43a6ee67440271115, type: 3}
   altIdleFrames:
   - {fileID: 21300000, guid: 3510f413b0466ca43a6ee67440271115, type: 3}
-  - {fileID: 21300000, guid: 0fd2ea82492dcab278714c0b440b3c57, type: 3}
   altRunFrames:
   - {fileID: 21300000, guid: c0040ad0db48a1d498f7c597d59ee017, type: 3}
   - {fileID: 21300000, guid: 6b6212bac4efd94e38bf6e5fd0c968b1, type: 3}

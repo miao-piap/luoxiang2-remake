@@ -76,13 +76,11 @@ namespace Luo2.Editor
             Sprite iconAttack = Load(HoyoDir + "hoyo_icon_attack.png");
             Sprite iconSkillLuo = Load(HoyoDir + "hoyo_icon_skill_luo.png");
             Sprite iconSkillXiaWind = Load(HoyoDir + "hoyo_icon_skill_xia_wind.png");
-            Sprite iconSkillXiaFist = Load("Assets/_Game/Art/VFX/vfx_xia_fist_impact.png");
             Sprite iconSkillZhuo = Load(HoyoDir + "hoyo_icon_skill_zhuo.png");
             Sprite iconShop = Load(HoyoDir + "hoyo_icon_shop.png");
             Sprite iconTeam = Load(HoyoDir + "hoyo_icon_team.png");
             Sprite iconCrystal = Load("Assets/_Game/Art/Props/prop_magic_crystal.png");
             Sprite tachieLuoClassic = Load("Assets/_Game/Art/Tachie/tachie_luo_classic.png");
-            Sprite tachieXiaClassic = Load("Assets/_Game/Art/Tachie/tachie_xia_classic.png");
             Sprite tachieXiaWind = Load("Assets/_Game/Art/Tachie/tachie_xia_wind.png");
             Sprite tachieZhuoNinja = Load("Assets/_Game/Art/Tachie/tachie_zhuo_ninja.png");
 
@@ -382,7 +380,6 @@ namespace Luo2.Editor
             hud.skillHudButton = skillBtn;
             hud.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
             hud.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : hud.luoSkillIcon;
-            hud.xiaFistSkillIcon = iconSkillXiaFist;
             hud.zhuoSkillIcon = iconSkillZhuo != null ? iconSkillZhuo : hud.luoSkillIcon;
             hud.skillIconImg = AddIcon(skillMed, "SkillIcon", hud.luoSkillIcon, new Vector2(46f, 46f), Vector2.zero, Color.white);
             var recastRt = CreateRect("SkillRecastGlowRing", skillMed, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 88f));
@@ -600,6 +597,8 @@ namespace Luo2.Editor
                 new Vector2(1f, 0f), new Vector2(0f, 8f), new Vector2(204f, 22f));
             dlgView.dialogueSkipText.rectTransform.pivot = new Vector2(1f, 0f);
             dlgView.dialogueSkipText.color = ChampagneGold;
+            dlgView.backlogButton = CreateSlatePillButton("BtnDialogueBacklog", dlgContent, btnSlate, displayFont, "回顾", 18, IvoryText,
+                new Vector2(1f, 1f), new Vector2(-52f, -6f), new Vector2(104f, 44f), out dlgView.backlogButtonText);
             dlgScrim.gameObject.SetActive(false);
 
             var parryCard = CreateImageRect("InteractiveParryPrompt", dlgRt, panelGlass, Color.white,
@@ -701,7 +700,6 @@ namespace Luo2.Editor
                 new Vector2(-246f, 392f), 122f, new Color(0.18f, 0.14f, 0.09f, 0.88f), ChampagneGold, out touchCtrl.skillLabelText);
             touchCtrl.luoSkillIcon = iconSkillLuo != null ? iconSkillLuo : iconAttack;
             touchCtrl.xiaWindSkillIcon = iconSkillXiaWind != null ? iconSkillXiaWind : touchCtrl.luoSkillIcon;
-            touchCtrl.xiaFistSkillIcon = iconSkillXiaFist;
             touchCtrl.zhuoSkillIcon = iconSkillZhuo != null ? iconSkillZhuo : touchCtrl.luoSkillIcon;
             var tSkillIconTf = touchCtrl.skillPad.transform.Find("Icon");
             if (tSkillIconTf != null)
@@ -834,6 +832,8 @@ namespace Luo2.Editor
             flow.pauseNoticeButton = CreateSlatePillButton("BtnPauseNotice", drawer, btnSlate, displayFont, "公告 / 更新", 23, ChampagneGold,
                 new Vector2(0.5f, 1f), new Vector2(0f, -556f), new Vector2(356f, 54f), out flow.pauseNoticeBtnText);
 
+            flow.pauseBacklogButton = CreateSlatePillButton("BtnPauseBacklog", drawer, btnSlate, displayFont, "剧情回顾", 23, IvoryText,
+                new Vector2(0.5f, 1f), new Vector2(0f, -628f), new Vector2(356f, 54f), out flow.pauseBacklogBtnText);
             flow.pauseQuitButton = CreateSlatePillButton("BtnPauseQuit", drawer, btnSlate, displayFont, "退出游戏", 22, CoralDangerText,
                 new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(356f, 52f), out flow.pauseQuitBtnText);
             pausePnl.gameObject.SetActive(false);
@@ -1049,7 +1049,7 @@ namespace Luo2.Editor
             {
                 null,
                 tachieLuoClassic,
-                tachieXiaClassic,
+                tachieXiaWind, // XiaClassic enum slot kept for save compat; form removed
                 tachieXiaWind,
                 tachieZhuoNinja
             };
@@ -1121,17 +1121,17 @@ namespace Luo2.Editor
 
             CreateSolidRect("TeamMidRule", teamBox, SoftGoldLine, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(1212f, 1.5f));
 
-            // Bottom Row: 4 Selectable Character Forms (ALL regenerated splash-art tachies!)
-            flow.teamFormTachies = new Image[4];
-            flow.teamFormBorders = new Image[4];
-            flow.teamFormNameTexts = new Text[4];
-            flow.teamFormDescTexts = new Text[4];
-            flow.teamFormStatusTexts = new Text[4];
-            flow.teamFormButtons = new Button[4];
-            Sprite[] formTachies4 = { tachieLuoClassic, tachieXiaClassic, tachieXiaWind, tachieZhuoNinja };
-            for (int i = 0; i < 4; i++)
+            // Bottom Row: 3 Selectable Character Forms (Xia classic removed)
+            flow.teamFormTachies = new Image[3];
+            flow.teamFormBorders = new Image[3];
+            flow.teamFormNameTexts = new Text[3];
+            flow.teamFormDescTexts = new Text[3];
+            flow.teamFormStatusTexts = new Text[3];
+            flow.teamFormButtons = new Button[3];
+            Sprite[] formTachies4 = { tachieLuoClassic, tachieXiaWind, tachieZhuoNinja };
+            for (int i = 0; i < 3; i++)
             {
-                float fx = -456f + i * 304f;
+                float fx = -304f + i * 304f;
                 var fCard = CreateImageRect($"TeamFormCard_{i}", teamBox, panelCard, Color.white,
                     new Vector2(0.5f, 0.5f), new Vector2(fx, -156f), new Vector2(284f, 326f), sliced: true);
                 fCard.pivot = new Vector2(0.5f, 0.5f);

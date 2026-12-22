@@ -611,7 +611,8 @@ namespace Luo2.Editor
         }
 
         // Ailisi in-between frame sets: original keyframes + generated _mid frames interleaved.
-        private static Sprite[] Idle2(string p) => LoadFrames($"{p}_idle.png", $"{p}_idle1.png");
+        // Idle is single-frame (procedural breathing); generated idle1 frames are retired.
+        private static Sprite[] Idle2(string p) => LoadFrames($"{p}_idle.png");
         private static Sprite[] Run8(string p) => LoadFrames(
             $"{p}_run0.png", $"{p}_run_mid_a.png", $"{p}_run1.png", $"{p}_run2.png",
             $"{p}_run_mid_b.png", $"{p}_run3.png", $"{p}_run4.png", $"{p}_run5.png");

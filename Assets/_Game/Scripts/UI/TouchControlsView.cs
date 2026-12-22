@@ -40,7 +40,6 @@ namespace Luo2.UI
         public Image skillIconImg;
         public Sprite luoSkillIcon;
         public Sprite xiaWindSkillIcon;
-        public Sprite xiaFistSkillIcon;
         public Sprite zhuoSkillIcon;
         public Image skillCdOverlay;
         public Text skillLabelText;
@@ -146,7 +145,12 @@ namespace Luo2.UI
                     swapPad.transform.localScale = Vector3.one;
                 }
                 if (swapLabelText != null)
-                    swapLabelText.text = Loc.IsZh ? "换人" : "SWAP";
+                    swapLabelText.text = party.ShieldFightSwapLocked
+                        ? (Loc.IsZh ? "锁定" : "LOCK")
+                        : (party.StorySwapLocked ? (Loc.IsZh ? "锁定" : "LOCK") : (Loc.IsZh ? "换人" : "SWAP"));
+                if (swapPad != null && swapPad.backgroundImg != null)
+                    swapPad.backgroundImg.color = party.IsSwapLocked
+                        ? new Color(0.28f, 0.28f, 0.32f, 0.75f) : swapPad.idleColor;
 
                 if (potionPad != null)
                 {
@@ -167,15 +171,19 @@ namespace Luo2.UI
                 {
                     if (skillIconImg != null)
                         skillIconImg.sprite = party.ActiveFormId == CharacterFormId.LuoClassic ? luoSkillIcon
-                            : (party.ActiveFormId == CharacterFormId.ZhuoNinja ? zhuoSkillIcon
-                                : (party.ActiveFormId == CharacterFormId.XiaClassic && xiaFistSkillIcon != null ? xiaFistSkillIcon : xiaWindSkillIcon));
+                            : (party.ActiveFormId == CharacterFormId.ZhuoNinja ? zhuoSkillIcon : xiaWindSkillIcon);
                     float cdRemain = party.ActiveHeroSkillCooldownRemaining;
+                    bool recastWindow = party.ActiveFormId == CharacterFormId.ZhuoNinja && party.IsZhuoRecastWindowOpen;
                     if (skillCdOverlay != null)
-                        skillCdOverlay.fillAmount = party.ActiveHeroSkillCooldownRatio;
+                    {
+                        skillCdOverlay.fillAmount = recastWindow ? party.ZhuoRecastWindowRatio : party.ActiveHeroSkillCooldownRatio;
+                        skillCdOverlay.color = recastWindow
+                            ? new Color(0.55f, 0.08f, 0.12f, 0.45f) : new Color(0.05f, 0.08f, 0.14f, 0.76f);
+                    }
                     if (skillLabelText != null)
-                        skillLabelText.text = cdRemain > 0.05f
-                            ? cdRemain.ToString("F1")
-                            : (Loc.IsZh ? "技能" : "SKILL");
+                        skillLabelText.text = recastWindow
+                            ? party.ZhuoRecastWindowRemaining.ToString("F1")
+                            : (cdRemain > 0.05f ? cdRemain.ToString("F1") : (Loc.IsZh ? "技能" : "SKILL"));
                 }
 
                 if (pickupPad != null)

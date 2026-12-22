@@ -304,8 +304,8 @@ namespace Luo2.Gameplay
             {
                 var wbGo = new GameObject("WindDebuffBadge");
                 wbGo.transform.SetParent(transform, false);
-                wbGo.transform.localPosition = new Vector3(-0.34f, IsMiniBoss ? 2.52f : 2.34f, 0f);
-                wbGo.transform.localScale = Vector3.one * 0.34f;
+                wbGo.transform.localPosition = new Vector3(-0.60f, IsMiniBoss ? 2.52f : 2.38f, 0f);
+                wbGo.transform.localScale = Vector3.one * 0.26f;
                 _windDebuffBadge = wbGo.AddComponent<SpriteRenderer>();
                 _windDebuffBadge.sprite = windDebuffSprite;
                 _windDebuffBadge.sortingOrder = SortingOrder.TelegraphBadges + 4;
@@ -315,8 +315,8 @@ namespace Luo2.Gameplay
             {
                 var bdGo = new GameObject("BleedBadge");
                 bdGo.transform.SetParent(transform, false);
-                bdGo.transform.localPosition = new Vector3(0.34f, IsMiniBoss ? 2.52f : 2.34f, 0f);
-                bdGo.transform.localScale = Vector3.one * 0.32f;
+                bdGo.transform.localPosition = new Vector3(0.60f, IsMiniBoss ? 2.52f : 2.38f, 0f);
+                bdGo.transform.localScale = Vector3.one * 0.25f;
                 _bleedBadge = bdGo.AddComponent<SpriteRenderer>();
                 _bleedBadge.sprite = bleedDropSprite;
                 _bleedBadge.sortingOrder = SortingOrder.TelegraphBadges + 4;
@@ -380,8 +380,8 @@ namespace Luo2.Gameplay
                     float tickDmg = _bleedTickDamage * (HasWindAmpDebuff ? WindAmpMultiplier : 1f);
                     int roundedTick = Mathf.Max(1, Mathf.RoundToInt(tickDmg));
                     TakeRawDamageOnly(roundedTick, 0f);
-                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.92f,
-                        $"-{roundedTick}", new Color(0.96f, 0.24f, 0.30f), 22, 0.55f);
+                    GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(0.95f, 2.05f, 0f),
+                        $"-{roundedTick}", new Color(0.96f, 0.24f, 0.30f), 19, 0.45f);
                     if (Hp <= 0f)
                     {
                         BreakTranceAndDefeat(1);
@@ -875,8 +875,8 @@ namespace Luo2.Gameplay
             if (_windDebuffBadge != null) _windDebuffBadge.enabled = true;
             if (!wasActive)
             {
-                GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 2.18f,
-                    Loc.Get("pop_wind_amp"), new Color(0.32f, 0.96f, 0.80f), 22, 0.72f);
+                GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(-0.95f, 2.55f, 0f),
+                    Loc.Get("pop_wind_amp"), new Color(0.32f, 0.96f, 0.80f), 19, 0.60f);
             }
         }
 
@@ -889,8 +889,8 @@ namespace Luo2.Gameplay
             _bleedTickTimer = 1.0f;
             _bleedTickDamage = tickDamage;
             if (_bleedBadge != null) _bleedBadge.enabled = true;
-            GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 2.18f,
-                Loc.Get("pop_bleed"), new Color(0.96f, 0.24f, 0.32f), 22, 0.72f);
+            GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(0.95f, 2.55f, 0f),
+                Loc.Get("pop_bleed"), new Color(0.96f, 0.24f, 0.32f), 19, 0.60f);
         }
 
         // Ailisi: instant stun from Luo fully-charged skill (normal foes only, elites/bosses immune)
@@ -957,7 +957,7 @@ namespace Luo2.Gameplay
                         GameFeelDirector.Instance?.SpawnHitImpact(transform.position + Vector3.up * 1.1f, hitDir, new Color(0.55f, 0.92f, 1f, 1f), isHeavy: true, isCrit: true);
                         GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 12);
                         GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.80f), 2.2f, 0.24f);
-                        GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.85f, Loc.Get("pop_shield_break"), new Color(1f, 0.88f, 0.24f), 32, 0.72f);
+                        GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(0f, 2.60f, 0f), Loc.Get("pop_shield_break"), new Color(1f, 0.88f, 0.24f), 26, 0.65f);
                         Chapter1StageDirector.Instance?.NotifyShieldBroken();
                     }
                     else
@@ -965,7 +965,7 @@ namespace Luo2.Gameplay
                         AudioDirector.Instance?.Play(SfxId.HitShield);
                         GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + Vector3.up * 1.1f, -hitDir, new Color(0.42f, 0.90f, 1f, 1f), 8);
                         anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
-                        GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.80f,
+                        GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(hitDir * 0.95f, 2.30f, 0f),
                             $"-{Mathf.RoundToInt(sDmg)} {Loc.Get("pop_shield_dmg")}", new Color(0.32f, 0.86f, 1f), 26, 0.65f);
                     }
                 }
@@ -980,7 +980,7 @@ namespace Luo2.Gameplay
                     GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 6);
                     GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + Vector3.up * 1.1f, -hitDir, new Color(0.55f, 0.92f, 1f, 1f), 8);
                     anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
-                    GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.78f, Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 24, 0.72f);
+                    GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(hitDir * 0.95f, 2.30f, 0f), Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 20, 0.60f);
                     HeroPartyDirector.Instance?.NotifyGuardBlockedLightHit();
                     Chapter1StageDirector.Instance?.NotifyShieldBlockedHero();
                 }
@@ -1009,13 +1009,14 @@ namespace Luo2.Gameplay
             if (!blockedByShield && finalRoundedDmg >= 1)
             {
                 Color popCol = isCrit ? new Color(1f, 0.78f, 0.18f) : (breaksShield ? new Color(1f, 0.88f, 0.34f) : Color.white);
-                int popSize = isCrit ? 34 : (breaksShield ? 28 : 22);
+                int popSize = isCrit ? 28 : (breaksShield ? 24 : 19);
                 string popTxt = isCrit ? $"{finalRoundedDmg}!" : finalRoundedDmg.ToString();
+                // Offset beside/above the body so numbers never cover the character.
                 GameplayUiEvents.EmitFloatingText(
-                    transform.position + Vector3.up * 1.55f,
+                    transform.position + new Vector3(hitDir * 0.95f, 2.05f, 0f),
                     popTxt,
                     popCol,
-                    popSize, isCrit ? 0.68f : 0.55f);
+                    popSize, isCrit ? 0.55f : 0.45f);
             }
 
             if (pinDuration > 0f && !blockedByShield)

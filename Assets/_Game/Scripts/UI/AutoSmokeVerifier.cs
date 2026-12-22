@@ -297,7 +297,7 @@ namespace Luo2.UI
             yield return CapturePng("v19_01_clean_enemy_windup_telegraph.png");
             input.ScriptAttack();
             yield return new WaitForSecondsRealtime(0.32f);
-            bool xiaBlocked = sg != null && Mathf.Approximately(sg.ShieldHp, 100f);
+            bool xiaBlocked = sg != null && sg.ShieldHp >= 90f; // Xia wind only chips the shield; Luo hammer breaks it
 
             for (int i = 0; i < 4 && party.XiaHp > party.XiaMaxHp * 0.60f; i++)
             {
@@ -319,6 +319,12 @@ namespace Luo2.UI
 
             input.ScriptSwap();
             yield return new WaitForSecondsRealtime(0.20f);
+            // Shield-guard story rule: once swapped TO Luo, swapping away is locked.
+            yield return new WaitForSecondsRealtime(0.80f);
+            input.ScriptSwap();
+            yield return new WaitForSecondsRealtime(0.20f);
+            bool shieldSwapLockedOk = party.ActiveHeroId == HeroId.Luo && party.ShieldFightSwapLocked;
+            yield return CapturePng("fix2_shield_swap_locked.png");
             bool luoHammerOk = party.ActiveHeroId == HeroId.Luo
                                && party.EffectiveWeapon == WeaponId.Hammer
                                && party.luoHero != null && party.luoHero.anim != null
@@ -351,8 +357,8 @@ namespace Luo2.UI
                                 && sg.anim.bodyRenderer.sprite.name.Contains("guardbroken");
             bool noComboText = hud == null || hud.comboText == null || !hud.comboText.gameObject.activeSelf;
             AssertCheck("V18 GuardBroken Shieldless Sprite Swaps On Break",
-                sgFrozen && xiaBlocked && potFrozen && swapFrozen && luoHammerOk && shieldBroken && guardAltForm && noComboText,
-                $"brk={shieldBroken} altForm={guardAltForm} spr={(sg?.anim?.bodyRenderer?.sprite?.name ?? "null")} noHits={noComboText}");
+                sgFrozen && xiaBlocked && potFrozen && swapFrozen && luoHammerOk && shieldBroken && guardAltForm && noComboText && shieldSwapLockedOk,
+                $"sgFrozen={sgFrozen} xiaBlocked={xiaBlocked} potFrozen={potFrozen} swapFrozen={swapFrozen} luoHammer={luoHammerOk} brk={shieldBroken} altForm={guardAltForm} spr={(sg?.anim?.bodyRenderer?.sprite?.name ?? "null")} noHits={noComboText} shieldLock={shieldSwapLockedOk}");
             yield return CapturePng("v18_01_guard_shield_broken_form.png");
 
             // 6. Open Gate -> Fade to Interior -> V26 Empty Map + Pre-CG Wu Walk-In + CG Cutscene + 10-Enemy Ambush Skill Tutorial + AoE Skill + 3-Hit Stun!
@@ -620,18 +626,18 @@ namespace Luo2.UI
             AssertCheck("V28 Zhuo Jiabin Join Story & Team Button Unlock", zhuoDlg1Ok && teamTutReady,
                 $"dlg1={zhuoDlg1Ok} zhuo={party.ZhuoUnlocked} team={party.TeamUnlocked} phase={stage.PostAmbushPhase}");
 
-            // 6G. Open Team Setup modal -> verify same-name rejection -> replace XiaClassic->XiaWind & deploy ZhuoNinja!
+            // 6G. Open Team Setup modal -> verify same-name rejection & deploy ZhuoNinja (Xia classic removed, wind default)!
             flowUi?.OpenTeam();
             yield return new WaitForSecondsRealtime(0.22f);
             flowUi?.OnClickTeamSlot(2); // empty slot 3
             yield return new WaitForSecondsRealtime(0.08f);
-            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // XiaClassic already in Slot 0 -> MUST REJECT!
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // XiaWind already in Slot 0 -> MUST REJECT!
             yield return new WaitForSecondsRealtime(0.14f);
             bool sameNameRejected = flowUi != null && flowUi.teamErrorText != null && flowUi.teamErrorText.text.Contains("同名")
                                     && party.PartySlots[2] == CharacterFormId.None;
             yield return CapturePng("v28_02_team_modal_same_name_err.png");
 
-            flowUi?.OnClickTeamSlot(0); // select Slot 1 (XiaClassic) -> replace with XiaWind!
+            flowUi?.OnClickTeamSlot(0); // select Slot 1 (XiaWind, already deployed)
             flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind);
             flowUi?.OnClickTeamSlot(2); // select Slot 3 (Empty) -> deploy ZhuoNinja!
             flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja);
@@ -646,7 +652,7 @@ namespace Luo2.UI
             bool afterTeamOk = stage.PostAmbushPhase == PostAmbushTutorialPhase.Completed
                                && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
                                && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V28 Team Setup (3 Slots, 4 Tachies, Same-Name Rule) & Restores Chase Wu",
+            AssertCheck("V28 Team Setup (3 Slots, 3 Forms, Same-Name Rule) & Restores Chase Wu",
                 sameNameRejected && teamConfigured && afterTeamOk,
                 $"sameNameRej={sameNameRejected} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
 
@@ -708,6 +714,11 @@ namespace Luo2.UI
             input.ScriptSkill(); // Stage 1: throw giant shuriken!
             yield return new WaitForSeconds(0.32f);
             bool shurikenOut = party.IsZhuoShurikenActive;
+            // Recast window: open with countdown, cooldown must NOT be ticking yet.
+            bool recastWindowOk = party.IsZhuoRecastWindowOpen
+                && party.ZhuoRecastWindowRemaining > 2.0f && party.ZhuoRecastWindowRemaining <= 3.0f
+                && party.ZhuoSkillCooldownRemaining <= 0f;
+            yield return CapturePng("fix2_zhuo_recast_window.png");
             float zhuoStartX = party.ActiveHero.transform.position.x;
             input.ScriptSkill(); // Stage 2: BLINK to shuriken with path + AoE + Bleed!
             yield return null;
@@ -727,8 +738,9 @@ namespace Luo2.UI
             if (zhuoRecastAnimOk)
                 yield return CapturePng("v29_03_zhuo_blink_recast_anim.png");
             AssertCheck("V28 Zhuo Ninja 2-Stage Shuriken Blink Path/AoE & Non-Stacking Bleed",
-                switchedZhuo && party.ActiveFormId == CharacterFormId.ZhuoNinja && shurikenOut && zhuoBlinked && bleedNonStack && zhuoRecastAnimOk,
-                $"sw={switchedZhuo} form={party.ActiveFormId} spr={zhuoRecastSpr} casting={party.IsCastingSkill} shur={shurikenOut} blinkX={zhuoStartX:F2}->{zhuoEndX:F2} bleed={bleedActive} ({bleedBefore:F2}->{bleedAfter:F2})");
+                switchedZhuo && party.ActiveFormId == CharacterFormId.ZhuoNinja && shurikenOut && zhuoBlinked && bleedNonStack && zhuoRecastAnimOk
+                && recastWindowOk && party.ZhuoSkillCooldownRemaining > 0f && !party.IsZhuoRecastWindowOpen,
+                $"sw={switchedZhuo} form={party.ActiveFormId} spr={zhuoRecastSpr} casting={party.IsCastingSkill} shur={shurikenOut} blinkX={zhuoStartX:F2}->{zhuoEndX:F2} bleed={bleedActive} ({bleedBefore:F2}->{bleedAfter:F2}) windowOk={recastWindowOk} cdAfter={party.ZhuoSkillCooldownRemaining:F2}");
 
             // 6J. V29 Multi-Frame Zero-Reuse Audit & Live Dodge Sprite Check (jump removed)!
             bool CheckSetUnique(Sprite[] arr, int expected, HashSet<string> used, out string err)
@@ -751,7 +763,7 @@ namespace Luo2.UI
                 int expSk, int expSkr, bool isHero)
             {
                 var used = new HashSet<string>();
-                if (!CheckSetUnique(idleSet, 2, used, out string e0)) { auditOk = false; auditErr += $"{label}.idle({e0}) "; }
+                if (!CheckSetUnique(idleSet, 1, used, out string e0)) { auditOk = false; auditErr += $"{label}.idle({e0}) "; }
                 if (!CheckSetUnique(run, 8, used, out string e1)) { auditOk = false; auditErr += $"{label}.run({e1}) "; }
                 if (isHero && jmp != null && jmp.Length > 0) { auditOk = false; auditErr += $"{label}.jumpFramesStillWired "; }
                 if (isHero && !CheckSetUnique(ddg, 5, used, out string e3)) { auditOk = false; auditErr += $"{label}.dodge({e3}) "; }
@@ -789,8 +801,8 @@ namespace Luo2.UI
                 if (te != null) { te.SetCutscenePuppet(true); Destroy(te.gameObject); }
                 yield return null;
             }
-            AssertCheck("Ailisi Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk && auditTotal == 216,
-                auditOk ? $"{auditTotal}/216 unique (jump frames removed) non-overlapping frames across 8 forms" : auditErr + $" total={auditTotal}");
+            AssertCheck("Ailisi Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk && auditTotal == 208,
+                auditOk ? $"{auditTotal}/208 unique (jump frames removed) non-overlapping frames across 8 forms" : auditErr + $" total={auditTotal}");
 
             // Live Dodge pose check on LuoClassic; jump removed (after clean up)
             if (ninjaTarget != null) { ninjaTarget.SetCutscenePuppet(true); Destroy(ninjaTarget.gameObject); }
@@ -1120,7 +1132,9 @@ namespace Luo2.UI
             yield return new WaitForSecondsRealtime(0.60f);
             bool fix3AssetsOk = feel != null && feel.xiaFistImpactSeq != null && feel.xiaFistImpactSeq.Length == 6
                 && feel.impactNeutralSeq != null && feel.impactNeutralSeq.Length == 4
-                && party.kunaiProjSprite != null;
+                && party.kunaiProjSprite != null
+                && hud != null && hud.xiaWindSkillIcon != null && hud.xiaWindSkillIcon.name.Contains("xia_wind")
+                && party.PartySlots[0] == CharacterFormId.XiaWind;
             AssertCheck("Fix3 Per-Hero VFX Assets (Fist Seq, Neutral Impact, Kunai)",
                 fix3AssetsOk, $"fistSeq={feel?.xiaFistImpactSeq?.Length} neutralSeq={feel?.impactNeutralSeq?.Length} kunai={party.kunaiProjSprite?.name}");
 
@@ -1205,8 +1219,18 @@ namespace Luo2.UI
 
             // 15B. Android Native Touch Prompts & Dialogue Hides Touch Controls
             dlg?.SetTutorialCard(true, Loc.Get("tut_obj_grandpa_t"), Loc.Get("tut_obj_grandpa_b"));
-            dlg?.ShowDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f, isMandatory: true);
+            dlg?.ShowDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_guard_tut"), 5.0f, isMandatory: true, voiceKey: "dlg_gate_guard_tut");
+            dlg?.ShowDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_teach_swap"), 5.0f, isMandatory: true, voiceKey: "dlg_teach_swap");
             yield return new WaitForSecondsRealtime(0.22f);
+            yield return CapturePng("fix2_dialogue_backlog_btn.png");
+            StoryBacklogView.Open();
+            yield return new WaitForSecondsRealtime(0.25f);
+            Canvas.ForceUpdateCanvases();
+            yield return CapturePng("fix2_story_backlog.png");
+            AssertCheck("FIX2 Story Backlog Records Lines", StoryBacklogView.IsOpen && StoryBacklogView.EntryCount >= 2,
+                $"open={StoryBacklogView.IsOpen} entries={StoryBacklogView.EntryCount}");
+            StoryBacklogView.Close();
+            yield return new WaitForSecondsRealtime(0.1f);
             Canvas.ForceUpdateCanvases();
             string dBody = dlg != null && dlg.dialogueBodyText != null ? dlg.dialogueBodyText.text : "";
             string dSkip = dlg != null && dlg.dialogueSkipText != null ? dlg.dialogueSkipText.text : "";
