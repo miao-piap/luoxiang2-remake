@@ -59,6 +59,46 @@ still apply unless noted here.
 - `a159e44` — Enemy SFX pack: 5 clips (guard baton swing, shield block,
   hammer-on-shield, shield break, enemy alert sting on first windup).
   `SfxId` appended GuardAttack / ShieldBlock / EnemyAlert.
+- `0d58aa8` — Per-hero VFX fix after device playtest:
+  - Root cause of "everyone has the same yellow/blue effect covering the
+    hands": all heroes shared two slash textures (light=blue, heavy=
+    orange-yellow) with the passed color force-whitened, hit bursts were
+    hardcoded yellow, and effects were ~2× character height.
+  - Now each hero has their own colors (Luo orange-red, Zhuo blue-white
+    blade, Xia classic amber fist, Xia wind teal-green); hit burst is a
+    new neutral white-hot 4-frame sequence tinted by attacker. Normal-
+    attack effects roughly halved in size, shorter, anchored to
+    weapon/hand; projectile spawn raised to hand height; shuriken aura
+    shrunk.
+  - Xia classic (at this commit) became pure fists, no wind; Zhuo's three
+    kunai redrawn forged-steel with red cord wrap, same style as the
+    skill shuriken. (Classic form removed entirely in the next commit.)
+- `c5ba431` — Six fixes:
+  - Zhuo skill recast: 3.0s recast window after first cast; cooldown
+    starts only on recast or window timeout. Icon shows red pulse ring,
+    dark-red mask drain and countdown number; touch button synced.
+  - Xia classic form deleted; only Xia · Wind remains. Shop/team cards
+    4→3, classic fist attacks and its skill removed; wind skill still
+    shop-unlocked (preserves buy-wind → Zhuo joins story beat). Enum
+    values untouched (`XiaClassic=2` placeholder); old saves with the
+    classic slot auto-convert to wind form on load.
+  - Swap-lock story line: shield-guard tutorial guides swap to Luo,
+    then swapping locks (prompt shown) through gate → ambush → shop →
+    Zhuo joins, and only unlocks after team formation completes.
+    Touch button shows locked state; keyboard/touch/HUD portrait all
+    blocked while locked.
+  - Idle is single-frame original art + procedural sine breathing
+    (float/scale) for all characters; the added 2nd idle frames are
+    disabled (two-frame idle never reads as coherent). Remaining 66
+    in-between frames defringed (white edge removed), verified on dark
+    background.
+  - Buff/debuff badges and damage/status popups no longer render on
+    character bodies: badges moved to HP-bar ends, popups offset beside
+    /above the target, smaller and faster. HP bars unchanged.
+  - Story backlog (galgame-style): every cutscene/dialogue line is
+    recorded (speaker + text); lines with ♪ replay their Japanese voice
+    on tap. Entry points: dialogue UI backlog button + pause menu.
+    Scrolling list opens at the latest line.
 
 ## Deliberately missing (owner's choice, do not "fix")
 
@@ -123,4 +163,5 @@ still apply unless noted here.
 Per-round preview reports/screenshots were kept outside the repo
 (`your_files/luoxiang2-ailisi/preview*/REPORT.md` on the dev machine):
 preview4 = final VFX, preview5 = gameplay pass, preview6-voice,
-preview7-sfx, preview8-enemy-sfx.
+preview7-sfx, preview8-enemy-sfx, preview10-fix3 (per-hero VFX),
+preview11-fix2 (recast/classic removal/swap lock/idle/backlog).
