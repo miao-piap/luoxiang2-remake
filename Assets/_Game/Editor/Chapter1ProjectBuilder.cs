@@ -116,7 +116,7 @@ namespace Luo2.Editor
             feel.rockChunkSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_rock_chunk.png");
             feel.shieldShardSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_shield_shard.png");
             feel.hitRingSharpSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_hit_ring_sharp.png");
-            feel.impactFlipbookGold = LoadFrameSeq("Assets/_Game/Art/VFX/vfx_impact_gold_", 5);
+            feel.impactFlipbookGold = LoadFrameSeq("Assets/_Game/Art/VFX/vfx_impact_gold_", 4);
             feel.impactFlipbookCrimson = LoadFrameSeq("Assets/_Game/Art/VFX/vfx_impact_crimson_", 5);
             feel.softGlowSprite = softGlowSpr;
             feel.sparkStreakSprite = sparkStreakSpr;

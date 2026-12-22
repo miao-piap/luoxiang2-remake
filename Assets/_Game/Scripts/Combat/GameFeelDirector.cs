@@ -129,6 +129,8 @@ namespace Luo2.Gameplay
             public Color baseColor;
             public bool easeOutQuad;
             public Sprite[] flipbookFrames;
+            public float[] flipbookWeights;
+            public float alphaHoldUntil;
             public bool resetFlipX;
         }
 
@@ -665,34 +667,46 @@ namespace Luo2.Gameplay
 
             int dir = facing >= 0 ? 1 : -1;
             // V32 Luminous energy blade arc rendered through additive scroll shader for crisp tintable glow
-            var slashMat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
+            // Hand-painted light slash uses plain additive so the scroll shader
+            // does not band or blow out its brush texture.
+            var slashMat = (!isHeavy && !isSpin)
+                ? _cachedAdditiveBase
+                : (energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase);
             var sr = RentFxRenderer("Fx_Slash", spr, additive: true, SortingOrder.CombatVfx + 1, matOverride: slashMat);
             sr.transform.position = pos;
             float baseAng = tiltDeg * dir;
-            float startAng = baseAng + 18f * dir;
-            float endAng = baseAng - 18f * dir;
+            float sweep = (!isHeavy && !isSpin) ? 8f : 18f;
+            float startAng = baseAng + sweep * dir;
+            float endAng = baseAng - sweep * dir;
             sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
 
+            // Hand-painted light slash already carries its white-hot/cyan palette;
+            // multiplying it by a caller tint would muddy the brushwork.
+            if (!isHeavy && !isSpin)
+                color = new Color(1f, 1f, 1f, color.a);
             color.a = Mathf.Clamp01(color.a * 0.96f);
             sr.color = color;
 
             float baseSc = isSpin ? scale * 0.44f : (isHeavy ? scale * 0.48f : scale * 0.44f);
-            Vector3 s0 = new Vector3(dir * baseSc * 0.72f, baseSc * 0.72f, 1f);
-            Vector3 s1 = new Vector3(dir * baseSc * 1.24f, baseSc * 1.16f, 1f);
+            bool handPaintedLight = !isHeavy && !isSpin;
+            Vector3 s0 = new Vector3(dir * baseSc * (handPaintedLight ? 0.92f : 0.72f), baseSc * (handPaintedLight ? 0.92f : 0.72f), 1f);
+            Vector3 s1 = new Vector3(dir * baseSc * (handPaintedLight ? 1.06f : 1.24f), baseSc * (handPaintedLight ? 1.02f : 1.16f), 1f);
             sr.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx
             {
                 tf = sr.transform,
                 sr = sr,
-                duration = isSpin ? 0.24f : 0.18f,
+                duration = isSpin ? 0.24f : (handPaintedLight ? 0.14f : 0.18f),
                 startScale = s0,
                 endScale = s1,
                 startRotZ = startAng,
                 endRotZ = endAng,
                 baseColor = color,
                 easeOutQuad = true,
-                flipbookFrames = slashSeq
+                flipbookFrames = slashSeq,
+                flipbookWeights = handPaintedLight ? new[] { 0.18f, 0.34f, 0.30f, 0.18f } : null,
+                alphaHoldUntil = handPaintedLight ? 0.68f : 0f
             });
             EmitDirectionalSparks(pos + new Vector3(dir * 0.25f, 0f, 0f), dir, color, isHeavy ? 6 : 3);
         }
@@ -851,7 +865,8 @@ namespace Luo2.Gameplay
         public void SpawnHitImpact(Vector3 pos, int hitDir, Color color, bool isHeavy = false, bool isCrit = false)
         {
             bool isCrimson = color.r > 0.75f && color.g < 0.45f;
-            Sprite[] fb = isCrimson
+            bool hasHandPaintedBurst = impactBurstSeq != null && impactBurstSeq.Length > 0;
+            Sprite[] fb = hasHandPaintedBurst ? null : isCrimson
                 ? (impactFlipbookCrimson != null && impactFlipbookCrimson.Length > 0 ? impactFlipbookCrimson : impactFlipbookGold)
                 : ((isHeavy || isCrit) && impactFlipbookGold != null && impactFlipbookGold.Length > 0 ? impactFlipbookGold : null);
 
@@ -883,7 +898,7 @@ namespace Luo2.Gameplay
                 });
             }
 
-            if (hitRingSharpSprite != null && (isHeavy || isCrit))
+            if (!hasHandPaintedBurst && hitRingSharpSprite != null && (isHeavy || isCrit))
             {
                 var rsSr = RentFxRenderer("Fx_HitRingSharp", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 2);
                 rsSr.transform.position = pos;
@@ -925,18 +940,26 @@ namespace Luo2.Gameplay
                 {
                     tf = sr.transform,
                     sr = sr,
-                    duration = isCrit ? 0.20f : 0.16f,
+                    duration = hasHandPaintedBurst ? (isCrit ? 0.30f : (isHeavy ? 0.26f : 0.22f)) : (isCrit ? 0.20f : 0.16f),
                     startScale = s0,
                     endScale = s1,
                     startRotZ = rot,
-                    endRotZ = rot + 14f,
+                    endRotZ = rot + (hasHandPaintedBurst ? 4f : 14f),
                     baseColor = c,
                     easeOutQuad = true,
-                    flipbookFrames = impactBurstSeq
+                    flipbookFrames = impactBurstSeq,
+                    flipbookWeights = hasHandPaintedBurst ? new[] { 0.16f, 0.34f, 0.30f, 0.20f } : null,
+                    alphaHoldUntil = hasHandPaintedBurst ? 0.70f : 0f,
+                    resetFlipX = true
                 });
             }
 
             EmitDirectionalSparks(pos, hitDir, isCrit ? new Color(1f, 0.88f, 0.26f, 1f) : color, isCrit ? 11 : (isHeavy ? 9 : 5));
+            if (hasHandPaintedBurst && (isHeavy || isCrit))
+            {
+                EmitFlameEmbers(pos, new Color(1f, 0.58f, 0.20f, 0.90f), isCrit ? 7 : 5);
+                EmitDustPuff(pos + Vector3.down * 0.18f, isCrit ? 5 : 3, new Color(0.55f, 0.42f, 0.34f, 0.42f));
+            }
         }
 
         public void SpawnMuzzleFlash(Vector3 pos, int dir, Color color)
@@ -1359,7 +1382,21 @@ namespace Luo2.Gameplay
 
                 if (fx.flipbookFrames != null && fx.flipbookFrames.Length > 0)
                 {
-                    int fi = Mathf.Clamp(Mathf.FloorToInt(t * fx.flipbookFrames.Length), 0, fx.flipbookFrames.Length - 1);
+                    int fi;
+                    if (fx.flipbookWeights != null && fx.flipbookWeights.Length == fx.flipbookFrames.Length)
+                    {
+                        float acc = 0f;
+                        fi = fx.flipbookFrames.Length - 1;
+                        for (int k = 0; k < fx.flipbookWeights.Length; k++)
+                        {
+                            acc += fx.flipbookWeights[k];
+                            if (t < acc) { fi = k; break; }
+                        }
+                    }
+                    else
+                    {
+                        fi = Mathf.Clamp(Mathf.FloorToInt(t * fx.flipbookFrames.Length), 0, fx.flipbookFrames.Length - 1);
+                    }
                     if (fx.flipbookFrames[fi] != null)
                         fx.sr.sprite = fx.flipbookFrames[fi];
                 }
@@ -1369,7 +1406,10 @@ namespace Luo2.Gameplay
                     fx.tf.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(fx.startRotZ, fx.endRotZ, et));
 
                 Color c = fx.baseColor;
-                c.a = fx.baseColor.a * (1f - t * t);
+                float alphaMul = fx.alphaHoldUntil > 0f
+                    ? (t <= fx.alphaHoldUntil ? 1f : 1f - Mathf.Pow((t - fx.alphaHoldUntil) / Mathf.Max(0.01f, 1f - fx.alphaHoldUntil), 2f))
+                    : 1f - t * t;
+                c.a = fx.baseColor.a * Mathf.Clamp01(alphaMul);
                 fx.sr.color = c;
 
                 if (fx.elapsed >= fx.duration)
