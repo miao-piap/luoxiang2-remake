@@ -109,8 +109,14 @@ still apply unless noted here.
   bell, transform, gate, tornado loop, god/boss entrances, victory,
   guard down/whistle/charge, Wu cast/teleport/summon/laugh/down.
   Those spots keep the previous sounds.
-- APK is debug-signed; signing/saves explicitly don't matter to the owner.
-  Installing over the master build requires uninstall first.
+- APK signing is fixed since 2026-12-23: keystore
+  `Tools/ailisi-release.keystore`, alias `ailisi`, password `***REMOVED***`
+  (store and key), wired in `Chapter1ProjectBuilder.BuildAndroidApk` and
+  injected by `Tools/build-apk-ailisi.sh`. Cert SHA-256
+  `8A:40:F4:C0:FF:45:32:30:78:09:DD:5B:34:E6:C4:0F:89:4F:BD:92:A9:4B:21:8C:B5:94:3A:D7:4A:F1:2C:22`.
+  Builds from this branch overwrite-install over each other; the first
+  fixed-signed build still needs one uninstall of the old debug-signed
+  install. Installing over the master build requires uninstall first.
 
 ## Known issues / audit notes
 
@@ -152,7 +158,7 @@ still apply unless noted here.
   run `BuildAndroidApk` (its internal Gradle step fails; the exported
   Gradle project is complete), then run `Tools/build-apk-ailisi.sh`.
   Verified output: `com.luoxiang.hegang2`, 0.03/code 3, arm64, fat-cat
-  icon, v2 debug signature.
+  icon, v2 signature from the fixed `Tools/ailisi-release.keystore`.
 - On this VM: prefix Unity execs with
   `mount -t tmpfs -o size=2048M tmpfs /dev/shm && ` and reactivate the
   Personal license after restarts (`unity license activate --personal

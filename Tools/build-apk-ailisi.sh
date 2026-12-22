@@ -38,6 +38,35 @@ export GRADLE_USER_HOME="$TOOLS/gradle-home"
 # trustStore 带 egress proxy 的 CA。见 Docs/AILISI-APK-BUILD.md
 export JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=$TOOLS/cacerts -Djavax.net.ssl.trustStorePassword=changeit"
 
+# 固定签名：注入 signingConfigs.ailisi 并让 release 用它，避免每次 debug 签名不同不能覆盖安装。
+# 密钥 Tools/ailisi-release.keystore，alias ailisi，密码 ***REMOVED***（见 Docs/AILISI-APK-BUILD.md）。
+python3 - "$G/launcher/build.gradle" "$PROJ/Tools/ailisi-release.keystore" <<'PYEOF'
+import sys, pathlib
+p = pathlib.Path(sys.argv[1]); ks = sys.argv[2]
+t = p.read_text()
+if "signingConfigs.ailisi" not in t:
+    cfg = """    signingConfigs {
+        ailisi {
+            storeFile file('%s')
+            storePassword '***REMOVED***'
+            keyAlias 'ailisi'
+            keyPassword '***REMOVED***'
+        }
+    }
+
+""" % ks
+    t = t.replace("    buildTypes {", cfg + "    buildTypes {", 1)
+    # release 段的 debug 签名换成 ailisi（只换 release 那处）
+    i = t.find("release {")
+    j = t.find("signingConfig signingConfigs.debug", i)
+    if j != -1:
+        t = t[:j] + "signingConfig signingConfigs.ailisi" + t[j+len("signingConfig signingConfigs.debug"):]
+    p.write_text(t)
+    print("signing config injected")
+else:
+    print("signing config already present")
+PYEOF
+
 cd "$G"
 "$TOOLS/gradle-9.3.1/bin/gradle" :launcher:assembleRelease
 mkdir -p "$(dirname "$OUT")"

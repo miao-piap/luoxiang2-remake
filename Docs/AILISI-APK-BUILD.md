@@ -4,7 +4,17 @@
 正常 Gradle 打包能跑通，不用手动组包。2026-12-22 实测
 `:launcher:assembleRelease` BUILD SUCCESSFUL（5m14s，122 tasks），
 APK 206MB，包名 com.luoxiang.hegang2，versionName 0.03 / versionCode 3，
-debug 签名 v2 校验通过，图标为胖猫（梦琪形象）。
+签名 v2 校验通过，图标为胖猫（梦琪形象）。
+
+## 固定签名（2026-12-23）
+以前每次导出都是 Gradle 临时 debug 签名，签名次次不同，手机不能覆盖安装。
+现在固定密钥：`Tools/ailisi-release.keystore`，alias `ailisi`，
+store/key 密码均为 `***REMOVED***`，证书 SHA-256
+`8A:40:F4:C0:FF:45:32:30:78:09:DD:5B:34:E6:C4:0F:89:4F:BD:92:A9:4B:21:8C:B5:94:3A:D7:4A:F1:2C:22`。
+`Chapter1ProjectBuilder.BuildAndroidApk` 里设了 PlayerSettings 自定义
+keystore；`Tools/build-apk-ailisi.sh` 打包前还会往 launcher/build.gradle
+注入 `signingConfigs.ailisi` 并让 release 用它（幂等，导出覆盖也不怕）。
+此后本分支的包可互相覆盖安装；第一个固定签名包仍需先卸载旧 debug 包一次。
 
 ## 根因（实测，非理论）
 这台机器的网络层会拦截 Java 的双栈 socket：Java 默认

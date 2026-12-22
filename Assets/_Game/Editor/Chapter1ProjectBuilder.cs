@@ -333,6 +333,12 @@ namespace Luo2.Editor
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            // Fixed signing key so every APK can overwrite-install (see Docs/AILISI-APK-BUILD.md).
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Tools/ailisi-release.keystore"));
+            PlayerSettings.Android.keystorePass = "***REMOVED***";
+            PlayerSettings.Android.keyaliasName = "ailisi";
+            PlayerSettings.Android.keyaliasPass = "***REMOVED***";
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
 
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Build/Android/LuoXiang2.apk"));
