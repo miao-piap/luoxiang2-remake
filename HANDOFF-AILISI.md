@@ -100,6 +100,32 @@ still apply unless noted here.
     on tap. Entry points: dialogue UI backlog button + pause menu.
     Scrolling list opens at the latest line.
 
+- `97f2482` — Preview 12 (supersedes the classic-form deletion above;
+  story/copy text untouched, zero diff in `Loc.cs`):
+  - Xia Weisong opens with fists: he has no magic crystal at the start,
+    so the classic form is a temporary opening form only — fist normals
+    and a fist-shockwave skill, no wind. It is **not selectable** and
+    appears in no list (shop/team/formation); buying 夏威松·风 in the
+    shop replaces the slot with the wind form and classic disappears.
+    New hand-painted fist skill icon, distinct from the wind icon.
+  - At team formation Xia Weisong is **not in the party**: when Zhuo
+    joins and formation triggers, Xia is removed from every slot
+    (control passes to Luo if he was active); formation cards are only
+    罗想·锤 and 卓佳滨·忍者, and swapping afterwards is Luo ⇄ Zhuo.
+    Opening swaps and the shield-guard swap-to-Luo lock line are
+    unchanged. Save-compatible, enum values untouched: no wind bought
+    → classic slot (old saves storing wind are corrected), wind bought
+    → wind form, post-formation → Xia removed.
+  - All 321 character frames (originals + in-betweens) defringed in
+    full: white edges and white holes removed (alpha sharpening,
+    iterative near-white edge deletion, decontamination, small interior
+    holes ≤25px filled). Zhuo was worst (~27k edge pixels). Verified
+    on dark-background contact sheets.
+  - Combat VFX now render behind characters (sorting order 300→10),
+    still anchored to weapon/hit points, so effects no longer cover
+    bodies or hands.
+  - Smoke verifier 44 PASS / 0 FAIL after this round.
+
 ## Deliberately missing (owner's choice, do not "fix")
 
 - Voice lines not recorded: `dlg_gate_opened`, Wu Shurui's 3 boss lines,
@@ -170,4 +196,6 @@ Per-round preview reports/screenshots were kept outside the repo
 (`your_files/luoxiang2-ailisi/preview*/REPORT.md` on the dev machine):
 preview4 = final VFX, preview5 = gameplay pass, preview6-voice,
 preview7-sfx, preview8-enemy-sfx, preview10-fix3 (per-hero VFX),
-preview11-fix2 (recast/classic removal/swap lock/idle/backlog).
+preview11-fix2 (recast/classic removal/swap lock/idle/backlog),
+preview12-xia (opening fists/classic unselectable/Xia leaves party/
+full defringe/VFX behind characters).
