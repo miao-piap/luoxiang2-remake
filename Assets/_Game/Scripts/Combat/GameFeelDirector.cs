@@ -754,16 +754,6 @@ namespace Luo2.Gameplay
         }
 
 
-        private Material _zhuoBodyClipMat;
-        private Material ZhuoBodyClipMat()
-        {
-            if (_zhuoBodyClipMat == null)
-            {
-                Shader sh = Resources.Load<Shader>("ZhuoVfxBodyClip");
-                if (sh != null) _zhuoBodyClipMat = new Material(sh);
-            }
-            return _zhuoBodyClipMat;
-        }
 
         // v24-sample: Zhuo ink-arc normal-attack VFX. Peak arc width 1.45u,
         // 6 frames over ~300ms with the peak frame held 55ms, deep-crimson
@@ -774,12 +764,11 @@ namespace Luo2.Gameplay
         // on the mid-swing frames at the peak (hero has lunged ~0.45u by
         // then, so spawn-relative x = peak-relative x + 0.45):
         //  step 1: down arc tip meets the horizontal blade tip, band passes
-        //          under the blade; VFX layer is clipped around the body
-        //          ellipse (ZhuoVfxBodyClip) so no arc segment crosses the
-        //          torso/waist; character pixels are never touched.
-        //  step 2: up arc mirrored + rotated so its tip meets the raised
-        //          blade tip and the band follows the blade trajectory on
-        //          the hero's left, instead of floating in front.
+        //          under the blade. v26: attack frames regenerated clean
+        //          (no baked slash lines), so no body clip is needed; the
+        //          arc renders behind the hero and the sprite occludes it.
+        //  step 2: up arc unmirrored in front of the hero, tip at the
+        //          raised hand, band sweeping up toward the enemy.
         // Step 3 keeps the original blue-silver kunai + original trail.
         public void SpawnNormalAttackVfx(CharacterFormId form, int step, Vector3 pos, int facing)
         {
@@ -788,13 +777,11 @@ namespace Luo2.Gameplay
             if (step == 0)
                 SpawnInkArcSeq(zhuoArcDownSprite, zhuoArcDownSeq,
                     pos + new Vector3(dir * 0.93f, 1.12f, 0f), dir, 0.285f,
-                    startTiltDeg: 22f, endTiltDeg: 10f, facing: dir,
-                    bodyCenter: pos + new Vector3(dir * 0.45f, 1.15f, 0f));
+                    startTiltDeg: 22f, endTiltDeg: 10f, facing: dir);
             else if (step == 1)
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    pos + new Vector3(dir * 0.57f, 1.48f, 0f), -dir, 0.270f,
-                    startTiltDeg: -20f, endTiltDeg: -36f, facing: dir,
-                    bodyCenter: pos + new Vector3(dir * 0.45f, 1.15f, 0f));
+                    pos + new Vector3(dir * 1.00f, 1.50f, 0f), dir, 0.340f,
+                    startTiltDeg: 3f, endTiltDeg: -13f, facing: dir);
             // step 2: original kunai + original trail, no extra layer.
         }
 
@@ -805,20 +792,11 @@ namespace Luo2.Gameplay
         private void SpawnInkArcSeq(Sprite spr, Sprite[] seq, Vector3 center, int dir,
             float scale, float startTiltDeg, float endTiltDeg,
             float delay = 0f, float duration = 0.30f,
-            float scaleY = -1f, Color? tint = null, int facing = 1,
-            Vector3? bodyCenter = null)
+            float scaleY = -1f, Color? tint = null, int facing = 1)
         {
             if (spr == null) return;
             var sr = RentFxRenderer("Fx_ZhuoInkArc", spr, additive: false,
-                SortingOrder.CombatVfx + 1, matOverride: ZhuoBodyClipMat());
-            if (bodyCenter.HasValue)
-            {
-                var mpb = new MaterialPropertyBlock();
-                sr.GetPropertyBlock(mpb);
-                mpb.SetVector("_BodyEllipse", new Vector4(
-                    bodyCenter.Value.x, bodyCenter.Value.y + 0.05f, 0.68f, 0.95f));
-                sr.SetPropertyBlock(mpb);
-            }
+                SortingOrder.CombatVfx + 1);
             sr.transform.position = center;
             // Tilt is authored for facing right and mirrored by facing
             // (dir carries the arc's own flip, e.g. step 2 mirrored arc).
@@ -1147,13 +1125,12 @@ namespace Luo2.Gameplay
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
                     endPos + new Vector3(dir * 0.78f, 1.25f, 0f), dir, 0.310f,
                     startTiltDeg: 6f, endTiltDeg: -4f, scaleY: -0.310f, facing: dir,
-                    bodyCenter: endPos + Vector3.up * 1.15f);
+                    tint: new Color(1.18f, 1.06f, 1.06f, 0.98f));
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
                     endPos + new Vector3(dir * 1.02f, 1.02f, 0f), dir, 0.240f,
                     startTiltDeg: -6f, endTiltDeg: 2f,
-                    delay: 0.10f, duration: 0.24f, scaleY: 0.200f,
-                    tint: new Color(0.72f, 0.58f, 0.62f, 0.92f), facing: dir,
-                    bodyCenter: endPos + Vector3.up * 1.15f);
+                    delay: 0.10f, duration: 0.24f, scaleY: 0.240f,
+                    tint: new Color(1.00f, 0.92f, 0.95f, 0.98f), facing: dir);
             }
 
             SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(0.72f, 0.16f, 0.18f, 1f), isHeavy: true, isCrit: true);
