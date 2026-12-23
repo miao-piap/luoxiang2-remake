@@ -493,6 +493,9 @@ namespace Luo2.Gameplay
                 StartClip(seq, lockSeconds, new[] { 0.30f });
             else if (seq.Length == 3)
                 StartClip(seq, lockSeconds, new[] { 0.32f, 0.62f });
+            else if (seq.Length == 5)
+                // windup, in-between, strike (starts at 0.32 like 3-frame clips), in-between, recover
+                StartClip(seq, lockSeconds, new[] { 0.16f, 0.32f, 0.55f, 0.75f });
             else
                 StartClip(seq, lockSeconds);
         }

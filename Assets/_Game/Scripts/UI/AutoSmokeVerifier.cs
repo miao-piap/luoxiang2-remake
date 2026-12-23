@@ -795,16 +795,16 @@ namespace Luo2.UI
             int auditTotal = 0;
             void VerifyForm(string label, Sprite[] idleSet, Sprite[] run, Sprite[] jmp, Sprite[] ddg,
                 Sprite[] a1, Sprite[] a2, Sprite[] a3, Sprite[] sk, Sprite[] skr, Sprite[] hrt,
-                int expSk, int expSkr, bool isHero)
+                int expSk, int expSkr, bool isHero, int expAtk = 3)
             {
                 var used = new HashSet<string>();
                 if (!CheckSetUnique(idleSet, 1, used, out string e0)) { auditOk = false; auditErr += $"{label}.idle({e0}) "; }
                 if (!CheckSetUnique(run, 8, used, out string e1)) { auditOk = false; auditErr += $"{label}.run({e1}) "; }
                 if (isHero && jmp != null && jmp.Length > 0) { auditOk = false; auditErr += $"{label}.jumpFramesStillWired "; }
                 if (isHero && !CheckSetUnique(ddg, 5, used, out string e3)) { auditOk = false; auditErr += $"{label}.dodge({e3}) "; }
-                if (!CheckSetUnique(a1, 3, used, out string e4)) { auditOk = false; auditErr += $"{label}.a1({e4}) "; }
-                if (!CheckSetUnique(a2, 3, used, out string e5)) { auditOk = false; auditErr += $"{label}.a2({e5}) "; }
-                if (isHero && !CheckSetUnique(a3, 3, used, out string e6)) { auditOk = false; auditErr += $"{label}.a3({e6}) "; }
+                if (!CheckSetUnique(a1, expAtk, used, out string e4)) { auditOk = false; auditErr += $"{label}.a1({e4}) "; }
+                if (!CheckSetUnique(a2, expAtk, used, out string e5)) { auditOk = false; auditErr += $"{label}.a2({e5}) "; }
+                if (isHero && !CheckSetUnique(a3, expAtk, used, out string e6)) { auditOk = false; auditErr += $"{label}.a3({e6}) "; }
                 if (expSk > 0 && !CheckSetUnique(sk, expSk, used, out string e7)) { auditOk = false; auditErr += $"{label}.sk({e7}) "; }
                 if (expSkr > 0 && !CheckSetUnique(skr, expSkr, used, out string e8)) { auditOk = false; auditErr += $"{label}.skr({e8}) "; }
                 if (!CheckSetUnique(hrt, 4, used, out string e9)) { auditOk = false; auditErr += $"{label}.hrt({e9}) "; }
@@ -820,7 +820,7 @@ namespace Luo2.UI
             VerifyForm("XiaWind", xAn?.altIdleFrames, xAn?.altRunFrames, xAn?.altJumpFrames, xAn?.altDodgeFrames,
                 xAn?.altAttack1Frames, xAn?.altAttack2Frames, xAn?.altAttack3Frames, xAn?.altSkillFrames, null, xAn?.altHurtFrames, 6, 0, true);
             VerifyForm("Zhuo", zAn?.idleFrames, zAn?.runFrames, zAn?.jumpFrames, zAn?.dodgeFrames,
-                zAn?.attack1Frames, zAn?.attack2Frames, zAn?.attack3Frames, zAn?.skillFrames, zAn?.skillRecastFrames, zAn?.hurtFrames, 4, 4, true);
+                zAn?.attack1Frames, zAn?.attack2Frames, zAn?.attack3Frames, zAn?.skillFrames, zAn?.skillRecastFrames, zAn?.hurtFrames, 4, 4, true, expAtk: 5);
             foreach (var eid in new[] { EnemyId.GuardGrandpa, EnemyId.Guard, EnemyId.WuShuruiTieflingBoss })
             {
                 var te = stage.SpawnSingleEnemy(eid, 15f, StreetBounds.DefaultLaneY);
@@ -836,8 +836,8 @@ namespace Luo2.UI
                 if (te != null) { te.SetCutscenePuppet(true); Destroy(te.gameObject); }
                 yield return null;
             }
-            AssertCheck("Ailisi Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk && auditTotal == 208,
-                auditOk ? $"{auditTotal}/208 unique (jump frames removed) non-overlapping frames across 8 forms" : auditErr + $" total={auditTotal}");
+            AssertCheck("Ailisi Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk && auditTotal == 214,
+                auditOk ? $"{auditTotal}/214 unique (jump frames removed) non-overlapping frames across 8 forms" : auditErr + $" total={auditTotal}");
 
             // Live Dodge pose check on LuoClassic; jump removed (after clean up)
             if (ninjaTarget != null) { ninjaTarget.SetCutscenePuppet(true); Destroy(ninjaTarget.gameObject); }

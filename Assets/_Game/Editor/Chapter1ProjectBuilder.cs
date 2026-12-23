@@ -623,8 +623,11 @@ namespace Luo2.Editor
         private static Sprite[] Dodge5(string p) => LoadFrames(
             $"{p}_dodge0.png", $"{p}_dodge_mid_a.png", $"{p}_dodge1.png",
             $"{p}_dodge_mid_b.png", $"{p}_dodge2.png");
-        private static Sprite[] Atk3(string p, int n) => LoadFrames(
-            $"{p}_atk{n}_0.png", $"{p}_atk{n}_mid.png", $"{p}_atk{n}_1.png");
+        // Attack clip: windup / in-between / strike / in-between / recover.
+        // Characters without _mid_a/_mid_b yet load the original 3 frames (missing files skipped).
+        private static Sprite[] AtkFrames(string p, int n) => LoadFrames(
+            $"{p}_atk{n}_0.png", $"{p}_atk{n}_mid_a.png", $"{p}_atk{n}_mid.png",
+            $"{p}_atk{n}_mid_b.png", $"{p}_atk{n}_1.png");
         private static Sprite[] Skill6(string p) => LoadFrames(
             $"{p}_skill0.png", $"{p}_skill_mid_a.png", $"{p}_skill1.png",
             $"{p}_skill2.png", $"{p}_skill_mid_b.png", $"{p}_skill3.png");
@@ -781,9 +784,9 @@ namespace Luo2.Editor
                     anim.idleFrames = Idle2(hammerPrefix);
                     anim.runFrames = Run8(hammerPrefix);
                     anim.dodgeFrames = Dodge5(hammerPrefix);
-                    anim.attack1Frames = Atk3(hammerPrefix, 1);
-                    anim.attack2Frames = Atk3(hammerPrefix, 2);
-                    anim.attack3Frames = Atk3(hammerPrefix, 3);
+                    anim.attack1Frames = AtkFrames(hammerPrefix, 1);
+                    anim.attack2Frames = AtkFrames(hammerPrefix, 2);
+                    anim.attack3Frames = AtkFrames(hammerPrefix, 3);
                     anim.skillFrames = Skill6(hammerPrefix);
                     anim.skillChargeSprite = LoadSprite($"{hammerPrefix}_skill_charge.png");
                     anim.hurtFrames = Hurt4(hammerPrefix);
@@ -817,9 +820,9 @@ namespace Luo2.Editor
                 anim.idleFrames = Idle2(prefix);
                 anim.runFrames = Run8(prefix);
                 anim.dodgeFrames = Dodge5(prefix);
-                anim.attack1Frames = Atk3(prefix, 1);
-                anim.attack2Frames = Atk3(prefix, 2);
-                anim.attack3Frames = Atk3(prefix, 3);
+                anim.attack1Frames = AtkFrames(prefix, 1);
+                anim.attack2Frames = AtkFrames(prefix, 2);
+                anim.attack3Frames = AtkFrames(prefix, 3);
                 anim.skillFrames = LoadFrameSeq($"{prefix}_skill", 4);
                 anim.combo3UsesSkillFrames = false; // Ailisi: Xia combo 3rd = mini tornado, use atk3 frames
                 anim.hurtFrames = Hurt4(prefix);
@@ -838,9 +841,9 @@ namespace Luo2.Editor
                     anim.altIdleFrames = Idle2(windPrefix);
                     anim.altRunFrames = Run8(windPrefix);
                     anim.altDodgeFrames = Dodge5(windPrefix);
-                    anim.altAttack1Frames = Atk3(windPrefix, 1);
-                    anim.altAttack2Frames = Atk3(windPrefix, 2);
-                    anim.altAttack3Frames = Atk3(windPrefix, 3);
+                    anim.altAttack1Frames = AtkFrames(windPrefix, 1);
+                    anim.altAttack2Frames = AtkFrames(windPrefix, 2);
+                    anim.altAttack3Frames = AtkFrames(windPrefix, 3);
                     anim.altSkillFrames = Skill6(windPrefix);
                     anim.altHurtFrames = Hurt4(windPrefix);
                     anim.altAttackSprite = LoadSprite($"{windPrefix}_attack.png");
@@ -865,9 +868,9 @@ namespace Luo2.Editor
                 anim.idleFrames = Idle2(zPrefix);
                 anim.runFrames = Run8(zPrefix);
                 anim.dodgeFrames = Dodge5(zPrefix);
-                anim.attack1Frames = Atk3(zPrefix, 1);
-                anim.attack2Frames = Atk3(zPrefix, 2);
-                anim.attack3Frames = Atk3(zPrefix, 3);
+                anim.attack1Frames = AtkFrames(zPrefix, 1);
+                anim.attack2Frames = AtkFrames(zPrefix, 2);
+                anim.attack3Frames = AtkFrames(zPrefix, 3);
                 anim.skillFrames = LoadFrames($"{zPrefix}_skill0.png", $"{zPrefix}_skill_mid.png", $"{zPrefix}_skill1.png", $"{zPrefix}_skill2.png");
                 anim.skillRecastFrames = LoadFrames($"{zPrefix}_skill_recast0.png", $"{zPrefix}_skill_recast_mid.png", $"{zPrefix}_skill_recast1.png", $"{zPrefix}_skill_recast2.png");
                 anim.hurtFrames = Hurt4(zPrefix);
@@ -983,8 +986,8 @@ namespace Luo2.Editor
             anim.idleSprite = LoadSprite($"{prefix}_idle.png");
             anim.idleFrames = Idle2(prefix);
             anim.runFrames = Run8(prefix);
-            anim.attack1Frames = Atk3(prefix, 1);
-            anim.attack2Frames = Atk3(prefix, 2);
+            anim.attack1Frames = AtkFrames(prefix, 1);
+            anim.attack2Frames = AtkFrames(prefix, 2);
             anim.hurtFrames = Hurt4(prefix);
             anim.attackSprite = LoadSprite($"{prefix}_attack.png");
             anim.attack2Sprite = LoadSprite($"{prefix}_attack2.png");
@@ -998,8 +1001,8 @@ namespace Luo2.Editor
                     anim.altIdleSprite = brkIdle;
                     anim.altIdleFrames = Idle2(brokenPrefix);
                     anim.altRunFrames = Run8(brokenPrefix);
-                    anim.altAttack1Frames = Atk3(brokenPrefix, 1);
-                    anim.altAttack2Frames = Atk3(brokenPrefix, 2);
+                    anim.altAttack1Frames = AtkFrames(brokenPrefix, 1);
+                    anim.altAttack2Frames = AtkFrames(brokenPrefix, 2);
                     anim.altHurtFrames = Hurt4(brokenPrefix);
                     anim.altAttackSprite = LoadSprite($"{brokenPrefix}_attack.png");
                     anim.altAttack2Sprite = LoadSprite($"{brokenPrefix}_attack2.png");

@@ -735,15 +735,21 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 42e0de62c20d4ab458bfbfbbf6123673, type: 3}
   attack1Frames:
   - {fileID: 21300000, guid: 739a773ca1e323d478dea9e8cbc71a11, type: 3}
+  - {fileID: 21300000, guid: b9dd0173f0144079801df61d9731176e, type: 3}
   - {fileID: 21300000, guid: 5fec6b151c277fccfb05be1fc33f540a, type: 3}
+  - {fileID: 21300000, guid: d4d53adaca0040ad8e864f91a8c40ec1, type: 3}
   - {fileID: 21300000, guid: 2fdd38091a5ff604684f2656b9e23333, type: 3}
   attack2Frames:
   - {fileID: 21300000, guid: 9ff3006c1c6c7994ab604b305b04180f, type: 3}
+  - {fileID: 21300000, guid: 6a8a3aa6d5f343e9a68bfa768e8bd94f, type: 3}
   - {fileID: 21300000, guid: 7a0436740f3557039a192bb90fd41e41, type: 3}
+  - {fileID: 21300000, guid: 6fdfd4110e664eff8c50114dfa29491f, type: 3}
   - {fileID: 21300000, guid: 68f7fa64ae4c8ed499be40b40cb4c737, type: 3}
   attack3Frames:
   - {fileID: 21300000, guid: 9fa7b324a1d05dc4dbc5bfb5fb4075e8, type: 3}
+  - {fileID: 21300000, guid: 8bcebe28352c46258d451069c7a16d0b, type: 3}
   - {fileID: 21300000, guid: 3b15ad94ba16aa3dead9a9cd005ca02c, type: 3}
+  - {fileID: 21300000, guid: abb1ed07a8454bf08ebbcfeb21a4fb34, type: 3}
   - {fileID: 21300000, guid: 349839401ba749f44a658e12c8a5f907, type: 3}
   skillFrames:
   - {fileID: 21300000, guid: 972c090c0b9876945a021f950bdfe72a, type: 3}
