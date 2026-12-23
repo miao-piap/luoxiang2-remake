@@ -77,7 +77,7 @@ namespace Luo2.Gameplay
         public Sprite xiaFistImpactSprite;
         public Sprite[] xiaFistImpactSeq;
 
-        [Header("v22-sample Zhuo Ink VFX (aligned numbers, 6-frame arcs)")]
+        [Header("v23-sample Zhuo Ink VFX (blade-tip anchored arcs, 6-frame)")]
         public Sprite zhuoArcDownSprite;
         public Sprite[] zhuoArcDownSeq;
         public Sprite zhuoArcUpSprite;
@@ -754,27 +754,34 @@ namespace Luo2.Gameplay
         }
 
 
-        // v22-sample: Zhuo ink-arc normal-attack VFX, numbers aligned with
-        // Lilia: peak arc width 1.45u, band thickness 0.22u, 6 frames over
-        // ~300ms with the peak frame held 55ms, white core on the outer
-        // leading edge. Main arc renders at CombatVfx+1 (behind hero AND
-        // enemy, so the enemy stays in front of the arc); hit sparks render
-        // in front at the contact point only. Arc band passes within 0.05u
-        // of the blade tip with a transparent gap around the grip (arc is
-        // behind the hero and its inner edge clears the hand zone).
-        // Step 2 keeps the original blue-silver kunai + original trail.
+        // v23-sample: Zhuo ink-arc normal-attack VFX. Peak arc width 1.45u,
+        // 6 frames over ~300ms with the peak frame held 55ms, deep-crimson
+        // low-saturation band with a thin white core on the outer leading
+        // edge. Main arc renders at CombatVfx+1 (behind hero AND enemy, so
+        // the enemy stays in front of the arc); hit sparks render in front
+        // at the contact point only. Anchors are blade-tip based, measured
+        // on the mid-swing frames at the peak (hero has lunged ~0.45u by
+        // then, so spawn-relative x = peak-relative x + 0.45):
+        //  step 1: down arc tip meets the horizontal blade tip, band passes
+        //          under the blade; tail fades at the body, never trailing
+        //          behind it (baked pink lines are masked, see
+        //          CharacterAnimator2D slash mask).
+        //  step 2: up arc mirrored + rotated so its tip meets the raised
+        //          blade tip and the band follows the blade trajectory on
+        //          the hero's left, instead of floating in front.
+        // Step 3 keeps the original blue-silver kunai + original trail.
         public void SpawnNormalAttackVfx(CharacterFormId form, int step, Vector3 pos, int facing)
         {
             int dir = facing >= 0 ? 1 : -1;
             if (form != CharacterFormId.ZhuoNinja) return;
             if (step == 0)
                 SpawnInkArcSeq(zhuoArcDownSprite, zhuoArcDownSeq,
-                    pos + new Vector3(dir * 1.47f, 1.30f, 0f), dir, 0.299f, // +0.45 lunge compensation, peak-relative 1.02
-                    startTiltDeg: 0f, endTiltDeg: 7f);
+                    pos + new Vector3(dir * 0.93f, 1.12f, 0f), dir, 0.285f,
+                    startTiltDeg: 22f, endTiltDeg: 10f, facing: dir);
             else if (step == 1)
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    pos + new Vector3(dir * 0.90f, 1.55f, 0f), dir, 0.310f, // +0.45 lunge compensation, peak-relative 0.45
-                    startTiltDeg: 6f, endTiltDeg: 12f);
+                    pos + new Vector3(dir * 0.40f, 1.45f, 0f), -dir, 0.320f,
+                    startTiltDeg: -30f, endTiltDeg: -48f, facing: dir);
             // step 2: original kunai + original trail, no extra layer.
         }
 
@@ -784,20 +791,26 @@ namespace Luo2.Gameplay
 
         private void SpawnInkArcSeq(Sprite spr, Sprite[] seq, Vector3 center, int dir,
             float scale, float startTiltDeg, float endTiltDeg,
-            float delay = 0f, float duration = 0.30f)
+            float delay = 0f, float duration = 0.30f,
+            float scaleY = -1f, Color? tint = null, int facing = 1)
         {
             if (spr == null) return;
             var sr = RentFxRenderer("Fx_ZhuoInkArc", spr, additive: false,
                 SortingOrder.CombatVfx + 1);
             sr.transform.position = center;
-            float startAng = startTiltDeg * dir;
-            float endAng = endTiltDeg * dir;
+            // Tilt is authored for facing right and mirrored by facing
+            // (dir carries the arc's own flip, e.g. step 2 mirrored arc).
+            float startAng = startTiltDeg * facing;
+            float endAng = endTiltDeg * facing;
             sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
-            Color c = new Color(0.94f, 0.90f, 0.91f, 0.97f);
+            Color c = tint ?? new Color(0.97f, 0.95f, 0.96f, 0.97f);
             sr.color = c;
             // Constant scale: growth comes from the flipbook frames, so the
             // peak frame measures exactly the aligned width/band numbers.
-            Vector3 s0 = new Vector3(dir * scale, scale, 1f);
+            // scaleY < 0 means uniform; a signed scaleY flips vertically
+            // (cross-slash stroke 1) or thins the band (stroke 2).
+            Vector3 s0 = new Vector3(dir * scale,
+                scaleY < 0f && Mathf.Abs(scaleY + 1f) < 0.001f ? scale : scaleY, 1f);
             sr.transform.localScale = s0;
             sr.enabled = delay <= 0f;
             _activeFx.Add(new TransientFx
@@ -1099,22 +1112,24 @@ namespace Luo2.Gameplay
                 }
             }
 
-            // 3. v22 cross slash at landing: two diagonal ink strokes form
-            // an X whose crossing point sits 0.62u in front of the body
-            // (>= 0.55u aligned minimum). Second stroke starts 70ms later
-            // at 0.70x the first stroke's scale (band 30% thinner).
-            // Stroke centres sit 0.70u above the crossing point because
-            // the crescent bands cross below sprite centre.
+            // 3. v23 cross slash at landing, blade-tip anchored: stroke 1
+            // is the up arc flipped vertically so its tip lands exactly on
+            // the recast blade tip (hero+1.50u, 0.50u) and the band sweeps
+            // down to it; stroke 2 rises back across it. Strokes are
+            // clearly staggered: stroke 2 starts 100ms later, its band is
+            // ~35% thinner (scaleY 0.20 vs 0.31), darker/desaturated and
+            // slightly transparent, and the two peak frames are separated
+            // (stroke 1 peaks ~130-185ms, stroke 2 ~205-250ms).
             {
                 int dir = delta.x >= 0f ? 1 : -1;
-                Vector3 crossPoint = b + new Vector3(dir * 0.62f, 0.10f, 0f);
-                Vector3 strokeCentre = crossPoint + new Vector3(0f, 0.70f, 0f);
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    strokeCentre, dir, 0.310f * 0.92f,
-                    startTiltDeg: -4f, endTiltDeg: 0f);
+                    endPos + new Vector3(dir * 0.78f, 1.25f, 0f), dir, 0.310f,
+                    startTiltDeg: 6f, endTiltDeg: -4f, scaleY: -0.310f, facing: dir);
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    strokeCentre, -dir, 0.310f * 0.92f * 0.70f,
-                    startTiltDeg: -4f, endTiltDeg: 0f, delay: 0.07f);
+                    endPos + new Vector3(dir * 1.02f, 1.02f, 0f), dir, 0.240f,
+                    startTiltDeg: -6f, endTiltDeg: 2f,
+                    delay: 0.10f, duration: 0.24f, scaleY: 0.200f,
+                    tint: new Color(0.72f, 0.58f, 0.62f, 0.92f), facing: dir);
             }
 
             SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(0.72f, 0.16f, 0.18f, 1f), isHeavy: true, isCrit: true);

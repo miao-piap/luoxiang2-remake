@@ -45,14 +45,15 @@ namespace Luo2.Gameplay
             _hoverTimer = hoverDuration;
 
             var feel = GameFeelDirector.Instance;
-            // v21: broken ink-brush ring aura (3 separated deep-crimson arc
-            // segments, all-new art), matte non-additive, counter-rotating
-            // slower than the body so the gaps stay readable.
+            // v23: thin broken ink ring (band thinned + gaps widened in the
+            // asset), ring diameter ~0.48u around the 0.32u body so a clear
+            // gap separates ring from blade tips; counter-rotates slowly
+            // so the three gaps stay readable instead of blurring to a blob.
             if (feel != null && feel.zhuoInkRingSprite != null)
             {
                 var auraGo = new GameObject("ShurikenInkRing");
                 auraGo.transform.SetParent(transform, false);
-                auraGo.transform.localScale = Vector3.one * 1.25f;
+                auraGo.transform.localScale = Vector3.one * 1.90f;
                 var aSr = auraGo.AddComponent<SpriteRenderer>();
                 aSr.sprite = feel.zhuoInkRingSprite;
                 aSr.color = new Color(0.92f, 0.86f, 0.88f, 0.92f);
@@ -64,7 +65,7 @@ namespace Luo2.Gameplay
             var tr = gameObject.AddComponent<TrailRenderer>();
             tr.time = 0.22f;
             tr.minVertexDistance = 0.08f;
-            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(0.07f);
+            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(0.045f);
             tr.sortingOrder = SortingOrder.Projectiles;
             tr.material = (feel != null && feel.additiveVfxMaterial != null)
                 ? feel.additiveVfxMaterial
@@ -81,7 +82,7 @@ namespace Luo2.Gameplay
             float dt = Time.deltaTime;
             transform.Rotate(0f, 0f, -720f * direction * dt);
             if (_auraTf != null)
-                _auraTf.Rotate(0f, 0f, 420f * direction * dt);
+                _auraTf.Rotate(0f, 0f, 170f * direction * dt);
 
             if (!IsHovering)
             {
@@ -96,8 +97,8 @@ namespace Luo2.Gameplay
                 _sparkTimer -= dt;
                 if (_sparkTimer <= 0f)
                 {
-                    _sparkTimer = 0.045f;
-                    GameFeelDirector.Instance?.EmitDirectionalSparks(p, -direction, new Color(0.78f, 0.26f, 0.26f, 0.95f), 4);
+                    _sparkTimer = 0.07f;
+                    GameFeelDirector.Instance?.EmitDirectionalSparks(p, -direction, new Color(0.78f, 0.26f, 0.26f, 0.95f), 2);
                 }
 
                 // Slice enemies touched along outgoing throw
@@ -131,7 +132,7 @@ namespace Luo2.Gameplay
                 float pulse = 1.0f + 0.14f * Mathf.Sin(Time.time * 12f);
                 transform.localScale = Vector3.one * (0.064f * pulse); // v22 diameter 0.32u
                 if (_auraTf != null)
-                    _auraTf.localScale = Vector3.one * (1.23f + 0.05f * Mathf.Sin(Time.time * 14f));
+                    _auraTf.localScale = Vector3.one * (1.88f + 0.05f * Mathf.Sin(Time.time * 14f));
                 _emberTimer -= dt;
                 if (_emberTimer <= 0f)
                 {
