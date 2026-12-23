@@ -91,11 +91,17 @@ namespace Luo2.Gameplay
                 if (dx <= 0.95f && dy <= StreetBounds.LaneDepthHitTolerance + 0.18f)
                 {
                     _lastHitEnemy = enemy;
-                    enemy.ApplyLaunchAndHit(damage, poiseDamage, new Vector2(hitDir * 2.2f, 0.35f),
+                    var form = applyWindAmp ? CharacterFormId.XiaWind : CharacterFormId.ZhuoNinja;
+                    bool finisher = !applyWindAmp; // kunai fan is Zhuo's 3rd-stage finisher
+                    // Xia wind pushes (3.4), Zhuo kunai stays light (2.2).
+                    enemy.ApplyLaunchAndHit(damage, poiseDamage, new Vector2(hitDir * (applyWindAmp ? 3.4f : 2.2f), 0.35f),
                         breaksShield: false, startBowling: false, canDetonateNails: false,
                         shieldDamage: shieldDamage, addsStunStack: false,
-                        applyWindAmp: applyWindAmp, applyBleed: applyBleed, hitColor: impactColor);
-                    AudioDirector.Instance?.Play(applyWindAmp ? SfxId.WindCast : SfxId.HitFleshLight, applyWindAmp ? 0.14f : 0.05f, p.x);
+                        applyWindAmp: applyWindAmp, applyBleed: applyBleed, hitColor: impactColor,
+                        hitParticles: GameFeelDirector.NormalHitParticles(form, finisher));
+                    AudioDirector.Instance?.Play(applyWindAmp ? SfxId.WindCast : SfxId.HitFleshLight,
+                        GameFeelDirector.NormalHitPitchOffset(form, finisher), p.x);
+                    GameFeelDirector.Instance?.PlayNormalHitFeedback(form, finisher);
 
                     pierceRemaining--;
                     if (pierceRemaining <= 0)

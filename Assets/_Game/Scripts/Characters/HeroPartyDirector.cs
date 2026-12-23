@@ -1620,7 +1620,8 @@ namespace Luo2.Gameplay
                         enemy.PullToward(vortexPos, 0.55f);
                         enemy.ApplyLaunchAndHit(6f, 8f, Vector2.zero,
                             breaksShield: false, startBowling: false, canDetonateNails: false,
-                            shieldDamage: 4f, addsStunStack: false, applyWindAmp: true, applyBleed: false);
+                            shieldDamage: 4f, addsStunStack: false, applyWindAmp: true, applyBleed: false,
+                            hitParticles: GameFeelDirector.NormalHitParticles(CharacterFormId.XiaWind, true));
                         hits++;
                     }
                 }
@@ -1721,7 +1722,7 @@ namespace Luo2.Gameplay
                         hits++;
                     }
                 }
-                RegisterLandedHits(hits, heavyFeel: pulse == 0);
+                RegisterLandedHits(hits, heavyFeel: pulse == 0, normalAttack: true);
                 yield return new WaitForSeconds(0.45f);
             }
         }
@@ -1737,6 +1738,7 @@ namespace Luo2.Gameplay
                 bool windForm = ActiveFormId == CharacterFormId.XiaWind;
                 int stepIdx = _comboStep % 3;
                 _comboStep = (stepIdx + 1) % 3;
+                _pendingIsFinisher = stepIdx == 2;
                 _comboResetTimer = 1.25f;
                 int dir = xiaHero.Facing;
                 Color mint = new Color(0.32f, 0.96f, 0.78f);
@@ -1760,7 +1762,7 @@ namespace Luo2.Gameplay
                         DealMeleeArea(xiaHero.transform.position + new Vector3(dir * 1.45f, 0.95f, 0f), 1.75f,
                             13f, 12f, new Vector2(dir * 4.2f, 0.8f),
                             breaksShield: false, causesBowling: false, shieldDamage: 6f,
-                            addsStunStack: false, applyWindAmp: false, applyBleed: false);
+                            addsStunStack: false, applyWindAmp: false, applyBleed: false, normalAttack: true);
                     }
                 }
                 else
@@ -1779,7 +1781,7 @@ namespace Luo2.Gameplay
                         DealMeleeArea(atkCenter, 1.60f, stepIdx == 0 ? 8f : 9f, stepIdx == 0 ? 6f : 7f,
                             new Vector2(dir * (stepIdx == 0 ? 2.2f : 2.6f), 0.4f),
                             breaksShield: false, causesBowling: false, shieldDamage: 0f,
-                            addsStunStack: false, applyWindAmp: false, applyBleed: false);
+                            addsStunStack: false, applyWindAmp: false, applyBleed: false, normalAttack: true);
                     }
                 }
                 return;
@@ -1791,6 +1793,7 @@ namespace Luo2.Gameplay
                 AutoSnapMeleeFacing();
                 int stepIdx = _comboStep % 3;
                 _comboStep = (stepIdx + 1) % 3;
+                _pendingIsFinisher = stepIdx == 2;
                 _comboResetTimer = 1.05f;
                 int dir = zhuoHero.Facing;
                 Color crim = new Color(1f, 0.28f, 0.34f);
@@ -1813,10 +1816,9 @@ namespace Luo2.Gameplay
                     Vector3 atkCenter = zhuoHero.transform.position + new Vector3(dir * 1.20f, 1.0f, 0f);
                     // No external slash: Zhuo attack frames carry baked crimson
                     // blade streaks; hit feel is hitstop/shake/flash/knockback/sfx.
-                    GameFeelDirector.Instance?.TriggerShake(0.13f, 0.13f);
                     DealMeleeArea(atkCenter, 1.85f, stepIdx == 0 ? 26f : 30f, 20f,
                         new Vector2(dir * 3.0f, 0.5f), breaksShield: false, causesBowling: false, shieldDamage: 10f,
-                        addsStunStack: false, applyWindAmp: false, applyBleed: true);
+                        addsStunStack: false, applyWindAmp: false, applyBleed: true, normalAttack: true);
                 }
                 return;
             }
@@ -1905,12 +1907,12 @@ namespace Luo2.Gameplay
             switch (step.Style)
             {
                 case AttackMotionStyle.Whirlwind360:
-                    DealRadial360Area(heroPos + Vector3.up * 0.95f, effectiveReach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, false, step.ShieldDamage, addsStun);
+                    DealRadial360Area(heroPos + Vector3.up * 0.95f, effectiveReach, finalDmg, finalPoise, step.KnockVelocity, step.BreaksShield, false, step.ShieldDamage, addsStun, normalAttack: true);
                     break;
 
                 case AttackMotionStyle.HookPull:
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 0.95f, 0f), effectiveReach * 0.62f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun, normalAttack: true);
                     break;
 
                 case AttackMotionStyle.OverheadSmash:
@@ -1922,19 +1924,19 @@ namespace Luo2.Gameplay
                         GameFeelDirector.Instance?.EmitFlameEmbers(heroPos + new Vector3(dir * 1.25f, 0.24f, 0f), new Color(1f, 0.56f, 0.18f, 0.92f), 6);
                     }
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 0.85f, 0f), effectiveReach * 0.78f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun, normalAttack: true);
                     break;
 
                 case AttackMotionStyle.UppercutLaunch:
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 1.05f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun, normalAttack: true);
                     break;
 
                 default:
                     // No external normal-attack trail: attack frames carry
                     // baked weapon trails (checked per stage, preview15).
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
-                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun);
+                        new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun, normalAttack: true);
                     break;
             }
         }
@@ -1972,7 +1974,7 @@ namespace Luo2.Gameplay
 
         private void DealMeleeArea(Vector3 center, float radius, float dmg, float poise, Vector2 knockVel,
             bool breaksShield, bool causesBowling, float shieldDamage = 0f, bool addsStunStack = false,
-            bool applyWindAmp = false, bool applyBleed = false)
+            bool applyWindAmp = false, bool applyBleed = false, bool normalAttack = false)
         {
             int dir = knockVel.x >= 0f ? 1 : -1;
             float heroGroundY = ActiveHero != null ? ActiveHero.transform.position.y : center.y;
@@ -1989,14 +1991,15 @@ namespace Luo2.Gameplay
                 {
                     enemy.ApplyLaunchAndHit(dmg, poise, knockVel, breaksShield, startBowling: false, canDetonateNails: false,
                         shieldDamage: shieldDamage, addsStunStack: addsStunStack, applyWindAmp: applyWindAmp, applyBleed: applyBleed,
-                        hitColor: ActiveFormHitColor);
+                        hitColor: ActiveFormHitColor,
+                        hitParticles: normalAttack ? GameFeelDirector.NormalHitParticles(ActiveFormId, _pendingIsFinisher) : 0);
                     hits++;
                 }
             }
-            RegisterLandedHits(hits, breaksShield || shieldDamage > 0f);
+            RegisterLandedHits(hits, breaksShield || shieldDamage > 0f, normalAttack);
         }
 
-        private void DealRadial360Area(Vector3 center, float radius, float dmg, float poise, Vector2 knockSpeed, bool breaksShield, bool causesBowling, float shieldDamage = 0f, bool addsStunStack = false, float instantStunSeconds = 0f)
+        private void DealRadial360Area(Vector3 center, float radius, float dmg, float poise, Vector2 knockSpeed, bool breaksShield, bool causesBowling, float shieldDamage = 0f, bool addsStunStack = false, float instantStunSeconds = 0f, bool normalAttack = false)
         {
             float heroGroundY = ActiveHero != null ? ActiveHero.transform.position.y : center.y;
             BreakableProp2D.HitPropsNear(new Vector3(center.x, heroGroundY, 0f), radius + 0.35f);
@@ -2013,15 +2016,16 @@ namespace Luo2.Gameplay
                     int outDir = enemy.transform.position.x >= center.x ? 1 : -1;
                     enemy.ApplyLaunchAndHit(dmg, poise, new Vector2(outDir * Mathf.Abs(knockSpeed.x), knockSpeed.y),
                         breaksShield, startBowling: false, canDetonateNails: false, shieldDamage: shieldDamage, addsStunStack: addsStunStack,
-                        hitColor: ActiveFormHitColor);
+                        hitColor: ActiveFormHitColor,
+                        hitParticles: normalAttack ? GameFeelDirector.NormalHitParticles(ActiveFormId, _pendingIsFinisher) : 0);
                     if (instantStunSeconds > 0f) enemy.ApplyInstantStun(instantStunSeconds);
                     hits++;
                 }
             }
-            RegisterLandedHits(hits, breaksShield || shieldDamage > 0f);
+            RegisterLandedHits(hits, breaksShield || shieldDamage > 0f, normalAttack);
         }
 
-        private void RegisterLandedHits(int hits, bool heavyFeel)
+        private void RegisterLandedHits(int hits, bool heavyFeel, bool normalAttack = false)
         {
             if (hits <= 0) return;
             ComboHits += hits;
@@ -2053,10 +2057,21 @@ namespace Luo2.Gameplay
                         : (EffectiveWeapon == WeaponId.Wrench
                             ? SfxId.WrenchHit
                             : (heavyFeel ? SfxId.HitFleshHeavy : SfxId.HitFleshLight)));
-            AudioDirector.Instance?.Play(hitSfx, 0f, ActiveHero != null ? ActiveHero.transform.position.x : float.NaN);
-            float hitstop = _pendingIsFinisher ? 0.095f : (heavyFeel ? CombatTuning.HitstopHeavy : CombatTuning.HitstopLight);
-            GameFeelDirector.Instance?.TriggerHitstop(hitstop);
-            GameFeelDirector.Instance?.TriggerShake((_pendingIsFinisher || heavyFeel) ? 0.20f : 0.08f, 0.14f);
+            if (normalAttack)
+            {
+                // v17: one medium-tier bundle per landed normal hit (game-feel skill).
+                AudioDirector.Instance?.Play(hitSfx,
+                    GameFeelDirector.NormalHitPitchOffset(ActiveFormId, _pendingIsFinisher),
+                    ActiveHero != null ? ActiveHero.transform.position.x : float.NaN);
+                GameFeelDirector.Instance?.PlayNormalHitFeedback(ActiveFormId, _pendingIsFinisher);
+            }
+            else
+            {
+                AudioDirector.Instance?.Play(hitSfx, 0f, ActiveHero != null ? ActiveHero.transform.position.x : float.NaN);
+                float hitstop = _pendingIsFinisher ? 0.095f : (heavyFeel ? CombatTuning.HitstopHeavy : CombatTuning.HitstopLight);
+                GameFeelDirector.Instance?.TriggerHitstop(hitstop);
+                GameFeelDirector.Instance?.TriggerShake((_pendingIsFinisher || heavyFeel) ? 0.20f : 0.08f, 0.14f);
+            }
         }
 
         private void AddStylePoints(float pts) { }

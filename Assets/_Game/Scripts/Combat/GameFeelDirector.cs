@@ -476,6 +476,47 @@ namespace Luo2.Gameplay
             ApplyTimeScale();
         }
 
+        // ---- v17 game-feel tiers (skill: game-feel / unity-game-feel) ----
+        // One entry for normal-attack hit feedback. Medium tier per skill:
+        // hit-stop 0.04-0.06s, trauma 0.30-0.50, particles 6-12, white flash.
+        // Skills keep their existing large-tier calls untouched.
+        private readonly struct HitFeedbackProfile
+        {
+            public readonly float Hitstop, Trauma, PitchOffset;
+            public readonly int Particles;
+            public HitFeedbackProfile(float h, float t, int particles, float pitch)
+            { Hitstop = h; Trauma = t; Particles = particles; PitchOffset = pitch; }
+        }
+
+        private static HitFeedbackProfile NormalHitProfile(CharacterFormId form, bool finisher) => form switch
+        {
+            // Luo hammer: heaviest. Zhuo: light/fast. Xia wind: pushy mid.
+            // Xia classic fists: short and dry.
+            CharacterFormId.LuoClassic => finisher ? new HitFeedbackProfile(0.060f, 0.50f, 12, -0.10f)
+                                                    : new HitFeedbackProfile(0.055f, 0.45f, 11, -0.08f),
+            CharacterFormId.ZhuoNinja => finisher ? new HitFeedbackProfile(0.045f, 0.35f, 9, 0.10f)
+                                                  : new HitFeedbackProfile(0.040f, 0.30f, 7, 0.08f),
+            CharacterFormId.XiaWind => finisher ? new HitFeedbackProfile(0.050f, 0.40f, 12, 0.04f)
+                                                : new HitFeedbackProfile(0.045f, 0.35f, 10, 0.02f),
+            CharacterFormId.XiaClassic => finisher ? new HitFeedbackProfile(0.045f, 0.38f, 10, -0.04f)
+                                                   : new HitFeedbackProfile(0.040f, 0.32f, 8, -0.02f),
+            _ => new HitFeedbackProfile(0.045f, 0.35f, 8, 0f),
+        };
+
+        /// <summary>Fire the whole medium-tier bundle once per landed normal hit.</summary>
+        public void PlayNormalHitFeedback(CharacterFormId form, bool finisher)
+        {
+            var p = NormalHitProfile(form, finisher);
+            TriggerHitstop(p.Hitstop);   // realtime deadline: overlaps extend, never cut short
+            _trauma = Mathf.Max(_trauma, p.Trauma); // cap at profile: multi-projectile hits don't stack into large tier
+        }
+
+        public static int NormalHitParticles(CharacterFormId form, bool finisher)
+            => NormalHitProfile(form, finisher).Particles;
+
+        public static float NormalHitPitchOffset(CharacterFormId form, bool finisher)
+            => NormalHitProfile(form, finisher).PitchOffset;
+
         public void TriggerHitstop(float seconds)
         {
             if (seconds <= 0f) return;
@@ -815,11 +856,11 @@ namespace Luo2.Gameplay
         // Hit feedback is small directional sparks only. The old stamped
         // impact-burst image is deleted: normal attacks rely on baked frame
         // trails + hitstop/shake/enemy flash/knockback/sfx (preview15).
-        public void SpawnHitImpact(Vector3 pos, int hitDir, Color color, bool isHeavy = false, bool isCrit = false)
+        public void SpawnHitImpact(Vector3 pos, int hitDir, Color color, bool isHeavy = false, bool isCrit = false, int particleCount = 0)
         {
             EmitDirectionalSparks(pos, hitDir,
                 isCrit ? new Color(1f, 0.88f, 0.26f, 1f) : color,
-                isCrit ? 11 : (isHeavy ? 9 : 5));
+                particleCount > 0 ? particleCount : (isCrit ? 12 : (isHeavy ? 12 : 8)));
             if (isHeavy || isCrit)
             {
                 EmitFlameEmbers(pos, new Color(1f, 0.58f, 0.20f, 0.90f), isCrit ? 7 : 5);

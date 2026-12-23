@@ -925,7 +925,7 @@ namespace Luo2.Gameplay
         public void ApplyLaunchAndHit(float damage, float poiseDmg, Vector2 launchVelocity,
             bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true,
             float shieldDamage = 0f, bool addsStunStack = false, bool applyWindAmp = false, bool applyBleed = false,
-            Color? hitColor = null)
+            Color? hitColor = null, int hitParticles = 0)
         {
             if (IsDead || _awakenedFleeing) return;
 
@@ -1094,12 +1094,14 @@ namespace Luo2.Gameplay
 
             if (!blockedByShield)
             {
+                anim?.TriggerFlash(new Color(1.8f, 1.7f, 1.5f, 1f), 0.05f); // overbright white flash
                 GameFeelDirector.Instance?.SpawnHitImpact(
                     transform.position + Vector3.up * 1.05f,
                     hitDir,
                     isCrit ? new Color(1f, 0.88f, 0.24f, 1f) : (hitColor ?? new Color(1f, 0.78f, 0.30f, 1f)),
                     isHeavy: breaksShield,
-                    isCrit: isCrit);
+                    isCrit: isCrit,
+                    particleCount: hitParticles);
                 if (isCrit)
                     GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopLight);
             }
