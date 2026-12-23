@@ -156,6 +156,10 @@ namespace Luo2.Editor
             feel.zhuoArcDownSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_down");
             feel.zhuoArcUpSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_up.png");
             feel.zhuoArcUpSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_up");
+            feel.luoArcSweepSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_sweep.png");
+            feel.luoArcSweepSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_sweep");
+            feel.luoArcRiseSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_rise.png");
+            feel.luoArcRiseSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_rise");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);

@@ -84,6 +84,12 @@ namespace Luo2.Gameplay
         public Sprite zhuoArcUpSprite;
         public Sprite[] zhuoArcUpSeq;
 
+        [Header("v31-sample Luo Hammer Arc VFX (amber wedge, 6-frame)")]
+        public Sprite luoArcSweepSprite;
+        public Sprite[] luoArcSweepSeq;
+        public Sprite luoArcRiseSprite;
+        public Sprite[] luoArcRiseSeq;
+
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
         public float ShakeOffsetX { get; private set; }
@@ -145,6 +151,7 @@ namespace Luo2.Gameplay
             public int contactSparkDir;
             public float contactSparkAt; // t threshold, 0 = none
             public bool contactSparkFired;
+            public Color contactSparkColor;
         }
 
         private void Awake()
@@ -783,6 +790,11 @@ namespace Luo2.Gameplay
         public void SpawnNormalAttackVfx(CharacterFormId form, int step, Vector3 pos, int facing)
         {
             int dir = facing >= 0 ? 1 : -1;
+            if (form == CharacterFormId.LuoClassic)
+            {
+                SpawnLuoNormalAttackVfx(step, pos, dir);
+                return;
+            }
             if (form != CharacterFormId.ZhuoNinja) return;
             if (step == 0)
                 SpawnInkArcSeq(zhuoArcDownSprite, zhuoArcDownSeq,
@@ -803,6 +815,55 @@ namespace Luo2.Gameplay
                     drift: new Vector2(dir * 0.55f, 0.20f), clipOrigin: pos,
                     contactSparkYOffset: 0.23f);
             // step 2: original kunai + original trail, no extra layer.
+        }
+
+
+        // v31-sample: Luo hammer normal-attack VFX. Thick amber-gold
+        // wedge arcs (generated hand-painted, one main color, white-hot
+        // core on the leading edge), heaviest in the aligned ladder:
+        // peak width 1.60u / 360ms (atk3 overhead 420ms). Same volume
+        // collision as Zhuo v30: arc truncated at the first enemy
+        // body/shield face, contact sparks at the truncation point on
+        // the peak frame, whiff = full arc and no sparks. Arcs render
+        // behind hero/enemy so they never cover a body or hand; the
+        // baked hammer-head flame in the strike frame stays as the
+        // inner layer behind the hammer.
+        private static readonly float[] LuoArcWeights =
+            { 45f / 360f, 55f / 360f, 65f / 360f, 70f / 360f, 65f / 360f, 60f / 360f };
+
+        private void SpawnLuoNormalAttackVfx(int step, Vector3 pos, int dir)
+        {
+            var spark = new Color(1f, 0.74f, 0.24f, 1f);
+            if (step == 0)
+                // Horizontal cleave: sweep wedge, content 472px wide,
+                // scale 0.339 = 1.60u peak width.
+                SpawnInkArcSeq(luoArcSweepSprite, luoArcSweepSeq,
+                    pos + new Vector3(dir * 1.15f, 1.22f, 0f), dir, 0.339f,
+                    startTiltDeg: 14f, endTiltDeg: -14f, facing: dir,
+                    duration: 0.36f,
+                    drift: new Vector2(dir * 0.45f, -0.10f), clipOrigin: pos,
+                    contactSparkYOffset: 0.10f, objName: "Fx_LuoHammerArc",
+                    weights: LuoArcWeights, frontHalfU: 2.36f, sparkColor: spark, sparkDir: -dir);
+            else if (step == 1)
+                // Uppercut launch: rise wedge, content 320px wide /
+                // 472px tall, scale 0.36 = 1.15u wide, 1.70u tall.
+                SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
+                    pos + new Vector3(dir * 1.00f, 1.05f, 0f), dir, 0.36f,
+                    startTiltDeg: -14f, endTiltDeg: 12f, facing: dir,
+                    duration: 0.36f,
+                    drift: new Vector2(dir * 0.45f, 0.30f), clipOrigin: pos,
+                    contactSparkYOffset: 0.30f, objName: "Fx_LuoHammerArc",
+                    weights: LuoArcWeights, frontHalfU: 1.60f, sparkColor: spark, sparkDir: -dir);
+            else if (step == 2)
+                // Overhead smash: rise wedge mirrored vertically so it
+                // sweeps down in front, longer 420ms finisher timing.
+                SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
+                    pos + new Vector3(dir * 1.38f, 1.55f, 0f), dir, 0.36f,
+                    startTiltDeg: 10f, endTiltDeg: -28f, facing: dir,
+                    duration: 0.42f, scaleY: -0.36f,
+                    drift: new Vector2(dir * 0.45f, -0.35f), clipOrigin: pos,
+                    contactSparkYOffset: -0.35f, objName: "Fx_LuoHammerArc",
+                    weights: LuoArcWeights, frontHalfU: 1.60f, sparkColor: spark, sparkDir: -dir);
         }
 
         // v29 volume collision for slash arcs: find the nearest living
@@ -860,10 +921,12 @@ namespace Luo2.Gameplay
             float delay = 0f, float duration = 0.30f,
             float scaleY = -1f, Color? tint = null, int facing = 1,
             Vector2 drift = default, Vector3? clipOrigin = null,
-            float contactSparkYOffset = float.NaN)
+            float contactSparkYOffset = float.NaN,
+            string objName = "Fx_ZhuoInkArc", float[] weights = null,
+            float frontHalfU = 2.45f, Color? sparkColor = null, int sparkDir = 0)
         {
             if (spr == null) return;
-            var sr = RentFxRenderer("Fx_ZhuoInkArc", spr, additive: false,
+            var sr = RentFxRenderer(objName, spr, additive: false,
                 SortingOrder.CombatVfx + 1);
             sr.transform.position = center;
             // Tilt is authored for facing right and mirrored by facing
@@ -889,7 +952,7 @@ namespace Luo2.Gameplay
             {
                 // Arc front at full growth: center + drift + half the
                 // 1.45u peak width in the facing direction.
-                float frontX = center.x + drift.x + facing * scale * 2.45f;
+                float frontX = center.x + drift.x + facing * scale * frontHalfU;
                 // v30: when the arc is truncated at an enemy face and
                 // contact sparks are requested, fire them at the
                 // truncation point on the peak frame (t 0.45) so the
@@ -912,11 +975,13 @@ namespace Luo2.Gameplay
                 hasDrift = drift.sqrMagnitude > 0.0001f, growByPeak = true,
                 startRotZ = startAng, endRotZ = endAng,
                 easeOutQuad = true, flipbookFrames = seq,
-                flipbookWeights = seq != null && seq.Length == 6 ? ZhuoArcWeights : null,
+                flipbookWeights = seq != null && seq.Length == 6
+                    ? (weights ?? ZhuoArcWeights) : null,
                 alphaHoldUntil = 0.78f, resetFlipX = true,
                 contactSparkPos = contactSparkPos,
-                contactSparkDir = facing,
-                contactSparkAt = contactSparkAt
+                contactSparkDir = sparkDir != 0 ? sparkDir : facing,
+                contactSparkAt = contactSparkAt,
+                contactSparkColor = sparkColor ?? new Color(1f, 0.72f, 0.28f, 1f)
             });
         }
 
@@ -1101,6 +1166,22 @@ namespace Luo2.Gameplay
 
         public void SpawnLuoSkillQuake(Vector3 groundPos, float scale = 1.65f)
         {
+            // v31: radial ground wave still hits everyone in radius
+            // (that is the skill), but it must visibly break on each
+            // enemy body: contact sparks + rock debris at every enemy
+            // inside the blast, none on a whiff.
+            float blastR = scale > 2f ? 5.6f : 4.9f;
+            foreach (var e in EnemyActor2D.ActiveEnemies)
+            {
+                if (e == null || e.IsDead || e.IsPacifiedNpc) continue;
+                Vector3 ep = e.transform.position;
+                if (Mathf.Abs(ep.x - groundPos.x) > blastR) continue;
+                if (Mathf.Abs(ep.y - groundPos.y) > 1.60f) continue;
+                int outDir = ep.x >= groundPos.x ? 1 : -1;
+                EmitDirectionalSparks(ep + new Vector3(-outDir * 0.48f, 0.55f, 0f),
+                    outDir, new Color(1f, 0.74f, 0.24f, 1f), 8);
+                EmitRockDebris(ep + Vector3.up * 0.10f, 5);
+            }
             SpawnGroundCrater(groundPos, scale * 1.15f);
             SpawnShockwaveRing(groundPos + Vector3.up * 0.14f, new Color(1f, 0.72f, 0.18f, 0.85f), scale * 2.15f, 0.34f, flatGround: true);
             EmitDustPuff(groundPos + Vector3.up * 0.10f, 10, new Color(0.76f, 0.66f, 0.52f, 0.68f));
@@ -1132,12 +1213,12 @@ namespace Luo2.Gameplay
 
             if (luoSkillQuakeSprite == null) return;
             var sr = RentFxRenderer("Fx_LuoSkillQuake", luoSkillQuakeSprite, additive: false, SortingOrder.GroundDecals + 6);
-            sr.transform.position = groundPos + Vector3.up * 0.18f;
+            sr.transform.position = groundPos + Vector3.up * 0.05f;
             sr.transform.rotation = Quaternion.identity;
             sr.color = Color.white;
 
             Vector3 s0 = new Vector3(scale * 0.25f, scale * 0.25f, 1f);
-            Vector3 s1 = new Vector3(scale * 0.55f, scale * 0.52f, 1f);
+            Vector3 s1 = new Vector3(scale * 0.42f, scale * 0.38f, 1f);
             sr.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx
@@ -1408,7 +1489,8 @@ namespace Luo2.Gameplay
                 {
                     fx.contactSparkFired = true;
                     EmitDirectionalSparks(fx.contactSparkPos, fx.contactSparkDir,
-                        new Color(1f, 0.72f, 0.28f, 1f), 8);
+                        fx.contactSparkColor.a > 0f ? fx.contactSparkColor
+                            : new Color(1f, 0.72f, 0.28f, 1f), 8);
                 }
 
                 if (fx.gravity > 0f)

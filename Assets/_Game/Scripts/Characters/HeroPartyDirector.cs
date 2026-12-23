@@ -1905,6 +1905,16 @@ namespace Luo2.Gameplay
             Vector3 heroPos = actor.transform.position;
             AudioDirector.Instance?.Play(heroId == HeroId.Luo || step.BreaksShield ? SfxId.SwingHeavy : SfxId.SwingLight, 0f, heroPos.x);
 
+            // v31: Luo hammer arc VFX at the strike frame (peak synced
+            // to the hitbox below, truncated at enemy contact).
+            if (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer)
+            {
+                int luoStep = step.Style == AttackMotionStyle.UppercutLaunch ? 1
+                    : step.Style == AttackMotionStyle.OverheadSmash ? 2 : 0;
+                GameFeelDirector.Instance?.SpawnNormalAttackVfx(
+                    CharacterFormId.LuoClassic, luoStep, heroPos, dir);
+            }
+
             bool addsStun = (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer);
             float effectiveReach = step.Reach + (heroId == HeroId.Xia && ActiveFormId == CharacterFormId.XiaWind ? 0.35f : 0f);
             switch (step.Style)
