@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using Luo2.Core;
 
@@ -141,14 +140,6 @@ namespace Luo2.Gameplay
         private float _clipElapsed;
         private float _clipDuration;
 
-        // v23-sample: Zhuo baked-in pink slash-line mask (VFX layer only;
-        // character art files untouched). Mask texture swaps with the
-        // current sprite; frames without a mask render unchanged.
-        private Material _zhuoSlashMaskMat;
-        private readonly Dictionary<string, Texture2D> _zhuoMaskCache =
-            new Dictionary<string, Texture2D>();
-        private string _zhuoMaskSpriteName;
-
         private void Awake()
         {
             if (visualRoot != null)
@@ -156,33 +147,6 @@ namespace Luo2.Gameplay
             _groundY = transform.position.y;
             _currentActiveGrip = idleGrip;
             _currentActiveShoulder = idleShoulder;
-            if (bodyRenderer != null && idleSprite != null &&
-                idleSprite.name.StartsWith("zhuoninja"))
-            {
-                Shader sh = Resources.Load<Shader>("ZhuoSlashMask");
-                if (sh != null)
-                {
-                    _zhuoSlashMaskMat = new Material(sh);
-                    bodyRenderer.sharedMaterial = _zhuoSlashMaskMat;
-                }
-            }
-        }
-
-        private void LateUpdate()
-        {
-            if (_zhuoSlashMaskMat == null || bodyRenderer == null) return;
-            Sprite spr = bodyRenderer.sprite;
-            string sprName = spr != null ? spr.name : null;
-            if (sprName == _zhuoMaskSpriteName) return;
-            _zhuoMaskSpriteName = sprName;
-            Texture2D mask = null;
-            if (sprName != null && !_zhuoMaskCache.TryGetValue(sprName, out mask))
-            {
-                mask = Resources.Load<Texture2D>("ZhuoSlashMasks/" + sprName);
-                _zhuoMaskCache[sprName] = mask;
-            }
-            _zhuoSlashMaskMat.SetTexture("_MaskTex",
-                mask != null ? (Texture)mask : Texture2D.blackTexture);
         }
 
         public void SetGroundReferenceY(float groundY) => _groundY = groundY;

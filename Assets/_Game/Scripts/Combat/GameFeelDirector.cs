@@ -77,7 +77,7 @@ namespace Luo2.Gameplay
         public Sprite xiaFistImpactSprite;
         public Sprite[] xiaFistImpactSeq;
 
-        [Header("v23-sample Zhuo Ink VFX (blade-tip anchored arcs, 6-frame)")]
+        [Header("v24-sample Zhuo Ink VFX (body-clipped arcs, 6-frame)")]
         public Sprite zhuoArcDownSprite;
         public Sprite[] zhuoArcDownSeq;
         public Sprite zhuoArcUpSprite;
@@ -754,7 +754,18 @@ namespace Luo2.Gameplay
         }
 
 
-        // v23-sample: Zhuo ink-arc normal-attack VFX. Peak arc width 1.45u,
+        private Material _zhuoBodyClipMat;
+        private Material ZhuoBodyClipMat()
+        {
+            if (_zhuoBodyClipMat == null)
+            {
+                Shader sh = Resources.Load<Shader>("ZhuoVfxBodyClip");
+                if (sh != null) _zhuoBodyClipMat = new Material(sh);
+            }
+            return _zhuoBodyClipMat;
+        }
+
+        // v24-sample: Zhuo ink-arc normal-attack VFX. Peak arc width 1.45u,
         // 6 frames over ~300ms with the peak frame held 55ms, deep-crimson
         // low-saturation band with a thin white core on the outer leading
         // edge. Main arc renders at CombatVfx+1 (behind hero AND enemy, so
@@ -763,9 +774,9 @@ namespace Luo2.Gameplay
         // on the mid-swing frames at the peak (hero has lunged ~0.45u by
         // then, so spawn-relative x = peak-relative x + 0.45):
         //  step 1: down arc tip meets the horizontal blade tip, band passes
-        //          under the blade; tail fades at the body, never trailing
-        //          behind it (baked pink lines are masked, see
-        //          CharacterAnimator2D slash mask).
+        //          under the blade; VFX layer is clipped around the body
+        //          ellipse (ZhuoVfxBodyClip) so no arc segment crosses the
+        //          torso/waist; character pixels are never touched.
         //  step 2: up arc mirrored + rotated so its tip meets the raised
         //          blade tip and the band follows the blade trajectory on
         //          the hero's left, instead of floating in front.
@@ -777,11 +788,13 @@ namespace Luo2.Gameplay
             if (step == 0)
                 SpawnInkArcSeq(zhuoArcDownSprite, zhuoArcDownSeq,
                     pos + new Vector3(dir * 0.93f, 1.12f, 0f), dir, 0.285f,
-                    startTiltDeg: 22f, endTiltDeg: 10f, facing: dir);
+                    startTiltDeg: 22f, endTiltDeg: 10f, facing: dir,
+                    bodyCenter: pos + new Vector3(dir * 0.45f, 1.15f, 0f));
             else if (step == 1)
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    pos + new Vector3(dir * 0.40f, 1.45f, 0f), -dir, 0.320f,
-                    startTiltDeg: -30f, endTiltDeg: -48f, facing: dir);
+                    pos + new Vector3(dir * 0.72f, 1.58f, 0f), -dir, 0.300f,
+                    startTiltDeg: -14f, endTiltDeg: -30f, facing: dir,
+                    bodyCenter: pos + new Vector3(dir * 0.45f, 1.15f, 0f));
             // step 2: original kunai + original trail, no extra layer.
         }
 
@@ -792,11 +805,20 @@ namespace Luo2.Gameplay
         private void SpawnInkArcSeq(Sprite spr, Sprite[] seq, Vector3 center, int dir,
             float scale, float startTiltDeg, float endTiltDeg,
             float delay = 0f, float duration = 0.30f,
-            float scaleY = -1f, Color? tint = null, int facing = 1)
+            float scaleY = -1f, Color? tint = null, int facing = 1,
+            Vector3? bodyCenter = null)
         {
             if (spr == null) return;
             var sr = RentFxRenderer("Fx_ZhuoInkArc", spr, additive: false,
-                SortingOrder.CombatVfx + 1);
+                SortingOrder.CombatVfx + 1, matOverride: ZhuoBodyClipMat());
+            if (bodyCenter.HasValue)
+            {
+                var mpb = new MaterialPropertyBlock();
+                sr.GetPropertyBlock(mpb);
+                mpb.SetVector("_BodyEllipse", new Vector4(
+                    bodyCenter.Value.x, bodyCenter.Value.y, 0.58f, 0.80f));
+                sr.SetPropertyBlock(mpb);
+            }
             sr.transform.position = center;
             // Tilt is authored for facing right and mirrored by facing
             // (dir carries the arc's own flip, e.g. step 2 mirrored arc).
@@ -1112,7 +1134,7 @@ namespace Luo2.Gameplay
                 }
             }
 
-            // 3. v23 cross slash at landing, blade-tip anchored: stroke 1
+            // 3. v24 cross slash at landing, blade-tip anchored: stroke 1
             // is the up arc flipped vertically so its tip lands exactly on
             // the recast blade tip (hero+1.50u, 0.50u) and the band sweeps
             // down to it; stroke 2 rises back across it. Strokes are
@@ -1124,12 +1146,14 @@ namespace Luo2.Gameplay
                 int dir = delta.x >= 0f ? 1 : -1;
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
                     endPos + new Vector3(dir * 0.78f, 1.25f, 0f), dir, 0.310f,
-                    startTiltDeg: 6f, endTiltDeg: -4f, scaleY: -0.310f, facing: dir);
+                    startTiltDeg: 6f, endTiltDeg: -4f, scaleY: -0.310f, facing: dir,
+                    bodyCenter: endPos + Vector3.up * 1.15f);
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
                     endPos + new Vector3(dir * 1.02f, 1.02f, 0f), dir, 0.240f,
                     startTiltDeg: -6f, endTiltDeg: 2f,
                     delay: 0.10f, duration: 0.24f, scaleY: 0.200f,
-                    tint: new Color(0.72f, 0.58f, 0.62f, 0.92f), facing: dir);
+                    tint: new Color(0.72f, 0.58f, 0.62f, 0.92f), facing: dir,
+                    bodyCenter: endPos + Vector3.up * 1.15f);
             }
 
             SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(0.72f, 0.16f, 0.18f, 1f), isHeavy: true, isCrit: true);
