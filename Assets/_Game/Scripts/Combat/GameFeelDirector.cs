@@ -28,7 +28,6 @@ namespace Luo2.Gameplay
         public Material energyScrollVfxMaterial;
         public Material afterimageVfxMaterial;
         public Sprite zhuoInkDashSprite;
-        public Sprite zhuoInkCrossSprite;
         public Sprite windRibbonSprite;
         public Sprite rockChunkSprite;
         public Sprite shieldShardSprite;
@@ -72,14 +71,13 @@ namespace Luo2.Gameplay
         public Sprite[] healAuraSeq;
         public Sprite[] luoSkillQuakeSeq;
         public Sprite[] bossRuneCircleSeq;
-        public Sprite[] zhuoInkCrossSeq;
         public Sprite[] zhuoInkDashSeq;
         public Sprite xiaTornadoSprite;
         public Sprite[] xiaTornadoSeq;
         public Sprite xiaFistImpactSprite;
         public Sprite[] xiaFistImpactSeq;
 
-        [Header("v21-sample Zhuo Ink VFX (all-new hand-painted sequences)")]
+        [Header("v22-sample Zhuo Ink VFX (aligned numbers, 6-frame arcs)")]
         public Sprite zhuoArcDownSprite;
         public Sprite[] zhuoArcDownSeq;
         public Sprite zhuoArcUpSprite;
@@ -137,6 +135,7 @@ namespace Luo2.Gameplay
             public float alphaHoldUntil;
             public bool resetFlipX;
             public float flipbookLoopFps; // >0: loop frames at this fps instead of mapping to duration
+            public float delay; // seconds before first frame shows (elapsed starts negative)
         }
 
         private void Awake()
@@ -251,7 +250,7 @@ namespace Luo2.Gameplay
         private void InitializePooledParticles()
         {
             _hitSparkPs = CreatePooledEmitter("Ps_HitSparks", sparkStreakSprite, additive: true,
-                SortingOrder.CombatVfx + 3, 0.10f, 0.20f, 0.14f, 0.26f, 5.5f, 10.5f, 0.65f, 180,
+                SortingOrder.Projectiles + 5, 0.10f, 0.20f, 0.14f, 0.26f, 5.5f, 10.5f, 0.65f, 180,
                 stretched: true, stretchVelScale: 0.055f, stretchLenScale: 2.0f);
 
             _dustPuffPs = CreatePooledEmitter("Ps_DustPuffs", smokePuffSprite, additive: false,
@@ -755,16 +754,14 @@ namespace Luo2.Gameplay
         }
 
 
-        // v21-sample: Zhuo ink-arc normal-attack VFX (all-new art, replaces
-        // the rejected v20 thin cut lines). Wide matte deep-crimson brush
-        // crescents on an independent 8-frame timeline: thin start, growing
-        // belly, peak frame 3 with warm ivory cutting edge, dry-brush
-        // dissipation. Non-additive material so the deep red stays deep
-        // (additive turned the old art into bright pink laser lines).
-        // Rendered at CombatVfx (behind the hero) and anchored in the
-        // weapon-trajectory zone in front, so it never covers the body or
-        // hands. pos = hero ground position; spawned on the existing hit
-        // frame, peak lands ~80ms later as follow-through.
+        // v22-sample: Zhuo ink-arc normal-attack VFX, numbers aligned with
+        // Lilia: peak arc width 1.45u, band thickness 0.22u, 6 frames over
+        // ~300ms with the peak frame held 55ms, white core on the outer
+        // leading edge. Main arc renders at CombatVfx+1 (behind hero AND
+        // enemy, so the enemy stays in front of the arc); hit sparks render
+        // in front at the contact point only. Arc band passes within 0.05u
+        // of the blade tip with a transparent gap around the grip (arc is
+        // behind the hero and its inner edge clears the hand zone).
         // Step 2 keeps the original blue-silver kunai + original trail.
         public void SpawnNormalAttackVfx(CharacterFormId form, int step, Vector3 pos, int facing)
         {
@@ -772,17 +769,22 @@ namespace Luo2.Gameplay
             if (form != CharacterFormId.ZhuoNinja) return;
             if (step == 0)
                 SpawnInkArcSeq(zhuoArcDownSprite, zhuoArcDownSeq,
-                    pos + new Vector3(dir * 1.18f, 1.10f, 0f), dir, 0.42f, 0.24f,
-                    startTiltDeg: 7f, endTiltDeg: -9f);
+                    pos + new Vector3(dir * 1.47f, 1.30f, 0f), dir, 0.299f, // +0.45 lunge compensation, peak-relative 1.02
+                    startTiltDeg: 0f, endTiltDeg: 7f);
             else if (step == 1)
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    pos + new Vector3(dir * 1.12f, 1.14f, 0f), dir, 0.42f, 0.24f,
-                    startTiltDeg: -6f, endTiltDeg: 8f);
+                    pos + new Vector3(dir * 0.90f, 1.55f, 0f), dir, 0.310f, // +0.45 lunge compensation, peak-relative 0.45
+                    startTiltDeg: 6f, endTiltDeg: 12f);
             // step 2: original kunai + original trail, no extra layer.
         }
 
+        // 6 frames / 300ms: 35+45+50+55(peak hold)+60+55 ms.
+        private static readonly float[] ZhuoArcWeights =
+            { 35f / 300f, 45f / 300f, 50f / 300f, 55f / 300f, 60f / 300f, 55f / 300f };
+
         private void SpawnInkArcSeq(Sprite spr, Sprite[] seq, Vector3 center, int dir,
-            float scale, float duration, float startTiltDeg, float endTiltDeg)
+            float scale, float startTiltDeg, float endTiltDeg,
+            float delay = 0f, float duration = 0.30f)
         {
             if (spr == null) return;
             var sr = RentFxRenderer("Fx_ZhuoInkArc", spr, additive: false,
@@ -791,21 +793,22 @@ namespace Luo2.Gameplay
             float startAng = startTiltDeg * dir;
             float endAng = endTiltDeg * dir;
             sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
-            Color c = new Color(0.90f, 0.84f, 0.86f, 0.97f);
+            Color c = new Color(0.94f, 0.90f, 0.91f, 0.97f);
             sr.color = c;
-            Vector3 s0 = new Vector3(dir * scale * 0.90f, scale * 0.90f, 1f);
-            Vector3 s1 = new Vector3(dir * scale * 1.04f, scale * 1.02f, 1f);
+            // Constant scale: growth comes from the flipbook frames, so the
+            // peak frame measures exactly the aligned width/band numbers.
+            Vector3 s0 = new Vector3(dir * scale, scale, 1f);
             sr.transform.localScale = s0;
+            sr.enabled = delay <= 0f;
             _activeFx.Add(new TransientFx
             {
-                tf = sr.transform, sr = sr, duration = duration,
-                startScale = s0, endScale = s1, baseColor = c,
+                tf = sr.transform, sr = sr, duration = duration, delay = delay,
+                elapsed = -delay,
+                startScale = s0, endScale = s0, baseColor = c,
                 startRotZ = startAng, endRotZ = endAng,
                 easeOutQuad = true, flipbookFrames = seq,
-                flipbookWeights = seq != null && seq.Length == 8
-                    ? new[] { 0.07f, 0.11f, 0.15f, 0.20f, 0.17f, 0.13f, 0.10f, 0.07f }
-                    : null,
-                alphaHoldUntil = 0.72f, resetFlipX = true
+                flipbookWeights = seq != null && seq.Length == 6 ? ZhuoArcWeights : null,
+                alphaHoldUntil = 0.78f, resetFlipX = true
             });
         }
 
@@ -1096,35 +1099,22 @@ namespace Luo2.Gameplay
                 }
             }
 
-            // 3. v21 ink cross slash at landing: two wide brush strokes on an
-            // 8-frame timeline, first stroke lands, then the second crosses it
-            // (peak frame 3). Behind the character, does not cover the body.
-            if (zhuoInkCrossSprite != null)
+            // 3. v22 cross slash at landing: two diagonal ink strokes form
+            // an X whose crossing point sits 0.62u in front of the body
+            // (>= 0.55u aligned minimum). Second stroke starts 70ms later
+            // at 0.70x the first stroke's scale (band 30% thinner).
+            // Stroke centres sit 0.70u above the crossing point because
+            // the crescent bands cross below sprite centre.
             {
-                var xSr = RentFxRenderer("Fx_ZhuoInkCross", zhuoInkCrossSprite,
-                    additive: false, SortingOrder.CombatVfx + 2);
-                xSr.transform.position = b + new Vector3(delta.x >= 0f ? 0.55f : -0.55f, 0.05f, 0f);
-                xSr.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-6f, 6f));
-                Color xc = new Color(0.90f, 0.84f, 0.86f, 0.97f);
-                xSr.color = xc;
-                Vector3 xs0 = Vector3.one * 0.34f;
-                Vector3 xs1 = Vector3.one * 0.44f;
-                xSr.transform.localScale = xs0;
-                _activeFx.Add(new TransientFx
-                {
-                    tf = xSr.transform,
-                    sr = xSr,
-                    duration = 0.34f,
-                    startScale = xs0,
-                    endScale = xs1,
-                    baseColor = xc,
-                    easeOutQuad = true,
-                    flipbookFrames = zhuoInkCrossSeq,
-                    flipbookWeights = zhuoInkCrossSeq != null && zhuoInkCrossSeq.Length == 8
-                        ? new[] { 0.07f, 0.13f, 0.13f, 0.20f, 0.17f, 0.13f, 0.10f, 0.07f }
-                        : null,
-                    alphaHoldUntil = 0.72f
-                });
+                int dir = delta.x >= 0f ? 1 : -1;
+                Vector3 crossPoint = b + new Vector3(dir * 0.62f, 0.10f, 0f);
+                Vector3 strokeCentre = crossPoint + new Vector3(0f, 0.70f, 0f);
+                SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
+                    strokeCentre, dir, 0.310f * 0.92f,
+                    startTiltDeg: -4f, endTiltDeg: 0f);
+                SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
+                    strokeCentre, -dir, 0.310f * 0.92f * 0.70f,
+                    startTiltDeg: -4f, endTiltDeg: 0f, delay: 0.07f);
             }
 
             SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(0.72f, 0.16f, 0.18f, 1f), isHeavy: true, isCrit: true);
@@ -1284,6 +1274,13 @@ namespace Luo2.Gameplay
                 }
 
                 fx.elapsed += dt;
+                if (fx.elapsed < 0f)
+                {
+                    fx.sr.enabled = false;
+                    _activeFx[i] = fx;
+                    continue;
+                }
+                fx.sr.enabled = true;
                 float t = Mathf.Clamp01(fx.elapsed / Mathf.Max(0.01f, fx.duration));
                 float et = fx.easeOutQuad ? (1f - (1f - t) * (1f - t)) : t;
 

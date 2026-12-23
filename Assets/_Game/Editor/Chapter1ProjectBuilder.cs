@@ -111,7 +111,6 @@ namespace Luo2.Editor
             feel.energyScrollVfxMaterial = energyScrollMat;
             feel.afterimageVfxMaterial = afterimageMat;
             feel.zhuoInkDashSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_dash.png");
-            feel.zhuoInkCrossSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_cross.png");
             feel.windRibbonSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_wind_ribbon.png");
             feel.rockChunkSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_rock_chunk.png");
             feel.shieldShardSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_shield_shard.png");
@@ -146,7 +145,6 @@ namespace Luo2.Editor
             feel.healAuraSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_heal_aura");
             feel.luoSkillQuakeSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_skill_quake");
             feel.bossRuneCircleSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_boss_rune_circle");
-            feel.zhuoInkCrossSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_cross");
             feel.zhuoInkDashSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_dash");
             feel.xiaTornadoSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_tornado.png");
             feel.xiaTornadoSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_tornado");

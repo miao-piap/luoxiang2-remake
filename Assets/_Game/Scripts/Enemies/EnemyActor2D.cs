@@ -954,7 +954,7 @@ namespace Luo2.Gameplay
                         AudioDirector.Instance?.Play(SfxId.ShieldBreak, 0.05f, transform.position.x);
                         Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.22f, 0.25f);
                         GameFeelDirector.Instance?.SpawnShieldBreakBurst(transform.position + Vector3.up * 0.95f);
-                        GameFeelDirector.Instance?.SpawnHitImpact(transform.position + Vector3.up * 1.1f, hitDir, new Color(0.55f, 0.92f, 1f, 1f), isHeavy: true, isCrit: true);
+                        GameFeelDirector.Instance?.SpawnHitImpact(transform.position + new Vector3(-hitDir * 0.45f, 1.1f, 0f), hitDir, new Color(0.55f, 0.92f, 1f, 1f), isHeavy: true, isCrit: true);
                         GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 12);
                         GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.80f), 2.2f, 0.24f);
                         GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(0f, 2.60f, 0f), Loc.Get("pop_shield_break"), new Color(1f, 0.88f, 0.24f), 26, 0.65f);
@@ -963,7 +963,7 @@ namespace Luo2.Gameplay
                     else
                     {
                         AudioDirector.Instance?.Play(SfxId.HitShield);
-                        GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + Vector3.up * 1.1f, -hitDir, new Color(0.42f, 0.90f, 1f, 1f), 8);
+                        GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + new Vector3(-hitDir * 0.45f, 1.1f, 0f), -hitDir, new Color(0.42f, 0.90f, 1f, 1f), 8);
                         anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
                         GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(hitDir * 0.95f, 2.30f, 0f),
                             $"-{Mathf.RoundToInt(sDmg)} {Loc.Get("pop_shield_dmg")}", new Color(0.32f, 0.86f, 1f), 26, 0.65f);
@@ -978,7 +978,7 @@ namespace Luo2.Gameplay
                     _attackCooldown = Mathf.Min(_attackCooldown, 0.22f);
                     AudioDirector.Instance?.Play(SfxId.ShieldBlock);
                     GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 6);
-                    GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + Vector3.up * 1.1f, -hitDir, new Color(0.55f, 0.92f, 1f, 1f), 8);
+                    GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + new Vector3(-hitDir * 0.45f, 1.1f, 0f), -hitDir, new Color(0.55f, 0.92f, 1f, 1f), 8);
                     anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
                     GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(hitDir * 0.95f, 2.30f, 0f), Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 20, 0.60f);
                     HeroPartyDirector.Instance?.NotifyGuardBlockedLightHit();
@@ -1096,7 +1096,7 @@ namespace Luo2.Gameplay
             {
                 anim?.TriggerFlash(new Color(1.8f, 1.7f, 1.5f, 1f), 0.05f); // overbright white flash
                 GameFeelDirector.Instance?.SpawnHitImpact(
-                    transform.position + Vector3.up * 1.05f,
+                    transform.position + new Vector3(-hitDir * 0.45f, 1.05f, 0f),
                     hitDir,
                     isCrit ? new Color(1f, 0.88f, 0.24f, 1f) : (hitColor ?? new Color(1f, 0.78f, 0.30f, 1f)),
                     isHeavy: breaksShield,

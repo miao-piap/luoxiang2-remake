@@ -1657,7 +1657,7 @@ namespace Luo2.Gameplay
 
             var go = new GameObject("ZhuoShuriken");
             go.transform.position = zhuoHero.transform.position + new Vector3(dir * 0.9f, 0.88f, 0f);
-            go.transform.localScale = Vector3.one * 0.36f;
+            go.transform.localScale = Vector3.one * 0.064f; // v22: shuriken content diameter 0.32u (499px @100PPU)
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = shurikenProjSprite != null ? shurikenProjSprite : Texture2DSpriteCache.WhiteSquare;
             sr.sortingOrder = SortingOrder.Projectiles + 2;

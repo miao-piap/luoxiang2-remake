@@ -64,7 +64,7 @@ namespace Luo2.Gameplay
             var tr = gameObject.AddComponent<TrailRenderer>();
             tr.time = 0.22f;
             tr.minVertexDistance = 0.08f;
-            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(0.20f);
+            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(0.07f);
             tr.sortingOrder = SortingOrder.Projectiles;
             tr.material = (feel != null && feel.additiveVfxMaterial != null)
                 ? feel.additiveVfxMaterial
@@ -129,7 +129,7 @@ namespace Luo2.Gameplay
             {
                 _hoverTimer -= dt;
                 float pulse = 1.0f + 0.14f * Mathf.Sin(Time.time * 12f);
-                transform.localScale = Vector3.one * (0.36f * pulse);
+                transform.localScale = Vector3.one * (0.064f * pulse); // v22 diameter 0.32u
                 if (_auraTf != null)
                     _auraTf.localScale = Vector3.one * (1.23f + 0.05f * Mathf.Sin(Time.time * 14f));
                 _emberTimer -= dt;
