@@ -848,10 +848,10 @@ namespace Luo2.Gameplay
                 // reaches the shield face and truncates there;
                 // contact burst explodes/diffuses from that point.
                 SpawnInkArcSeq(luoArcSweepSprite, luoArcSweepSeq,
-                    pos + new Vector3(dir * 0.92f, 1.22f, 0f), dir, 0.42f,
+                    pos + new Vector3(dir * 0.70f, 1.30f, 0f), dir, 0.42f,
                     startTiltDeg: 14f, endTiltDeg: -14f, facing: dir,
                     duration: 0.36f,
-                    drift: new Vector2(dir * 0.52f, -0.10f), clipOrigin: pos,
+                    drift: new Vector2(dir * 0.38f, -0.10f), clipOrigin: pos,
                     contactSparkYOffset: 0.10f, objName: "Fx_LuoHammerArc",
                     weights: LuoArcWeights, frontHalfU: 2.48f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18,
                     contactBurstScale: 1.9f);
@@ -859,10 +859,10 @@ namespace Luo2.Gameplay
                 // Uppercut launch: rise wedge, content 320px wide /
                 // 472px tall, scale 0.36 = 1.15u wide, 1.70u tall.
                 SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
-                    pos + new Vector3(dir * 0.95f, 1.02f, 0f), dir, 0.46f,
+                    pos + new Vector3(dir * 0.82f, 1.32f, 0f), dir, 0.46f,
                     startTiltDeg: -14f, endTiltDeg: 12f, facing: dir,
                     duration: 0.36f,
-                    drift: new Vector2(dir * 0.52f, 0.30f), clipOrigin: pos,
+                    drift: new Vector2(dir * 0.44f, 0.12f), clipOrigin: pos,
                     contactSparkYOffset: 0.30f, objName: "Fx_LuoHammerArc",
                     weights: LuoArcWeights, frontHalfU: 1.21f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18,
                     contactBurstScale: 1.9f);
@@ -883,10 +883,10 @@ namespace Luo2.Gameplay
                 // the band hugs the overhead-to-ground trajectory;
                 // frontHalfU = measured rise tip 121px @100PPU.
                 SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
-                    pos + new Vector3(dir * 0.80f, 1.34f, 0f), dir, 0.40f,
+                    pos + new Vector3(dir * 0.66f, 1.26f, 0f), dir, 0.40f,
                     startTiltDeg: 18f, endTiltDeg: -38f, facing: dir,
                     duration: 0.42f, scaleY: -0.40f,
-                    drift: new Vector2(dir * 0.44f, -0.42f), clipOrigin: pos,
+                    drift: new Vector2(dir * 0.36f, -0.38f), clipOrigin: pos,
                     contactSparkYOffset: 0.25f, objName: "Fx_LuoHammerArc",
                     weights: LuoArcWeights, frontHalfU: 1.21f, sparkColor: spark, sparkDir: -dir,
                     contactSparkAtT: 0.40f, contactSparkCount: 22,
@@ -1195,23 +1195,50 @@ namespace Luo2.Gameplay
             });
         }
 
+        // v35: clip a contact-burst renderer at the shield face
+        // plane (same shader/MPB as ApplyArcClip).
+        private void ApplyBurstClip(SpriteRenderer sr, float clipX, int facing)
+        {
+            var mat = arcClipVfxMaterial;
+            if (mat == null)
+            {
+                var sh = Shader.Find("Luo2/ArcClip");
+                if (sh != null) mat = arcClipVfxMaterial = new Material(sh);
+            }
+            if (mat == null) return;
+            sr.sharedMaterial = mat;
+            var mpb = new MaterialPropertyBlock();
+            mpb.SetFloat("_ClipX", clipX);
+            mpb.SetFloat("_ClipDir", facing);
+            mpb.SetColor("_Color", Color.white);
+            sr.SetPropertyBlock(mpb);
+        }
+
         // v34: Luo weapon-hit explosion diffusion. Amber sharp
         // ring expands from the contact point + gold impact burst
         // flipbook (shock-wave sprite is blue, tinting it amber
         // goes muddy, so it is not used here). Particles are
         // emitted by the caller at the same point.
-        private void SpawnLuoContactBurst(Vector3 pos, float burstScale)
+        private void SpawnLuoContactBurst(Vector3 pos, float burstScale, int facing)
         {
+            // v35: Lilia failed v34 - burst was centered on the shield
+            // face at 3.7-4.6u wide, so half of it rendered inside /
+            // behind the enemy. Ring/impact are now ~1.3u wide,
+            // centered in front of the face, and clipped at the face
+            // plane with the same ArcClip shader as the arc itself:
+            // diffusion only ever shows on the attacker's side.
+            Vector3 center = pos + new Vector3(-facing * 0.18f * burstScale, 0f, 0f);
             if (hitRingSharpSprite != null)
             {
                 var ringSr = RentFxRenderer("Fx_LuoContactRing", hitRingSharpSprite,
                     additive: true, SortingOrder.CombatVfx + 2,
-                    matOverride: energyScrollVfxMaterial);
-                ringSr.transform.position = pos;
+                    matOverride: arcClipVfxMaterial);
+                ringSr.transform.position = center;
+                ApplyBurstClip(ringSr, pos.x - facing * 0.06f, facing);
                 ringSr.transform.rotation = Quaternion.identity;
                 Color rc = new Color(1f, 0.78f, 0.26f, 0.85f);
                 ringSr.color = rc;
-                float end = 0.55f * burstScale;
+                float end = 0.19f * burstScale; // v35 power: shock ring sized to shield, debris up
                 Vector3 rs0 = new Vector3(end * 0.25f, end * 0.25f, 1f);
                 Vector3 rs1 = new Vector3(end, end, 1f);
                 ringSr.transform.localScale = rs0;
@@ -1225,11 +1252,13 @@ namespace Luo2.Gameplay
             if (impactBurstSprite != null)
             {
                 var sr = RentFxRenderer("Fx_LuoContactBurst", impactBurstSprite,
-                    additive: false, SortingOrder.CombatVfx + 2);
-                sr.transform.position = pos;
+                    additive: false, SortingOrder.CombatVfx + 2,
+                    matOverride: arcClipVfxMaterial);
+                sr.transform.position = center;
+                ApplyBurstClip(sr, pos.x - facing * 0.06f, facing);
                 sr.transform.rotation = Quaternion.identity;
                 sr.color = Color.white;
-                float end = 0.42f * burstScale;
+                float end = 0.16f * burstScale;
                 Vector3 s0 = new Vector3(end * 0.45f, end * 0.45f, 1f);
                 Vector3 s1 = new Vector3(end, end, 1f);
                 sr.transform.localScale = s0;
@@ -1619,11 +1648,11 @@ namespace Luo2.Gameplay
                     if (fx.contactBurstScale > 0f)
                     {
                         SpawnLuoContactBurst(fx.contactSparkPos,
-                            fx.contactBurstScale);
-                        EmitRockDebris(fx.contactSparkPos, 10);
+                            fx.contactBurstScale, -fx.contactSparkDir);
+                        EmitRockDebris(fx.contactSparkPos, 14);
                         EmitFlameEmbers(fx.contactSparkPos,
-                            new Color(1f, 0.62f, 0.18f, 0.96f), 8);
-                        EmitDustPuff(fx.contactSparkPos, 6,
+                            new Color(1f, 0.62f, 0.18f, 0.96f), 12);
+                        EmitDustPuff(fx.contactSparkPos, 10,
                             new Color(0.76f, 0.66f, 0.52f, 0.60f));
                     }
                 }
