@@ -77,7 +77,7 @@ namespace Luo2.Gameplay
         public Sprite xiaFistImpactSprite;
         public Sprite[] xiaFistImpactSeq;
 
-        [Header("v24-sample Zhuo Ink VFX (body-clipped arcs, 6-frame)")]
+        [Header("v25-sample Zhuo Ink VFX (body-clipped arcs, 6-frame)")]
         public Sprite zhuoArcDownSprite;
         public Sprite[] zhuoArcDownSeq;
         public Sprite zhuoArcUpSprite;
@@ -792,8 +792,8 @@ namespace Luo2.Gameplay
                     bodyCenter: pos + new Vector3(dir * 0.45f, 1.15f, 0f));
             else if (step == 1)
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    pos + new Vector3(dir * 0.72f, 1.58f, 0f), -dir, 0.300f,
-                    startTiltDeg: -14f, endTiltDeg: -30f, facing: dir,
+                    pos + new Vector3(dir * 0.57f, 1.48f, 0f), -dir, 0.270f,
+                    startTiltDeg: -20f, endTiltDeg: -36f, facing: dir,
                     bodyCenter: pos + new Vector3(dir * 0.45f, 1.15f, 0f));
             // step 2: original kunai + original trail, no extra layer.
         }
@@ -816,7 +816,7 @@ namespace Luo2.Gameplay
                 var mpb = new MaterialPropertyBlock();
                 sr.GetPropertyBlock(mpb);
                 mpb.SetVector("_BodyEllipse", new Vector4(
-                    bodyCenter.Value.x, bodyCenter.Value.y, 0.58f, 0.80f));
+                    bodyCenter.Value.x, bodyCenter.Value.y + 0.05f, 0.68f, 0.95f));
                 sr.SetPropertyBlock(mpb);
             }
             sr.transform.position = center;
