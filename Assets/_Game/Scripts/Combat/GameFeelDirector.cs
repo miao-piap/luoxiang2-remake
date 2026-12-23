@@ -847,25 +847,32 @@ namespace Luo2.Gameplay
                 // sprite tip (248px @100PPU) so the band itself
                 // reaches the shield face and truncates there;
                 // contact burst explodes/diffuses from that point.
+                // v36 (78pt): sweep read as a hollow fire ring detached
+                // from the hammer. Flatten vertically (scaleY 0.30) so
+                // it reads as a thick horizontal power wedge whose rear
+                // sits on the hammer head, front truncates at shield.
                 SpawnInkArcSeq(luoArcSweepSprite, luoArcSweepSeq,
-                    pos + new Vector3(dir * 0.70f, 1.30f, 0f), dir, 0.42f,
-                    startTiltDeg: 14f, endTiltDeg: -14f, facing: dir,
-                    duration: 0.36f,
-                    drift: new Vector2(dir * 0.38f, -0.10f), clipOrigin: pos,
+                    pos + new Vector3(dir * 0.72f, 1.14f, 0f), dir, 0.44f,
+                    startTiltDeg: 10f, endTiltDeg: -10f, facing: dir,
+                    duration: 0.36f, scaleY: 0.30f,
+                    drift: new Vector2(dir * 0.34f, -0.06f), clipOrigin: pos,
                     contactSparkYOffset: 0.10f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 2.48f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18,
-                    contactBurstScale: 1.9f);
+                    weights: LuoArcWeights, frontHalfU: 2.48f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 22,
+                    contactBurstScale: 2.1f);
             else if (step == 1)
                 // Uppercut launch: rise wedge, content 320px wide /
                 // 472px tall, scale 0.36 = 1.15u wide, 1.70u tall.
+                // v36: rise arc was a ground-to-hammer flame column.
+                // Shorter (0.38), centered on the hammer swing path,
+                // bottom stays above the feet, top tip at hammer head.
                 SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
-                    pos + new Vector3(dir * 0.82f, 1.32f, 0f), dir, 0.46f,
-                    startTiltDeg: -14f, endTiltDeg: 12f, facing: dir,
+                    pos + new Vector3(dir * 0.70f, 1.18f, 0f), dir, 0.38f,
+                    startTiltDeg: -18f, endTiltDeg: 16f, facing: dir,
                     duration: 0.36f,
-                    drift: new Vector2(dir * 0.44f, 0.12f), clipOrigin: pos,
+                    drift: new Vector2(dir * 0.36f, 0.18f), clipOrigin: pos,
                     contactSparkYOffset: 0.30f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 1.21f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18,
-                    contactBurstScale: 1.9f);
+                    weights: LuoArcWeights, frontHalfU: 1.21f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 22,
+                    contactBurstScale: 2.1f);
             else if (step == 2)
                 // Overhead smash: rise wedge mirrored vertically so it
                 // sweeps down in front, longer 420ms finisher timing.
@@ -882,15 +889,19 @@ namespace Luo2.Gameplay
                 // (end center y 0.92), tilt steepens to -38deg so
                 // the band hugs the overhead-to-ground trajectory;
                 // frontHalfU = measured rise tip 121px @100PPU.
+                // v36: whiff arc stood upright beside the shield like
+                // a campfire, hit arc buried the hammer. Smaller
+                // (0.34), starts at the hammer head and drifts down
+                // with it so the band wraps the smash trajectory.
                 SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
-                    pos + new Vector3(dir * 0.66f, 1.26f, 0f), dir, 0.40f,
-                    startTiltDeg: 18f, endTiltDeg: -38f, facing: dir,
-                    duration: 0.42f, scaleY: -0.40f,
-                    drift: new Vector2(dir * 0.36f, -0.38f), clipOrigin: pos,
+                    pos + new Vector3(dir * 0.48f, 1.02f, 0f), dir, 0.34f,
+                    startTiltDeg: 24f, endTiltDeg: -30f, facing: dir,
+                    duration: 0.42f, scaleY: -0.34f,
+                    drift: new Vector2(dir * 0.34f, -0.34f), clipOrigin: pos,
                     contactSparkYOffset: 0.25f, objName: "Fx_LuoHammerArc",
                     weights: LuoArcWeights, frontHalfU: 1.21f, sparkColor: spark, sparkDir: -dir,
-                    contactSparkAtT: 0.40f, contactSparkCount: 22,
-                    contactBurstScale: 2.4f);
+                    contactSparkAtT: 0.40f, contactSparkCount: 26,
+                    contactBurstScale: 2.6f);
         }
 
         // v29 volume collision for slash arcs: find the nearest living
@@ -1238,7 +1249,7 @@ namespace Luo2.Gameplay
                 ringSr.transform.rotation = Quaternion.identity;
                 Color rc = new Color(1f, 0.78f, 0.26f, 0.85f);
                 ringSr.color = rc;
-                float end = 0.19f * burstScale; // v35 power: shock ring sized to shield, debris up
+                float end = 0.24f * burstScale; // v36 power: bigger shock ring, still shield-clipped front only
                 Vector3 rs0 = new Vector3(end * 0.25f, end * 0.25f, 1f);
                 Vector3 rs1 = new Vector3(end, end, 1f);
                 ringSr.transform.localScale = rs0;
@@ -1258,7 +1269,7 @@ namespace Luo2.Gameplay
                 ApplyBurstClip(sr, pos.x - facing * 0.06f, facing);
                 sr.transform.rotation = Quaternion.identity;
                 sr.color = Color.white;
-                float end = 0.16f * burstScale;
+                float end = 0.20f * burstScale;
                 Vector3 s0 = new Vector3(end * 0.45f, end * 0.45f, 1f);
                 Vector3 s1 = new Vector3(end, end, 1f);
                 sr.transform.localScale = s0;
@@ -1649,10 +1660,10 @@ namespace Luo2.Gameplay
                     {
                         SpawnLuoContactBurst(fx.contactSparkPos,
                             fx.contactBurstScale, -fx.contactSparkDir);
-                        EmitRockDebris(fx.contactSparkPos, 14);
+                        EmitRockDebris(fx.contactSparkPos, 18);
                         EmitFlameEmbers(fx.contactSparkPos,
-                            new Color(1f, 0.62f, 0.18f, 0.96f), 12);
-                        EmitDustPuff(fx.contactSparkPos, 10,
+                            new Color(1f, 0.62f, 0.18f, 0.96f), 16);
+                        EmitDustPuff(fx.contactSparkPos, 12,
                             new Color(0.76f, 0.66f, 0.52f, 0.60f));
                     }
                 }
