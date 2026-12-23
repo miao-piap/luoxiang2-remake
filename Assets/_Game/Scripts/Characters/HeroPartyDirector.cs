@@ -979,6 +979,14 @@ namespace Luo2.Gameplay
             _midAttackWindowTimer = startup + step.Cooldown + 0.18f;
             ActiveHero?.SetCombatMovementLock(true);
             ActiveHero?.anim?.PlayAttackWindup(comboIdx, startup, step.Style);
+            // v43: Luo hammer arc spawns at windup so it sweeps WITH
+            // the hammer (was spawned at strike, blooming under a
+            // frozen strike pose). Peak frame lands on the hitbox.
+            if (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer
+                && !isSignature && ActiveHero != null)
+                GameFeelDirector.Instance?.SpawnNormalAttackVfx(
+                    CharacterFormId.LuoClassic, comboIdx,
+                    ActiveHero.transform.position, ActiveHero.Facing);
         }
 
         private void TickAttackStateMachine(float dt)
@@ -1908,13 +1916,8 @@ namespace Luo2.Gameplay
 
             // v31: Luo hammer arc VFX at the strike frame (peak synced
             // to the hitbox below, truncated at enemy contact).
-            if (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer)
-            {
-                int luoStep = step.Style == AttackMotionStyle.UppercutLaunch ? 1
-                    : step.Style == AttackMotionStyle.OverheadSmash ? 2 : 0;
-                GameFeelDirector.Instance?.SpawnNormalAttackVfx(
-                    CharacterFormId.LuoClassic, luoStep, heroPos, dir);
-            }
+            // Luo hammer arc already spawned at windup (v43), see
+            // BeginAttackStateMachine.
 
             bool addsStun = (heroId == HeroId.Luo && EffectiveWeapon == WeaponId.Hammer);
             float effectiveReach = step.Reach + (heroId == HeroId.Xia && ActiveFormId == CharacterFormId.XiaWind ? 0.35f : 0f);
@@ -1930,13 +1933,8 @@ namespace Luo2.Gameplay
                     break;
 
                 case AttackMotionStyle.OverheadSmash:
-                    // v32: baked flame removed from atk3 frame; ground
-                    // debris/embers at the impact point remain.
-                    if (heroId == HeroId.Luo)
-                    {
-                        GameFeelDirector.Instance?.EmitRockDebris(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), 7);
-                        GameFeelDirector.Instance?.EmitFlameEmbers(heroPos + new Vector3(dir * 1.25f, 0.24f, 0f), new Color(1f, 0.56f, 0.18f, 0.92f), 6);
-                    }
+                    // v44: no ground debris/ember column at the feet;
+                    // feedback is the hammer trail + contact burst.
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.55f), 0.85f, 0f), effectiveReach * 0.78f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun, normalAttack: true);
                     break;

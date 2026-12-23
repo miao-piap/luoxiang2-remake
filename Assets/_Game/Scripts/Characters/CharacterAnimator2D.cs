@@ -140,6 +140,43 @@ namespace Luo2.Gameplay
         private float _clipElapsed;
         private float _clipDuration;
 
+        // v44 Luo hammer presentation: per-frame scale normalizes the
+        // hand-drawn hammer-head size across the swing (heads were
+        // drawn 70-120px depending on frame), a short ghost of the
+        // previous pose bridges frame changes (no hammer teleport),
+        // and a shield-brace pose replaces the hurt clip for a guard
+        // whose riot shield is still up (shield never flips away).
+        private float _frameScale = 1f;
+        private float _ghostTimer;
+        private float _braceTimer;
+        private float _braceDuration;
+
+        private static float LuoFrameScale(Sprite spr)
+        {
+            if (spr == null) return 1f;
+            switch (spr.name)
+            {
+                case "luohammer_atk1_0": return 1.04f;
+                case "luohammer_atk1_mid_a": return 0.94f;
+                case "luohammer_atk1_mid_b": return 1.03f;
+                case "luohammer_atk1_1": return 1.10f;
+                case "luohammer_atk2_0": return 1.05f;
+                case "luohammer_atk2_mid_a": return 1.06f;
+                case "luohammer_atk2_mid": return 0.96f;
+                case "luohammer_atk2_mid_b": return 0.98f;
+                case "luohammer_atk2_1": return 0.97f;
+                case "luohammer_atk3_0": return 1.06f;
+                case "luohammer_atk3_mid_a": return 0.99f;
+                case "luohammer_atk3_mid": return 1.02f;
+                case "luohammer_atk3_mid_b": return 0.99f;
+                case "luohammer_atk3_1": return 1.02f;
+                default: return 1f;
+            }
+        }
+
+        private static bool IsLuoAttackFrame(Sprite spr)
+            => spr != null && spr.name.StartsWith("luohammer_atk");
+
         private void Awake()
         {
             if (visualRoot != null)
@@ -438,6 +475,18 @@ namespace Luo2.Gameplay
             ApplyFrame(ActiveIdle, ActiveIdleFinger, idleGrip, idleShoulder);
         }
 
+        // 5-frame attack clip layout: windup/in-between/STRIKE/in-between/recover.
+        // 3-frame legacy layout: windup/STRIKE/recover.
+        private static int StrikeFrameIndex(Sprite[] seq)
+            => seq.Length >= 5 ? 2 : Mathf.Max(0, seq.Length - 2);
+
+        private static Sprite[] Slice(Sprite[] seq, int start, int count)
+        {
+            var part = new Sprite[count];
+            System.Array.Copy(seq, start, part, 0, count);
+            return part;
+        }
+
         public void PlayAttackWindup(int comboIdx, float startupSeconds, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
         {
             var seq = ActiveAttackFramesForCombo(comboIdx);
@@ -450,10 +499,18 @@ namespace Luo2.Gameplay
             _anticipationTimer = _anticipationDuration;
             _activeStyle = style;
             _swingTimer = -1f;
-            _activeClip = null;
             CurrentPose = ComboIdxToPose(comboIdx);
             _poseLockTimer = Mathf.Max(_poseLockTimer, startupSeconds + 0.04f);
-            ApplyFrame(seq[0], null, attackGrip, attackShoulder, force: true);
+            // v43: play windup + in-between frames during startup.
+            // Before this, windup held seq[0] and strike jumped straight
+            // to the recover frame seq[last], so the hand-drawn strike
+            // frame (_mid, hammer extended) never appeared in engine
+            // and the hammer could never visually reach the shield.
+            int strikeIdx = StrikeFrameIndex(seq);
+            if (strikeIdx >= 2)
+                StartClip(Slice(seq, 0, strikeIdx), startupSeconds, new[] { 0.62f });
+            else
+                ApplyFrame(seq[0], null, attackGrip, attackShoulder, force: true);
         }
 
         public void PlayAttackStrike(int comboIdx, float lockSeconds, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
@@ -468,11 +525,26 @@ namespace Luo2.Gameplay
             _activeStyle = style;
             _swingDuration = Mathf.Max(0.10f, lockSeconds);
             _swingTimer = 0f;
-            _activeClip = null;
             CurrentPose = ComboIdxToPose(comboIdx);
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
-            Sprite strikeSpr = seq[seq.Length - 1];
-            ApplyFrame(strikeSpr, null, attackGrip, attackShoulder, force: true);
+            // v43: strike frame first (hammer extended, synced to the
+            // hitbox that fires this same frame), then in-between,
+            // then recover. See PlayAttackWindup note.
+            int strikeIdx = StrikeFrameIndex(seq);
+            var tail = Slice(seq, strikeIdx, seq.Length - strikeIdx);
+            if (tail.Length >= 3)
+                // v44: strike (peak) frame held ~75ms, in-between
+                // ~90ms, recover takes the rest. Was 45% of the lock
+                // (154-219ms frozen peak, QC v43).
+                StartClip(tail, lockSeconds, new[]
+                {
+                    Mathf.Clamp01(0.075f / lockSeconds),
+                    Mathf.Clamp01(0.165f / lockSeconds)
+                });
+            else if (tail.Length == 2)
+                StartClip(tail, lockSeconds, new[] { 0.55f });
+            else
+                ApplyFrame(tail[0], null, attackGrip, attackShoulder, force: true);
         }
 
         public void PlayAttackClip(int comboIdx, float lockSeconds, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
@@ -594,6 +666,24 @@ namespace Luo2.Gameplay
             ApplyFrame(ActiveHurt, IsAlternateFormActive ? null : hurtFingerSprite, hurtGrip, hurtShoulder);
         }
 
+        // v44: riot-shield brace. The shield stays up and vertical:
+        // idle pose, small backward lean + squash, no hurt clip
+        // (its frames flip the shield behind the body) and no
+        // whole-body red flash.
+        public void PlayShieldBracePose(float lockSeconds)
+        {
+            _anticipationTimer = 0f;
+            _swingTimer = -1f;
+            _activeClip = null;
+            CurrentPose = PoseState.Hurt;
+            _poseLockTimer = lockSeconds;
+            _braceDuration = Mathf.Max(0.05f, lockSeconds);
+            _braceTimer = _braceDuration;
+            _flashTimer = 0f;
+            if (bodyRenderer != null) bodyRenderer.color = Color.white;
+            ApplyFrame(ActiveIdle, null, hurtGrip, hurtShoulder, force: true);
+        }
+
         public void TriggerFlash(Color tint, float duration = 0.10f)
         {
             _flashTimer = duration;
@@ -608,6 +698,18 @@ namespace Luo2.Gameplay
                 _flashTimer -= dt;
                 if (_flashTimer <= 0f && bodyRenderer != null)
                     bodyRenderer.color = Color.white;
+            }
+
+            if (_ghostTimer > 0f && fingerOverlayRenderer != null)
+            {
+                _ghostTimer -= dt;
+                float ga = 0.34f * Mathf.Clamp01(_ghostTimer / 0.07f);
+                fingerOverlayRenderer.color = new Color(1f, 0.82f, 0.55f, ga);
+                if (_ghostTimer <= 0f)
+                {
+                    fingerOverlayRenderer.enabled = false;
+                    fingerOverlayRenderer.sprite = null;
+                }
             }
 
             float absSpeed = Mathf.Abs(worldSpeedX);
@@ -683,8 +785,8 @@ namespace Luo2.Gameplay
 
             if (visualRoot != null)
             {
-                float sx = _baseScale.x * (scaleBoostOnAlternateForm && IsAlternateFormActive ? 1.06f : 1f);
-                float sy = _baseScale.y * (scaleBoostOnAlternateForm && IsAlternateFormActive ? 1.05f : 1f);
+                float sx = _baseScale.x * _frameScale * (scaleBoostOnAlternateForm && IsAlternateFormActive ? 1.06f : 1f);
+                float sy = _baseScale.y * _frameScale * (scaleBoostOnAlternateForm && IsAlternateFormActive ? 1.05f : 1f);
                 Vector3 localPos = Vector3.zero;
                 float bodyTiltDeg = 0f;
 
@@ -753,6 +855,17 @@ namespace Luo2.Gameplay
                     sx *= 1f - s * 0.008f;
                 }
 
+                if (_braceTimer > 0f)
+                {
+                    _braceTimer -= dt;
+                    float bt = 1f - Mathf.Clamp01(_braceTimer / _braceDuration);
+                    float brace = Mathf.Sin(Mathf.Clamp01(bt) * Mathf.PI);
+                    bodyTiltDeg = 4.5f * Facing * brace;
+                    localPos.x = -Facing * 0.05f * brace;
+                    sx *= 1f - 0.03f * brace;
+                    sy *= 1f - 0.02f * brace;
+                }
+
                 if (_landingSquashTimer > 0f)
                 {
                     _landingSquashTimer -= dt;
@@ -804,11 +917,29 @@ namespace Luo2.Gameplay
 
         private void ApplyFrame(Sprite bodySpr, Sprite fingerSpr, Vector2 gripLocal, Vector2 shoulderLocal, bool force = false)
         {
-            if (bodyRenderer != null && bodySpr != null && (force || bodyRenderer.sprite != bodySpr))
+            if (bodyRenderer != null && bodySpr != null && bodyRenderer.sprite != bodySpr)
+            {
+                // v44 in-between: ghost the outgoing Luo swing pose
+                // for 70ms so the hammer sweeps instead of teleporting
+                // between hand-drawn frames.
+                if (IsLuoAttackFrame(bodyRenderer.sprite) && IsLuoAttackFrame(bodySpr)
+                    && fingerOverlayRenderer != null)
+                {
+                    fingerOverlayRenderer.sprite = bodyRenderer.sprite;
+                    fingerOverlayRenderer.color = new Color(1f, 0.82f, 0.55f, 0.34f);
+                    fingerOverlayRenderer.enabled = true;
+                    _ghostTimer = 0.07f;
+                }
                 bodyRenderer.sprite = bodySpr;
+                _frameScale = LuoFrameScale(bodySpr);
+            }
+            else if (force && bodySpr != null)
+            {
+                _frameScale = LuoFrameScale(bodySpr);
+            }
 
             bool useModular = IsUsingModularArm;
-            if (fingerOverlayRenderer != null)
+            if (fingerOverlayRenderer != null && _ghostTimer <= 0f)
             {
                 fingerOverlayRenderer.sprite = fingerSpr;
                 fingerOverlayRenderer.enabled = !IsAlternateFormActive && !useModular && fingerSpr != null && weaponRenderer != null && weaponRenderer.enabled;

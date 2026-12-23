@@ -193,6 +193,19 @@ namespace Luo2.Gameplay
             UpdateOverheadBars();
         }
 
+        // v43 capture dummy: no attacks/charge, but still a real
+        // hittable enemy (arc clip + contact burst + recoil apply).
+        // Pacified NPCs skip arc clip, so they cannot be used.
+        private bool _captureDummy;
+        public void SetCaptureDummy()
+        {
+            _captureDummy = true;
+            _attackCooldown = 999f;
+            _shieldChargeTimer = 0f;
+            CancelWindup();
+            if (_rb != null) _rb.linearVelocity = Vector2.zero;
+        }
+
         public void ConfigureAsElite(bool elite = true) => _isEliteRuntime = elite;
         public void SetStunImmune(bool immune) => _isStunImmuneRuntime = immune;
 
@@ -447,6 +460,23 @@ namespace Luo2.Gameplay
                 }
                 UpdateOverheadBars();
                 anim?.TickLocomotion(_rb.linearVelocity.x, _spec.MoveSpeed, !IsAirborne, dt);
+                return;
+            }
+
+            if (_captureDummy)
+            {
+                // Acceptance dummy: no AI, no attacks; brace/knock
+                // slide still plays so recoil reads in capture.
+                _attackCooldown = 999f;
+                if (_hurtStaggerTimer > 0f && Mathf.Abs(_knockVelX) > 0.05f)
+                {
+                    _rb.linearVelocity = new Vector2(_knockVelX, 0f);
+                    _knockVelX = Mathf.MoveTowards(_knockVelX, 0f, 18.0f * dt);
+                }
+                else if (_rb != null)
+                    _rb.linearVelocity = Vector2.zero;
+                UpdateOverheadBars();
+                anim?.TickLocomotion(0f, _spec != null ? _spec.MoveSpeed : 2f, !IsAirborne, dt);
                 return;
             }
 
@@ -939,6 +969,10 @@ namespace Luo2.Gameplay
             bool blockedByShield = false;
             bool hitFromFront = anim != null && hitDir == -anim.Facing;
             bool shieldCoversHit = IsTutorialShieldGuard || (hitFromFront && !IsDazed && !IsAirborne);
+            // v44: hit taken on the raised shield. Reaction is a
+            // brace (shield stays up), not the hurt clip; no blood,
+            // no leg sparks, no whole-body flash behind the shield.
+            bool shieldBraceHit = ShieldIntact && shieldCoversHit && shieldDamage > 0f && !breaksShield;
             if (ShieldIntact && shieldCoversHit)
             {
                 if (breaksShield || shieldDamage > 0f)
@@ -962,9 +996,10 @@ namespace Luo2.Gameplay
                     }
                     else
                     {
+                        // v44: contact feedback lives at the hammer/
+                        // shield contact point (arc burst). No sparks
+                        // at the legs, no whole-body flash.
                         AudioDirector.Instance?.Play(SfxId.HitShield);
-                        GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + new Vector3(-hitDir * 0.45f, 1.1f, 0f), -hitDir, new Color(0.42f, 0.90f, 1f, 1f), 8);
-                        anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
                         GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(hitDir * 0.95f, 2.30f, 0f),
                             $"-{Mathf.RoundToInt(sDmg)} {Loc.Get("pop_shield_dmg")}", new Color(0.32f, 0.86f, 1f), 26, 0.65f);
                     }
@@ -1025,6 +1060,8 @@ namespace Luo2.Gameplay
             // Mini-boss resists extreme sky-launch unless dazed or shield-broken, keeping boss fights grounded & intense
             if (IsMiniBoss && !IsDazed)
                 launchVelocity *= 0.35f;
+            if (shieldBraceHit)
+                launchVelocity = new Vector2(launchVelocity.x * 0.45f, 0f);
 
             // Active combat super-armor:
             // - Boss Wu Shurui permanently resists light-attack stunlock unless dazed or hit by shield-breaker.
@@ -1071,7 +1108,8 @@ namespace Luo2.Gameplay
                             _knockVelX = launchVelocity.x;
                             _verticalVel = Mathf.Max(4.5f, launchVelocity.y);
                             Altitude = Mathf.Max(Altitude, 0.05f);
-                            anim?.PlayHurtPose(0.24f);
+                            if (shieldBraceHit) anim?.PlayShieldBracePose(0.24f);
+                            else anim?.PlayHurtPose(0.24f);
                         }
                     }
                     else
@@ -1083,16 +1121,17 @@ namespace Luo2.Gameplay
                             Altitude = Mathf.Max(Altitude, 0.05f);
                         }
                         // Bowling/wall-bounce disabled in V15
-                        anim?.PlayHurtPose(0.24f);
+                        if (shieldBraceHit) anim?.PlayShieldBracePose(0.24f);
+                        else anim?.PlayHurtPose(0.24f);
                     }
                 }
             }
-            else if (!blockedByShield)
+            else if (!blockedByShield && !shieldBraceHit)
             {
                 anim?.TriggerFlash(new Color(1f, 0.78f, 0.62f, 1f), 0.08f);
             }
 
-            if (!blockedByShield)
+            if (!blockedByShield && !shieldBraceHit)
             {
                 anim?.TriggerFlash(new Color(1.8f, 1.7f, 1.5f, 1f), 0.05f); // overbright white flash
                 GameFeelDirector.Instance?.SpawnHitImpact(
@@ -1105,7 +1144,10 @@ namespace Luo2.Gameplay
                 if (isCrit)
                     GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopLight);
             }
-            GameFeelDirector.Instance?.SpawnBloodBurst(transform.position + Vector3.up * 0.95f, hitDir, 4, _groundY + 0.04f);
+            // No blood spray behind an intact riot shield; blood
+            // only when the body itself is hit.
+            if (!shieldBraceHit && (!ShieldIntact || breaksShield || !shieldCoversHit))
+                GameFeelDirector.Instance?.SpawnBloodBurst(transform.position + Vector3.up * 0.95f, hitDir, 4, _groundY + 0.04f);
 
             if (Hp <= 0f)
             {
@@ -1148,7 +1190,8 @@ namespace Luo2.Gameplay
                     _counterArmorTimer = 0f;
                     if (_rb != null) _rb.linearVelocity = Vector2.zero;
                     if (_stunStarsBadge != null) _stunStarsBadge.enabled = true;
-                    anim?.PlayHurtPose(0.45f);
+                    if (ShieldIntact) anim?.PlayShieldBracePose(0.45f);
+                    else anim?.PlayHurtPose(0.45f);
                     GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 2.10f,
                         Loc.Get("pop_stunned"), new Color(1f, 0.86f, 0.24f), 30, 0.85f);
                 }

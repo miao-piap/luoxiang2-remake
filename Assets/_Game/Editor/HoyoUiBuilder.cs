@@ -1238,6 +1238,7 @@ namespace Luo2.Editor
 
             flow.piaomiaoSplash = BuildPiaomiaoSplashOverlay(canvasGo.transform, piaomiaoLogoSpr, softGlowSpr, displayFont);
 
+            systemsGo.AddComponent<LuoVfxEngineCapture>();
             var verifier = systemsGo.AddComponent<AutoSmokeVerifier>();
             verifier.flowUi = flow;
             verifier.touchView = touchCtrl;
