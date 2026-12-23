@@ -187,8 +187,6 @@ namespace Luo2.Editor
 
             Font uiFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/HoyoUiFont.ttf");
             if (uiFont == null)
-                uiFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/Dengb.ttf");
-            if (uiFont == null)
                 uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             Font displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Fonts/HoyoDisplayFont.ttf");
@@ -203,6 +201,17 @@ namespace Luo2.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("[Chapter1ProjectBuilder] V23 Stylized Typography & Fullscreen Scene built cleanly: " + ScenePath);
+        }
+
+        // Re-apply sprite/audio import settings (ASTC, voice load type) without
+        // rebuilding scene/prefabs. Used by batch import-setting changes.
+        [MenuItem("LuoXiang2/1B. Apply Import Settings Only")]
+        public static void ApplyImportSettingsOnly()
+        {
+            ImportAllArtSprites();
+            ImportAllAudioClips();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Chapter1ProjectBuilder] Import settings applied (ASTC 6x6 Android, voice CompressedInMemory).");
         }
 
         [MenuItem("LuoXiang2/2. Build Windows Dev Player (With Verifier)")]
@@ -468,8 +477,16 @@ namespace Luo2.Editor
                 imp.spriteImportMode = SpriteImportMode.Single;
                 imp.spritePixelsPerUnit = ppu;
                 imp.spriteBorder = border;
-                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                // Batch 3 (v50): ASTC 6x6 on Android. Uncompressed sprites kept
+                // ~403MB resident; ASTC 6x6 brings that to roughly 45MB.
+                imp.textureCompression = TextureImporterCompression.Compressed;
                 imp.maxTextureSize = (isCutscene || isTachie) ? 2048 : 4096;
+                var androidSettings = imp.GetPlatformTextureSettings("Android");
+                androidSettings.overridden = true;
+                androidSettings.format = TextureImporterFormat.ASTC_6x6;
+                androidSettings.textureCompression = TextureImporterCompression.Compressed;
+                androidSettings.maxTextureSize = imp.maxTextureSize;
+                imp.SetPlatformTextureSettings(androidSettings);
                 imp.SaveAndReimport();
             }
             AssetDatabase.Refresh();
@@ -489,6 +506,7 @@ namespace Luo2.Editor
                 if (imp == null) continue;
 
                 bool isMusic = path.Contains("/MusicV31/") || path.Contains("/Music/");
+                bool isVoice = path.Contains("/Voice/");
                 bool isAmb = Path.GetFileName(path).StartsWith("amb_", StringComparison.OrdinalIgnoreCase);
 
                 var s = imp.defaultSampleSettings;
@@ -499,6 +517,13 @@ namespace Luo2.Editor
                     if (s.loadType != AudioClipLoadType.Streaming) { s.loadType = AudioClipLoadType.Streaming; changed = true; }
                     if (s.compressionFormat != AudioCompressionFormat.Vorbis) { s.compressionFormat = AudioCompressionFormat.Vorbis; changed = true; }
                     if (Mathf.Abs(s.quality - 0.7f) > 0.01f) { s.quality = 0.7f; changed = true; }
+                }
+                else if (isVoice)
+                {
+                    // Batch 3 (v50): voice lines stay compressed in memory and
+                    // decode on play; DecompressOnLoad kept ~30MB resident.
+                    if (!imp.forceToMono) { imp.forceToMono = true; changed = true; }
+                    if (s.loadType != AudioClipLoadType.CompressedInMemory) { s.loadType = AudioClipLoadType.CompressedInMemory; changed = true; }
                 }
                 else if (!isAmb)
                 {

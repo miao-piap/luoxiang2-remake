@@ -6,7 +6,7 @@ namespace Luo2.UI
 {
     /// <summary>
     /// Crisp screen-space Canvas pooled floating combat text ("格挡!", "破盾!", "弹反!", damage pops).
-    /// Renders directly on AdaptiveGameCanvas with SmileySans-Oblique.ttf so text is razor-sharp at 1080p/2400x1080.
+    /// Renders directly on AdaptiveGameCanvas so text is razor-sharp at 1080p/2400x1080.
     /// </summary>
     public sealed class FloatingCombatText2D : MonoBehaviour
     {
