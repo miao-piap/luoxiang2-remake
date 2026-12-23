@@ -331,6 +331,7 @@ namespace Luo2.UI
 
         public void ShowTitleScreen()
         {
+            StoryBacklogView.Close();
             SetActivePanel(titlePanel);
             if (hudRoot != null) hudRoot.SetActive(false);
             if (touchControls != null && touchControls.touchLayerRoot != null)
@@ -422,7 +423,6 @@ namespace Luo2.UI
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
             GameFeelDirector.Instance?.ReleasePause(PauseOwner.Shop);
-            AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             InputIntentSource.Instance?.SetCursorRevealed(false);
             touchControls?.RefreshVisibility();
             Chapter1StageDirector.Instance?.NotifyShopClosed();
@@ -448,7 +448,6 @@ namespace Luo2.UI
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
             GameFeelDirector.Instance?.ReleasePause(PauseOwner.Team);
-            AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             InputIntentSource.Instance?.SetCursorRevealed(false);
             touchControls?.RefreshVisibility();
             Chapter1StageDirector.Instance?.NotifyTeamModalClosed();
@@ -461,7 +460,6 @@ namespace Luo2.UI
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
             GameFeelDirector.Instance?.ReleaseMenuPauses();
-            AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             touchControls?.RefreshVisibility();
         }
 #endif
@@ -639,6 +637,7 @@ namespace Luo2.UI
         public void OnClickNewGame()
         {
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            StoryBacklogView.ClearEntries();
             SetActivePanel(null);
             if (openingCutscene != null)
             {
@@ -660,6 +659,7 @@ namespace Luo2.UI
         public void OnClickRestartGameplayDirect()
         {
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            StoryBacklogView.ClearEntries();
             SetActivePanel(null);
             StartGameplayAfterCutscene();
         }
@@ -706,7 +706,6 @@ namespace Luo2.UI
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
             GameFeelDirector.Instance?.ReleasePause(PauseOwner.PauseMenu);
-            AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             touchControls?.RefreshVisibility();
         }
 
@@ -725,6 +724,7 @@ namespace Luo2.UI
             var slot = SaveService.GetSlot(index);
             if (slot == null || !slot.occupied) return;
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
+            StoryBacklogView.ClearEntries();
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
             touchControls?.RefreshVisibility();

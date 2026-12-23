@@ -162,6 +162,62 @@ namespace Luo2.Tests.EditMode
             Assert.AreEqual(0, _feel.PauseLayerCount);
             Assert.AreEqual(1f, Time.timeScale);
         }
+
+        [Test]
+        public void StoryBacklogPause_FreezesAndUnfreezesCleanly_AndStacksWithPauseMenu()
+        {
+            _feel.AcquirePause(PauseOwner.StoryBacklog);
+            Assert.IsTrue(_feel.IsPaused);
+            Assert.IsTrue(_feel.IsTimeFrozen);
+            Assert.AreEqual(0f, Time.timeScale);
+
+            _feel.ReleasePause(PauseOwner.StoryBacklog);
+            Assert.IsFalse(_feel.IsPaused);
+            Assert.IsFalse(_feel.IsTimeFrozen);
+            Assert.AreEqual(1f, Time.timeScale);
+
+            _feel.AcquirePause(PauseOwner.PauseMenu);
+            _feel.AcquirePause(PauseOwner.StoryBacklog);
+            _feel.ReleasePause(PauseOwner.StoryBacklog);
+            Assert.IsTrue(_feel.IsPaused, "PauseMenu layer must remain active after closing StoryBacklog");
+            Assert.IsTrue(_feel.IsTimeFrozen);
+            Assert.AreEqual(0f, Time.timeScale);
+
+            _feel.AcquirePause(PauseOwner.StoryBacklog);
+            _feel.ReleaseMenuPauses();
+            Assert.IsFalse(_feel.IsPaused, "ReleaseMenuPauses must also clear StoryBacklog");
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+    }
+
+    public sealed class LuoChargeCancelTests
+    {
+        private GameObject _go;
+        private HeroPartyDirector _party;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _go = new GameObject("PartyUnderTest");
+            _party = _go.AddComponent<HeroPartyDirector>();
+        }
+
+        [TearDown]
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(_go);
+
+        [Test]
+        public void CancelActiveAttack_ClearsLuoChargeState()
+        {
+            Reflect.Set(_party, "_luoCharging", true);
+            Reflect.Set(_party, "_luoChargeTimer", 0.75f);
+            Reflect.Set(_party, "_luoChargeFullNotified", true);
+
+            Reflect.Call(_party, "CancelActiveAttack");
+
+            Assert.IsFalse((bool)Reflect.Get(_party, "_luoCharging"));
+            Assert.AreEqual(0f, (float)Reflect.Get(_party, "_luoChargeTimer"));
+            Assert.IsFalse((bool)Reflect.Get(_party, "_luoChargeFullNotified"));
+        }
     }
 
     public sealed class EncounterWatchdogTests

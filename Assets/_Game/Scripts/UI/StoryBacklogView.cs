@@ -30,6 +30,9 @@ namespace Luo2.UI
         private GameObject _root;
         private RectTransform _content;
         private Font _font;
+        private Text _titleText;
+        private Text _hintText;
+        private Text _closeBtnText;
 
         public static void Record(string speaker, string body, string voiceKey)
         {
@@ -48,12 +51,30 @@ namespace Luo2.UI
             EnsureInstance();
             _instance.Rebuild();
             _instance._root.SetActive(true);
+            GameFeelDirector.Instance?.AcquirePause(PauseOwner.StoryBacklog);
         }
 
         public static void Close()
         {
             if (_instance != null && _instance._root != null) _instance._root.SetActive(false);
+            GameFeelDirector.Instance?.ReleasePause(PauseOwner.StoryBacklog);
             AudioDirector.Instance?.StopVoice();
+        }
+
+        public static void ClearEntries()
+        {
+            Close();
+            Entries.Clear();
+        }
+
+        private void OnDisable()
+        {
+            GameFeelDirector.Instance?.ReleasePause(PauseOwner.StoryBacklog);
+        }
+
+        private void OnDestroy()
+        {
+            GameFeelDirector.Instance?.ReleasePause(PauseOwner.StoryBacklog);
         }
 
         private static void EnsureInstance()
@@ -105,24 +126,25 @@ namespace Luo2.UI
             var panel = MakeRect("Panel", _root.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1020f, 600f));
             panel.gameObject.AddComponent<Image>().color = new Color(0.07f, 0.09f, 0.14f, 0.97f);
 
-            var title = MakeText("Title", panel, Loc.Get("backlog_title"), 30,
+            _titleText = MakeText("Title", panel, Loc.Get("backlog_title"), 30,
                 new Color(0.93f, 0.82f, 0.55f), TextAnchor.MiddleLeft);
-            title.rectTransform.anchorMin = new Vector2(0f, 1f);
-            title.rectTransform.anchorMax = new Vector2(0f, 1f);
-            title.rectTransform.pivot = new Vector2(0f, 1f);
-            title.rectTransform.anchoredPosition = new Vector2(36f, -22f);
-            title.rectTransform.sizeDelta = new Vector2(600f, 42f);
+            _titleText.rectTransform.anchorMin = new Vector2(0f, 1f);
+            _titleText.rectTransform.anchorMax = new Vector2(0f, 1f);
+            _titleText.rectTransform.pivot = new Vector2(0f, 1f);
+            _titleText.rectTransform.anchoredPosition = new Vector2(36f, -22f);
+            _titleText.rectTransform.sizeDelta = new Vector2(600f, 42f);
 
-            var hint = MakeText("Hint", panel, Loc.Get("backlog_hint"), 17,
+            _hintText = MakeText("Hint", panel, Loc.Get("backlog_hint"), 17,
                 new Color(0.75f, 0.78f, 0.85f), TextAnchor.MiddleLeft);
-            hint.rectTransform.anchorMin = new Vector2(0f, 1f);
-            hint.rectTransform.anchorMax = new Vector2(0f, 1f);
-            hint.rectTransform.pivot = new Vector2(0f, 1f);
-            hint.rectTransform.anchoredPosition = new Vector2(36f, -66f);
-            hint.rectTransform.sizeDelta = new Vector2(700f, 28f);
+            _hintText.rectTransform.anchorMin = new Vector2(0f, 1f);
+            _hintText.rectTransform.anchorMax = new Vector2(0f, 1f);
+            _hintText.rectTransform.pivot = new Vector2(0f, 1f);
+            _hintText.rectTransform.anchoredPosition = new Vector2(36f, -66f);
+            _hintText.rectTransform.sizeDelta = new Vector2(700f, 28f);
 
             var closeBtn = MakeButton("Close", panel, Loc.Get("backlog_close"), 20,
                 new Color(0.16f, 0.19f, 0.27f, 1f), new Color(0.95f, 0.93f, 0.88f));
+            _closeBtnText = closeBtn.GetComponentInChildren<Text>();
             var closeRt = closeBtn.GetComponent<RectTransform>();
             closeRt.anchorMin = new Vector2(1f, 1f);
             closeRt.anchorMax = new Vector2(1f, 1f);
@@ -161,6 +183,10 @@ namespace Luo2.UI
 
         private void Rebuild()
         {
+            if (_titleText != null) _titleText.text = Loc.Get("backlog_title");
+            if (_hintText != null) _hintText.text = Loc.Get("backlog_hint");
+            if (_closeBtnText != null) _closeBtnText.text = Loc.Get("backlog_close");
+
             for (int i = _content.childCount - 1; i >= 0; i--)
                 Destroy(_content.GetChild(i).gameObject);
 

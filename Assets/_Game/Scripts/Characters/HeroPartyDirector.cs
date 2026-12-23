@@ -918,8 +918,18 @@ namespace Luo2.Gameplay
 
         internal void CancelActiveAttackInternal() => CancelActiveAttack();
 
+        private void CancelLuoCharge()
+        {
+            if (!_luoCharging) return;
+            _luoCharging = false;
+            _luoChargeTimer = 0f;
+            _luoChargeFullNotified = false;
+            luoHero?.SetCombatMovementLock(false);
+        }
+
         private void CancelActiveAttack()
         {
+            CancelLuoCharge();
             CurrentAttackPhase = AttackPhase.None;
             _phaseTimer = 0f;
             _bufferedAttackTimer = 0f;
@@ -1351,7 +1361,11 @@ namespace Luo2.Gameplay
 
         private void TickLuoCharge(float dt)
         {
-            if (luoHero == null) { _luoCharging = false; return; }
+            if (luoHero == null || ActiveFormId != CharacterFormId.LuoClassic || !luoHero.gameObject.activeInHierarchy)
+            {
+                CancelLuoCharge();
+                return;
+            }
             _luoChargeTimer += dt;
             luoHero.SetCombatMovementLock(true);
             luoHero.anim?.PlayChargePose(0.12f);
@@ -1970,6 +1984,7 @@ namespace Luo2.Gameplay
 
             if (ActiveHp <= 0f)
             {
+                CancelLuoCharge();
                 _lastDownVoiceAt = Time.time;
                 AudioDirector.Instance?.PlayBattleVoice(VoiceBase(ActiveHeroId, "down"));
                 CharacterFormId fallbackForm = CharacterFormId.None;

@@ -18,7 +18,8 @@ namespace Luo2.Gameplay
         Shop = 1,
         Team = 2,
         TutorialDialogue = 3,
-        Cutscene = 4
+        Cutscene = 4,
+        StoryBacklog = 5
     }
 
     /// <summary>
@@ -44,7 +45,8 @@ namespace Luo2.Gameplay
         public bool IsPaused =>
             _pauseOwners.Contains(PauseOwner.PauseMenu)
             || _pauseOwners.Contains(PauseOwner.Shop)
-            || _pauseOwners.Contains(PauseOwner.Team);
+            || _pauseOwners.Contains(PauseOwner.Team)
+            || _pauseOwners.Contains(PauseOwner.StoryBacklog);
 
         /// <summary>A mandatory tutorial dialogue or story cutscene holds time.</summary>
         public bool IsTutorialModalPaused =>
@@ -110,6 +112,7 @@ namespace Luo2.Gameplay
             bool changed = _pauseOwners.Remove(PauseOwner.PauseMenu);
             changed |= _pauseOwners.Remove(PauseOwner.Shop);
             changed |= _pauseOwners.Remove(PauseOwner.Team);
+            changed |= _pauseOwners.Remove(PauseOwner.StoryBacklog);
             if (changed) ApplyTimeScale();
         }
 
