@@ -337,7 +337,7 @@ namespace Luo2.UI
                 touchControls.touchLayerRoot.SetActive(false);
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = false;
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ReleaseMenuPauses();
             AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
 
             var camRig = Chapter1StageDirector.Instance != null ? Chapter1StageDirector.Instance.cameraRig : null;
@@ -411,7 +411,7 @@ namespace Luo2.UI
             if (touchControls != null && touchControls.touchLayerRoot != null)
                 touchControls.touchLayerRoot.SetActive(false);
             SetActivePanel(shopPanel);
-            GameFeelDirector.Instance?.SetMenuPause(true);
+            GameFeelDirector.Instance?.AcquirePause(PauseOwner.Shop);
             Chapter1StageDirector.Instance?.NotifyShopOpened();
             RefreshAllLabels();
         }
@@ -421,7 +421,7 @@ namespace Luo2.UI
             AudioDirector.Instance?.Play(SfxId.UiCancel);
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ReleasePause(PauseOwner.Shop);
             AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             InputIntentSource.Instance?.SetCursorRevealed(false);
             touchControls?.RefreshVisibility();
@@ -438,7 +438,7 @@ namespace Luo2.UI
             if (teamErrorText != null) teamErrorText.text = "";
             _teamErrorTimer = 0f;
             SetActivePanel(teamPanel);
-            GameFeelDirector.Instance?.SetMenuPause(true);
+            GameFeelDirector.Instance?.AcquirePause(PauseOwner.Team);
             RefreshTeamModal();
         }
 
@@ -447,7 +447,7 @@ namespace Luo2.UI
             AudioDirector.Instance?.Play(SfxId.UiCancel);
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ReleasePause(PauseOwner.Team);
             AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             InputIntentSource.Instance?.SetCursorRevealed(false);
             touchControls?.RefreshVisibility();
@@ -460,7 +460,7 @@ namespace Luo2.UI
         {
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ReleaseMenuPauses();
             AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             touchControls?.RefreshVisibility();
         }
@@ -647,7 +647,7 @@ namespace Luo2.UI
                     touchControls.touchLayerRoot.SetActive(false);
                 if (InputIntentSource.Instance != null)
                     InputIntentSource.Instance.ControlsEnabled = false;
-                GameFeelDirector.Instance?.SetMenuPause(false);
+                GameFeelDirector.Instance?.ReleaseMenuPauses();
             AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
                 openingCutscene.PlayOpening(StartGameplayAfterCutscene);
             }
@@ -696,7 +696,7 @@ namespace Luo2.UI
             if (touchControls != null && touchControls.touchLayerRoot != null)
                 touchControls.touchLayerRoot.SetActive(false);
             SetActivePanel(pausePanel);
-            GameFeelDirector.Instance?.SetMenuPause(true);
+            GameFeelDirector.Instance?.AcquirePause(PauseOwner.PauseMenu);
             RefreshAllLabels();
         }
 
@@ -705,7 +705,7 @@ namespace Luo2.UI
             AudioDirector.Instance?.Play(SfxId.UiConfirm);
             SetActivePanel(null);
             if (hudRoot != null) hudRoot.SetActive(true);
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ReleasePause(PauseOwner.PauseMenu);
             AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             touchControls?.RefreshVisibility();
         }

@@ -133,6 +133,38 @@ namespace Luo2.Gameplay
         private bool _enteredGateOnce;
         private bool _waitingDialogueDismiss;
 
+        // v49 anti-softlock state.
+        // Encounter-critical spawns retry a bounded number of times;
+        // if they still fail, the encounter completes by fallback
+        // (watchdog / tutorial advance) instead of locking forever.
+        private sealed class PendingSpawn
+        {
+            public EnemyId Id;
+            public float X;
+            public float Y;
+            public int AttemptsLeft;
+            public double NextRetryAtRealtime;
+            public int Generation;
+            public Action<EnemyActor2D> OnSpawned;
+            public Action OnFailed;
+        }
+
+        private const int SpawnRetryAttempts = 5;
+        private const float SpawnRetryIntervalSec = 0.5f;
+        private const float EncounterGraceSec = 1.0f;
+        private const float ZoneTransitionTimeoutSec = 3.0f;
+        private const float DialogueWaitTimeoutSec = 90f;
+
+        private readonly List<PendingSpawn> _pendingSpawns = new List<PendingSpawn>();
+        private int _spawnGeneration;
+        private bool _gateGuardSpawnPending;
+        private bool _shieldGuardSpawnPending;
+        private double _encounterGraceUntilRealtime;
+
+        private Action _pendingZoneTransition;
+        private int _zoneTransitionGeneration;
+        private double _zoneTransitionDeadlineRealtime;
+
         private void Awake()
         {
             Instance = this;
@@ -154,6 +186,30 @@ namespace Luo2.Gameplay
         private void HandleDialogueDismissed()
         {
             _waitingDialogueDismiss = false;
+        }
+
+        /// <summary>
+        /// Wait for the mandatory dialogue just emitted to be
+        /// dismissed, with a hard realtime cap. The banner normally
+        /// dismisses (tap/key, or its own 75s cap) and raises the
+        /// event; this cap only fires if the event is lost or the
+        /// dialogue never appeared, in which case the dialogue is
+        /// force-cleared (restoring pause/controls) and the story
+        /// sequence proceeds instead of hanging forever.
+        /// Caller sets _waitingDialogueDismiss = true BEFORE emitting,
+        /// so a synchronous dismiss cannot be missed.
+        /// </summary>
+        private IEnumerator WaitForDialogueDismissedOrTimeout()
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + DialogueWaitTimeoutSec;
+            while (_waitingDialogueDismiss && Time.realtimeSinceStartupAsDouble < deadline)
+                yield return null;
+            if (_waitingDialogueDismiss)
+            {
+                Debug.LogError("[Chapter1StageDirector] Dialogue dismiss wait timed out; force-clearing dialogue and continuing story sequence.");
+                GameplayUiEvents.EmitClearDialogue();
+                _waitingDialogueDismiss = false;
+            }
         }
 
         private void CleanupPostGateStory()
@@ -213,8 +269,9 @@ namespace Luo2.Gameplay
             ClearedWaveCount = 0;
             CombatTokenPool.ResetAll();
 
-            if (weaponPickups != null) foreach (var p in weaponPickups) if (p != null) p.ResetForNewRun();
-            if (breakables != null) foreach (var b in breakables) if (b != null) b.ResetForNewRun();
+            // Every mechanism back to its initial state for the new run
+            // (gate locked, hazards/breakables restored, pickups per save).
+            ResetStageMechanisms(gateOpen: false);
 
             ClearSpawnedEnemies();
             ClearGroundZones();
@@ -237,10 +294,9 @@ namespace Luo2.Gameplay
             if (entranceGate != null)
             {
                 InExteriorGateZone = true;
-                _isTransitioningZone = false;
+                CancelZoneTransition();
                 _zoneTransitionCooldown = 0f;
                 CurrentSubStage = 0;
-                entranceGate.ResetLocked();
                 _currentMinX = StreetBounds.EntranceMinX;
                 _unlockedMaxX = -5.5f;
                 ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
@@ -248,13 +304,28 @@ namespace Luo2.Gameplay
                 IsGateTutorialActive = true;
                 GateGuardTriggered = false;
                 TutorialPhase = GateTutorialPhase.ApproachGrandpa;
-                GateTutorialGuard = SpawnSingleEnemy(EnemyId.GuardGrandpa, -6.90f, StreetBounds.DefaultLaneY);
-                GateTutorialGuard?.SetPacifiedNpc(true, customMaxHp: 70f);
+                GateTutorialGuard = null;
+                _gateGuardSpawnPending = true;
+                SpawnWithRetry(EnemyId.GuardGrandpa, -6.90f, StreetBounds.DefaultLaneY,
+                    actor =>
+                    {
+                        _gateGuardSpawnPending = false;
+                        GateTutorialGuard = actor;
+                        // If the player already triggered the fight while
+                        // the spawn was retrying, he arrives hostile.
+                        bool fightStarted = TutorialPhase != GateTutorialPhase.ApproachGrandpa;
+                        actor.SetPacifiedNpc(!fightStarted, customMaxHp: 70f);
+                    },
+                    () =>
+                    {
+                        _gateGuardSpawnPending = false;
+                        AdvanceGateTutorialAfterGrandpaDefeated();
+                    });
             }
             else
             {
                 InExteriorGateZone = false;
-                _isTransitioningZone = false;
+                CancelZoneTransition();
                 _zoneTransitionCooldown = 0f;
                 CurrentSubStage = 1;
                 _currentMinX = 0f;
@@ -269,8 +340,7 @@ namespace Luo2.Gameplay
             }
             cameraRig?.SnapToHero();
 
-            GameFeelDirector.Instance?.SetTutorialPause(false);
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ClearAllPauses();
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = true;
 
@@ -293,7 +363,7 @@ namespace Luo2.Gameplay
             HeroPartyDirector.Instance?.SyncFromSave();
             LoadSubStage(resumeStage, repositionHero: true);
 
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ReleaseMenuPauses();
             AudioDirector.Instance?.TransitionMusic(resumeStage >= 3 ? MusicState.Boss : MusicState.Explore, 0.8f);
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = true;
@@ -353,7 +423,7 @@ namespace Luo2.Gameplay
             ActiveWaveIndex = -1;
             ActiveBoss = null;
             _bossSpawnedThisStage = false;
-            _isTransitioningZone = false;
+            CancelZoneTransition();
             _zoneTransitionCooldown = 0.5f;
             CombatTokenPool.ResetAll();
             ClearSpawnedEnemies();
@@ -381,7 +451,11 @@ namespace Luo2.Gameplay
             TutorialPhase = GateTutorialPhase.Completed;
             GateTutorialGuard = null;
             TutorialShieldGuard = null;
-            entranceGate?.UnlockAndOpen(silent: true);
+            // Mechanisms to the loaded state's initial condition: gate
+            // open (slot is at/inside an opened gate), hazards and
+            // breakables restored, pickups per save.
+            ResetStageMechanisms(gateOpen: true);
+            GameplayUiEvents.EmitClearDialogue();
 
             InExteriorGateZone = slot.inExteriorGate;
             _enteredGateOnce = !slot.inExteriorGate;
@@ -411,8 +485,7 @@ namespace Luo2.Gameplay
             cameraRig?.SnapToHero();
             AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.8f);
 
-            GameFeelDirector.Instance?.SetTutorialPause(false);
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ClearAllPauses();
             if (InputIntentSource.Instance != null)
                 InputIntentSource.Instance.ControlsEnabled = true;
         }
@@ -436,15 +509,19 @@ namespace Luo2.Gameplay
 
             float startX = CurrentSubStage == 1 ? 3.5f : (CurrentSubStage == 2 ? 75.0f : 150.0f);
             InExteriorGateZone = false;
-            _isTransitioningZone = false;
+            CancelZoneTransition();
             _zoneTransitionCooldown = 0.5f;
-            if (CurrentSubStage >= 2)
-            {
-                IsGateTutorialActive = false;
-                GateGuardTriggered = true;
-                GateTutorialGuard = null;
-                entranceGate?.UnlockAndOpen(silent: true);
-            }
+            IsGateTutorialActive = false;
+            GateGuardTriggered = true;
+            GateTutorialGuard = null;
+            TutorialShieldGuard = null;
+            TutorialPhase = GateTutorialPhase.Completed;
+            // Interior respawn: the gate behind the hero is open at
+            // every sub-stage (previously stage 1 left it in whatever
+            // state the last run ended in, which could seal the hero
+            // outside on backtrack), and street mechanisms reset.
+            ResetStageMechanisms(gateOpen: true);
+            GameplayUiEvents.EmitClearDialogue();
             _currentMinX = 0f; // Interior zones strictly clamp left at x=0 (fade to go back outside!)
             _unlockedMaxX = fullStageMaxX;
 
@@ -479,6 +556,38 @@ namespace Luo2.Gameplay
             for (int i = _spawnedEnemies.Count - 1; i >= 0; i--)
                 if (_spawnedEnemies[i] != null) Destroy(_spawnedEnemies[i].gameObject);
             _spawnedEnemies.Clear();
+            // Pending retries belong to the encounter being torn down;
+            // the generation bump also invalidates their callbacks.
+            _pendingSpawns.Clear();
+            _spawnGeneration++;
+            _gateGuardSpawnPending = false;
+            _shieldGuardSpawnPending = false;
+        }
+
+        /// <summary>
+        /// Reset every stage mechanism to its initial state for the
+        /// entry path being taken (new game / load / continue / debug
+        /// jump): gate locked or open, street hazards and breakables
+        /// restored, weapon pickups refreshed from save. Previously
+        /// hazards were never reset and several entry paths skipped
+        /// mechanisms entirely, leaking state across runs.
+        /// </summary>
+        private void ResetStageMechanisms(bool gateOpen)
+        {
+            if (weaponPickups != null)
+                foreach (var pickup in weaponPickups)
+                    if (pickup != null) pickup.RefreshFromSave();
+            if (breakables != null)
+                foreach (var b in breakables)
+                    if (b != null) b.ResetForNewRun();
+            if (streetHazards != null)
+                foreach (var h in streetHazards)
+                    if (h != null) h.ResetForNewRun();
+            if (entranceGate != null)
+            {
+                if (gateOpen) entranceGate.UnlockAndOpen(silent: true);
+                else entranceGate.ResetLocked();
+            }
         }
 
         private static void ClearGroundZones()
@@ -511,6 +620,7 @@ namespace Luo2.Gameplay
             _currentMinX = wz.lockMinX;
             _unlockedMaxX = wz.lockMaxX;
             ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+            _encounterGraceUntilRealtime = Time.realtimeSinceStartupAsDouble + EncounterGraceSec;
 
             if (wz.spawns != null)
             {
@@ -518,7 +628,10 @@ namespace Luo2.Gameplay
                 {
                     float y = (sp.worldY <= StreetBounds.LaneMaxY && sp.worldY >= StreetBounds.LaneMinY)
                         ? sp.worldY : StreetBounds.DefaultLaneY;
-                    SpawnSingleEnemy(sp.enemyId, sp.worldX, y);
+                    // Retry, then fallback-complete via the watchdog:
+                    // a wave whose spawns all fail must not lock the
+                    // arena forever waiting for a defeat event.
+                    SpawnWithRetry(sp.enemyId, sp.worldX, y);
                 }
             }
         }
@@ -527,19 +640,90 @@ namespace Luo2.Gameplay
         {
             int prefabIdx = (int)id;
             if (enemyPrefabs == null || prefabIdx < 0 || prefabIdx >= enemyPrefabs.Length || enemyPrefabs[prefabIdx] == null)
+            {
+                Debug.LogError($"[Chapter1StageDirector] No enemy prefab for {id} (index {prefabIdx}); spawn failed.");
                 return null;
+            }
 
             float cy = Mathf.Clamp(worldY, StreetBounds.LaneMinY, StreetBounds.LaneMaxY);
             var go = Instantiate(enemyPrefabs[prefabIdx], new Vector3(worldX, cy, 0f), Quaternion.identity, transform);
             go.SetActive(true);
             var actor = go.GetComponent<EnemyActor2D>();
+            if (actor == null)
+            {
+                // A prefab without its actor would stand in the street
+                // forever, unkillable and untracked. Fail the spawn
+                // instead so retry/fallback logic can take over.
+                Debug.LogError($"[Chapter1StageDirector] Enemy prefab for {id} has no EnemyActor2D; spawn failed.");
+                Destroy(go);
+                return null;
+            }
+            actor.OnEnteredDaze += HandleEnemyDazed;
+            actor.OnDefeated += HandleEnemyDefeated;
+            _spawnedEnemies.Add(actor);
+            return actor;
+        }
+
+        /// <summary>
+        /// Spawn an encounter-critical enemy with bounded retries.
+        /// Success (immediate or retried) runs <paramref name="onSpawned"/>;
+        /// exhausting retries runs <paramref name="onFailed"/> so the
+        /// encounter can advance by fallback instead of soft-locking.
+        /// Pending retries are cancelled by any run reset.
+        /// </summary>
+        private void SpawnWithRetry(EnemyId id, float worldX, float worldY,
+            Action<EnemyActor2D> onSpawned = null, Action onFailed = null)
+        {
+            var actor = SpawnSingleEnemy(id, worldX, worldY);
             if (actor != null)
             {
-                actor.OnEnteredDaze += HandleEnemyDazed;
-                actor.OnDefeated += HandleEnemyDefeated;
-                _spawnedEnemies.Add(actor);
+                onSpawned?.Invoke(actor);
+                return;
             }
-            return actor;
+            _pendingSpawns.Add(new PendingSpawn
+            {
+                Id = id,
+                X = worldX,
+                Y = worldY,
+                AttemptsLeft = SpawnRetryAttempts,
+                NextRetryAtRealtime = Time.realtimeSinceStartupAsDouble + SpawnRetryIntervalSec,
+                Generation = _spawnGeneration,
+                OnSpawned = onSpawned,
+                OnFailed = onFailed
+            });
+        }
+
+        private void ProcessPendingSpawns()
+        {
+            if (_pendingSpawns.Count == 0) return;
+            double now = Time.realtimeSinceStartupAsDouble;
+            for (int i = _pendingSpawns.Count - 1; i >= 0; i--)
+            {
+                var pending = _pendingSpawns[i];
+                if (pending.Generation != _spawnGeneration)
+                {
+                    _pendingSpawns.RemoveAt(i);
+                    continue;
+                }
+                if (now < pending.NextRetryAtRealtime) continue;
+
+                var actor = SpawnSingleEnemy(pending.Id, pending.X, pending.Y);
+                if (actor != null)
+                {
+                    _pendingSpawns.RemoveAt(i);
+                    pending.OnSpawned?.Invoke(actor);
+                }
+                else if (--pending.AttemptsLeft <= 0)
+                {
+                    _pendingSpawns.RemoveAt(i);
+                    Debug.LogError($"[Chapter1StageDirector] Spawn of {pending.Id} failed after retries; encounter will advance by fallback.");
+                    pending.OnFailed?.Invoke();
+                }
+                else
+                {
+                    pending.NextRetryAtRealtime = now + SpawnRetryIntervalSec;
+                }
+            }
         }
 
         public void SpawnBossEncounter()
@@ -551,19 +735,24 @@ namespace Luo2.Gameplay
             _currentMinX = 184.0f;
             _unlockedMaxX = fullStageMaxX;
             ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+            _encounterGraceUntilRealtime = Time.realtimeSinceStartupAsDouble + EncounterGraceSec;
 
-            ActiveBoss = SpawnSingleEnemy(EnemyId.WuShuruiTieflingBoss, bossSpawnX, StreetBounds.DefaultLaneY);
-            if (ActiveBoss != null)
-            {
-                AudioDirector.Instance?.TransitionMusic(MusicState.Boss, 0.7f);
-                AudioDirector.Instance?.Play(SfxId.CheckpointBell, 0.05f);
-                GameFeelDirector.Instance?.TriggerShake(0.26f, 0.28f);
-                cameraRig?.TriggerFocusZoom(-0.55f, 1.4f);
-                GameplayUiEvents.EmitBossIntro(
-                    Loc.Get("boss_intro_title"),
-                    Loc.Get("boss_intro_sub"),
-                    Loc.Get("boss_taunt_1"));
-            }
+            ActiveBoss = null;
+            SpawnWithRetry(EnemyId.WuShuruiTieflingBoss, bossSpawnX, StreetBounds.DefaultLaneY,
+                actor =>
+                {
+                    ActiveBoss = actor;
+                    AudioDirector.Instance?.TransitionMusic(MusicState.Boss, 0.7f);
+                    AudioDirector.Instance?.Play(SfxId.CheckpointBell, 0.05f);
+                    GameFeelDirector.Instance?.TriggerShake(0.26f, 0.28f);
+                    cameraRig?.TriggerFocusZoom(-0.55f, 1.4f);
+                    GameplayUiEvents.EmitBossIntro(
+                        Loc.Get("boss_intro_title"),
+                        Loc.Get("boss_intro_sub"),
+                        Loc.Get("boss_taunt_1"));
+                });
+            // If every retry fails, the encounter watchdog completes
+            // the chapter by fallback instead of sealing the arena.
         }
 
         public void SpawnBossReinforcements()
@@ -638,7 +827,7 @@ namespace Luo2.Gameplay
         private void HandleEnemyDefeated(EnemyActor2D enemy)
         {
             _spawnedEnemies.Remove(enemy);
-            _spawnedEnemies.RemoveAll(e => e == null || e.IsDead || e.IsCutscenePuppet);
+            PruneSpawnedEnemies();
             if (!IsPlaying || IsChapterCleared) return;
 
             // V27 Chapter 1 enemy loot drops: 10 Magic Crystals (guaranteed) + 5% Potion chance!
@@ -653,82 +842,171 @@ namespace Luo2.Gameplay
 
             if (IsGateTutorialActive && enemy == GateTutorialGuard)
             {
-                GateTutorialGuard = null;
-                TutorialStep = 1;
-                if (_gateTutDialogueRoutine != null)
-                {
-                    StopCoroutine(_gateTutDialogueRoutine);
-                    _gateTutDialogueRoutine = null;
-                }
-                // Spawn Riot-Shield Guard right at the gate; gate remains LOCKED until he falls!
-                TutorialPhase = GateTutorialPhase.FightShieldGuardWait60Hp;
-                _currentMinX = StreetBounds.EntranceMinX;
-                _unlockedMaxX = -5.5f;
-                ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
-
-                TutorialShieldGuard = SpawnSingleEnemy(EnemyId.Guard, -6.20f, StreetBounds.DefaultLaneY);
-                if (TutorialShieldGuard != null)
-                {
-                    TutorialShieldGuard.ConfigureAsTutorialShieldGuard(100f);
-                    TutorialShieldGuard.anim?.SetFacing(-1);
-                }
-                AudioDirector.Instance?.Play(SfxId.GuardRage, -0.05f);
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_shield_guard_enter"), 3.8f, isMandatory: true, voiceKey: "dlg_shield_guard_enter");
+                AdvanceGateTutorialAfterGrandpaDefeated();
                 return;
             }
 
             if (IsGateTutorialActive && enemy == TutorialShieldGuard)
             {
-                TutorialShieldGuard = null;
-                TutorialPhase = GateTutorialPhase.Completed;
-                IsGateTutorialActive = false;
-                TutorialStep = 2;
-                entranceGate?.UnlockAndOpen();
-                _currentMinX = StreetBounds.EntranceMinX;
-                _unlockedMaxX = -2.2f;
-                ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
-                AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.8f);
-                HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_gate_open"), new Color(0.45f, 0.96f, 0.65f));
-                GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_all_clear"), 3.8f, voiceKey: "dlg_gate_all_clear");
+                AdvanceGateTutorialAfterShieldGuardDefeated();
                 return;
             }
 
-            if (_spawnedEnemies.Count == 0)
+            CompleteEncounterIfCleared();
+        }
+
+        private void PruneSpawnedEnemies()
+        {
+            _spawnedEnemies.RemoveAll(e => e == null || e.IsDead || e.IsCutscenePuppet);
+        }
+
+        /// <summary>
+        /// Grandpa is down (or his spawn failed for good): bring in the
+        /// riot-shield guard; the gate stays locked until he falls.
+        /// </summary>
+        private void AdvanceGateTutorialAfterGrandpaDefeated()
+        {
+            if (!IsGateTutorialActive) return;
+            if (TutorialPhase != GateTutorialPhase.ApproachGrandpa
+                && TutorialPhase != GateTutorialPhase.FightGrandpa)
+                return;
+            GateTutorialGuard = null;
+            TutorialStep = 1;
+            if (_gateTutDialogueRoutine != null)
             {
-                if (PostGateAmbushActive)
-                {
-                    PostGateAmbushActive = false;
-                    PostGateAmbushCleared = true;
-                    _arenaLocked = false;
-                    _currentMinX = 0f;
-                    _unlockedMaxX = fullStageMaxX;
-                    ApplyArenaBounds(_currentMinX, _unlockedMaxX);
-                    AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.9f);
-                    if (_postGateStoryRoutine != null) StopCoroutine(_postGateStoryRoutine);
-                    _postGateStoryRoutine = StartCoroutine(StartPostAmbushLootTutorialRoutine());
-                    return;
-                }
-
-                if (_bossSpawnedThisStage)
-                {
-                    IsChapterCleared = true;
-                    IsPlaying = false;
-                    OnChapterVictory?.Invoke();
-                    return;
-                }
-
-                if (_arenaLocked)
-                {
-                    _arenaLocked = false;
-                    ClearedWaveCount++;
-                    // TRUE FREE BACKTRACKING inside the village: left wall re-opens to x=0!
-                    _currentMinX = 0f;
-                    _unlockedMaxX = fullStageMaxX;
-                    ApplyArenaBounds(_currentMinX, _unlockedMaxX);
-                    AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.9f);
-                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_go_next"), new Color(0.45f, 0.96f, 0.65f));
-                }
+                StopCoroutine(_gateTutDialogueRoutine);
+                _gateTutDialogueRoutine = null;
             }
+            TutorialPhase = GateTutorialPhase.FightShieldGuardWait60Hp;
+            _currentMinX = StreetBounds.EntranceMinX;
+            _unlockedMaxX = -5.5f;
+            ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
+
+            TutorialShieldGuard = null;
+            _shieldGuardSpawnPending = true;
+            SpawnWithRetry(EnemyId.Guard, -6.20f, StreetBounds.DefaultLaneY,
+                actor =>
+                {
+                    _shieldGuardSpawnPending = false;
+                    TutorialShieldGuard = actor;
+                    actor.ConfigureAsTutorialShieldGuard(100f);
+                    actor.anim?.SetFacing(-1);
+                },
+                () =>
+                {
+                    _shieldGuardSpawnPending = false;
+                    AdvanceGateTutorialAfterShieldGuardDefeated();
+                });
+            AudioDirector.Instance?.Play(SfxId.GuardRage, -0.05f);
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_shield_guard_enter"), 3.8f, isMandatory: true, voiceKey: "dlg_shield_guard_enter");
+        }
+
+        /// <summary>
+        /// Shield guard is down (or his spawn failed for good): the
+        /// gate opens and the tutorial completes.
+        /// </summary>
+        private void AdvanceGateTutorialAfterShieldGuardDefeated()
+        {
+            if (!IsGateTutorialActive) return;
+            TutorialShieldGuard = null;
+            TutorialPhase = GateTutorialPhase.Completed;
+            IsGateTutorialActive = false;
+            TutorialStep = 2;
+            entranceGate?.UnlockAndOpen();
+            _currentMinX = StreetBounds.EntranceMinX;
+            _unlockedMaxX = -2.2f;
+            ApplyArenaBounds(_currentMinX, _unlockedMaxX, camMaxXOverride: 0.0f);
+            AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.8f);
+            HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_gate_open"), new Color(0.45f, 0.96f, 0.65f));
+            GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_gate_all_clear"), 3.8f, voiceKey: "dlg_gate_all_clear");
+        }
+
+        /// <summary>
+        /// Single encounter-completion path, driven by defeat events
+        /// and by the watchdog. Completion is state-based (no live
+        /// tracked enemies, no spawn retries outstanding), so a lost
+        /// defeat event or a failed spawn cannot seal an arena.
+        /// </summary>
+        private void CompleteEncounterIfCleared()
+        {
+            if (!IsPlaying || IsChapterCleared) return;
+            if (_pendingSpawns.Count > 0) return;
+            PruneSpawnedEnemies();
+            if (_spawnedEnemies.Count > 0) return;
+
+            if (PostGateAmbushActive)
+            {
+                PostGateAmbushActive = false;
+                PostGateAmbushCleared = true;
+                _arenaLocked = false;
+                _currentMinX = 0f;
+                _unlockedMaxX = fullStageMaxX;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.9f);
+                if (_postGateStoryRoutine != null) StopCoroutine(_postGateStoryRoutine);
+                _postGateStoryRoutine = StartCoroutine(StartPostAmbushLootTutorialRoutine());
+                return;
+            }
+
+            if (_bossSpawnedThisStage)
+            {
+                IsChapterCleared = true;
+                IsPlaying = false;
+                _arenaLocked = false;
+                OnChapterVictory?.Invoke();
+                return;
+            }
+
+            if (_arenaLocked)
+            {
+                _arenaLocked = false;
+                ActiveWaveIndex = -1;
+                ClearedWaveCount++;
+                // TRUE FREE BACKTRACKING inside the village: left wall re-opens to x=0!
+                _currentMinX = 0f;
+                _unlockedMaxX = fullStageMaxX;
+                ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+                AudioDirector.Instance?.TransitionMusic(MusicState.Explore, 0.9f);
+                HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_go_next"), new Color(0.45f, 0.96f, 0.65f));
+            }
+        }
+
+        /// <summary>
+        /// Watchdog for every state that waits on enemies: gate
+        /// tutorial guards, wave arena, ambush and boss. If the awaited
+        /// enemies are gone without a defeat event (spawn failure,
+        /// external destroy, lost event), advance by fallback. Story
+        /// sequences and the post-lock grace period are respected so
+        /// this never fires mid-dialogue or before spawns register.
+        /// </summary>
+        private void WatchdogStuckEncounters()
+        {
+            if (!IsPlaying || IsChapterCleared) return;
+
+            if (IsGateTutorialActive)
+            {
+                if ((TutorialPhase == GateTutorialPhase.ApproachGrandpa
+                     || TutorialPhase == GateTutorialPhase.FightGrandpa)
+                    && GateTutorialGuard == null && !_gateGuardSpawnPending)
+                {
+                    Debug.LogError("[Chapter1StageDirector] Gate tutorial guard missing; advancing tutorial by fallback.");
+                    AdvanceGateTutorialAfterGrandpaDefeated();
+                }
+                else if ((TutorialPhase == GateTutorialPhase.FightShieldGuardWait60Hp
+                          || TutorialPhase == GateTutorialPhase.TeachPotion
+                          || TutorialPhase == GateTutorialPhase.TeachSwapAndBreakShield)
+                         && TutorialShieldGuard == null && !_shieldGuardSpawnPending)
+                {
+                    Debug.LogError("[Chapter1StageDirector] Tutorial shield guard missing; opening gate by fallback.");
+                    AdvanceGateTutorialAfterShieldGuardDefeated();
+                }
+                return;
+            }
+
+            if (IsStorySequenceActive) return;
+            if (!PostGateAmbushActive && !_bossSpawnedThisStage && !_arenaLocked) return;
+            if (Time.realtimeSinceStartupAsDouble < _encounterGraceUntilRealtime) return;
+            CompleteEncounterIfCleared();
         }
 
         private int FindNextPendingWaveIndex()
@@ -800,7 +1078,6 @@ namespace Luo2.Gameplay
                 hero.anim?.SetFacing(1);
             }
             cameraRig?.SnapToHero();
-            _isTransitioningZone = false;
             if (!PostGateWuIntroPlayed)
             {
                 PostGateWuIntroPlayed = true;
@@ -924,31 +1201,30 @@ namespace Luo2.Gameplay
             _currentMinX = 0f;
             _unlockedMaxX = 22.0f;
             ApplyArenaBounds(_currentMinX, _unlockedMaxX);
+            _encounterGraceUntilRealtime = Time.realtimeSinceStartupAsDouble + EncounterGraceSec;
+            PostGateAmbushActive = true;
+            HasCastLuoSkillInAmbush = false;
 
             // Spawn 6 GuardGrandpa + 4 Riot-Shield Guard confronting Luo Xiang on-screen (x in [9.8..17.3])
+            // With retries; if every spawn fails the watchdog completes
+            // the ambush by fallback once the dialogue sequence ends.
             (float x, float y)[] grandpaSpots =
             {
                 (9.8f, -3.28f), (10.6f, -3.95f), (10.1f, -4.58f),
                 (12.2f, -3.38f), (12.9f, -4.08f), (12.4f, -4.64f)
             };
             foreach (var sp in grandpaSpots)
-            {
-                var e = SpawnSingleEnemy(EnemyId.GuardGrandpa, sp.x, sp.y);
-                e?.anim?.SetFacing(-1);
-            }
+                SpawnWithRetry(EnemyId.GuardGrandpa, sp.x, sp.y,
+                    e => e.anim?.SetFacing(-1));
 
             (float x, float y)[] guardSpots =
             {
                 (14.6f, -3.30f), (15.5f, -3.92f), (16.4f, -4.56f), (17.3f, -3.65f)
             };
             foreach (var sp in guardSpots)
-            {
-                var e = SpawnSingleEnemy(EnemyId.Guard, sp.x, sp.y);
-                e?.anim?.SetFacing(-1);
-            }
+                SpawnWithRetry(EnemyId.Guard, sp.x, sp.y,
+                    e => e.anim?.SetFacing(-1));
 
-            PostGateAmbushActive = true;
-            HasCastLuoSkillInAmbush = false;
             AudioDirector.Instance?.TransitionMusic(MusicState.Combat, 0.7f);
 
             float waitReveal = 0f;
@@ -960,15 +1236,13 @@ namespace Luo2.Gameplay
 
             _waitingDialogueDismiss = true;
             GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_ambush_luo"), 6.0f, isMandatory: true, voiceKey: "dlg_ambush_luo");
-            while (_waitingDialogueDismiss)
-                yield return null;
+            yield return WaitForDialogueDismissedOrTimeout();
 
             party?.UnlockLuoSkill();
 
             _waitingDialogueDismiss = true;
             GameplayUiEvents.EmitDialogue(HeroId.Xia, Loc.HeroName(HeroId.Xia), Loc.Get("dlg_ambush_xia"), 6.0f, isMandatory: true, voiceKey: "dlg_ambush_xia");
-            while (_waitingDialogueDismiss)
-                yield return null;
+            yield return WaitForDialogueDismissedOrTimeout();
 
             _postGateStoryRoutine = null;
             IsStorySequenceActive = false;
@@ -1001,8 +1275,7 @@ namespace Luo2.Gameplay
             {
                 _waitingDialogueDismiss = true;
                 GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true, voiceKey: ln.key);
-                while (_waitingDialogueDismiss)
-                    yield return null;
+                yield return WaitForDialogueDismissedOrTimeout();
             }
 
             _postGateStoryRoutine = null;
@@ -1105,8 +1378,7 @@ namespace Luo2.Gameplay
             {
                 _waitingDialogueDismiss = true;
                 GameplayUiEvents.EmitDialogue(ln.hero, Loc.HeroName(ln.hero), Loc.Get(ln.key), 6.0f, isMandatory: true, voiceKey: ln.key);
-                while (_waitingDialogueDismiss)
-                    yield return null;
+                yield return WaitForDialogueDismissedOrTimeout();
             }
 
             // Hide Zhuo puppet until player deploys him in Team Setup!
@@ -1153,7 +1425,8 @@ namespace Luo2.Gameplay
             IsGateTutorialActive = false;
             GateGuardTriggered = true;
             TutorialPhase = GateTutorialPhase.Completed;
-            entranceGate?.UnlockAndOpen(silent: true);
+            CancelZoneTransition();
+            ResetStageMechanisms(gateOpen: true);
             InExteriorGateZone = false;
             CurrentSubStage = 1;
             _arenaLocked = false;
@@ -1177,8 +1450,7 @@ namespace Luo2.Gameplay
             PostGateAmbushCleared = true;
             PostAmbushPhase = PostAmbushTutorialPhase.Completed;
             cameraRig?.SnapToHero();
-            GameFeelDirector.Instance?.SetTutorialPause(false);
-            GameFeelDirector.Instance?.SetMenuPause(false);
+            GameFeelDirector.Instance?.ClearAllPauses();
             GameplayUiEvents.EmitClearDialogue();
             if (InputIntentSource.Instance != null) InputIntentSource.Instance.ControlsEnabled = true;
             UpdateTutorialObjectiveCard();
@@ -1237,13 +1509,65 @@ namespace Luo2.Gameplay
                 hero.anim?.SetFacing(-1);
             }
             cameraRig?.SnapToHero();
+        }
+
+        /// <summary>
+        /// Start a zone switch behind the screen fade. The switch is
+        /// guaranteed to run exactly once: at the fade midpoint, when
+        /// a newer transition supersedes this one, or when the
+        /// watchdog deadline passes (fade UI missing/interrupted).
+        /// Previously a lost midpoint left _isTransitioningZone set
+        /// forever and zone switching silently died.
+        /// </summary>
+        private void BeginZoneTransition(Action switchZone)
+        {
+            if (_isTransitioningZone) return;
+            _isTransitioningZone = true;
+            _zoneTransitionCooldown = 1.0f;
+            _pendingZoneTransition = switchZone;
+            _zoneTransitionDeadlineRealtime =
+                Time.realtimeSinceStartupAsDouble + ZoneTransitionTimeoutSec;
+            int generation = ++_zoneTransitionGeneration;
+            GameplayUiEvents.EmitScreenFadeTransition(0.28f, 0.28f,
+                () => CompleteZoneTransition(generation));
+        }
+
+        private void CompleteZoneTransition(int generation)
+        {
+            if (generation != _zoneTransitionGeneration || !_isTransitioningZone)
+                return;
+            var switchZone = _pendingZoneTransition;
+            _pendingZoneTransition = null;
             _isTransitioningZone = false;
+            switchZone?.Invoke();
+        }
+
+        /// <summary>Run resets abandon any in-flight zone switch.</summary>
+        private void CancelZoneTransition()
+        {
+            _isTransitioningZone = false;
+            _pendingZoneTransition = null;
+            _zoneTransitionGeneration++;
         }
 
         private void Update()
         {
+            ProcessPendingSpawns();
             if (!IsPlaying || IsChapterCleared) return;
             if (_zoneTransitionCooldown > 0f) _zoneTransitionCooldown -= Time.unscaledDeltaTime;
+
+            // Zone-switch watchdog: if the fade midpoint never arrives
+            // (UI disabled, routine interrupted, no subscriber), run
+            // the switch directly so the player is never sealed in
+            // the wrong zone with transitions dead.
+            if (_isTransitioningZone
+                && Time.realtimeSinceStartupAsDouble > _zoneTransitionDeadlineRealtime)
+            {
+                Debug.LogError("[Chapter1StageDirector] Zone transition midpoint lost; completing switch by watchdog.");
+                CompleteZoneTransition(_zoneTransitionGeneration);
+            }
+
+            WatchdogStuckEncounters();
 
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (!IsStorySequenceActive && hero != null && !_isTransitioningZone && _zoneTransitionCooldown <= 0f)
@@ -1251,16 +1575,12 @@ namespace Luo2.Gameplay
                 float hx = hero.transform.position.x;
                 if (InExteriorGateZone && IsEntranceGateOpen && hx >= -3.8f)
                 {
-                    _isTransitioningZone = true;
-                    _zoneTransitionCooldown = 1.0f;
-                    GameplayUiEvents.EmitScreenFadeTransition(0.28f, 0.28f, EnterInteriorVillage);
+                    BeginZoneTransition(EnterInteriorVillage);
                     return;
                 }
                 if (!InExteriorGateZone && !_arenaLocked && hx <= 0.65f)
                 {
-                    _isTransitioningZone = true;
-                    _zoneTransitionCooldown = 1.0f;
-                    GameplayUiEvents.EmitScreenFadeTransition(0.28f, 0.28f, ReturnToExteriorGate);
+                    BeginZoneTransition(ReturnToExteriorGate);
                     return;
                 }
             }

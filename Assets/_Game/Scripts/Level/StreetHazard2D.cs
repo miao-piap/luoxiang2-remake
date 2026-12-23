@@ -55,13 +55,18 @@ namespace Luo2.Gameplay
         {
             IsTriggered = false;
             _activeTimer = 0f;
+            _tickTimer = 0f;
+            _scooterDir = 1;
             _scooterVictims.Clear();
             transform.position = _initialPosition;
+            transform.rotation = Quaternion.identity;
             transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x), transform.localScale.y, 1f);
-            if (mainRenderer != null && _initialSprite != null)
+            if (mainRenderer != null)
             {
-                mainRenderer.sprite = _initialSprite;
+                if (_initialSprite != null)
+                    mainRenderer.sprite = _initialSprite;
                 mainRenderer.color = Color.white;
+                mainRenderer.enabled = true;
             }
             gameObject.SetActive(true);
         }

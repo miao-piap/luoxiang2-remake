@@ -1,13 +1,34 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Luo2.Core;
 
 namespace Luo2.Gameplay
 {
     /// <summary>
+    /// One pause layer owner. Each modal that freezes gameplay acquires
+    /// its own layer and releases only its own, so closing one layer
+    /// (e.g. the pause menu over a mandatory tutorial dialogue) can
+    /// neither unfreeze the layers beneath it nor leave timeScale at 0
+    /// after the last layer closes.
+    /// </summary>
+    public enum PauseOwner
+    {
+        PauseMenu = 0,
+        Shop = 1,
+        Team = 2,
+        TutorialDialogue = 3,
+        Cutscene = 4
+    }
+
+    /// <summary>
     /// Game-feel timing only: pause, hit-stop, slow-mo and trauma camera
     /// shake. All visual effects were removed (v46, user order); this
     /// class spawns nothing.
+    ///
+    /// Pause is an owner stack (v49): time stays frozen while at least
+    /// one <see cref="PauseOwner"/> layer is held. Acquire/release are
+    /// idempotent per owner, matching panel open/close semantics.
     /// </summary>
     public sealed class GameFeelDirector : MonoBehaviour
     {
@@ -17,8 +38,23 @@ namespace Luo2.Gameplay
         // scale with it instead of snapping back to 1x.
         public static float TimeScaleBase = 1f;
 
-        public bool IsPaused { get; private set; }
-        public bool IsTutorialModalPaused { get; private set; }
+        private readonly HashSet<PauseOwner> _pauseOwners = new HashSet<PauseOwner>();
+
+        /// <summary>Any menu layer (pause menu / shop / team) is open.</summary>
+        public bool IsPaused =>
+            _pauseOwners.Contains(PauseOwner.PauseMenu)
+            || _pauseOwners.Contains(PauseOwner.Shop)
+            || _pauseOwners.Contains(PauseOwner.Team);
+
+        /// <summary>A mandatory tutorial dialogue or story cutscene holds time.</summary>
+        public bool IsTutorialModalPaused =>
+            _pauseOwners.Contains(PauseOwner.TutorialDialogue)
+            || _pauseOwners.Contains(PauseOwner.Cutscene);
+
+        /// <summary>Time is frozen by at least one pause layer.</summary>
+        public bool IsTimeFrozen => _pauseOwners.Count > 0;
+
+        public int PauseLayerCount => _pauseOwners.Count;
         public float ShakeOffsetX { get; private set; }
         public float ShakeOffsetY { get; private set; }
 
@@ -35,24 +71,57 @@ namespace Luo2.Gameplay
 
         private void OnDisable()
         {
+            // A disabled/destroyed director must never strand the game
+            // at timeScale 0: drop every layer and restore base time.
             _hitstopUntilRealtime = 0;
             _bulletTimeRemaining = 0f;
             _guidedSlowMoRemaining = 0f;
             _trauma = 0f;
             ShakeOffsetX = ShakeOffsetY = 0f;
-            IsTutorialModalPaused = false;
-            if (!IsPaused) Time.timeScale = TimeScaleBase;
+            _pauseOwners.Clear();
+            Time.timeScale = TimeScaleBase;
         }
 
-        public void SetMenuPause(bool paused)
+        private void OnDestroy()
         {
-            IsPaused = paused;
-            ApplyTimeScale();
+            if (Instance == this) Instance = null;
+            if (_pauseOwners.Count > 0)
+            {
+                _pauseOwners.Clear();
+                Time.timeScale = TimeScaleBase;
+            }
         }
 
-        public void SetTutorialPause(bool paused)
+        public void AcquirePause(PauseOwner owner)
         {
-            IsTutorialModalPaused = paused;
+            if (_pauseOwners.Add(owner))
+                ApplyTimeScale();
+        }
+
+        public void ReleasePause(PauseOwner owner)
+        {
+            if (_pauseOwners.Remove(owner))
+                ApplyTimeScale();
+        }
+
+        /// <summary>Release only the menu layers (pause menu / shop / team).</summary>
+        public void ReleaseMenuPauses()
+        {
+            bool changed = _pauseOwners.Remove(PauseOwner.PauseMenu);
+            changed |= _pauseOwners.Remove(PauseOwner.Shop);
+            changed |= _pauseOwners.Remove(PauseOwner.Team);
+            if (changed) ApplyTimeScale();
+        }
+
+        /// <summary>Drop every pause layer. Run resets (new game / load) only.</summary>
+        public void ClearAllPauses()
+        {
+            if (_pauseOwners.Count == 0)
+            {
+                ApplyTimeScale();
+                return;
+            }
+            _pauseOwners.Clear();
             ApplyTimeScale();
         }
 
@@ -131,7 +200,7 @@ namespace Luo2.Gameplay
 
         private void ApplyTimeScale()
         {
-            if (IsPaused || IsTutorialModalPaused)
+            if (IsTimeFrozen)
             {
                 Time.timeScale = 0f;
                 return;
@@ -157,7 +226,7 @@ namespace Luo2.Gameplay
         private void Update()
         {
             float unscaled = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-            if (IsPaused || IsTutorialModalPaused) return;
+            if (IsTimeFrozen) return;
 
             bool changed = false;
             if (_hitstopUntilRealtime > 0 && Time.realtimeSinceStartupAsDouble >= _hitstopUntilRealtime)

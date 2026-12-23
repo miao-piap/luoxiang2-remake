@@ -12,24 +12,35 @@ namespace Luo2.Gameplay
         public Transform iconTransform;
 
         private Vector3 _baseLocalPos;
+        private bool _baseCaptured;
         private bool _collected;
 
         private void Start()
         {
             if (iconTransform != null)
-                _baseLocalPos = iconTransform.localPosition;
-
-            if (SaveService.IsWeaponUnlocked(weaponId))
             {
-                _collected = true;
-                gameObject.SetActive(false);
+                _baseLocalPos = iconTransform.localPosition;
+                _baseCaptured = true;
             }
+            RefreshFromSave();
         }
 
-        public void ResetForNewRun()
+        /// <summary>
+        /// Restore the pickup to its initial state for the current
+        /// save: visible and collectible unless the weapon is already
+        /// unlocked. Used by every run entry path (new game resets the
+        /// save first, so pickups reappear; load/continue keep
+        /// already-unlocked weapons collected).
+        /// </summary>
+        public void RefreshFromSave()
         {
-            _collected = false;
-            gameObject.SetActive(true);
+            _collected = SaveService.IsWeaponUnlocked(weaponId);
+            if (iconTransform != null && _baseCaptured)
+            {
+                iconTransform.localPosition = _baseLocalPos;
+                iconTransform.localScale = new Vector3(0.68f, 0.68f, 1f);
+            }
+            gameObject.SetActive(!_collected);
         }
 
         private void Update()

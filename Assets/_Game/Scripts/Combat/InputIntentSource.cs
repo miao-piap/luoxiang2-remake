@@ -72,11 +72,57 @@ namespace Luo2.Gameplay
         public bool RawCutsceneAdvancePressed { get; private set; }
         public bool RawCutsceneSkipPressed { get; private set; }
 
-        public bool ControlsEnabled { get; set; } = true;
+        private bool _controlsEnabled = true;
+
+        /// <summary>
+        /// Disabling controls also drops every held/queued touch input:
+        /// a finger lifted while a dialogue or panel owned the screen
+        /// must not leave stick/skill "held" when controls come back.
+        /// </summary>
+        public bool ControlsEnabled
+        {
+            get => _controlsEnabled;
+            set
+            {
+                _controlsEnabled = value;
+                if (!value) ClearTouchState(includePauseQueue: false);
+            }
+        }
 
         private void Awake()
         {
             Instance = this;
+        }
+
+        private void OnDisable()
+        {
+            ClearTouchState(includePauseQueue: true);
+            if (Instance == this) Instance = null;
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            // Touch cancel / system gesture / notification shade: the
+            // matching pointer-up may never arrive, so drop held state.
+            if (!hasFocus) ClearTouchState(includePauseQueue: true);
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ClearTouchState(includePauseQueue: true);
+        }
+
+        /// <summary>Drop all touch stick/held/queued state (anti-stuck reset).</summary>
+        public void ClearTouchState(bool includePauseQueue)
+        {
+            _touchActive = false;
+            _touchMove = Vector2.zero;
+            _touchAttackHeld = false;
+            _touchSkillHeld = false;
+            _touchAttackQueued = _touchDashQueued = _touchSwapQueued = false;
+            _touchWeaponQueued = _touchUltimateQueued = _touchHealQueued = false;
+            _touchSkillQueued = _touchPickupQueued = _touchInteractQueued = false;
+            if (includePauseQueue) _touchPauseQueued = false;
         }
 
         private void Update()

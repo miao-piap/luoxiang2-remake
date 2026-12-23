@@ -94,7 +94,7 @@ namespace Luo2.UI
             if (touchLayerRoot != null)
                 touchLayerRoot.SetActive(show);
             if (!show)
-                ResetStick();
+                ReleaseAllTouch();
         }
 
         public void SetForceVisible(bool visible)
@@ -105,7 +105,18 @@ namespace Luo2.UI
 
         private void LateUpdate()
         {
-            if (touchLayerRoot == null || !touchLayerRoot.activeSelf) return;
+            if (touchLayerRoot == null) return;
+            if (!touchLayerRoot.activeSelf)
+            {
+                // Panels hide the layer directly (shop/team/pause/title);
+                // a stick or pad held at that moment never gets its
+                // pointer-up, so drop held state here.
+                if (_activePointerId != -999
+                    || (attackPad != null && attackPad.IsPressed)
+                    || (skillPad != null && skillPad.IsPressed))
+                    ReleaseAllTouch();
+                return;
+            }
 
             // V32: Hide & release touch raycasts during dialogue so tapping anywhere advances cleanly!
             bool dialogueOpen = DialogueBannerView.Instance != null && DialogueBannerView.Instance.IsDialogueVisible;
@@ -113,7 +124,7 @@ namespace Luo2.UI
             {
                 if (dialogueOpen)
                 {
-                    if (_touchCanvasGroup.blocksRaycasts) ResetStick();
+                    if (_touchCanvasGroup.blocksRaycasts) ReleaseAllTouch();
                     _touchCanvasGroup.alpha = 0f;
                     _touchCanvasGroup.blocksRaycasts = false;
                     _touchCanvasGroup.interactable = false;
@@ -202,6 +213,7 @@ namespace Luo2.UI
         public void OnPointerDown(PointerEventData eventData)
         {
             if (joystickZoneRect == null || joyBaseRect == null) return;
+            if (_activePointerId != -999) return; // first finger owns the stick
             _activePointerId = eventData.pointerId;
             Camera cam = _parentCanvas != null && _parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay
                 ? _parentCanvas.worldCamera : null;
@@ -247,6 +259,36 @@ namespace Luo2.UI
             if (joyBaseRect != null) joyBaseRect.anchoredPosition = _homeAnchoredPos;
             if (joyKnobRect != null) joyKnobRect.anchoredPosition = Vector2.zero;
             InputIntentSource.Instance?.SetTouchStick(false, Vector2.zero);
+        }
+
+        /// <summary>
+        /// Release the stick and every action pad. Called whenever the
+        /// touch layer is hidden, dialogue takes the screen, or the app
+        /// loses focus, so no held input can stick across the switch.
+        /// </summary>
+        public void ReleaseAllTouch()
+        {
+            ResetStick();
+            attackPad?.ForceRelease();
+            dashPad?.ForceRelease();
+            swapPad?.ForceRelease();
+            weaponPad?.ForceRelease();
+            ultPad?.ForceRelease();
+            potionPad?.ForceRelease();
+            skillPad?.ForceRelease();
+            pickupPad?.ForceRelease();
+        }
+
+        private void OnDisable() => ReleaseAllTouch();
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) ReleaseAllTouch();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ReleaseAllTouch();
         }
     }
 }

@@ -135,10 +135,26 @@ namespace Luo2.UI
             if (!IsPlaying && overlayRoot != null) overlayRoot.SetActive(false);
         }
 
+        private void OnDisable() => FlushIfPlaying();
+
         private void OnDestroy()
         {
+            FlushIfPlaying();
             Loc.OnLanguageChanged -= HandleLanguageChanged;
             GameplayUiEvents.OnPlayStoryCutscene -= HandlePlayStoryCutscene;
+        }
+
+        /// <summary>
+        /// If the cutscene object is hidden/destroyed mid-sequence,
+        /// complete it exactly once: release the pause layer and run
+        /// the completion callback so the story flow cannot hang with
+        /// controls disabled.
+        /// </summary>
+        private void FlushIfPlaying()
+        {
+            if (!IsPlaying) return;
+            try { CompleteCutscene(); }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         private void HandlePlayStoryCutscene(string sceneId, Action onComplete)
@@ -162,6 +178,9 @@ namespace Luo2.UI
 
         private void PlaySequence(CutsceneBeat[] beats, Action onComplete, bool hideHudDuringPlay)
         {
+            // Never overwrite a live sequence: its completion callback
+            // and pause layer must be settled first.
+            if (IsPlaying) CompleteCutscene();
             _activeBeats = beats != null && beats.Length > 0 ? beats : OpeningBeats;
             _onComplete = onComplete;
             IsPlaying = true;
@@ -184,7 +203,7 @@ namespace Luo2.UI
 
             _pausedTimeForCutscene = hideHudDuringPlay;
             if (_pausedTimeForCutscene)
-                GameFeelDirector.Instance?.SetTutorialPause(true);
+                GameFeelDirector.Instance?.AcquirePause(PauseOwner.Cutscene);
 
             AudioDirector.Instance?.TransitionMusic(_activeBeats == PostGateWuBeats ? MusicState.Boss : MusicState.TitleStory, 0.7f);
 
@@ -247,6 +266,7 @@ namespace Luo2.UI
 
         private void CompleteCutscene()
         {
+            if (!IsPlaying) return;
             AudioDirector.Instance?.StopVoice();
             IsPlaying = false;
             if (overlayRoot != null) overlayRoot.SetActive(false);
@@ -259,7 +279,7 @@ namespace Luo2.UI
             if (_pausedTimeForCutscene)
             {
                 _pausedTimeForCutscene = false;
-                GameFeelDirector.Instance?.SetTutorialPause(false);
+                GameFeelDirector.Instance?.ReleasePause(PauseOwner.Cutscene);
             }
             if (_restoreHudOnComplete && hudRootToHide != null)
             {
@@ -397,11 +417,24 @@ namespace Luo2.UI
             if (glitchStripB != null) glitchStripB.enabled = false;
         }
 
+        // Anti-softlock net: a beat left untouched this long advances
+        // on its own, so a broken advance button / missing keyboard
+        // can never freeze the game inside a cutscene forever.
+        private const float BeatIdleTimeoutSec = 60f;
+
         private void Update()
         {
             if (!IsPlaying) return;
             float udt = Time.unscaledDeltaTime;
             _beatElapsed += udt;
+
+            if (_beatElapsed >= BeatIdleTimeoutSec)
+            {
+                bool wasTyping = !_isFullyTyped;
+                AdvanceOrFinishTyping();
+                if (wasTyping && IsPlaying) _beatElapsed = 0f;
+                return;
+            }
 
             var input = InputIntentSource.Instance;
             if (input != null)

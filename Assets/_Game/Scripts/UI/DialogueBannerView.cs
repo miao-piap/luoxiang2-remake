@@ -58,12 +58,21 @@ namespace Luo2.UI
         public bool IsDialogueVisible => dialogueRoot != null && dialogueRoot.activeSelf;
         public bool IsMandatoryDialogueActive { get; private set; }
 
+        // Hard cap on a mandatory (time-freezing) dialogue. Normal play
+        // dismisses by tap/key long before this; the cap only fires if
+        // the dismiss path is somehow unreachable, so timeScale and
+        // controls can never stay frozen forever.
+        public const float MandatoryDialogueTimeoutSec = 75f;
+
         private float _dialogueTimer;
         private float _mandatoryGraceTimer;
+        private float _mandatoryElapsed;
         private float _parryFreezeTimeout;
         private bool _parryFreezeActive;
         private Coroutine _bossIntroRoutine;
         private Coroutine _fadeRoutine;
+        private System.Action _pendingFadeMidpoint;
+        private double _fadeDeadlineRealtime;
 
         private void Awake()
         {
@@ -88,8 +97,20 @@ namespace Luo2.UI
             GameplayUiEvents.OnClearDialogue += HideDialogueInstant;
         }
 
+        private void OnDisable()
+        {
+            // Being hidden mid-dialogue/mid-fade must not strand the
+            // pause layer, the controls lock, a story waiter, or a
+            // black raycast-blocking overlay.
+            FlushFadeTransition();
+            if (IsMandatoryDialogueActive || IsDialogueVisible)
+                DismissDialogue();
+        }
+
         private void OnDestroy()
         {
+            FlushFadeTransition();
+            ReleaseMandatoryLock();
             GameplayUiEvents.OnShowDialogue -= ShowDialogue;
             GameplayUiEvents.OnShowBossIntro -= ShowBossIntroCinematic;
             GameplayUiEvents.OnSetTutorialCard -= SetTutorialCard;
@@ -100,11 +121,16 @@ namespace Luo2.UI
 
         private void HideDialogueInstant()
         {
+            bool wasShowing = IsDialogueVisible || IsMandatoryDialogueActive;
             AudioDirector.Instance?.StopVoice();
             ReleaseMandatoryLock();
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(false);
             _dialogueTimer = 0f;
+            // A story routine may be waiting on this dialogue; clearing
+            // it must release the waiter, not hang it.
+            if (wasShowing)
+                GameplayUiEvents.EmitDialogueDismissed();
         }
 
         public void StartScreenFadeTransition(float fadeOutSec, float fadeInSec, System.Action onMidpoint)
@@ -114,11 +140,55 @@ namespace Luo2.UI
                 onMidpoint?.Invoke();
                 return;
             }
-            if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
-            _fadeRoutine = StartCoroutine(RunScreenFadeTransition(fadeOutSec, fadeInSec, onMidpoint));
+            // A new transition superseding an unfinished one completes
+            // the old midpoint immediately instead of dropping it (the
+            // zone switch it carries must never be lost).
+            FlushFadeTransition();
+            _pendingFadeMidpoint = onMidpoint;
+            _fadeDeadlineRealtime = Time.realtimeSinceStartupAsDouble
+                + Mathf.Max(0.05f, fadeOutSec) + Mathf.Max(0.05f, fadeInSec) + 2.0;
+            _fadeRoutine = StartCoroutine(RunScreenFadeTransition(fadeOutSec, fadeInSec));
         }
 
-        private IEnumerator RunScreenFadeTransition(float fadeOutSec, float fadeInSec, System.Action onMidpoint)
+        /// <summary>
+        /// Force-finish any in-flight fade: run its midpoint exactly
+        /// once and clear the overlay so it cannot block input.
+        /// </summary>
+        public void FlushFadeTransition()
+        {
+            if (_fadeRoutine != null)
+            {
+                StopCoroutine(_fadeRoutine);
+                _fadeRoutine = null;
+            }
+            var midpoint = _pendingFadeMidpoint;
+            _pendingFadeMidpoint = null;
+            ClearFadeOverlay();
+            if (midpoint != null)
+            {
+                try { midpoint.Invoke(); }
+                catch (System.Exception e) { Debug.LogException(e); }
+            }
+        }
+
+        private void ClearFadeOverlay()
+        {
+            if (screenFadeOverlay == null) return;
+            screenFadeOverlay.color = new Color(0f, 0f, 0f, 0f);
+            screenFadeOverlay.raycastTarget = false;
+            screenFadeOverlay.gameObject.SetActive(false);
+        }
+
+        private void InvokePendingFadeMidpoint()
+        {
+            var midpoint = _pendingFadeMidpoint;
+            _pendingFadeMidpoint = null;
+            if (midpoint == null) return;
+            try { midpoint.Invoke(); }
+            catch (System.Exception e) { Debug.LogException(e); }
+        }
+
+        private IEnumerator RunScreenFadeTransition(float fadeOutSec, float fadeInSec)
         {
             screenFadeOverlay.gameObject.SetActive(true);
             screenFadeOverlay.raycastTarget = true;
@@ -131,7 +201,8 @@ namespace Luo2.UI
                 yield return null;
             }
             screenFadeOverlay.color = Color.black;
-            onMidpoint?.Invoke();
+            // Midpoint exceptions are contained so fade-in always runs.
+            InvokePendingFadeMidpoint();
             yield return null;
             t = 0f;
             float fi = Mathf.Max(0.05f, fadeInSec);
@@ -141,16 +212,17 @@ namespace Luo2.UI
                 screenFadeOverlay.color = new Color(0f, 0f, 0f, 1f - Mathf.Clamp01(t / fi));
                 yield return null;
             }
-            screenFadeOverlay.color = new Color(0f, 0f, 0f, 0f);
-            screenFadeOverlay.raycastTarget = false;
-            screenFadeOverlay.gameObject.SetActive(false);
+            ClearFadeOverlay();
             _fadeRoutine = null;
         }
 
         public void HideAllInstant()
         {
+            bool wasShowing = IsDialogueVisible || IsMandatoryDialogueActive;
             AudioDirector.Instance?.StopVoice();
             ReleaseMandatoryLock();
+            if (wasShowing)
+                GameplayUiEvents.EmitDialogueDismissed();
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             if (bossCardRoot != null) bossCardRoot.SetActive(false);
             if (tutorialCardRoot != null) tutorialCardRoot.SetActive(false);
@@ -176,7 +248,15 @@ namespace Luo2.UI
 
         public void ShowDialogue(HeroId? speakerHero, string speakerName, string body, float autoSeconds = 3.8f, bool isMandatory = false, string voiceKey = null)
         {
-            if (dialogueRoot == null) return;
+            if (dialogueRoot == null)
+            {
+                // Broken wiring must fail open: release any waiter and
+                // never acquire the freeze for a dialogue nobody can see.
+                Debug.LogError("[DialogueBannerView] dialogueRoot missing; dialogue skipped.");
+                ReleaseMandatoryLock();
+                GameplayUiEvents.EmitDialogueDismissed();
+                return;
+            }
             dialogueRoot.SetActive(true);
             StoryBacklogView.Record(speakerName, body, voiceKey);
             if (backlogButtonText != null) backlogButtonText.text = Loc.Get("backlog_btn");
@@ -226,14 +306,18 @@ namespace Luo2.UI
             {
                 IsMandatoryDialogueActive = true;
                 _mandatoryGraceTimer = 0.25f;
+                _mandatoryElapsed = 0f;
                 if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(true);
                 HeroPartyDirector.Instance?.FreezeHeroForTutorial();
-                GameFeelDirector.Instance?.SetTutorialPause(true);
+                GameFeelDirector.Instance?.AcquirePause(PauseOwner.TutorialDialogue);
                 if (InputIntentSource.Instance != null) InputIntentSource.Instance.ControlsEnabled = false;
             }
             else if (IsMandatoryDialogueActive)
             {
+                // A plain line replacing a mandatory one ends the
+                // mandatory wait; notify whoever was blocked on it.
                 ReleaseMandatoryLock();
+                GameplayUiEvents.EmitDialogueDismissed();
             }
         }
 
@@ -249,9 +333,10 @@ namespace Luo2.UI
             if (!IsMandatoryDialogueActive) return;
             IsMandatoryDialogueActive = false;
             _mandatoryGraceTimer = 0f;
+            _mandatoryElapsed = 0f;
             if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(false);
             var feel = GameFeelDirector.Instance;
-            feel?.SetTutorialPause(false);
+            feel?.ReleasePause(PauseOwner.TutorialDialogue);
             var cut = UnityEngine.Object.FindAnyObjectByType<OpeningCutsceneView>(FindObjectsInactive.Include);
             bool cutscenePlaying = cut != null && cut.IsPlaying;
             bool storyLocked = Chapter1StageDirector.Instance != null && Chapter1StageDirector.Instance.IsStorySequenceActive;
@@ -339,6 +424,20 @@ namespace Luo2.UI
         {
             float udt = Time.unscaledDeltaTime;
             var input = InputIntentSource.Instance;
+
+            // Fade watchdog: a transition that overruns its budget is
+            // force-finished (midpoint + overlay clear) instead of
+            // leaving the screen black and input blocked.
+            if (_fadeRoutine != null && Time.realtimeSinceStartupAsDouble > _fadeDeadlineRealtime)
+            {
+                Debug.LogError("[DialogueBannerView] Screen fade overran; force-finishing transition.");
+                FlushFadeTransition();
+            }
+
+            // Mandatory dialogue whose root was hidden externally can
+            // never be dismissed by the player; recover immediately.
+            if (IsMandatoryDialogueActive && !IsDialogueVisible)
+                DismissDialogue();
             if (IsBossCardVisible && _parryFreezeActive)
                 ClearInteractiveParryFreeze();
 
@@ -353,7 +452,15 @@ namespace Luo2.UI
                 if (IsMandatoryDialogueActive)
                 {
                     // Mandatory tutorial: freeze until player explicitly presses Space/Enter/J or clicks!
-                    if (_mandatoryGraceTimer > 0f)
+                    // The elapsed cap is only an anti-softlock net for an
+                    // unreachable dismiss path.
+                    _mandatoryElapsed += udt;
+                    if (_mandatoryElapsed >= MandatoryDialogueTimeoutSec)
+                    {
+                        Debug.LogError("[DialogueBannerView] Mandatory dialogue timed out; auto-dismissing to restore time/controls.");
+                        DismissDialogue();
+                    }
+                    else if (_mandatoryGraceTimer > 0f)
                         _mandatoryGraceTimer -= udt;
                     else if (input != null && input.RawCutsceneAdvancePressed)
                         DismissDialogue();
