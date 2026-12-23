@@ -618,10 +618,10 @@ namespace Luo2.Editor
                     anim.skillFrames = Skill6(hammerPrefix);
                     anim.skillChargeSprite = LoadSprite($"{hammerPrefix}_skill_charge.png");
                     anim.hurtFrames = Hurt4(hammerPrefix);
-                    anim.attackSprite = LoadSprite($"{hammerPrefix}_attack.png");
-                    anim.attack2Sprite = LoadSprite($"{hammerPrefix}_attack2.png");
-                    anim.hurtSprite = LoadSprite($"{hammerPrefix}_hurt.png");
-                    anim.skillSprite = LoadSprite($"{hammerPrefix}_skill.png");
+                    anim.attackSprite = LoadSprite($"{hammerPrefix}_atk1_1.png");
+                    anim.attack2Sprite = LoadSprite($"{hammerPrefix}_atk2_1.png");
+                    anim.hurtSprite = LoadSprite($"{hammerPrefix}_hurt0.png");
+                    anim.skillSprite = LoadSprite($"{hammerPrefix}_skill3.png");
                 }
 
             }
@@ -637,6 +637,9 @@ namespace Luo2.Editor
                 anim.skillFrames = LoadFrameSeq($"{prefix}_skill", 4);
                 anim.combo3UsesSkillFrames = false; // Ailisi: Xia combo 3rd = mini tornado, use atk3 frames
                 anim.hurtFrames = Hurt4(prefix);
+                anim.attackSprite = LoadSprite($"{prefix}_atk1_1.png");
+                anim.attack2Sprite = LoadSprite($"{prefix}_atk2_1.png");
+                anim.hurtSprite = LoadSprite($"{prefix}_hurt0.png");
 
                 // V29 Xia Weisong · Wind alt form multi-frame zero-reuse sprites!
                 string windPrefix = "Assets/_Game/Art/Characters/XiaWind/xiawind";
@@ -652,9 +655,9 @@ namespace Luo2.Editor
                     anim.altAttack3Frames = AtkFrames(windPrefix, 3);
                     anim.altSkillFrames = Skill6(windPrefix);
                     anim.altHurtFrames = Hurt4(windPrefix);
-                    anim.altAttackSprite = LoadSprite($"{windPrefix}_attack.png");
-                    anim.altAttack2Sprite = LoadSprite($"{windPrefix}_attack2.png");
-                    anim.altHurtSprite = LoadSprite($"{windPrefix}_hurt.png");
+                    anim.altAttackSprite = LoadSprite($"{windPrefix}_atk1_1.png");
+                    anim.altAttack2Sprite = LoadSprite($"{windPrefix}_atk2_1.png");
+                    anim.altHurtSprite = LoadSprite($"{windPrefix}_hurt0.png");
                 }
             }
             else if (id == HeroId.Zhuo)
@@ -672,7 +675,7 @@ namespace Luo2.Editor
                 anim.hurtFrames = Hurt4(zPrefix);
                 anim.attackSprite = LoadSprite($"{zPrefix}_attack.png");
                 anim.attack2Sprite = LoadSprite($"{zPrefix}_attack2.png");
-                anim.hurtSprite = LoadSprite($"{zPrefix}_hurt.png");
+                anim.hurtSprite = LoadSprite($"{zPrefix}_hurt0.png");
             }
 
             anim.visualRoot = visGo.transform;
@@ -737,9 +740,9 @@ namespace Luo2.Editor
             anim.attack1Frames = AtkFrames(prefix, 1);
             anim.attack2Frames = AtkFrames(prefix, 2);
             anim.hurtFrames = Hurt4(prefix);
-            anim.attackSprite = LoadSprite($"{prefix}_attack.png");
-            anim.attack2Sprite = LoadSprite($"{prefix}_attack2.png");
-            anim.hurtSprite = LoadSprite($"{prefix}_hurt.png");
+            anim.attackSprite = LoadSprite($"{prefix}_atk1_1.png");
+            anim.attack2Sprite = LoadSprite($"{prefix}_atk2_1.png");
+            anim.hurtSprite = LoadSprite($"{prefix}_hurt0.png");
             if (id == EnemyId.Guard)
             {
                 string brokenPrefix = "Assets/_Game/Art/Characters/GuardBroken/guardbroken";
@@ -752,9 +755,9 @@ namespace Luo2.Editor
                     anim.altAttack1Frames = AtkFrames(brokenPrefix, 1);
                     anim.altAttack2Frames = AtkFrames(brokenPrefix, 2);
                     anim.altHurtFrames = Hurt4(brokenPrefix);
-                    anim.altAttackSprite = LoadSprite($"{brokenPrefix}_attack.png");
-                    anim.altAttack2Sprite = LoadSprite($"{brokenPrefix}_attack2.png");
-                    anim.altHurtSprite = LoadSprite($"{brokenPrefix}_hurt.png");
+                    anim.altAttackSprite = LoadSprite($"{brokenPrefix}_atk1_1.png");
+                    anim.altAttack2Sprite = LoadSprite($"{brokenPrefix}_atk2_1.png");
+                    anim.altHurtSprite = LoadSprite($"{brokenPrefix}_hurt0.png");
                 }
             }
             anim.visualRoot = visGo.transform;

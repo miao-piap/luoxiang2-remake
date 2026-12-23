@@ -722,7 +722,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3e64998941585f142b24015019a0b4f8, type: 3}
   attackSprite: {fileID: 21300000, guid: c9f40aa1682dcbd458402a2480f68422, type: 3}
   attack2Sprite: {fileID: 21300000, guid: f4ed33052f623e14d8570d86e9d8d009, type: 3}
-  hurtSprite: {fileID: 21300000, guid: 730cb66b9e9c215469b3366e7c056138, type: 3}
+  hurtSprite: {fileID: 21300000, guid: eaf653f6130ec124aa38389434bdd6af, type: 3}
   skillSprite: {fileID: 0}
   idleFrames:
   - {fileID: 21300000, guid: cac333c6c96df8144b885bd13a9250ab, type: 3}

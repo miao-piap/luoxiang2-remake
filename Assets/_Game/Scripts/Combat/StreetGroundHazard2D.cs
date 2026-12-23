@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Luo2.Core;
 
@@ -26,8 +27,31 @@ namespace Luo2.Gameplay
         private bool _erupted;
         private Vector3 _baseScale;
 
+        private static readonly List<StreetGroundHazard2D> ActiveZones =
+            new List<StreetGroundHazard2D>();
+
         private static readonly GameObjectPool<StreetGroundHazard2D> Pool =
             new GameObjectPool<StreetGroundHazard2D>(CreatePooled);
+
+        public static void ClearAllActive()
+        {
+            for (int i = ActiveZones.Count - 1; i >= 0; i--)
+            {
+                var z = ActiveZones[i];
+                if (z != null) z.ReturnToPool();
+                else ActiveZones.RemoveAt(i);
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (!ActiveZones.Contains(this)) ActiveZones.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveZones.Remove(this);
+        }
 
         private static StreetGroundHazard2D CreatePooled()
         {

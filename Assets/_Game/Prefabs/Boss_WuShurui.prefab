@@ -224,9 +224,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 75048ca443c435d4f90b863362211e4c, type: 3}
   - {fileID: 21300000, guid: ea09cf5d26f0f7846a46c06888a6b19b, type: 3}
   - {fileID: 21300000, guid: 5b472a30908e0404c85093edbf533f04, type: 3}
-  attackSprite: {fileID: 21300000, guid: b604dfdb05da5424f9d9a967e22f9401, type: 3}
-  attack2Sprite: {fileID: 21300000, guid: 608529fcdc245824e9ac84ee71bacc53, type: 3}
-  hurtSprite: {fileID: 21300000, guid: 13904765ff6ebfd4292e04f236d7893f, type: 3}
+  attackSprite: {fileID: 21300000, guid: d4a7b535d5ba65b4ca9b8d8009268981, type: 3}
+  attack2Sprite: {fileID: 21300000, guid: 567fc7fd4d4edd54e8d7261ee4f60ec6, type: 3}
+  hurtSprite: {fileID: 21300000, guid: 9d93daed2ace77c44a2042e0bb0553a9, type: 3}
   skillSprite: {fileID: 0}
   idleFrames:
   - {fileID: 21300000, guid: 1ebcd73786496b44e8f666625c6b3c0c, type: 3}

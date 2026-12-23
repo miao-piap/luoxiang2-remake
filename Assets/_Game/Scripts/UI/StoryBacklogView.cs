@@ -93,8 +93,8 @@ namespace Luo2.UI
             if (dlg != null && dlg.dialogueBodyText != null) _font = dlg.dialogueBodyText.font;
             if (_font == null)
             {
-                var any = FindFirstObjectByType<Text>();
-                if (any != null) _font = any.font;
+                var hud = FindFirstObjectByType<HudView>();
+                if (hud != null && hud.activeHeroNameText != null) _font = hud.activeHeroNameText.font;
             }
             if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             return _font;

@@ -168,6 +168,11 @@ namespace Luo2.Gameplay
         private void OnDestroy()
         {
             GameplayUiEvents.OnDialogueDismissed -= HandleDialogueDismissed;
+            foreach (var e in _spawnedEnemies)
+            {
+                if (e == null) continue;
+                e.OnDefeated -= HandleEnemyDefeated;
+            }
             CleanupPostGateStory();
             LootDrop2D.ClearAll();
             if (HeroPartyDirector.Instance != null)
@@ -546,7 +551,12 @@ namespace Luo2.Gameplay
         private void ClearSpawnedEnemies()
         {
             for (int i = _spawnedEnemies.Count - 1; i >= 0; i--)
-                if (_spawnedEnemies[i] != null) Destroy(_spawnedEnemies[i].gameObject);
+            {
+                var e = _spawnedEnemies[i];
+                if (e == null) continue;
+                e.OnDefeated -= HandleEnemyDefeated;
+                Destroy(e.gameObject);
+            }
             _spawnedEnemies.Clear();
             // Pending retries belong to the encounter being torn down;
             // the generation bump also invalidates their callbacks.
@@ -575,9 +585,7 @@ namespace Luo2.Gameplay
 
         private static void ClearGroundZones()
         {
-            var zones = UnityEngine.Object.FindObjectsByType<StreetGroundHazard2D>(FindObjectsSortMode.None);
-            foreach (var z in zones)
-                if (z != null) z.ReturnToPool();
+            StreetGroundHazard2D.ClearAllActive();
         }
 
         private void ApplyArenaBounds(float minX, float maxX, float camMaxXOverride = -9999f)
@@ -793,6 +801,10 @@ namespace Luo2.Gameplay
 
         private void HandleEnemyDefeated(EnemyActor2D enemy)
         {
+            if (enemy != null)
+            {
+                enemy.OnDefeated -= HandleEnemyDefeated;
+            }
             _spawnedEnemies.Remove(enemy);
             PruneSpawnedEnemies();
             if (!IsPlaying || IsChapterCleared) return;
@@ -1455,8 +1467,8 @@ namespace Luo2.Gameplay
 
         public void DebugKillAllActiveEnemies()
         {
-            var all = UnityEngine.Object.FindObjectsByType<EnemyActor2D>(FindObjectsSortMode.None);
-            foreach (var e in all)
+            var snapshot = new List<EnemyActor2D>(EnemyActor2D.ActiveEnemies);
+            foreach (var e in snapshot)
                 if (e != null && !e.IsDead && !e.IsCutscenePuppet)
                     e.ApplyLaunchAndHit(9999f, 999f, Vector2.right * 4f, breaksShield: true);
         }

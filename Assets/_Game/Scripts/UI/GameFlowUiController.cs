@@ -218,6 +218,10 @@ namespace Luo2.UI
             Loc.OnLanguageChanged -= RefreshAllLabels;
             if (HotUpdateService.Instance != null)
                 HotUpdateService.Instance.OnStateChanged -= RefreshUpdateNoticeUi;
+            if (HeroPartyDirector.Instance != null)
+                HeroPartyDirector.Instance.OnBothHeroesDown -= ShowDefeatScreen;
+            if (Chapter1StageDirector.Instance != null)
+                Chapter1StageDirector.Instance.OnChapterVictory -= ShowVictoryScreen;
         }
 
         private void WireEvents()
@@ -279,9 +283,15 @@ namespace Luo2.UI
             victoryReplayButton?.onClick.AddListener(OnClickRestartGameplayDirect);
 
             if (HeroPartyDirector.Instance != null)
+            {
+                HeroPartyDirector.Instance.OnBothHeroesDown -= ShowDefeatScreen;
                 HeroPartyDirector.Instance.OnBothHeroesDown += ShowDefeatScreen;
+            }
             if (Chapter1StageDirector.Instance != null)
+            {
+                Chapter1StageDirector.Instance.OnChapterVictory -= ShowVictoryScreen;
                 Chapter1StageDirector.Instance.OnChapterVictory += ShowVictoryScreen;
+            }
         }
 
         private void Update()

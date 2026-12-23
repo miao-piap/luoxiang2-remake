@@ -12,7 +12,10 @@ ASSET_TODO.md、ISSUE_CHECKLIST.md、特效计划和特效暂存素材已删除�
 - 对外版本号仍是 **0.03 / versionCode 3**，主人没说不许改。
 - 内部版本号：每次改完自命名 v 几并提交，主人不满意可按提交回退。
   v52 之后是 v53（`edbfd90`，本文档与垃圾清理）、v54（`c9cd55c`–`0ca3a8e`，
-  代码复审修复与 Windows 测试验证）和 v55（清理未引用废弃音频/旧贴图/空目录 meta）。
+  代码复审修复与 Windows 测试验证；远端另合并 `82b3376` 结构批 1 删死残余）、
+  v55（`a2b1197`，清理未引用废弃音频/旧贴图/空目录 meta）、
+  远端 `777f1d1`（拆分 `HeroPartyDirector` 为 6 个状态/执行类）和
+  v57（事件解绑/`Find*` 清理、23 对重复角色帧去重、脚底基线/裁边/质心对齐）。
 - **全部装饰特效已按主人命令删除（v46）**，包括卓佳滨曾经定版的那套。
   现在没有刀光弧、爆点、火花、拖尾、残影、粒子。保留的只是功能件：
   人物动画、伤害/治疗数字、血条、投射物本体（手里剑/苦无/风刃/火球
@@ -63,11 +66,25 @@ ASSET_TODO.md、ISSUE_CHECKLIST.md、特效计划和特效暂存素材已删除�
    关闭、打开期间冻结背后对话倒计时与按键跳过（`DialogueBannerView.cs`）、
    切语言刷新、开新局 / 直接重开 / 读档清空记录；修复 `Tools/subset-fonts.py`
    兼容 Windows 临时目录并补扫 `hotupdate*.json`；新增 2 条 EditMode 单测。
-6. **v55 仓库垃圾清理**：删除 3 个空目录 `.meta`（`Data`/`Resources`/`Shaders`）、
+6. **v55 仓库垃圾清理（`a2b1197`）**：删除 3 个空目录 `.meta`（`Data`/`Resources`/`Shaders`）、
    5 个完全未引用废弃音频目录（`BigBell`、`BreakablesBenefits`、`Checkpoint`、
    `Firecracker`、`UiFlow`）、总计 201 个未引用音频与 13 张废弃旧贴图/旧 UI 图标
    （含 `.meta` 共 436 个条目，释放 10.69 MB）；`VillageInner`（31 个）、
    `BossVillage`（15 个）与全部角色帧原样保留。
+7. **远端结构批（`82b3376`、`777f1d1`）**：删除未达休眠残余（武器切换/红温/
+   肩炮/大招/弹反/街头陷阱等，C# 减 2,313 行），并将 `HeroPartyDirector` 从 1,481 行
+   拆分为 6 个模块（`PartyFormationState`/`HeroVitalsState`/`HeroAttackState`/
+   `HeroSkillCaster`/`HeroNormalComboExecutor`/`HeroHitResolver`）。
+8. **v57 代码结构与角色帧批修（基于 `777f1d1` 变基）**：`GameFlowUiController`、
+   `Chapter1StageDirector` 补全事件解绑（`OnDefeated`、`OnBothHeroesDown`、
+   `OnChapterVictory`）防止残留订阅；`StreetGroundHazard2D` 增加 `ActiveZones`
+   静态列表与 `ClearAllActive()`，`Chapter1StageDirector` 移除运行时
+   `FindObjectsByType` 调用改走静态注册表，`StoryBacklogView` 字体回退收窄为
+   查找 `HudView`；去重 23 对字节完全相同的角色 PNG（释放 3.23 MB，同步改写
+   6 个预制体 GUID 与 `Chapter1ProjectBuilder.cs` 引用，含 `Xia` 经典形态的
+   `_atk1_1`/`_atk2_1`/`_hurt0`）；对齐 12 帧漂移的脚底基线至 `bot_gap=16px`
+   （`y1=495`），拉回 3 张贴边裁切帧（保留 8px 边距）并微调 3 张质心偏移帧。
+   Windows Unity 6000.7.1f1 跑通 EditMode 47/47、PlayMode 3/3。
 
 没真验到的：真机手感/帧率/实际包体（v46 之后没打过包）、超时兜底
 没真等满、池化投射物真机表现。冒烟验证在无头环境有 1 项全屏检查

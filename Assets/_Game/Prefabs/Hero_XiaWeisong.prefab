@@ -258,9 +258,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 659d007e930126c46a5f406467de382b, type: 3}
   - {fileID: 21300000, guid: 8daea760afac0dc409f60b478c5bc784, type: 3}
   - {fileID: 21300000, guid: a92e0009d8ad98148ada280bc77babb1, type: 3}
-  attackSprite: {fileID: 21300000, guid: 3a9fb3c093aa19f45ade0a2364fe8494, type: 3}
-  attack2Sprite: {fileID: 21300000, guid: aed0f68babd29704f9d176e715cf9d5d, type: 3}
-  hurtSprite: {fileID: 21300000, guid: ed79a7d6a48bf7e47b10a32f761bd1e7, type: 3}
+  attackSprite: {fileID: 21300000, guid: 088554300b898a548aa7016a41326941, type: 3}
+  attack2Sprite: {fileID: 21300000, guid: fc4cb50fc8c5dac44910ea55d1a7bf73, type: 3}
+  hurtSprite: {fileID: 21300000, guid: 9a1cc272cf53fda4d9ff888fe1762514, type: 3}
   skillSprite: {fileID: 0}
   idleFrames:
   - {fileID: 21300000, guid: 6a3930eeab0463649a8ab7c702d059f9, type: 3}
@@ -313,9 +313,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: deea0c19f48075249969ff9317dc3e2c, type: 3}
   - {fileID: 21300000, guid: 930bd4948f9d8fe43b5799c83cec1084, type: 3}
   - {fileID: 21300000, guid: 09c692066d477a4469bd31457ea3a42d, type: 3}
-  altAttackSprite: {fileID: 21300000, guid: db5824e935a68214c934707a2e2aa7b9, type: 3}
-  altAttack2Sprite: {fileID: 21300000, guid: cf78f3b7644499c40973b536ed8e5b68, type: 3}
-  altHurtSprite: {fileID: 21300000, guid: 4fadb2cda85d97640b452664939b799a, type: 3}
+  altAttackSprite: {fileID: 21300000, guid: aa4381dd80fb94a47a692ce5b3b26b73, type: 3}
+  altAttack2Sprite: {fileID: 21300000, guid: 86d92bdc01839ba48a09e210327ab0e1, type: 3}
+  altHurtSprite: {fileID: 21300000, guid: 0b14871d8a92ee645a4ae8aba62bbfd3, type: 3}
   altJumpFrames: []
   altDodgeFrames:
   - {fileID: 21300000, guid: fcf8f901707d77643890e264e853c405, type: 3}
