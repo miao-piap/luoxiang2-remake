@@ -301,6 +301,11 @@ namespace Luo2.UI
             {
                 if (piaomiaoSplash != null && piaomiaoSplash.IsPlaying) return;
                 if (openingCutscene != null && openingCutscene.IsPlaying) return;
+                if (StoryBacklogView.IsOpen)
+                {
+                    StoryBacklogView.Close();
+                    return;
+                }
                 if (shopPanel != null && shopPanel.activeSelf)
                 {
                     CloseShop();

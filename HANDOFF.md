@@ -11,7 +11,7 @@ ASSET_TODO.md、ISSUE_CHECKLIST.md、特效计划和特效暂存素材已删除�
   分支已删。以后直接在 master 上改，不要再开平行版本分支。
 - 对外版本号仍是 **0.03 / versionCode 3**，主人没说不许改。
 - 内部版本号：每次改完自命名 v 几并提交，主人不满意可按提交回退。
-  v52 之后是 v53（本文档与垃圾清理）。
+  v52 之后是 v53（`edbfd90`，本文档与垃圾清理）和 v54（代码复审修复与 Windows 测试验证，起于 `c9cd55c`）。
 - **全部装饰特效已按主人命令删除（v46）**，包括卓佳滨曾经定版的那套。
   现在没有刀光弧、爆点、火花、拖尾、残影、粒子。保留的只是功能件：
   人物动画、伤害/治疗数字、血条、投射物本体（手里剑/苦无/风刃/火球
@@ -54,7 +54,14 @@ ASSET_TODO.md、ISSUE_CHECKLIST.md、特效计划和特效暂存素材已删除�
 4. **结构批（v51–v52）**：投射物/飘字/地面危害走对象池；
    `HeroProjectileSpawner` 从 HeroPartyDirector 拆出；HUD 只在数值
    变化时刷新；UI/道具图集（角色帧故意不打图集，一帧一图打了只涨
-   常驻）；EditMode 测试 45 个 + PlayMode 冒烟 3 个。
+   常驻）；EditMode 测试 47 个 + PlayMode 冒烟 3 个（已在 Windows 6000.7.1f1 全部跑通）。
+5. **v54 复审补修（`c9cd55c` 及后续提交）**：修复恢复游戏 / 关商店 / 关配队 /
+   跳关后误把 BGM 切回标题音乐（`GameFlowUiController.cs`）；修复罗想蓄力技能
+   在切人 / 取消攻击 / 阵亡 / 重开 / 读档时状态残留（`HeroPartyDirector.cs`）；
+   为 `StoryBacklogView` 补入 `PauseOwner.StoryBacklog` 独立暂停层、ESC 优先
+   关闭、打开期间冻结背后对话倒计时与按键跳过（`DialogueBannerView.cs`）、
+   切语言刷新、开新局 / 直接重开 / 读档清空记录；修复 `Tools/subset-fonts.py`
+   兼容 Windows 临时目录并补扫 `hotupdate*.json`；新增 2 条 EditMode 单测。
 
 没真验到的：真机手感/帧率/实际包体（v46 之后没打过包）、超时兜底
 没真等满、池化投射物真机表现。冒烟验证在无头环境有 1 项全屏检查

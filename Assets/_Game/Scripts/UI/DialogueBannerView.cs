@@ -449,27 +449,30 @@ namespace Luo2.UI
                     sc.a = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 5.2f);
                     dialogueContinueStar.color = sc;
                 }
-                if (IsMandatoryDialogueActive)
+                if (!StoryBacklogView.IsOpen)
                 {
-                    // Mandatory tutorial: freeze until player explicitly presses Space/Enter/J or clicks!
-                    // The elapsed cap is only an anti-softlock net for an
-                    // unreachable dismiss path.
-                    _mandatoryElapsed += udt;
-                    if (_mandatoryElapsed >= MandatoryDialogueTimeoutSec)
+                    if (IsMandatoryDialogueActive)
                     {
-                        Debug.LogError("[DialogueBannerView] Mandatory dialogue timed out; auto-dismissing to restore time/controls.");
-                        DismissDialogue();
+                        // Mandatory tutorial: freeze until player explicitly presses Space/Enter/J or clicks!
+                        // The elapsed cap is only an anti-softlock net for an
+                        // unreachable dismiss path.
+                        _mandatoryElapsed += udt;
+                        if (_mandatoryElapsed >= MandatoryDialogueTimeoutSec)
+                        {
+                            Debug.LogError("[DialogueBannerView] Mandatory dialogue timed out; auto-dismissing to restore time/controls.");
+                            DismissDialogue();
+                        }
+                        else if (_mandatoryGraceTimer > 0f)
+                            _mandatoryGraceTimer -= udt;
+                        else if (input != null && input.RawCutsceneAdvancePressed)
+                            DismissDialogue();
                     }
-                    else if (_mandatoryGraceTimer > 0f)
-                        _mandatoryGraceTimer -= udt;
-                    else if (input != null && input.RawCutsceneAdvancePressed)
-                        DismissDialogue();
-                }
-                else
-                {
-                    _dialogueTimer -= udt;
-                    if (_dialogueTimer <= 0f || (input != null && input.RawCutsceneAdvancePressed && _dialogueTimer < 3.4f))
-                        DismissDialogue();
+                    else
+                    {
+                        _dialogueTimer -= udt;
+                        if (_dialogueTimer <= 0f || (input != null && input.RawCutsceneAdvancePressed && _dialogueTimer < 3.4f))
+                            DismissDialogue();
+                    }
                 }
             }
 
