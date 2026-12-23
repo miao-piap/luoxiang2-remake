@@ -82,6 +82,7 @@ namespace Luo2.Editor
             Material additiveVfxMat = CreateOrLoadAdditiveVfxMaterial();
             Material energyScrollMat = CreateOrLoadVfxMaterial("Assets/_Game/Art/VFX/Mat_VfxEnergyScroll.mat", "Luo2/VfxEnergyScroll");
             Material afterimageMat = CreateOrLoadVfxMaterial("Assets/_Game/Art/VFX/Mat_Afterimage.mat", "Luo2/Afterimage");
+            Material arcClipMat = CreateOrLoadVfxMaterial("Assets/_Game/Art/VFX/Mat_ArcClip.mat", "Luo2/ArcClip");
 
             // 1. Save Chapter 1 multi-frame Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
             GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, null, additiveVfxMat);
@@ -110,6 +111,7 @@ namespace Luo2.Editor
             feel.additiveVfxMaterial = additiveVfxMat;
             feel.energyScrollVfxMaterial = energyScrollMat;
             feel.afterimageVfxMaterial = afterimageMat;
+            feel.arcClipVfxMaterial = arcClipMat;
             feel.zhuoInkDashSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_dash.png");
             feel.windRibbonSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_wind_ribbon.png");
             feel.rockChunkSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_rock_chunk.png");

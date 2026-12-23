@@ -1657,7 +1657,7 @@ namespace Luo2.Gameplay
 
             var go = new GameObject("ZhuoShuriken");
             go.transform.position = zhuoHero.transform.position + new Vector3(dir * 0.9f, 0.88f, 0f);
-            go.transform.localScale = Vector3.one * 0.064f; // v22: shuriken content diameter 0.32u (499px @100PPU)
+            go.transform.localScale = Vector3.one * 0.0762f; // v29: shuriken content diameter 0.38u (499px @100PPU), body brightened steel
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = shurikenProjSprite != null ? shurikenProjSprite : Texture2DSpriteCache.WhiteSquare;
             sr.sortingOrder = SortingOrder.Projectiles + 2;
@@ -1812,7 +1812,7 @@ namespace Luo2.Gameplay
                 else
                 {
                     _attackCooldown = 0.30f;
-                    zhuoHero.anim?.PlayAttackClip(stepIdx, 0.32f);
+                    zhuoHero.anim?.PlayAttackClip(stepIdx, 0.30f); // v29: clip = arc = cooldown 300ms
                     zhuoHero.ApplyCombatLunge(new Vector2(dir * 5.4f, 0f), 0.16f);
                     AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.04f * stepIdx, zhuoHero.transform.position.x);
                     Vector3 atkCenter = zhuoHero.transform.position + new Vector3(dir * 1.20f, 1.0f, 0f);

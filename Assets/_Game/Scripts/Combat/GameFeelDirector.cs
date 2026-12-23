@@ -27,6 +27,7 @@ namespace Luo2.Gameplay
         [Header("V31 Custom Shaders & Multi-Frame Flipbooks")]
         public Material energyScrollVfxMaterial;
         public Material afterimageVfxMaterial;
+        public Material arcClipVfxMaterial; // v29: slash arc cut at enemy contact plane
         public Sprite zhuoInkDashSprite;
         public Sprite windRibbonSprite;
         public Sprite rockChunkSprite;
@@ -139,6 +140,7 @@ namespace Luo2.Gameplay
             public Vector3 startPos; // v28: optional position drift (arc follows blade)
             public Vector3 endPos;
             public bool hasDrift;
+            public bool growByPeak; // v29: reach full scale by peak frame (et 0.75)
         }
 
         private void Awake()
@@ -665,6 +667,7 @@ namespace Luo2.Gameplay
             sr.flipX = false;
             sr.flipY = false;
             sr.sharedMaterial = _defaultSpriteMat;
+            sr.SetPropertyBlock(null);
             if (_fxPool.Count < 64)
                 _fxPool.Enqueue(sr);
             else
@@ -758,33 +761,78 @@ namespace Luo2.Gameplay
 
 
 
-        // v28-sample: Zhuo ink-arc normal-attack VFX, enlarged after Lilia
-        // inspection (v26 arc too small/thin, blade-arc-shield disconnected,
-        // grayscale band invisible). Arc textures recolored bright scarlet
-        // (band median luminance 41 -> ~97) and band thickened; scales up
-        // (step1 0.285 -> 0.37, step2 0.34 -> 0.42), anchors moved forward
-        // so the band front reaches the shield face, and the arc drifts +
-        // rotates with the blade instead of sitting static while frames
-        // flip. 6 frames over ~300ms, peak held 55ms, white core on the
-        // outer leading edge. Main arc renders at CombatVfx+1 (behind hero
-        // AND enemy); hit sparks in front at the contact point only.
-        // Hero lunges ~0.45u by the peak, so spawn-relative x =
-        // peak-relative x + 0.45. Step 3 keeps original kunai + trail.
+        // v29-sample: Zhuo ink-arc normal-attack VFX. Peak arc width back
+        // to the aligned 1.45u (v28 overshot to ~1.79u): step1 scale
+        // 0.297 (488px content), step2 scale 0.309 (470px content), both
+        // at 100PPU. Anchors/tilts re-aimed so the band follows the blade:
+        // step1 front tip lands on the shield face with the white core
+        // under the blade tip; step2 arc top tip meets the raised hand
+        // and the band sweeps down-forward (v28 arc sat low in front,
+        // disconnected from the overhead blade). Bright scarlet band
+        // (grayscale-readable) and drift+grow+rotate from v28 kept.
+        // Volume collision: the arc is clipped at the first enemy
+        // body/shield face in the swing direction (see ApplyArcClip);
+        // a whiff with no enemy in reach renders the full arc.
+        // 6 frames over 300ms, peak held 55ms; hero lunges ~0.45u by the
+        // peak, so spawn-relative x = peak-relative x + 0.45 - drift*0.75.
+        // Step 3 keeps original kunai + trail.
         public void SpawnNormalAttackVfx(CharacterFormId form, int step, Vector3 pos, int facing)
         {
             int dir = facing >= 0 ? 1 : -1;
             if (form != CharacterFormId.ZhuoNinja) return;
             if (step == 0)
                 SpawnInkArcSeq(zhuoArcDownSprite, zhuoArcDownSeq,
-                    pos + new Vector3(dir * 1.05f, 1.35f, 0f), dir, 0.370f,
+                    pos + new Vector3(dir * 1.12f, 1.39f, 0f), dir, 0.297f,
                     startTiltDeg: 30f, endTiltDeg: 2f, facing: dir,
-                    drift: new Vector2(dir * 0.55f, -0.30f));
+                    drift: new Vector2(dir * 0.55f, -0.30f), clipOrigin: pos);
             else if (step == 1)
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    pos + new Vector3(dir * 0.92f, 1.22f, 0f), dir, 0.420f,
-                    startTiltDeg: 14f, endTiltDeg: -22f, facing: dir,
-                    drift: new Vector2(dir * 0.45f, 0.25f));
+                    pos + new Vector3(dir * 1.00f, 1.07f, 0f), dir, 0.309f,
+                    startTiltDeg: 18f, endTiltDeg: 34f, facing: dir,
+                    drift: new Vector2(dir * 0.40f, 0.20f), clipOrigin: pos);
             // step 2: original kunai + original trail, no extra layer.
+        }
+
+        // v29 volume collision for slash arcs: find the nearest living
+        // enemy in the swing direction whose body/shield face the arc
+        // front would reach, and cut the arc at that face plane via the
+        // Luo2/ArcClip shader. No enemy in reach = whiff, full arc.
+        // Enemy front face offset 0.48u sits just outside the guard
+        // shield face so no arc shows through the translucent shield.
+        private void ApplyArcClip(SpriteRenderer sr, Vector3 origin, int dir, float arcFrontX)
+        {
+            float clipX = 0f;
+            bool found = false;
+            foreach (var e in EnemyActor2D.ActiveEnemies)
+            {
+                if (e == null || e.IsDead || e.IsPacifiedNpc) continue;
+                Vector3 ep = e.transform.position;
+                float dx = (ep.x - origin.x) * dir;
+                if (dx < 0.25f || dx > 2.60f) continue;
+                if (Mathf.Abs(ep.y - origin.y) > 1.60f) continue;
+                float faceX = ep.x - dir * 0.48f;
+                // Only cut when the arc front actually reaches the face;
+                // an enemy beyond the arc must not shorten a whiff.
+                if ((arcFrontX - faceX) * dir < -0.05f) continue;
+                if (!found || (faceX - clipX) * dir < 0f) { clipX = faceX; found = true; }
+            }
+            var mat = arcClipVfxMaterial;
+            if (mat == null)
+            {
+                var sh = Shader.Find("Luo2/ArcClip");
+                if (sh != null) mat = arcClipVfxMaterial = new Material(sh);
+            }
+            if (mat == null)
+            {
+                Debug.LogWarning("[GameFeelDirector] Luo2/ArcClip material missing; slash arc will not clip at enemies.");
+                return;
+            }
+            sr.sharedMaterial = mat;
+            var mpb = new MaterialPropertyBlock();
+            mpb.SetFloat("_ClipX", clipX);
+            mpb.SetFloat("_ClipDir", found ? dir : 0f);
+            mpb.SetColor("_Color", Color.white);
+            sr.SetPropertyBlock(mpb);
         }
 
         // 6 frames / 300ms: 35+45+50+55(peak hold)+60+55 ms.
@@ -795,7 +843,7 @@ namespace Luo2.Gameplay
             float scale, float startTiltDeg, float endTiltDeg,
             float delay = 0f, float duration = 0.30f,
             float scaleY = -1f, Color? tint = null, int facing = 1,
-            Vector2 drift = default)
+            Vector2 drift = default, Vector3? clipOrigin = null)
         {
             if (spr == null) return;
             var sr = RentFxRenderer("Fx_ZhuoInkArc", spr, additive: false,
@@ -808,8 +856,8 @@ namespace Luo2.Gameplay
             sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
             Color c = tint ?? new Color(0.97f, 0.95f, 0.96f, 0.97f);
             sr.color = c;
-            // v28: arc grows 0.8x -> 1.0x (easeOut, full size by the peak
-            // frame) and drifts with the blade, so it reads as one swing
+            // v29: arc grows 0.8x -> 1.0x reaching full size by the peak
+            // frame (growByPeak remaps et) and drifts with the blade,
             // trajectory instead of a static stamp flipping frames.
             // scaleY < 0 means uniform; a signed scaleY flips vertically
             // (cross-slash stroke 1) or thins the band (stroke 2).
@@ -818,13 +866,20 @@ namespace Luo2.Gameplay
             Vector3 s0 = new Vector3(dir * scale * 0.8f, sy * 0.8f, 1f);
             sr.transform.localScale = s0;
             sr.enabled = delay <= 0f;
+            if (clipOrigin.HasValue)
+            {
+                // Arc front at full growth: center + drift + half the
+                // 1.45u peak width in the facing direction.
+                float frontX = center.x + drift.x + facing * scale * 2.45f;
+                ApplyArcClip(sr, clipOrigin.Value, facing, frontX);
+            }
             _activeFx.Add(new TransientFx
             {
                 tf = sr.transform, sr = sr, duration = duration, delay = delay,
                 elapsed = -delay,
                 startScale = s0, endScale = s1, baseColor = c,
                 startPos = center, endPos = center + (Vector3)drift,
-                hasDrift = drift.sqrMagnitude > 0.0001f,
+                hasDrift = drift.sqrMagnitude > 0.0001f, growByPeak = true,
                 startRotZ = startAng, endRotZ = endAng,
                 easeOutQuad = true, flipbookFrames = seq,
                 flipbookWeights = seq != null && seq.Length == 6 ? ZhuoArcWeights : null,
@@ -1119,27 +1174,27 @@ namespace Luo2.Gameplay
                 }
             }
 
-            // 3. v24 cross slash at landing, blade-tip anchored: stroke 1
-            // is the up arc flipped vertically so its tip lands exactly on
-            // the recast blade tip (hero+1.50u, 0.50u) and the band sweeps
-            // down to it; stroke 2 rises back across it. Strokes are
-            // clearly staggered: stroke 2 starts 100ms later, its band is
-            // ~35% thinner (scaleY 0.20 vs 0.31), darker/desaturated and
-            // slightly transparent, and the two peak frames are separated
-            // (stroke 1 peaks ~130-185ms, stroke 2 ~205-250ms).
+            // 3. v29 cross slash at landing: both strokes back to the
+            // aligned sizes (stroke1 peak width 1.45u scale 0.309,
+            // stroke2 1.30u scale 0.277 with a 30% thinner band via
+            // scaleY 0.194, starting 70ms later) and pulled back toward
+            // the hero so the X crossing point sits in front of the
+            // shield instead of hidden behind it (v28), tilted -25/+25deg
+            // so the two bands cross as an X. Both strokes are clipped
+            // at the first enemy face like the normal-attack arcs.
             {
                 int dir = delta.x >= 0f ? 1 : -1;
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    endPos + new Vector3(dir * 0.85f, 1.30f, 0f), dir, 0.440f,
-                    startTiltDeg: 12f, endTiltDeg: -8f, scaleY: -0.440f, facing: dir,
+                    endPos + new Vector3(dir * 0.74f, 1.26f, 0f), dir, 0.309f,
+                    startTiltDeg: -13f, endTiltDeg: -29f, scaleY: -0.309f, facing: dir,
                     tint: new Color(1.18f, 1.06f, 1.06f, 0.98f),
-                    drift: new Vector2(dir * 0.35f, -0.28f));
+                    drift: new Vector2(dir * 0.35f, -0.28f), clipOrigin: endPos);
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    endPos + new Vector3(dir * 1.05f, 1.02f, 0f), dir, 0.360f,
-                    startTiltDeg: -12f, endTiltDeg: 4f,
-                    delay: 0.10f, duration: 0.24f, scaleY: 0.360f,
+                    endPos + new Vector3(dir * 0.68f, 0.89f, 0f), dir, 0.277f,
+                    startTiltDeg: 13f, endTiltDeg: 29f,
+                    delay: 0.07f, duration: 0.24f, scaleY: 0.194f,
                     tint: new Color(1.25f, 1.05f, 1.05f, 0.98f), facing: dir,
-                    drift: new Vector2(dir * 0.30f, 0.22f));
+                    drift: new Vector2(dir * 0.30f, 0.22f), clipOrigin: endPos);
             }
 
             SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(0.72f, 0.16f, 0.18f, 1f), isHeavy: true, isCrit: true);
@@ -1350,7 +1405,8 @@ namespace Luo2.Gameplay
 
                 if (fx.hasDrift)
                     fx.tf.position = Vector3.Lerp(fx.startPos, fx.endPos, et);
-                fx.tf.localScale = Vector3.Lerp(fx.startScale, fx.endScale, et);
+                fx.tf.localScale = Vector3.Lerp(fx.startScale, fx.endScale,
+                    fx.growByPeak ? Mathf.Min(1f, et / 0.75f) : et);
                 if (Mathf.Abs(fx.endRotZ - fx.startRotZ) > 0.01f)
                     fx.tf.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(fx.startRotZ, fx.endRotZ, et));
 
