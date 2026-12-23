@@ -1657,7 +1657,7 @@ namespace Luo2.Gameplay
 
             var go = new GameObject("ZhuoShuriken");
             go.transform.position = zhuoHero.transform.position + new Vector3(dir * 0.9f, 0.88f, 0f);
-            go.transform.localScale = Vector3.one * 0.42f;
+            go.transform.localScale = Vector3.one * 0.36f;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = shurikenProjSprite != null ? shurikenProjSprite : Texture2DSpriteCache.WhiteSquare;
             sr.sortingOrder = SortingOrder.Projectiles + 2;
@@ -1803,7 +1803,7 @@ namespace Luo2.Gameplay
                     _attackCooldown = 0.42f;
                     zhuoHero.anim?.PlayAttackClip(2, 0.40f);
                     AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.08f, zhuoHero.transform.position.x);
-                    // v20-sample: step 3 keeps the original blue-silver kunai + trail (no extra layer).
+                    // v21-sample: step 3 keeps the original blue-silver kunai + trail (no extra layer).
                     GameFeelDirector.Instance?.SpawnNormalAttackVfx(CharacterFormId.ZhuoNinja, 2, zhuoHero.transform.position, dir);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, -8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 22f, 0f, 22f, 8f, 9.2f, 2, Color.white, crim, false, true, 0.26f);
@@ -1816,7 +1816,7 @@ namespace Luo2.Gameplay
                     zhuoHero.ApplyCombatLunge(new Vector2(dir * 5.4f, 0f), 0.16f);
                     AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.04f * stepIdx, zhuoHero.transform.position.x);
                     Vector3 atkCenter = zhuoHero.transform.position + new Vector3(dir * 1.20f, 1.0f, 0f);
-                    // v20-sample: thin cut-line sequence (down on step 1, up on step 2),
+                    // v21-sample: wide ink-arc sequence (down on step 1, up on step 2),
                     // behind the character, peak synced to this hit frame.
                     GameFeelDirector.Instance?.SpawnNormalAttackVfx(CharacterFormId.ZhuoNinja, stepIdx, zhuoHero.transform.position, dir);
                     DealMeleeArea(atkCenter, 1.85f, stepIdx == 0 ? 26f : 30f, 20f,

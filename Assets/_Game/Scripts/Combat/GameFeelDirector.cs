@@ -27,8 +27,8 @@ namespace Luo2.Gameplay
         [Header("V31 Custom Shaders & Multi-Frame Flipbooks")]
         public Material energyScrollVfxMaterial;
         public Material afterimageVfxMaterial;
-        public Sprite blinkBeamSprite;
-        public Sprite crossSlashSprite;
+        public Sprite zhuoInkDashSprite;
+        public Sprite zhuoInkCrossSprite;
         public Sprite windRibbonSprite;
         public Sprite rockChunkSprite;
         public Sprite shieldShardSprite;
@@ -59,7 +59,7 @@ namespace Luo2.Gameplay
         public Sprite luoSkillQuakeSprite;
 
         [Header("V32 Complete Remaining VFX Sprites")]
-        public Sprite shurikenAuraSprite;
+        public Sprite zhuoInkRingSprite;
         public Sprite healAuraSprite;
 
         [Header("Ailisi Flipbook Sequences (multi-frame VFX)")]
@@ -72,18 +72,18 @@ namespace Luo2.Gameplay
         public Sprite[] healAuraSeq;
         public Sprite[] luoSkillQuakeSeq;
         public Sprite[] bossRuneCircleSeq;
-        public Sprite[] crossSlashSeq;
-        public Sprite[] blinkBeamSeq;
+        public Sprite[] zhuoInkCrossSeq;
+        public Sprite[] zhuoInkDashSeq;
         public Sprite xiaTornadoSprite;
         public Sprite[] xiaTornadoSeq;
         public Sprite xiaFistImpactSprite;
         public Sprite[] xiaFistImpactSeq;
 
-        [Header("v20-sample Zhuo Normal-Attack VFX (hand-painted sequences)")]
-        public Sprite zhuoCutDownSprite;
-        public Sprite[] zhuoCutDownSeq;
-        public Sprite zhuoCutUpSprite;
-        public Sprite[] zhuoCutUpSeq;
+        [Header("v21-sample Zhuo Ink VFX (all-new hand-painted sequences)")]
+        public Sprite zhuoArcDownSprite;
+        public Sprite[] zhuoArcDownSeq;
+        public Sprite zhuoArcUpSprite;
+        public Sprite[] zhuoArcUpSeq;
 
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
@@ -755,48 +755,57 @@ namespace Luo2.Gameplay
         }
 
 
-        // v20-sample: unified normal-attack VFX entry, Zhuo sample first
-        // (other forms intentionally have no entry yet). pos = hero ground
-        // position. Layered read: the hand-painted cut line is the bright
-        // main layer behind the character (CombatVfx), hit sparks/particles
-        // from the existing hit feedback are the weaker secondary layer,
-        // and the sequence's last frame is the faint dissipation. Peak
-        // frame is synced to the hit frame by the caller's existing timing.
-        // Zhuo step 2 keeps the original blue-silver kunai and its original
-        // trail, so it intentionally spawns nothing extra.
+        // v21-sample: Zhuo ink-arc normal-attack VFX (all-new art, replaces
+        // the rejected v20 thin cut lines). Wide matte deep-crimson brush
+        // crescents on an independent 8-frame timeline: thin start, growing
+        // belly, peak frame 3 with warm ivory cutting edge, dry-brush
+        // dissipation. Non-additive material so the deep red stays deep
+        // (additive turned the old art into bright pink laser lines).
+        // Rendered at CombatVfx (behind the hero) and anchored in the
+        // weapon-trajectory zone in front, so it never covers the body or
+        // hands. pos = hero ground position; spawned on the existing hit
+        // frame, peak lands ~80ms later as follow-through.
+        // Step 2 keeps the original blue-silver kunai + original trail.
         public void SpawnNormalAttackVfx(CharacterFormId form, int step, Vector3 pos, int facing)
         {
             int dir = facing >= 0 ? 1 : -1;
             if (form != CharacterFormId.ZhuoNinja) return;
             if (step == 0)
-                SpawnNormalSeq(zhuoCutDownSprite, zhuoCutDownSeq,
-                    pos + new Vector3(dir * 1.28f, 1.05f, 0f), dir, 0.43f, 0.14f, additive: true);
+                SpawnInkArcSeq(zhuoArcDownSprite, zhuoArcDownSeq,
+                    pos + new Vector3(dir * 1.18f, 1.10f, 0f), dir, 0.42f, 0.24f,
+                    startTiltDeg: 7f, endTiltDeg: -9f);
             else if (step == 1)
-                SpawnNormalSeq(zhuoCutUpSprite, zhuoCutUpSeq,
-                    pos + new Vector3(dir * 1.18f, 1.30f, 0f), dir, 0.43f, 0.14f, additive: true);
+                SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
+                    pos + new Vector3(dir * 1.12f, 1.14f, 0f), dir, 0.42f, 0.24f,
+                    startTiltDeg: -6f, endTiltDeg: 8f);
             // step 2: original kunai + original trail, no extra layer.
         }
 
-        private void SpawnNormalSeq(Sprite spr, Sprite[] seq, Vector3 center, int dir,
-            float scale, float duration, bool additive)
+        private void SpawnInkArcSeq(Sprite spr, Sprite[] seq, Vector3 center, int dir,
+            float scale, float duration, float startTiltDeg, float endTiltDeg)
         {
             if (spr == null) return;
-            var sr = RentFxRenderer("Fx_NormalAttack", spr, additive, SortingOrder.CombatVfx + 1,
-                matOverride: additive ? _cachedAdditiveBase : null);
+            var sr = RentFxRenderer("Fx_ZhuoInkArc", spr, additive: false,
+                SortingOrder.CombatVfx + 1);
             sr.transform.position = center;
-            sr.transform.rotation = Quaternion.identity;
-            Color c = new Color(1f, 1f, 1f, 0.96f);
+            float startAng = startTiltDeg * dir;
+            float endAng = endTiltDeg * dir;
+            sr.transform.rotation = Quaternion.Euler(0f, 0f, startAng);
+            Color c = new Color(0.90f, 0.84f, 0.86f, 0.97f);
             sr.color = c;
-            Vector3 s0 = new Vector3(dir * scale * 0.88f, scale * 0.88f, 1f);
-            Vector3 s1 = new Vector3(dir * scale * 1.05f, scale * 1.02f, 1f);
+            Vector3 s0 = new Vector3(dir * scale * 0.90f, scale * 0.90f, 1f);
+            Vector3 s1 = new Vector3(dir * scale * 1.04f, scale * 1.02f, 1f);
             sr.transform.localScale = s0;
             _activeFx.Add(new TransientFx
             {
                 tf = sr.transform, sr = sr, duration = duration,
                 startScale = s0, endScale = s1, baseColor = c,
+                startRotZ = startAng, endRotZ = endAng,
                 easeOutQuad = true, flipbookFrames = seq,
-                flipbookWeights = new[] { 0.18f, 0.34f, 0.30f, 0.18f },
-                alphaHoldUntil = 0.68f, resetFlipX = true
+                flipbookWeights = seq != null && seq.Length == 8
+                    ? new[] { 0.07f, 0.11f, 0.15f, 0.20f, 0.17f, 0.13f, 0.10f, 0.07f }
+                    : null,
+                alphaHoldUntil = 0.72f, resetFlipX = true
             });
         }
 
@@ -1042,75 +1051,89 @@ namespace Luo2.Gameplay
             float dist = Mathf.Max(0.8f, delta.magnitude);
             float angleDeg = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
 
-            // 1. Single stretched razor crimson blink beam using custom energy scroll shader
-            if (blinkBeamSprite != null)
+            // 1. v21 ink dash: wide torn deep-crimson brush ribbon smeared
+            // along the blink path (all-new art; replaces the old beam).
+            // Non-additive, behind characters, dissipates in 4 frames.
+            if (zhuoInkDashSprite != null)
             {
-                var mat = energyScrollVfxMaterial != null ? energyScrollVfxMaterial : _cachedAdditiveBase;
-                var beamSr = RentFxRenderer("Fx_ZhuoBlinkBeam", blinkBeamSprite, additive: true, SortingOrder.CombatVfx + 3, matOverride: mat);
-                beamSr.transform.position = (a + b) * 0.5f;
-                beamSr.transform.rotation = Quaternion.Euler(0f, 0f, angleDeg);
-                Color bc = new Color(1f, 0.28f, 0.38f, 1f);
-                beamSr.color = bc;
-                float lenScale = (dist * 100f) / Mathf.Max(1f, blinkBeamSprite.rect.width);
-                Vector3 bs0 = new Vector3(lenScale * 1.04f, 0.40f, 1f);
-                Vector3 bs1 = new Vector3(lenScale * 1.08f, 0.10f, 1f);
-                beamSr.transform.localScale = bs0;
+                var dashSr = RentFxRenderer("Fx_ZhuoInkDash", zhuoInkDashSprite,
+                    additive: false, SortingOrder.CombatVfx + 1);
+                dashSr.transform.position = (a + b) * 0.5f;
+                dashSr.transform.rotation = Quaternion.Euler(0f, 0f, angleDeg);
+                Color bc = new Color(0.90f, 0.84f, 0.86f, 0.72f);
+                dashSr.color = bc;
+                // dash sprite is 512x256 at 100 PPU: stretch x to path length,
+                // keep a broad but not body-covering ribbon height.
+                float lenScale = dist / 5.12f;
+                Vector3 bs0 = new Vector3(lenScale, 0.42f, 1f);
+                Vector3 bs1 = new Vector3(lenScale * 1.03f, 0.32f, 1f);
+                dashSr.transform.localScale = bs0;
                 _activeFx.Add(new TransientFx
                 {
-                    tf = beamSr.transform,
-                    sr = beamSr,
-                    duration = 0.26f,
+                    tf = dashSr.transform,
+                    sr = dashSr,
+                    duration = 0.30f,
                     startScale = bs0,
                     endScale = bs1,
                     baseColor = bc,
                     easeOutQuad = true,
-                    flipbookFrames = blinkBeamSeq
+                    flipbookFrames = zhuoInkDashSeq,
+                    flipbookWeights = zhuoInkDashSeq != null && zhuoInkDashSeq.Length == 4
+                        ? new[] { 0.30f, 0.30f, 0.24f, 0.16f } : null,
+                    alphaHoldUntil = 0.55f
                 });
             }
 
-            // 2. Three fading crimson ninja afterimages along blink trajectory
+            // 2. Three fading deep-crimson afterimages along blink trajectory
             if (zhuoSr != null)
             {
                 float[] us = { 0.0f, 0.35f, 0.70f };
                 for (int i = 0; i < us.Length; i++)
                 {
                     Vector3 ghostPos = Vector3.Lerp(startPos, endPos, us[i]);
-                    float alpha = Mathf.Lerp(0.45f, 0.80f, us[i]);
-                    SpawnAfterimageAt(zhuoSr, ghostPos, new Color(1f, 0.24f, 0.36f, alpha), 0.24f + i * 0.05f);
+                    float alpha = Mathf.Lerp(0.34f, 0.58f, us[i]);
+                    SpawnAfterimageAt(zhuoSr, ghostPos, new Color(0.62f, 0.12f, 0.14f, alpha), 0.24f + i * 0.05f);
                 }
             }
 
-            // 3. Razor anime X-cross slash flash + crimson flipbook + kinetic AoE ring at landing point
-            if (crossSlashSprite != null)
+            // 3. v21 ink cross slash at landing: two wide brush strokes on an
+            // 8-frame timeline, first stroke lands, then the second crosses it
+            // (peak frame 3). Behind the character, does not cover the body.
+            if (zhuoInkCrossSprite != null)
             {
-                var xSr = RentFxRenderer("Fx_ZhuoCrossSlash", crossSlashSprite, additive: true, SortingOrder.CombatVfx + 4);
-                xSr.transform.position = b;
-                xSr.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-10f, 10f));
-                Color xc = new Color(1f, 0.32f, 0.42f, 1f);
+                var xSr = RentFxRenderer("Fx_ZhuoInkCross", zhuoInkCrossSprite,
+                    additive: false, SortingOrder.CombatVfx + 2);
+                xSr.transform.position = b + new Vector3(delta.x >= 0f ? 0.55f : -0.55f, 0.05f, 0f);
+                xSr.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-6f, 6f));
+                Color xc = new Color(0.90f, 0.84f, 0.86f, 0.97f);
                 xSr.color = xc;
                 Vector3 xs0 = Vector3.one * 0.34f;
-                Vector3 xs1 = Vector3.one * 0.74f;
+                Vector3 xs1 = Vector3.one * 0.44f;
                 xSr.transform.localScale = xs0;
                 _activeFx.Add(new TransientFx
                 {
                     tf = xSr.transform,
                     sr = xSr,
-                    duration = 0.26f,
+                    duration = 0.34f,
                     startScale = xs0,
                     endScale = xs1,
                     baseColor = xc,
                     easeOutQuad = true,
-                    flipbookFrames = crossSlashSeq
+                    flipbookFrames = zhuoInkCrossSeq,
+                    flipbookWeights = zhuoInkCrossSeq != null && zhuoInkCrossSeq.Length == 8
+                        ? new[] { 0.07f, 0.13f, 0.13f, 0.20f, 0.17f, 0.13f, 0.10f, 0.07f }
+                        : null,
+                    alphaHoldUntil = 0.72f
                 });
             }
 
-            SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(1f, 0.22f, 0.34f, 1f), isHeavy: true, isCrit: true);
+            SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(0.72f, 0.16f, 0.18f, 1f), isHeavy: true, isCrit: true);
             if (hitRingSharpSprite != null)
             {
                 var lrSr = RentFxRenderer("Fx_ZhuoLandingRing", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 1);
                 lrSr.transform.position = endPos + Vector3.up * 0.16f;
                 lrSr.transform.rotation = Quaternion.identity;
-                Color lc = new Color(1f, 0.30f, 0.40f, 0.90f);
+                Color lc = new Color(0.72f, 0.18f, 0.20f, 0.85f);
                 lrSr.color = lc;
                 Vector3 ls0 = new Vector3(0.32f, 0.14f, 1f);
                 Vector3 ls1 = new Vector3(aoeRadius * 0.56f, aoeRadius * 0.24f, 1f);
@@ -1126,7 +1149,7 @@ namespace Luo2.Gameplay
                     easeOutQuad = true
                 });
             }
-            EmitDirectionalSparks(b, delta.x >= 0f ? 1 : -1, new Color(1f, 0.35f, 0.45f, 1f), 14);
+            EmitDirectionalSparks(b, delta.x >= 0f ? 1 : -1, new Color(0.80f, 0.24f, 0.24f, 1f), 14);
         }
 
         public void SpawnShieldBreakBurst(Vector3 pos)

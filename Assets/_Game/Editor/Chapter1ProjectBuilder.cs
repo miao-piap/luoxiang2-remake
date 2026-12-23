@@ -110,8 +110,8 @@ namespace Luo2.Editor
             feel.additiveVfxMaterial = additiveVfxMat;
             feel.energyScrollVfxMaterial = energyScrollMat;
             feel.afterimageVfxMaterial = afterimageMat;
-            feel.blinkBeamSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_blink_beam.png");
-            feel.crossSlashSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_cross_slash.png");
+            feel.zhuoInkDashSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_dash.png");
+            feel.zhuoInkCrossSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_cross.png");
             feel.windRibbonSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_wind_ribbon.png");
             feel.rockChunkSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_rock_chunk.png");
             feel.shieldShardSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_shield_shard.png");
@@ -135,7 +135,7 @@ namespace Luo2.Editor
             feel.dustRingSprite = dustRingSpr;
             feel.bossRuneCircleSprite = bossRuneSpr;
             feel.luoSkillQuakeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_skill_quake.png");
-            feel.shurikenAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_shuriken_aura.png");
+            feel.zhuoInkRingSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_ring.png");
             feel.healAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_heal_aura.png");
             feel.slashLightSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_slash_light");
             feel.slashHeavySeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_slash_heavy");
@@ -146,16 +146,16 @@ namespace Luo2.Editor
             feel.healAuraSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_heal_aura");
             feel.luoSkillQuakeSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_skill_quake");
             feel.bossRuneCircleSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_boss_rune_circle");
-            feel.crossSlashSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_cross_slash");
-            feel.blinkBeamSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_blink_beam");
+            feel.zhuoInkCrossSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_cross");
+            feel.zhuoInkDashSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_dash");
             feel.xiaTornadoSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_tornado.png");
             feel.xiaTornadoSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_tornado");
             feel.xiaFistImpactSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_fist_impact.png");
             feel.xiaFistImpactSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_fist_impact");
-            feel.zhuoCutDownSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_cut_down.png");
-            feel.zhuoCutDownSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_cut_down");
-            feel.zhuoCutUpSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_cut_up.png");
-            feel.zhuoCutUpSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_cut_up");
+            feel.zhuoArcDownSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_down.png");
+            feel.zhuoArcDownSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_down");
+            feel.zhuoArcUpSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_up.png");
+            feel.zhuoArcUpSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_up");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);

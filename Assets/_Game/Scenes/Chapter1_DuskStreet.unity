@@ -24184,8 +24184,8 @@ MonoBehaviour:
   additiveVfxMaterial: {fileID: 2100000, guid: cfdcd11b00191e04fb829d88d994d436, type: 2}
   energyScrollVfxMaterial: {fileID: 2100000, guid: 213d6170f315fb641b38c07e557346b7, type: 2}
   afterimageVfxMaterial: {fileID: 2100000, guid: fa7c9b3d8b0562e4aad630e3646b915c, type: 2}
-  blinkBeamSprite: {fileID: 21300000, guid: 38209dae8b6a98a44ac899b28e3a0a6f, type: 3}
-  crossSlashSprite: {fileID: 21300000, guid: 97497b94d10be8843b6eff66fcbddeac, type: 3}
+  zhuoInkDashSprite: {fileID: 21300000, guid: 03251a6813470e35db9414900ce18b76, type: 3}
+  zhuoInkCrossSprite: {fileID: 21300000, guid: e3766ee1bbee020159bc3eee3294ef40, type: 3}
   windRibbonSprite: {fileID: 21300000, guid: f68db0e92dab38e49a89b1dcac8fd78f, type: 3}
   rockChunkSprite: {fileID: 21300000, guid: 4b91fbb8dd8e1244893612cafca2ec02, type: 3}
   shieldShardSprite: {fileID: 21300000, guid: a398d89f013c7d64fade36cb80f51705, type: 3}
@@ -24218,7 +24218,7 @@ MonoBehaviour:
   dustRingSprite: {fileID: 21300000, guid: 21f78c7c8892a7a4cad7de08622b7d74, type: 3}
   bossRuneCircleSprite: {fileID: 21300000, guid: d5b12130f6c9bb042831a452a259aab1, type: 3}
   luoSkillQuakeSprite: {fileID: 21300000, guid: 1e69254ff4159f341b3ee255d9f339e6, type: 3}
-  shurikenAuraSprite: {fileID: 21300000, guid: 75facfed5c91d6442bbcbaa4c0dc4874, type: 3}
+  zhuoInkRingSprite: {fileID: 21300000, guid: 91e267fe48aaff3ebbb2aa455bdd7683, type: 3}
   healAuraSprite: {fileID: 21300000, guid: 606529c6ec0a94b49af9ceb0d49e376d, type: 3}
   slashLightSeq:
   - {fileID: 21300000, guid: f8e5febc5b92a880eaf1c9a75e22d1db, type: 3}
@@ -24279,20 +24279,20 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d9f6de88f5c36ea089fc70226650346e, type: 3}
   - {fileID: 21300000, guid: 4bf0135098fce0e3f9ebb622187edfcd, type: 3}
   - {fileID: 21300000, guid: 50f1c315c20e609159a36e6676814155, type: 3}
-  crossSlashSeq:
-  - {fileID: 21300000, guid: 4f50c1fdcde0ac3c29987af47ac19bd6, type: 3}
-  - {fileID: 21300000, guid: 14785b2552fda91cd933402be9d5df71, type: 3}
-  - {fileID: 21300000, guid: faf5c89ec46d8fef59c85fd689d39109, type: 3}
-  - {fileID: 21300000, guid: 31973eb15968193269335c2ebe7296bb, type: 3}
-  - {fileID: 21300000, guid: 47af24bb7a668441bbcb8dfd41e8c7d2, type: 3}
-  - {fileID: 21300000, guid: 590414184437b66d6963a4cc52d0f850, type: 3}
-  blinkBeamSeq:
-  - {fileID: 21300000, guid: 0e5fcc523b87b40f8b4341c4ada43bd3, type: 3}
-  - {fileID: 21300000, guid: 97bd29f78dab7b4d283ede93fbb9fae9, type: 3}
-  - {fileID: 21300000, guid: 002df077347c70e12b4c2a84a7cd23aa, type: 3}
-  - {fileID: 21300000, guid: ee484a3a60279b38791b06ddd477d81e, type: 3}
-  - {fileID: 21300000, guid: 66c198663fb78ee20bb9cd6f93da16c7, type: 3}
-  - {fileID: 21300000, guid: ff4e5225baa3f7f3fa72c6d2e1f451c5, type: 3}
+  zhuoInkCrossSeq:
+  - {fileID: 21300000, guid: 5110c0929b76e4e3688b50ec4b744483, type: 3}
+  - {fileID: 21300000, guid: 00de901773f373c3fb5711fde80f275c, type: 3}
+  - {fileID: 21300000, guid: dc46d2bf812366e76a80a8a293b7e287, type: 3}
+  - {fileID: 21300000, guid: df375b8e10a6c07aebf8fbdd380d346d, type: 3}
+  - {fileID: 21300000, guid: d2b7a259be752b15c90e1507d51ee58b, type: 3}
+  - {fileID: 21300000, guid: 8661b6e714b15adb9ad5b024cf8001d0, type: 3}
+  - {fileID: 21300000, guid: 0678eeb2f4ee40eb3b808f6a8b3a22b2, type: 3}
+  - {fileID: 21300000, guid: b34f8a4777a174decbc2a9b84916b95b, type: 3}
+  zhuoInkDashSeq:
+  - {fileID: 21300000, guid: 5d0f40be870551bb68aea18bbdda3ff1, type: 3}
+  - {fileID: 21300000, guid: 8a47db3d7386a32cca0ef1da1ad100f2, type: 3}
+  - {fileID: 21300000, guid: dd430271edd9a460bb702045f05f0cb7, type: 3}
+  - {fileID: 21300000, guid: 670a05d6f6466af3fb789db768d6dc70, type: 3}
   xiaWindGustSprite: {fileID: 21300000, guid: 09e9fad2d6bceef569057d855137c4aa, type: 3}
   xiaWindGustSeq:
   - {fileID: 21300000, guid: 2d3264bf47a2ad2d9938b603a9a8679f, type: 3}
@@ -24317,18 +24317,26 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 57233228b4f9bfb69943a6be6fae4b84, type: 3}
   - {fileID: 21300000, guid: f09cf93d0f5192460992f5ed73b83513, type: 3}
   - {fileID: 21300000, guid: 3abe9ac135bf3003aa14137184a769ab, type: 3}
-  zhuoCutDownSprite: {fileID: 21300000, guid: f52b9ff9ef2b402dadb2156677fe99a8, type: 3}
-  zhuoCutDownSeq:
-  - {fileID: 21300000, guid: d3799534d1de4d70bd82ff36806e542f, type: 3}
-  - {fileID: 21300000, guid: a425977e576b4746ab6bfa0e9e58543b, type: 3}
-  - {fileID: 21300000, guid: 9e9e5fcf48e04fb89caea2686d2c9d46, type: 3}
-  - {fileID: 21300000, guid: ec880b3527ea416b947abdcfcb649530, type: 3}
-  zhuoCutUpSprite: {fileID: 21300000, guid: 36eef9564dff47a4bd5d10564004ab19, type: 3}
-  zhuoCutUpSeq:
-  - {fileID: 21300000, guid: 2ab2085919204a3b92bb10987afa8ef5, type: 3}
-  - {fileID: 21300000, guid: 2193e2800c7844329c7fa3142b9f11dc, type: 3}
-  - {fileID: 21300000, guid: 2435273dab5241ab9864198407952cf7, type: 3}
-  - {fileID: 21300000, guid: 3f21e63848aa45e8bd246431de3e5722, type: 3}
+  zhuoArcDownSprite: {fileID: 21300000, guid: 87de2c725f5da6a2294b327ad080af62, type: 3}
+  zhuoArcDownSeq:
+  - {fileID: 21300000, guid: 788836613c23ada6eaa91e0df9a5da62, type: 3}
+  - {fileID: 21300000, guid: d79c08c240aa7779ea46d9b40a6b8a70, type: 3}
+  - {fileID: 21300000, guid: 90c594d2e24f4470cba5e57a1c5e105e, type: 3}
+  - {fileID: 21300000, guid: c744fc28f853a02a88410d7fe98c51d1, type: 3}
+  - {fileID: 21300000, guid: 4e38105e6847456109051516cd533b2d, type: 3}
+  - {fileID: 21300000, guid: dc2944b3761210e87a339356987ff6e2, type: 3}
+  - {fileID: 21300000, guid: 37ad2a1393fcf26b092732a12ad11ab4, type: 3}
+  - {fileID: 21300000, guid: 7e727fc674b7964a8a82dd5acfd72d6e, type: 3}
+  zhuoArcUpSprite: {fileID: 21300000, guid: ed6bfc333a0439cd1b9a54098db1d05e, type: 3}
+  zhuoArcUpSeq:
+  - {fileID: 21300000, guid: 1e83a3bad73eaede097df505855d10dd, type: 3}
+  - {fileID: 21300000, guid: 9230687afadedcd119c5683bc24fef06, type: 3}
+  - {fileID: 21300000, guid: 15c26f7f597042584b5a3c404de6b039, type: 3}
+  - {fileID: 21300000, guid: 04c49d5d1c1e4607cb601996418b421a, type: 3}
+  - {fileID: 21300000, guid: c3b508eb4cfcdb9e9a49cf80a396c9c8, type: 3}
+  - {fileID: 21300000, guid: e2a99703a00bdb738873c0bdae046b4b, type: 3}
+  - {fileID: 21300000, guid: 8b412e84e40c50291b11b082a85bcbe2, type: 3}
+  - {fileID: 21300000, guid: 13323a67b1a981ac0ba98eab28873317, type: 3}
   impactNeutralSprite: {fileID: 21300000, guid: 3feb7a5e8128cfaa8847d73d5e09c14a, type: 3}
   impactNeutralSeq:
   - {fileID: 21300000, guid: 3b2f49c7b735632318cb3da060e980a4, type: 3}
