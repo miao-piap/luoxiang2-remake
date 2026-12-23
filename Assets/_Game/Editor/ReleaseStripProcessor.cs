@@ -12,8 +12,9 @@ namespace Luo2.Editor
     /// First-batch audit fix: cheat panel and smoke verifier must not ship in
     /// release builds. The scene is baked in the editor (where both are
     /// needed), so strip them from the build scene unless this is a
-    /// Development build or LUO2_TEST_BUILD is defined. Runtime #if gates in
-    /// the scripts themselves are the second line of defence.
+    /// Development build or LUO2_TEST_BUILD is defined. Both types are also
+    /// wholly #if'd out of release players, so this strip is what keeps the
+    /// baked scene free of missing-script components there.
     /// </summary>
     public sealed class ReleaseStripProcessor : IProcessSceneWithReport
     {

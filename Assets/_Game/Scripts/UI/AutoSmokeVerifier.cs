@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -10,7 +11,9 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// V16 Automated Verification & Visual Proof Capture Suite:
+    /// V16 Automated Verification & Visual Proof Capture Suite.
+    /// The whole type is compiled only for Editor/Development/test builds,
+    /// so it does not exist in release players at all.
     /// 1) Mandatory blocking tutorials freeze timeScale=0 & ControlsEnabled=false until confirmed.
     /// 2) Walkable street Y bounds strictly clamped inside [-4.75, -2.92] (never climbs shop walls!).
     /// 3) Responsive retuned dodge (~2.9u burst, 0.36s i-frames, 0.70s CD) & smooth fill bar.
@@ -20,7 +23,6 @@ namespace Luo2.UI
     /// </summary>
     public sealed class AutoSmokeVerifier : MonoBehaviour
     {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public GameFlowUiController flowUi;
         public TouchControlsView touchView;
 
@@ -1266,6 +1268,6 @@ namespace Luo2.UI
 
             Application.Quit(_failCount == 0 ? 0 : 2);
         }
-#endif
     }
 }
+#endif
