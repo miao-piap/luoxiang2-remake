@@ -821,6 +821,13 @@ namespace Luo2.Gameplay
         }
 
 
+        // v38-sample: Luo hammer VFX, QC v37 64/100 fixes: ATK2 wedge
+        // re-aimed so band passes through hammer head, ATK3 burst
+        // lowered onto wedge band (no burst-arc gap), clip face at
+        // shield visual edge 0.64u (was 0.48 inside shield, cut edge
+        // floated on shield face), frontHalfU measured from wedge
+        // content (was inflated 2.45-2.65, far whiff still clipped
+        // and burst), contact burst flipped to rebound attacker-side.
         // v37-sample: Luo hammer normal-attack VFX, bound to hammer.
         // QC failed v36 (54/100): the hollow crescent arcs floated
         // beside / above the hammer, so hammer, arc and burst read as
@@ -847,41 +854,41 @@ namespace Luo2.Gameplay
                 // Wedge end center (0.98, 1.48), rotated near-horizontal;
                 // band through hammer head, front clips at shield face.
                 SpawnInkArcSeq(wedge, wedgeSeq,
-                    pos + new Vector3(dir * 0.76f, 1.50f, 0f), dir, 0.46f,
-                    startTiltDeg: 48f, endTiltDeg: 36f, facing: dir,
-                    duration: 0.36f, scaleY: 0.32f,
+                    pos + new Vector3(dir * 0.84f, 1.44f, 0f), dir, 0.48f,
+                    startTiltDeg: 48f, endTiltDeg: 28f, facing: dir,
+                    duration: 0.36f, scaleY: 0.34f,
                     drift: new Vector2(dir * 0.22f, -0.02f), clipOrigin: pos,
-                    contactSparkYOffset: -0.035f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 2.55f, sparkColor: spark, sparkDir: -dir,
+                    contactSparkYOffset: -0.005f, objName: "Fx_LuoHammerArc",
+                    weights: LuoArcWeights, frontHalfU: 1.45f, sparkColor: spark, sparkDir: -dir,
                     contactSparkAtT: 0.33f, contactSparkCount: 22,
-                    contactBurstScale: 1.25f);
+                    contactBurstScale: 1.05f, clipFaceOffset: 0.64f);
             else if (step == 1)
                 // Uppercut: strike hammer head ~(0.97, 2.26). Wedge end
                 // center (0.76, 1.55) steepened along the rising path;
                 // band crosses handle/head, front clips at shield face.
                 SpawnInkArcSeq(wedge, wedgeSeq,
-                    pos + new Vector3(dir * 0.58f, 1.39f, 0f), dir, 0.50f,
-                    startTiltDeg: 62f, endTiltDeg: 80f, facing: dir,
-                    duration: 0.36f, scaleY: 0.31f,
+                    pos + new Vector3(dir * 0.42f, 1.60f, 0f), dir, 0.43f,
+                    startTiltDeg: 55f, endTiltDeg: 70f, facing: dir,
+                    duration: 0.36f, scaleY: 0.30f,
                     drift: new Vector2(dir * 0.18f, 0.16f), clipOrigin: pos,
-                    contactSparkYOffset: 0.54f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 2.65f, sparkColor: spark, sparkDir: -dir,
+                    contactSparkYOffset: 0.18f, objName: "Fx_LuoHammerArc",
+                    weights: LuoArcWeights, frontHalfU: 1.85f, sparkColor: spark, sparkDir: -dir,
                     contactSparkAtT: 0.33f, contactSparkCount: 22,
-                    contactBurstScale: 1.25f);
+                    contactBurstScale: 1.05f, clipFaceOffset: 0.64f);
             else if (step == 2)
                 // Overhead smash: strike hammer head ~(0.91, 0.78).
                 // Native wedge diagonal already matches the down-swing;
                 // end center (0.78, 0.88) wraps the hammer, tip stays
                 // above ground on whiff, front clips at shield on hit.
                 SpawnInkArcSeq(wedge, wedgeSeq,
-                    pos + new Vector3(dir * 0.58f, 1.10f, 0f), dir, 0.50f,
-                    startTiltDeg: 10f, endTiltDeg: -8f, facing: dir,
-                    duration: 0.42f, scaleY: 0.32f,
+                    pos + new Vector3(dir * 0.64f, 1.08f, 0f), dir, 0.45f,
+                    startTiltDeg: 10f, endTiltDeg: -12f, facing: dir,
+                    duration: 0.42f, scaleY: 0.30f,
                     drift: new Vector2(dir * 0.20f, -0.22f), clipOrigin: pos,
-                    contactSparkYOffset: 0.115f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 2.45f, sparkColor: spark, sparkDir: -dir,
+                    contactSparkYOffset: -0.065f, objName: "Fx_LuoHammerArc",
+                    weights: LuoArcWeights, frontHalfU: 1.65f, sparkColor: spark, sparkDir: -dir,
                     contactSparkAtT: 0.33f, contactSparkCount: 26,
-                    contactBurstScale: 1.55f);
+                    contactBurstScale: 1.30f, clipFaceOffset: 0.64f);
         }
 
         // v29 volume collision for slash arcs: find the nearest living
@@ -891,7 +898,7 @@ namespace Luo2.Gameplay
         // Enemy front face offset 0.48u sits just outside the guard
         // shield face so no arc shows through the translucent shield.
         private bool ApplyArcClip(SpriteRenderer sr, Vector3 origin, int dir, float arcFrontX,
-            out float contactX)
+            out float contactX, float faceOffset = 0.48f)
         {
             contactX = 0f;
             float clipX = 0f;
@@ -903,7 +910,7 @@ namespace Luo2.Gameplay
                 float dx = (ep.x - origin.x) * dir;
                 if (dx < 0.25f || dx > 2.60f) continue;
                 if (Mathf.Abs(ep.y - origin.y) > 1.60f) continue;
-                float faceX = ep.x - dir * 0.48f;
+                float faceX = ep.x - dir * faceOffset;
                 // Only cut when the arc front actually reaches the face;
                 // an enemy beyond the arc must not shorten a whiff.
                 if ((arcFrontX - faceX) * dir < -0.05f) continue;
@@ -943,7 +950,7 @@ namespace Luo2.Gameplay
             string objName = "Fx_ZhuoInkArc", float[] weights = null,
             float frontHalfU = 2.45f, Color? sparkColor = null, int sparkDir = 0,
             float contactSparkAtT = 0.45f, int contactSparkCount = 8,
-            float contactBurstScale = 0f)
+            float contactBurstScale = 0f, float clipFaceOffset = 0.48f)
         {
             if (spr == null) return;
             var sr = RentFxRenderer(objName, spr, additive: false,
@@ -978,7 +985,7 @@ namespace Luo2.Gameplay
                 // truncation point on the peak frame (t 0.45) so the
                 // sparks sit where the band actually meets the shield
                 // instead of floating on it. Whiff = no clip, no sparks.
-                if (ApplyArcClip(sr, clipOrigin.Value, facing, frontX, out float contactX)
+                if (ApplyArcClip(sr, clipOrigin.Value, facing, frontX, out float contactX, clipFaceOffset)
                     && !float.IsNaN(contactSparkYOffset))
                 {
                     contactSparkPos = new Vector3(contactX,
@@ -1218,18 +1225,18 @@ namespace Luo2.Gameplay
             // centered in front of the face, and clipped at the face
             // plane with the same ArcClip shader as the arc itself:
             // diffusion only ever shows on the attacker's side.
-            Vector3 center = pos + new Vector3(-facing * 0.10f * burstScale, 0f, 0f);
+            Vector3 center = pos + new Vector3(-facing * 0.18f * burstScale, 0f, 0f);
             if (hitRingSharpSprite != null)
             {
                 var ringSr = RentFxRenderer("Fx_LuoContactRing", hitRingSharpSprite,
                     additive: true, SortingOrder.CombatVfx + 2,
                     matOverride: arcClipVfxMaterial);
                 ringSr.transform.position = center;
-                ApplyBurstClip(ringSr, pos.x - facing * 0.02f, facing);
+                ApplyBurstClip(ringSr, pos.x + facing * 0.02f, facing);
                 ringSr.transform.rotation = Quaternion.identity;
                 Color rc = new Color(1f, 0.78f, 0.26f, 0.85f);
                 ringSr.color = rc;
-                float end = 0.24f * burstScale; // v36 power: bigger shock ring, still shield-clipped front only
+                float end = 0.19f * burstScale; // v38 ring smaller, star core carries impact
                 Vector3 rs0 = new Vector3(end * 0.25f, end * 0.25f, 1f);
                 Vector3 rs1 = new Vector3(end, end, 1f);
                 ringSr.transform.localScale = rs0;
@@ -1240,18 +1247,46 @@ namespace Luo2.Gameplay
                     easeOutQuad = true
                 });
             }
+            // v38: white star core at the contact point so the
+            // burst reads as an impact on the shield face, not
+            // just more wedge flame (QC v38: burst unrecognizable).
+            if (impactStarSprite != null)
+            {
+                var starSr = RentFxRenderer("Fx_LuoContactStar", impactStarSprite,
+                    additive: true, SortingOrder.CombatVfx + 3,
+                    matOverride: arcClipVfxMaterial);
+                starSr.transform.position = pos + new Vector3(-facing * 0.04f, 0f, 0f);
+                ApplyBurstClip(starSr, pos.x + facing * 0.02f, facing);
+                starSr.transform.rotation = Quaternion.identity;
+                Color sc = new Color(1f, 0.92f, 0.70f, 0.95f);
+                starSr.color = sc;
+                float send = 0.13f * burstScale;
+                Vector3 ss0 = new Vector3(send * 0.4f, send * 0.4f, 1f);
+                Vector3 ss1 = new Vector3(send, send, 1f);
+                starSr.transform.localScale = ss0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = starSr.transform, sr = starSr, duration = 0.22f,
+                    startScale = ss0, endScale = ss1, baseColor = sc,
+                    easeOutQuad = true
+                });
+            }
             if (impactBurstSprite != null)
             {
                 var sr = RentFxRenderer("Fx_LuoContactBurst", impactBurstSprite,
                     additive: false, SortingOrder.CombatVfx + 2,
                     matOverride: arcClipVfxMaterial);
                 sr.transform.position = center;
-                ApplyBurstClip(sr, pos.x - facing * 0.02f, facing);
+                ApplyBurstClip(sr, pos.x + facing * 0.02f, facing);
                 sr.transform.rotation = Quaternion.identity;
                 sr.color = Color.white;
                 float end = 0.20f * burstScale;
-                Vector3 s0 = new Vector3(end * 0.45f, end * 0.45f, 1f);
-                Vector3 s1 = new Vector3(end, end, 1f);
+                // v38: burst art origin at left edge, flames extend
+                // right; flip so origin sits on shield face and
+                // flames rebound toward attacker (was unflipped:
+                // diffusion ran through shield / gap at face).
+                Vector3 s0 = new Vector3(-facing * end * 0.45f, end * 0.45f, 1f);
+                Vector3 s1 = new Vector3(-facing * end, end, 1f);
                 sr.transform.localScale = s0;
                 _activeFx.Add(new TransientFx
                 {
