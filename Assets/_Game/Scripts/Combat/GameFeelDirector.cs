@@ -821,7 +821,11 @@ namespace Luo2.Gameplay
         }
 
 
-        // v40-sample: Luo hammer VFX, QC v39 72/100 fixes: wedge
+        // v41-sample: Luo hammer VFX, QC v40 76/100 fixes: burst
+        // clip plane back AT shield face (was +0.25u inside shield,
+        // feather .35, burst center rendered in shield), burst/star
+        // centers attacker-side, wedge feather .12->.05 so flame
+        // reaches face. v40: QC v39 72/100 fixes: wedge
         // centers re-aimed by measured core centroid so the white
         // core passes through the hammer head (ATK1 spawn .75,1.72
         // drift .42,-.24; ATK2 .74,2.14 drift .36,.26; ATK3 .70,1.08
@@ -876,7 +880,7 @@ namespace Luo2.Gameplay
                     weights: LuoArcWeights, frontHalfU: 1.45f, sparkColor: spark, sparkDir: -dir,
                     contactSparkAtT: 0.33f, contactSparkCount: 22,
                     contactBurstScale: 1.05f, clipFaceOffset: 0.60f,
-                    clipFeather: 0.12f, growFrom: 0.55f);
+                    clipFeather: 0.05f, growFrom: 0.55f);
             else if (step == 1)
                 // Uppercut: strike hammer head ~(0.97, 2.26). v39 wedge
                 // end center (0.88, 2.06) on the rising hammer path so
@@ -892,7 +896,7 @@ namespace Luo2.Gameplay
                     weights: LuoArcWeights, frontHalfU: 1.70f, sparkColor: spark, sparkDir: -dir,
                     contactSparkAtT: 0.33f, contactSparkCount: 22,
                     contactBurstScale: 1.05f, clipFaceOffset: 0.60f,
-                    clipFeather: 0.12f, growFrom: 0.55f);
+                    clipFeather: 0.05f, growFrom: 0.55f);
             else if (step == 2)
                 // Overhead smash: strike hammer head ~(0.91, 0.78).
                 // Native wedge diagonal already matches the down-swing;
@@ -907,7 +911,7 @@ namespace Luo2.Gameplay
                     weights: LuoArcWeights, frontHalfU: 1.65f, sparkColor: spark, sparkDir: -dir,
                     contactSparkAtT: 0.33f, contactSparkCount: 26,
                     contactBurstScale: 1.30f, clipFaceOffset: 0.60f,
-                    clipFeather: 0.12f, growFrom: 0.55f);
+                    clipFeather: 0.05f, growFrom: 0.55f);
         }
 
         // v29 volume collision for slash arcs: find the nearest living
@@ -1234,7 +1238,7 @@ namespace Luo2.Gameplay
             var mpb = new MaterialPropertyBlock();
             mpb.SetFloat("_ClipX", clipX);
             mpb.SetFloat("_ClipDir", facing);
-            mpb.SetFloat("_ClipFeather", 0.35f); // v40 burst fades inside shield, ring reads whole
+            mpb.SetFloat("_ClipFeather", 0.05f); // v41 burst truncates AT shield face, never inside
             mpb.SetColor("_Color", Color.white);
             sr.SetPropertyBlock(mpb);
         }
@@ -1252,14 +1256,14 @@ namespace Luo2.Gameplay
             // centered in front of the face, and clipped at the face
             // plane with the same ArcClip shader as the arc itself:
             // diffusion only ever shows on the attacker's side.
-            Vector3 center = pos + new Vector3(-facing * 0.18f * burstScale, 0f, 0f);
+            Vector3 center = pos + new Vector3(-facing * 0.30f * burstScale, 0f, 0f); // v41 center attacker-side of face
             if (hitRingSharpSprite != null)
             {
                 var ringSr = RentFxRenderer("Fx_LuoContactRing", hitRingSharpSprite,
                     additive: true, SortingOrder.CombatVfx + 2,
                     matOverride: arcClipVfxMaterial);
                 ringSr.transform.position = center;
-                ApplyBurstClip(ringSr, pos.x + facing * 0.25f, facing);
+                ApplyBurstClip(ringSr, pos.x - facing * 0.01f, facing);
                 ringSr.transform.rotation = Quaternion.identity;
                 Color rc = new Color(1f, 0.78f, 0.26f, 0.85f);
                 ringSr.color = rc;
@@ -1282,8 +1286,8 @@ namespace Luo2.Gameplay
                 var starSr = RentFxRenderer("Fx_LuoContactStar", impactStarSprite,
                     additive: true, SortingOrder.CombatVfx + 3,
                     matOverride: arcClipVfxMaterial);
-                starSr.transform.position = pos + new Vector3(-facing * 0.04f, 0f, 0f);
-                ApplyBurstClip(starSr, pos.x + facing * 0.25f, facing);
+                starSr.transform.position = pos + new Vector3(-facing * 0.12f, 0f, 0f); // v41 star center in front of shield
+                ApplyBurstClip(starSr, pos.x - facing * 0.01f, facing);
                 starSr.transform.rotation = Quaternion.identity;
                 Color sc = new Color(1f, 0.92f, 0.70f, 0.95f);
                 starSr.color = sc;
@@ -1304,7 +1308,7 @@ namespace Luo2.Gameplay
                     additive: false, SortingOrder.CombatVfx + 2,
                     matOverride: arcClipVfxMaterial);
                 sr.transform.position = center;
-                ApplyBurstClip(sr, pos.x + facing * 0.25f, facing);
+                ApplyBurstClip(sr, pos.x - facing * 0.01f, facing);
                 sr.transform.rotation = Quaternion.identity;
                 sr.color = Color.white;
                 float end = 0.28f * burstScale;
