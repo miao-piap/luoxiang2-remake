@@ -61,7 +61,9 @@ namespace Luo2.Gameplay
         public bool Slot1Pressed { get; private set; }
         public bool Slot2Pressed { get; private set; }
         public bool Slot3Pressed { get; private set; }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public bool TestTogglePressed { get; private set; }
+#endif
         public bool AltPressedThisFrame { get; private set; }
         public bool AltHeld { get; private set; }
         public bool IsCursorRevealed { get; private set; }
@@ -120,7 +122,7 @@ namespace Luo2.Gameplay
                 kbSlot1 = kb.digit1Key.wasPressedThisFrame;
                 kbSlot2 = kb.digit2Key.wasPressedThisFrame;
                 kbSlot3 = kb.digit3Key.wasPressedThisFrame;
-#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
                 kbTestToggle = kb.f1Key.wasPressedThisFrame;
 #endif
                 kbAltDown = kb.leftAltKey.wasPressedThisFrame || kb.rightAltKey.wasPressedThisFrame;
@@ -137,7 +139,9 @@ namespace Luo2.Gameplay
             RawCutsceneSkipPressed = kbCutSkip;
             AltPressedThisFrame = kbAltDown;
             AltHeld = kbAltHeld;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
             TestTogglePressed = kbTestToggle;
+#endif
             PausePressed = kbPause || _touchPauseQueued;
             _touchPauseQueued = false;
 

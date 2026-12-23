@@ -135,7 +135,9 @@ namespace Luo2.UI
         public Button teamCloseButton;
         public Button teamBackButton;
         public Text teamBackBtnText;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public TestCheatPanelView testCheatPanel;
+#endif
 
         private float _teamErrorTimer = 0f;
         // Selectable team forms. XiaClassic is never listed (temporary
@@ -453,7 +455,7 @@ namespace Luo2.UI
             RefreshAllLabels();
         }
 
-#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public void PrepareForDebugJump()
         {
             SetActivePanel(null);
@@ -602,7 +604,9 @@ namespace Luo2.UI
                                 || (updateNoticePanel != null && updateNoticePanel.activeSelf)
                                 || (shopPanel != null && shopPanel.activeSelf)
                                 || (teamPanel != null && teamPanel.activeSelf)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
                                 || (testCheatPanel != null && testCheatPanel.IsDrawerOpen)
+#endif
                                 || (defeatPanel != null && defeatPanel.activeSelf)
                                 || (victoryPanel != null && victoryPanel.activeSelf);
             bool cutPlaying = openingCutscene != null && openingCutscene.IsPlaying;

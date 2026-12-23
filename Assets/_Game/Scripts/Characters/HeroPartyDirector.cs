@@ -83,7 +83,9 @@ namespace Luo2.Gameplay
         public float XiaMaxHp => 180f;
         public float ZhuoHp { get; private set; } = 190f;
         public float ZhuoMaxHp => 190f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public bool IsGodMode { get; set; }
+#endif
 
         public float GetHeroHp(HeroId id) => id == HeroId.Luo ? LuoHp : (id == HeroId.Zhuo ? ZhuoHp : XiaHp);
         public float GetHeroMaxHp(HeroId id) => id == HeroId.Luo ? LuoMaxHp : (id == HeroId.Zhuo ? ZhuoMaxHp : XiaMaxHp);
@@ -313,7 +315,9 @@ namespace Luo2.Gameplay
             LuoHp = LuoMaxHp;
             XiaHp = XiaMaxHp;
             ZhuoHp = ZhuoMaxHp;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
             IsGodMode = false;
+#endif
             PartySlots[0] = CharacterFormId.None;
             PartySlots[1] = CharacterFormId.LuoClassic;
             PartySlots[2] = CharacterFormId.None;
@@ -688,7 +692,7 @@ namespace Luo2.Gameplay
             }
         }
 
-#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public void UnlockAllForTest()
         {
             AttackAndDodgeUnlocked = true;
@@ -2042,7 +2046,11 @@ namespace Luo2.Gameplay
 
         public void ApplyHeroDamage(float amount, int hitDir, bool unblockable)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
             if (ActiveHero == null || _invulnTimer > 0f || IsGodMode) return;
+#else
+            if (ActiveHero == null || _invulnTimer > 0f) return;
+#endif
 
             _invulnTimer = 0.55f;
             bool luoSuperArmor = ActiveHeroId == HeroId.Luo && IsLuoRedHot;

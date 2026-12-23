@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Build;
@@ -24,6 +25,7 @@ namespace Luo2.Editor
     public static class Chapter1ProjectBuilder
     {
         private const string ScenePath = "Assets/_Game/Scenes/Chapter1_DuskStreet.unity";
+        private const string TestBuildDefine = "LUO2_TEST_BUILD";
         private const string PrefabDir = "Assets/_Game/Prefabs";
         private const float FloorY = -3.25f;
 
@@ -239,7 +241,7 @@ namespace Luo2.Editor
         public static void BuildWindowsTest()
         {
             BuildSceneAndPrefabs();
-            BuildWindowsInternal("Build/WindowsTest/LuoXiang2Test.exe", BuildOptions.None, new[] { "LUO2_TEST_BUILD" });
+            BuildWindowsInternal("Build/WindowsTest/LuoXiang2Test.exe", BuildOptions.None, testBuild: true);
         }
 
         [MenuItem("LuoXiang2/4. Build Android Landscape APK")]
@@ -278,38 +280,76 @@ namespace Luo2.Editor
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Build/Android/LuoXiang2.apk"));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
 
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // Release APK must never inherit a persisted cheat/test define.
+            string originalDefines = SetTestBuildDefine(NamedBuildTarget.Android, enabled: false);
+            BuildReport report;
+            try
             {
-                scenes = new[] { ScenePath },
-                locationPathName = fullPath,
-                target = BuildTarget.Android,
-                options = BuildOptions.None
-            });
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = fullPath,
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None
+                });
+            }
+            finally
+            {
+                RestoreScriptingDefines(NamedBuildTarget.Android, originalDefines);
+            }
 
             Debug.Log($"[Chapter1ProjectBuilder] Build Android APK -> {report.summary.result} (errors={report.summary.totalErrors})");
             if (report.summary.result != BuildResult.Succeeded)
                 EditorApplication.Exit(1);
         }
 
-        private static void BuildWindowsInternal(string relExePath, BuildOptions opts, string[] extraDefines = null)
+        private static void BuildWindowsInternal(string relExePath, BuildOptions opts, bool testBuild = false)
         {
             ConfigurePlayerSettings();
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relExePath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
 
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // Set the symbol in PlayerSettings (not extraScriptingDefines) so
+            // ReleaseStripProcessor and the compiler agree on cheat inclusion.
+            // Release/dev builds force it off; only the explicit test build enables it.
+            string originalDefines = SetTestBuildDefine(NamedBuildTarget.Standalone, testBuild);
+            BuildReport report;
+            try
             {
-                scenes = new[] { ScenePath },
-                locationPathName = fullPath,
-                target = BuildTarget.StandaloneWindows64,
-                options = opts,
-                extraScriptingDefines = extraDefines
-            });
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = fullPath,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = opts
+                });
+            }
+            finally
+            {
+                RestoreScriptingDefines(NamedBuildTarget.Standalone, originalDefines);
+            }
 
             Debug.Log($"[Chapter1ProjectBuilder] Build {relExePath} -> {report.summary.result} (errors={report.summary.totalErrors})");
             if (report.summary.result != BuildResult.Succeeded)
                 EditorApplication.Exit(1);
+        }
+
+        private static string SetTestBuildDefine(NamedBuildTarget target, bool enabled)
+        {
+            string original = PlayerSettings.GetScriptingDefineSymbols(target) ?? "";
+            var defines = original.Split(';')
+                .Select(d => d.Trim())
+                .Where(d => d.Length > 0 && d != TestBuildDefine)
+                .ToList();
+            if (enabled) defines.Add(TestBuildDefine);
+            PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", defines));
+            return original;
+        }
+
+        private static void RestoreScriptingDefines(NamedBuildTarget target, string original)
+        {
+            PlayerSettings.SetScriptingDefineSymbols(target, original ?? "");
         }
 
         private static void ConfigurePlayerSettings()

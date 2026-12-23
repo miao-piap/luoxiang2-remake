@@ -229,7 +229,7 @@ namespace Luo2.UI
             }
         }
 
-#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public void JumpToBeatForTest(int beatIndex)
         {
             if (!IsPlaying) return;

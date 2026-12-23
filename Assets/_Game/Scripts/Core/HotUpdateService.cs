@@ -505,7 +505,7 @@ namespace Luo2.Core
             OnStateChanged?.Invoke();
         }
 
-#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public bool TryApplyLocalHotPatchZipForTest(string zipPath, string expectedSha256, out string err)
         {
             bool ok = TryApplyZipInternal(zipPath, expectedSha256, out int newVer, out err);

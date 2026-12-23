@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -22,9 +23,11 @@ namespace Luo2.Editor
         {
             if (report == null) return; // editor play mode: keep everything
             bool development = (report.summary.options & BuildOptions.Development) != 0;
-            string defines = PlayerSettings.GetScriptingDefineSymbolsForGroup(
-                BuildPipeline.GetBuildTargetGroup(report.summary.platform)) ?? "";
-            bool testBuild = defines.Contains("LUO2_TEST_BUILD");
+            string defines = PlayerSettings.GetScriptingDefineSymbols(
+                NamedBuildTarget.FromBuildTargetGroup(
+                    BuildPipeline.GetBuildTargetGroup(report.summary.platform))) ?? "";
+            bool testBuild = Array.Exists(
+                defines.Split(';'), d => d.Trim() == "LUO2_TEST_BUILD");
             if (development || testBuild) return;
 
             foreach (var root in scene.GetRootGameObjects())
@@ -32,12 +35,20 @@ namespace Luo2.Editor
                 foreach (var cheat in root.GetComponentsInChildren<TestCheatPanelView>(true))
                 {
                     Debug.Log($"[ReleaseStrip] Removing cheat panel {cheat.gameObject.name} from release build.");
-                    Object.DestroyImmediate(cheat.gameObject);
+                    UnityEngine.Object.DestroyImmediate(cheat.gameObject);
+                }
+                foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (child != null && child.name == "TestCheatRoot")
+                    {
+                        Debug.Log("[ReleaseStrip] Removing baked TestCheatRoot from release build.");
+                        UnityEngine.Object.DestroyImmediate(child.gameObject);
+                    }
                 }
                 foreach (var verifier in root.GetComponentsInChildren<AutoSmokeVerifier>(true))
                 {
                     Debug.Log($"[ReleaseStrip] Removing smoke verifier from {verifier.gameObject.name} in release build.");
-                    Object.DestroyImmediate(verifier);
+                    UnityEngine.Object.DestroyImmediate(verifier);
                 }
             }
         }

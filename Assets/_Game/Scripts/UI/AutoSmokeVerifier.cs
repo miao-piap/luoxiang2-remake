@@ -20,7 +20,7 @@ namespace Luo2.UI
     /// </summary>
     public sealed class AutoSmokeVerifier : MonoBehaviour
     {
-#if UNITY_EDITOR || DEBUG
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public GameFlowUiController flowUi;
         public TouchControlsView touchView;
 

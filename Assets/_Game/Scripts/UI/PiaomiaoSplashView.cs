@@ -77,7 +77,7 @@ namespace Luo2.UI
                 _skipRequested = true;
         }
 
-#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         public void SkipInstantForTest()
         {
             if (!IsPlaying) return;

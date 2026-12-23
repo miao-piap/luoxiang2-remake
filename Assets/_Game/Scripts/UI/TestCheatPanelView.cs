@@ -7,7 +7,8 @@ namespace Luo2.UI
 {
     /// <summary>
     /// V28 Dedicated Test Build Cheat & Stage Jump Panel.
-    /// Completely compiled out of clean Release builds via LUO2_TEST_BUILD!
+    /// Cheat behaviour is compiled only for Editor/Development/test builds;
+    /// ReleaseStripProcessor removes this panel from clean release scenes.
     /// </summary>
     public sealed class TestCheatPanelView : MonoBehaviour
     {
@@ -28,7 +29,7 @@ namespace Luo2.UI
 
         private void Awake()
         {
-#if LUO2_TEST_BUILD || UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
             if (testRoot != null) testRoot.SetActive(true);
             if (drawerRoot != null) drawerRoot.SetActive(false);
             WireButtons();
@@ -38,7 +39,7 @@ namespace Luo2.UI
 #endif
         }
 
-#if LUO2_TEST_BUILD || UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || LUO2_TEST_BUILD
         private void WireButtons()
         {
             toggleButton?.onClick.AddListener(ToggleDrawer);
