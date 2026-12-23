@@ -1929,8 +1929,8 @@ namespace Luo2.Gameplay
                     break;
 
                 case AttackMotionStyle.OverheadSmash:
-                    // Luo atk3 frame carries a baked flame plume at the hammer;
-                    // only ground debris/embers at the impact point remain.
+                    // v32: baked flame removed from atk3 frame; ground
+                    // debris/embers at the impact point remain.
                     if (heroId == HeroId.Luo)
                     {
                         GameFeelDirector.Instance?.EmitRockDebris(heroPos + new Vector3(dir * 1.25f, 0.12f, 0f), 7);
@@ -1946,8 +1946,8 @@ namespace Luo2.Gameplay
                     break;
 
                 default:
-                    // No external normal-attack trail: attack frames carry
-                    // baked weapon trails (checked per stage, preview15).
+                    // Normal-attack trail is the arc VFX spawned above
+                    // (v32: baked frame trails removed).
                     DealMeleeArea(heroPos + new Vector3(dir * (effectiveReach * 0.58f), 0.95f, 0f), effectiveReach * 0.75f, finalDmg, finalPoise,
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun, normalAttack: true);
                     break;

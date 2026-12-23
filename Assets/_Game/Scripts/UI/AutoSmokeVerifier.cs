@@ -814,7 +814,7 @@ namespace Luo2.UI
             var xAn = party.xiaHero?.anim;
             var zAn = party.zhuoHero?.anim;
             VerifyForm("Luo", lAn?.idleFrames, lAn?.runFrames, lAn?.jumpFrames, lAn?.dodgeFrames,
-                lAn?.attack1Frames, lAn?.attack2Frames, lAn?.attack3Frames, lAn?.skillFrames, null, lAn?.hurtFrames, 6, 0, true);
+                lAn?.attack1Frames, lAn?.attack2Frames, lAn?.attack3Frames, lAn?.skillFrames, null, lAn?.hurtFrames, 6, 0, true, expAtk: 5); // v32 Luo 5-frame attacks
             VerifyForm("Xia", xAn?.idleFrames, xAn?.runFrames, xAn?.jumpFrames, xAn?.dodgeFrames,
                 xAn?.attack1Frames, xAn?.attack2Frames, xAn?.attack3Frames, xAn?.skillFrames, null, xAn?.hurtFrames, 4, 0, true);
             VerifyForm("XiaWind", xAn?.altIdleFrames, xAn?.altRunFrames, xAn?.altJumpFrames, xAn?.altDodgeFrames,
@@ -836,8 +836,8 @@ namespace Luo2.UI
                 if (te != null) { te.SetCutscenePuppet(true); Destroy(te.gameObject); }
                 yield return null;
             }
-            AssertCheck("Ailisi Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk && auditTotal == 214,
-                auditOk ? $"{auditTotal}/214 unique (jump frames removed) non-overlapping frames across 8 forms" : auditErr + $" total={auditTotal}");
+            AssertCheck("Ailisi Zero-Reuse Multi-Frame Audit (All 8 Chapter 1 Forms)", auditOk && auditTotal == 220,
+                auditOk ? $"{auditTotal}/220 unique (jump frames removed) non-overlapping frames across 8 forms" : auditErr + $" total={auditTotal}");
 
             // Live Dodge pose check on LuoClassic; jump removed (after clean up)
             if (ninjaTarget != null) { ninjaTarget.SetCutscenePuppet(true); Destroy(ninjaTarget.gameObject); }
