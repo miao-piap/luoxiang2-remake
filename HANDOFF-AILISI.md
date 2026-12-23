@@ -142,7 +142,7 @@ still apply unless noted here.
   password only via env `LUOXIANG2_KEYSTORE_PASS` (path via `LUOXIANG2_KEYSTORE_PATH`)
   (store and key), wired in `Chapter1ProjectBuilder.BuildAndroidApk` and
   injected by `Tools/build-apk-ailisi.sh`. Cert SHA-256
-  `8A:40:F4:C0:FF:45:32:30:78:09:DD:5B:34:E6:C4:0F:89:4F:BD:92:A9:4B:21:8C:B5:94:3A:D7:4A:F1:2C:22`.
+  `E8:77:A6:09:8C:4A:E0:6F:59:E5:08:23:3A:28:AC:2B:D3:74:A0:FD:44:7D:D0:4E:9E:D7:0C:87:54:63:CB:C0`.
   Builds from this branch overwrite-install over each other; the first
   fixed-signed build still needs one uninstall of the old debug-signed
   install. Installing over the master build requires uninstall first.

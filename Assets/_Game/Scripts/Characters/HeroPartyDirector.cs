@@ -688,6 +688,7 @@ namespace Luo2.Gameplay
             }
         }
 
+#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
         public void UnlockAllForTest()
         {
             AttackAndDodgeUnlocked = true;
@@ -701,6 +702,7 @@ namespace Luo2.Gameplay
             RetireXiaClassicIfActive();
             OnPartyChanged?.Invoke();
         }
+#endif
 
         public void RespawnAtCheckpoint(Vector3 checkpointPos)
         {

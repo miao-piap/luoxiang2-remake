@@ -1140,6 +1140,7 @@ namespace Luo2.Gameplay
             }
         }
 
+#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
         // --- V28 Test Build Debug Jump Helpers ---
         public void DebugJumpToPostGate()
         {
@@ -1220,6 +1221,7 @@ namespace Luo2.Gameplay
                 if (e != null && !e.IsDead && !e.IsCutscenePuppet)
                     e.ApplyLaunchAndHit(9999f, 999f, Vector2.right * 4f, breaksShield: true);
         }
+#endif
 
         private void ReturnToExteriorGate()
         {

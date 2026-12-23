@@ -229,12 +229,14 @@ namespace Luo2.UI
             }
         }
 
+#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
         public void JumpToBeatForTest(int beatIndex)
         {
             if (!IsPlaying) return;
             CurrentBeatIndex = Mathf.Clamp(beatIndex, 0, _activeBeats.Length - 1);
             ApplyBeat(CurrentBeatIndex, triggerFx: true, instantReveal: true);
         }
+#endif
 
         public void SkipCutscene()
         {

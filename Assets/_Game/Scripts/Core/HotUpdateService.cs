@@ -43,6 +43,11 @@ namespace Luo2.Core
         public string announcementDate = "";
         public string announcementBody = "";
         public string[] mirrorPrefixes;
+        // Base64 RSA-2048 PKCS#1 v1.5 / SHA-256 signature over CanonicalManifestText().
+        // Unsigned or badly signed manifests are rejected fail-closed; the private
+        // key lives outside the repo (Tools/sign-hotupdate.py), only the public
+        // key below is embedded.
+        public string signature = "";
     }
 
     [Serializable]
@@ -76,6 +81,20 @@ namespace Luo2.Core
     /// </summary>
     public sealed class HotUpdateService : MonoBehaviour
     {
+        // --- Trust root & hard limits (first-batch audit fixes) ---
+        private const string AllowedRepoPath = "/miao-piap/luoxiang2-remake/";
+        private const long MaxManifestBytes = 256 * 1024;
+        private const long MaxZipBytes = 50L * 1024 * 1024;
+        private const long MaxEntryBytes = 20L * 1024 * 1024;
+        private const long MaxTotalUncompressedBytes = 100L * 1024 * 1024;
+        private const int MaxZipEntries = 200;
+        private const int MaxLocEntries = 5000;
+        private static readonly string[] AllowedMirrorHosts = { "gh-proxy.org", "gh-proxy.com" };
+        // RSA-2048 public key (modulus/exponent), private key outside repo.
+        private const string PublicKeyModulusB64 =
+            "wwV05ZrI+Tfinc/cdjiWgZGpuOUgE2dGxGHS3pYIl0xz5TIztkujPxsFq0Ky2OxaiMYtAvGVVCTXgWDBQriWoXM+GTZOm3wpFhcQkNrQCrMhQUcHf7L0kSmTHuUdgI62dBIdqMjpVhmaN9YpMgDTsxd449ID8VeW/ALHLAk3b1Dn9QnggBybzFTZzuMWBVHDEN0lljaRegY1/KHaX1atSi24ZQi95tHavBsRs2bpveksr2/dl8lBfcyPNn/pGYwdIdIf694WbbZP2mTs4Q0WbdCzKvQUrkEPJXPUkC5hxcV8i8/8uXvjNXppxgMuzFfLNzuokpsXyvFVNYBuasAvjQ==";
+        private const string PublicKeyExponentB64 = "AQAB";
+
         public static HotUpdateService Instance { get; private set; }
 
         public event Action OnStateChanged;
@@ -163,6 +182,12 @@ namespace Luo2.Core
                 try
                 {
                     var cached = JsonUtility.FromJson<HotUpdateManifest>(File.ReadAllText(CachedManifestPath, Encoding.UTF8));
+                    if (cached != null && !IsManifestTrusted(cached))
+                    {
+                        // Tampered/unsigned cache: drop it, never apply.
+                        try { File.Delete(CachedManifestPath); } catch { }
+                        cached = null;
+                    }
                     if (cached != null)
                     {
                         int verCmp = CompareSemVer(cached.clientVersion, ClientVersion);
@@ -229,7 +254,7 @@ namespace Luo2.Core
             {
                 Directory.CreateDirectory(RootDir);
                 _localState.appliedContentVersion = AppliedContentVersion;
-                File.WriteAllText(StatePath, JsonUtility.ToJson(_localState, true), Encoding.UTF8);
+                WriteFileAtomic(StatePath, JsonUtility.ToJson(_localState, true));
             }
             catch (Exception ex)
             {
@@ -269,7 +294,9 @@ namespace Luo2.Core
         public void DownloadAndApplyHotPatch()
         {
             if (IsBusy || _remoteManifest == null || !HasHotPatchAvailable) return;
-            if (string.IsNullOrWhiteSpace(_remoteManifest.contentZipUrl)) return;
+            if (!IsManifestTrusted(_remoteManifest)) return;
+            if (!IsAllowedRemoteUrl(_remoteManifest.contentZipUrl)) return;
+            if (!IsValidSha256Hex(_remoteManifest.contentSha256)) return;
             if (_activeRoutine != null) StopCoroutine(_activeRoutine);
             _activeRoutine = StartCoroutine(DownloadPatchCoroutine(_remoteManifest));
         }
@@ -282,9 +309,9 @@ namespace Luo2.Core
                 : _remoteManifest.windowsDownloadUrl;
             if (string.IsNullOrWhiteSpace(url))
                 url = _remoteManifest.releasePageUrl;
-            if (!string.IsNullOrWhiteSpace(url))
+            if (!string.IsNullOrWhiteSpace(url) && IsAllowedRemoteUrl(url))
             {
-                if (!string.IsNullOrEmpty(_workingMirrorPrefix) &&
+                if (IsAllowedMirrorPrefix(_workingMirrorPrefix) &&
                     url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
                 {
                     string prefix = _workingMirrorPrefix.EndsWith("/") ? _workingMirrorPrefix : _workingMirrorPrefix + "/";
@@ -337,17 +364,25 @@ namespace Luo2.Core
 
             try
             {
+                if (Encoding.UTF8.GetByteCount(json) > MaxManifestBytes)
+                    throw new InvalidDataException("manifest too large");
                 var manifest = JsonUtility.FromJson<HotUpdateManifest>(json);
+                if (manifest != null && !IsManifestTrusted(manifest))
+                {
+                    // Mirror tampering / unsigned manifest: reject, keep old state.
+                    Debug.LogWarning("[HotUpdateService] Rejected untrusted manifest (bad signature or URL).");
+                    manifest = null;
+                }
                 if (manifest != null)
                 {
                     _remoteManifest = manifest;
                     Directory.CreateDirectory(RootDir);
-                    File.WriteAllText(CachedManifestPath, json, Encoding.UTF8);
+                    WriteFileAtomic(CachedManifestPath, json);
                     _localState.lastCheckedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                     SaveLocalState();
 
-                    if (manifest.mirrorPrefixes != null && manifest.mirrorPrefixes.Length > 0)
-                        _config.mirrorPrefixes = manifest.mirrorPrefixes;
+                    // Manifest-supplied mirror prefixes are IGNORED: mirrors come
+                    // only from the built-in config and the code whitelist.
 
                     if (!string.IsNullOrEmpty(manifest.announcementTitle))
                         ApplyAnnouncement(manifest.announcementId, manifest.announcementTitle, manifest.announcementDate, manifest.announcementBody);
@@ -410,13 +445,19 @@ namespace Luo2.Core
                     var op = req.SendWebRequest();
                     while (!op.isDone)
                     {
+                        if (req.downloadedBytes > (ulong)MaxZipBytes)
+                        {
+                            req.Abort();
+                            break;
+                        }
                         Progress = Mathf.Clamp01(req.downloadProgress * 0.85f);
                         int pct = Mathf.RoundToInt(req.downloadProgress * 100f);
                         StatusMessage = string.Format(Loc.Get("notice_downloading"), pct);
                         OnStateChanged?.Invoke();
                         yield return null;
                     }
-                    if (req.result == UnityWebRequest.Result.Success && File.Exists(tmpZip))
+                    if (req.result == UnityWebRequest.Result.Success && File.Exists(tmpZip)
+                        && new FileInfo(tmpZip).Length <= MaxZipBytes)
                     {
                         _workingMirrorPrefix = item.mirrorPrefix;
                         downloaded = true;
@@ -464,6 +505,7 @@ namespace Luo2.Core
             OnStateChanged?.Invoke();
         }
 
+#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
         public bool TryApplyLocalHotPatchZipForTest(string zipPath, string expectedSha256, out string err)
         {
             bool ok = TryApplyZipInternal(zipPath, expectedSha256, out int newVer, out err);
@@ -486,6 +528,7 @@ namespace Luo2.Core
             catch { }
             OnStateChanged?.Invoke();
         }
+#endif
 
         private bool TryApplyZipInternal(string zipPath, string expectedSha256, out int parsedContentVer, out string err)
         {
@@ -497,9 +540,18 @@ namespace Luo2.Core
                 return false;
             }
 
+            if (!IsValidSha256Hex(expectedSha256))
+            {
+                err = "sha_missing";
+                return false;
+            }
+            if (new FileInfo(zipPath).Length > MaxZipBytes)
+            {
+                err = "zip_too_large";
+                return false;
+            }
             string actualSha = ComputeSha256Hex(zipPath);
-            if (!string.IsNullOrWhiteSpace(expectedSha256) &&
-                !string.Equals(actualSha, expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(actualSha, expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase))
             {
                 err = "sha_mismatch";
                 return false;
@@ -514,9 +566,29 @@ namespace Luo2.Core
 
                 using (var archive = ZipFile.OpenRead(zipPath))
                 {
+                    if (archive.Entries.Count > MaxZipEntries)
+                    {
+                        err = "too_many_entries";
+                        return false;
+                    }
+                    long totalUncompressed = 0;
                     foreach (var entry in archive.Entries)
                     {
                         if (string.IsNullOrEmpty(entry.Name)) continue;
+                        // Content packs are data only: JSON, bounded size/ratio.
+                        if (!entry.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                            || entry.Length > MaxEntryBytes
+                            || (entry.CompressedLength > 0 && entry.Length / Math.Max(1, entry.CompressedLength) > 100))
+                        {
+                            err = "unsafe_zip_entry";
+                            return false;
+                        }
+                        totalUncompressed += entry.Length;
+                        if (totalUncompressed > MaxTotalUncompressedBytes)
+                        {
+                            err = "zip_too_large";
+                            return false;
+                        }
                         string destPath = Path.GetFullPath(Path.Combine(stagingFull, entry.FullName));
                         // Zip-Slip guard
                         if (!destPath.StartsWith(stagingFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
@@ -530,13 +602,26 @@ namespace Luo2.Core
                     }
                 }
 
-                if (Directory.Exists(PackDir)) Directory.Delete(PackDir, true);
+                // Keep previous pack as rollback copy before swapping in.
+                string backupDir = Path.Combine(RootDir, "pack_backup");
+                if (Directory.Exists(backupDir)) Directory.Delete(backupDir, true);
+                if (Directory.Exists(PackDir)) Directory.Move(PackDir, backupDir);
                 Directory.Move(stagingDir, PackDir);
 
                 if (File.Exists(LocOverridePath))
                 {
                     if (!TryLoadLocOverrideFile(LocOverridePath, out int locVer))
                     {
+                        // Roll back to the previous pack instead of leaving a bad one live.
+                        try
+                        {
+                            Directory.Delete(PackDir, true);
+                            if (Directory.Exists(backupDir)) Directory.Move(backupDir, PackDir);
+                            string oldLoc = LocOverridePath;
+                            if (File.Exists(oldLoc)) TryLoadLocOverrideFile(oldLoc, out _);
+                            else Loc.ClearHotOverrides();
+                        }
+                        catch { }
                         err = "bad_loc_json";
                         return false;
                     }
@@ -556,17 +641,20 @@ namespace Luo2.Core
             contentVersion = 1;
             try
             {
+                if (new FileInfo(path).Length > MaxEntryBytes) return false;
                 var pack = JsonUtility.FromJson<LocOverridePack>(File.ReadAllText(path, Encoding.UTF8));
                 if (pack == null) return false;
+                if ((pack.zh != null && pack.zh.Length > MaxLocEntries)
+                    || (pack.en != null && pack.en.Length > MaxLocEntries)) return false;
                 contentVersion = Mathf.Max(1, pack.contentVersion);
                 var zh = new Dictionary<string, string>();
                 var en = new Dictionary<string, string>();
                 if (pack.zh != null)
                     foreach (var e in pack.zh)
-                        if (e != null && !string.IsNullOrEmpty(e.key)) zh[e.key] = e.value ?? "";
+                        if (e != null && !string.IsNullOrEmpty(e.key) && e.key.Length <= 128 && (e.value ?? "").Length <= 4096) zh[e.key] = e.value ?? "";
                 if (pack.en != null)
                     foreach (var e in pack.en)
-                        if (e != null && !string.IsNullOrEmpty(e.key)) en[e.key] = e.value ?? "";
+                        if (e != null && !string.IsNullOrEmpty(e.key) && e.key.Length <= 128 && (e.value ?? "").Length <= 4096) en[e.key] = e.value ?? "";
                 Loc.ApplyHotOverrides(zh, en);
                 return true;
             }
@@ -584,13 +672,12 @@ namespace Luo2.Core
             {
                 foreach (string prefix in _config.mirrorPrefixes)
                 {
-                    if (string.IsNullOrWhiteSpace(prefix)) continue;
+                    if (!IsAllowedMirrorPrefix(prefix)) continue;
                     string p = prefix.Trim();
                     if (!p.EndsWith("/")) p += "/";
                     foreach (string u in rawUrls)
                     {
-                        if (u.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) ||
-                            u.StartsWith("https://raw.githubusercontent.com/", StringComparison.OrdinalIgnoreCase))
+                        if (IsAllowedRemoteUrl(u))
                         {
                             result.Add((p + u, p));
                         }
@@ -599,8 +686,102 @@ namespace Luo2.Core
             }
             // Direct GitHub fallback last
             foreach (string u in rawUrls)
-                result.Add((u, ""));
+                if (IsAllowedRemoteUrl(u))
+                    result.Add((u, ""));
             return result;
+        }
+
+        // Canonical text covered by the manifest signature. Tools/sign-hotupdate.py
+        // must produce byte-identical text.
+        public static string CanonicalManifestText(HotUpdateManifest m)
+        {
+            return string.Join("\n", new[]
+            {
+                m.clientVersion ?? "",
+                m.contentVersion.ToString(),
+                m.contentZipUrl ?? "",
+                (m.contentSha256 ?? "").Trim().ToLowerInvariant(),
+                m.releasePageUrl ?? "",
+                m.windowsDownloadUrl ?? "",
+                m.androidDownloadUrl ?? "",
+                m.announcementId ?? "",
+                m.announcementTitle ?? "",
+                m.announcementDate ?? "",
+                m.announcementBody ?? ""
+            });
+        }
+
+        private static bool IsManifestTrusted(HotUpdateManifest m)
+        {
+            if (m == null || string.IsNullOrWhiteSpace(m.signature)) return false;
+            if (!IsAllowedRemoteUrl(m.contentZipUrl, allowEmpty: true)
+                || !IsAllowedRemoteUrl(m.releasePageUrl, allowEmpty: true)
+                || !IsAllowedRemoteUrl(m.windowsDownloadUrl, allowEmpty: true)
+                || !IsAllowedRemoteUrl(m.androidDownloadUrl, allowEmpty: true))
+                return false;
+            if (!string.IsNullOrWhiteSpace(m.contentZipUrl) && !IsValidSha256Hex(m.contentSha256))
+                return false;
+            try
+            {
+                using (var rsa = RSA.Create())
+                {
+                    rsa.ImportParameters(new RSAParameters
+                    {
+                        Modulus = Convert.FromBase64String(PublicKeyModulusB64),
+                        Exponent = Convert.FromBase64String(PublicKeyExponentB64)
+                    });
+                    byte[] data = Encoding.UTF8.GetBytes(CanonicalManifestText(m));
+                    byte[] sig = Convert.FromBase64String(m.signature.Trim());
+                    return rsa.VerifyData(data, sig, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsAllowedRemoteUrl(string url, bool allowEmpty = false)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return allowEmpty;
+            if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out Uri uri)) return false;
+            if (uri.Scheme != Uri.UriSchemeHttps) return false;
+            bool hostOk = string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase)
+                          || string.Equals(uri.Host, "raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase);
+            return hostOk && uri.AbsolutePath.StartsWith(AllowedRepoPath, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsAllowedMirrorPrefix(string prefix)
+        {
+            if (string.IsNullOrWhiteSpace(prefix)) return false;
+            if (!Uri.TryCreate(prefix.Trim(), UriKind.Absolute, out Uri uri)) return false;
+            if (uri.Scheme != Uri.UriSchemeHttps) return false;
+            foreach (string host in AllowedMirrorHosts)
+                if (string.Equals(uri.Host, host, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        private static bool IsValidSha256Hex(string sha)
+        {
+            if (string.IsNullOrWhiteSpace(sha) || sha.Trim().Length != 64) return false;
+            foreach (char c in sha.Trim())
+                if (!Uri.IsHexDigit(c)) return false;
+            return true;
+        }
+
+        private static void WriteFileAtomic(string path, string contents)
+        {
+            string tmp = path + ".tmp";
+            File.WriteAllText(tmp, contents, Encoding.UTF8);
+            if (File.Exists(path))
+            {
+                try { File.Replace(tmp, path, path + ".bak", true); return; }
+                catch { }
+                File.Copy(path, path + ".bak", true);
+                File.Delete(path);
+            }
+            File.Move(tmp, path);
         }
 
         public static string ComputeSha256Hex(string filePath)

@@ -453,6 +453,7 @@ namespace Luo2.UI
             RefreshAllLabels();
         }
 
+#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
         public void PrepareForDebugJump()
         {
             SetActivePanel(null);
@@ -461,6 +462,7 @@ namespace Luo2.UI
             AudioDirector.Instance?.TransitionMusic(MusicState.TitleStory, 0.7f);
             touchControls?.RefreshVisibility();
         }
+#endif
 
         // v16: one click on a form card toggles it — auto-fills the first
         // empty slot, or removes it if already deployed. Slots themselves

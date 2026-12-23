@@ -66,6 +66,8 @@ namespace Luo2.Core
         private static SaveData _current;
         private static string SaveFilePath =>
             Path.Combine(Application.persistentDataPath, "luoxiang2_remake_save.json");
+        private static string BackupFilePath => SaveFilePath + ".bak";
+        private static string TempFilePath => SaveFilePath + ".tmp";
 
         public static SaveData Data
         {
@@ -78,13 +80,18 @@ namespace Luo2.Core
 
         public static void Load()
         {
+            // Main file first, then the .bak copy of the previous good save,
+            // then a leftover .tmp from a crash mid-save. A corrupt main file
+            // must not wipe the whole save.
+            foreach (string candidate in new[] { SaveFilePath, BackupFilePath, TempFilePath })
+            {
             try
             {
-                if (File.Exists(SaveFilePath))
+                if (File.Exists(candidate))
                 {
-                    string json = File.ReadAllText(SaveFilePath);
+                    string json = File.ReadAllText(candidate);
                     var parsed = JsonUtility.FromJson<SaveData>(json);
-                    if (parsed != null)
+                    if (parsed != null && parsed.version >= 1 && parsed.version <= 100)
                     {
                         _current = parsed;
                         if (_current.version < 2)
@@ -110,13 +117,19 @@ namespace Luo2.Core
                         _current.sfxVolume = Mathf.Clamp01(_current.sfxVolume);
                         _current.voiceVolume = Mathf.Clamp01(_current.voiceVolume);
                         EnsureSlotsArray(_current);
+                        if (candidate != SaveFilePath)
+                        {
+                            Debug.LogWarning($"[SaveService] Recovered save from {Path.GetFileName(candidate)}; rewriting main file.");
+                            Save();
+                        }
                         return;
                     }
                 }
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"[SaveService] Failed reading save, creating fresh data: {ex.Message}");
+                Debug.LogWarning($"[SaveService] Failed reading {Path.GetFileName(candidate)}: {ex.Message}");
+            }
             }
 
             _current = new SaveData();
@@ -144,12 +157,27 @@ namespace Luo2.Core
             if (_current == null) _current = new SaveData();
             try
             {
-                string tmp = SaveFilePath + ".tmp";
                 string json = JsonUtility.ToJson(_current, true);
-                File.WriteAllText(tmp, json);
+                // Never replace a good save with unparseable output.
+                if (JsonUtility.FromJson<SaveData>(json) == null)
+                    throw new InvalidDataException("serialized save did not round-trip");
+                File.WriteAllText(TempFilePath, json);
                 if (File.Exists(SaveFilePath))
-                    File.Delete(SaveFilePath);
-                File.Move(tmp, SaveFilePath);
+                {
+                    // Atomic replace keeps the previous good save as .bak;
+                    // no delete-then-move window where no save exists.
+                    try
+                    {
+                        File.Replace(TempFilePath, SaveFilePath, BackupFilePath, true);
+                        return;
+                    }
+                    catch
+                    {
+                        File.Copy(SaveFilePath, BackupFilePath, true);
+                        File.Delete(SaveFilePath);
+                    }
+                }
+                File.Move(TempFilePath, SaveFilePath);
             }
             catch (Exception ex)
             {

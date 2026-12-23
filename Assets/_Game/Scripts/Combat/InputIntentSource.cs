@@ -120,7 +120,9 @@ namespace Luo2.Gameplay
                 kbSlot1 = kb.digit1Key.wasPressedThisFrame;
                 kbSlot2 = kb.digit2Key.wasPressedThisFrame;
                 kbSlot3 = kb.digit3Key.wasPressedThisFrame;
+#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
                 kbTestToggle = kb.f1Key.wasPressedThisFrame;
+#endif
                 kbAltDown = kb.leftAltKey.wasPressedThisFrame || kb.rightAltKey.wasPressedThisFrame;
                 kbAltHeld = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
                 kbWpn = false;

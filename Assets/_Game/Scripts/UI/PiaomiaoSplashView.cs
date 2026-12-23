@@ -77,6 +77,7 @@ namespace Luo2.UI
                 _skipRequested = true;
         }
 
+#if UNITY_EDITOR || DEBUG || LUO2_TEST_BUILD
         public void SkipInstantForTest()
         {
             if (!IsPlaying) return;
@@ -87,6 +88,7 @@ namespace Luo2.UI
             }
             FinishSplash();
         }
+#endif
 
         private void Update()
         {

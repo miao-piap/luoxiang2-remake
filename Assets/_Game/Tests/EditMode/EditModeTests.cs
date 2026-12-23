@@ -146,6 +146,39 @@ namespace Luo2.Tests.EditMode
         }
     }
 
+    public sealed class HotUpdateTrustTests
+    {
+        [Test]
+        public void CanonicalText_FieldOrderAndShaLowercase()
+        {
+            var m = new HotUpdateManifest
+            {
+                clientVersion = "0.03", contentVersion = 4,
+                contentZipUrl = "https://github.com/miao-piap/luoxiang2-remake/releases/download/x/p.zip",
+                contentSha256 = new string('A', 64),
+                announcementId = "v0.03", announcementTitle = "t",
+                announcementDate = "2026-12-23", announcementBody = "b"
+            };
+            string[] lines = HotUpdateService.CanonicalManifestText(m).Split('\n');
+            Assert.AreEqual(11, lines.Length);
+            Assert.AreEqual("0.03", lines[0]);
+            Assert.AreEqual("4", lines[1]);
+            Assert.AreEqual(new string('a', 64), lines[3]);
+        }
+
+        [Test]
+        public void UnsignedManifest_IsRejected()
+        {
+            var method = typeof(HotUpdateService).GetMethod("IsManifestTrusted",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(method);
+            var m = new HotUpdateManifest { signature = "" };
+            Assert.IsFalse((bool)method.Invoke(null, new object[] { m }));
+            m.signature = "AAAA";
+            Assert.IsFalse((bool)method.Invoke(null, new object[] { m }));
+        }
+    }
+
     public sealed class LocTableTests
     {
         [Test]
