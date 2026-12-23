@@ -79,6 +79,12 @@ namespace Luo2.Gameplay
         public Sprite xiaFistImpactSprite;
         public Sprite[] xiaFistImpactSeq;
 
+        [Header("v20-sample Zhuo Normal-Attack VFX (hand-painted sequences)")]
+        public Sprite zhuoCutDownSprite;
+        public Sprite[] zhuoCutDownSeq;
+        public Sprite zhuoCutUpSprite;
+        public Sprite[] zhuoCutUpSeq;
+
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
         public float ShakeOffsetX { get; private set; }
@@ -749,6 +755,51 @@ namespace Luo2.Gameplay
         }
 
 
+        // v20-sample: unified normal-attack VFX entry, Zhuo sample first
+        // (other forms intentionally have no entry yet). pos = hero ground
+        // position. Layered read: the hand-painted cut line is the bright
+        // main layer behind the character (CombatVfx), hit sparks/particles
+        // from the existing hit feedback are the weaker secondary layer,
+        // and the sequence's last frame is the faint dissipation. Peak
+        // frame is synced to the hit frame by the caller's existing timing.
+        // Zhuo step 2 keeps the original blue-silver kunai and its original
+        // trail, so it intentionally spawns nothing extra.
+        public void SpawnNormalAttackVfx(CharacterFormId form, int step, Vector3 pos, int facing)
+        {
+            int dir = facing >= 0 ? 1 : -1;
+            if (form != CharacterFormId.ZhuoNinja) return;
+            if (step == 0)
+                SpawnNormalSeq(zhuoCutDownSprite, zhuoCutDownSeq,
+                    pos + new Vector3(dir * 1.28f, 1.05f, 0f), dir, 0.43f, 0.14f, additive: true);
+            else if (step == 1)
+                SpawnNormalSeq(zhuoCutUpSprite, zhuoCutUpSeq,
+                    pos + new Vector3(dir * 1.18f, 1.30f, 0f), dir, 0.43f, 0.14f, additive: true);
+            // step 2: original kunai + original trail, no extra layer.
+        }
+
+        private void SpawnNormalSeq(Sprite spr, Sprite[] seq, Vector3 center, int dir,
+            float scale, float duration, bool additive)
+        {
+            if (spr == null) return;
+            var sr = RentFxRenderer("Fx_NormalAttack", spr, additive, SortingOrder.CombatVfx + 1,
+                matOverride: additive ? _cachedAdditiveBase : null);
+            sr.transform.position = center;
+            sr.transform.rotation = Quaternion.identity;
+            Color c = new Color(1f, 1f, 1f, 0.96f);
+            sr.color = c;
+            Vector3 s0 = new Vector3(dir * scale * 0.88f, scale * 0.88f, 1f);
+            Vector3 s1 = new Vector3(dir * scale * 1.05f, scale * 1.02f, 1f);
+            sr.transform.localScale = s0;
+            _activeFx.Add(new TransientFx
+            {
+                tf = sr.transform, sr = sr, duration = duration,
+                startScale = s0, endScale = s1, baseColor = c,
+                easeOutQuad = true, flipbookFrames = seq,
+                flipbookWeights = new[] { 0.18f, 0.34f, 0.30f, 0.18f },
+                alphaHoldUntil = 0.68f, resetFlipX = true
+            });
+        }
+
         // Ailisi: Xia CLASSIC fist impact (amber, no wind). Directional, anchored at fist.
         public void SpawnXiaFistImpact(Vector3 pos, int facing, float scale = 1f)
         {
@@ -1001,8 +1052,8 @@ namespace Luo2.Gameplay
                 Color bc = new Color(1f, 0.28f, 0.38f, 1f);
                 beamSr.color = bc;
                 float lenScale = (dist * 100f) / Mathf.Max(1f, blinkBeamSprite.rect.width);
-                Vector3 bs0 = new Vector3(lenScale * 1.04f, 0.68f, 1f);
-                Vector3 bs1 = new Vector3(lenScale * 1.08f, 0.14f, 1f);
+                Vector3 bs0 = new Vector3(lenScale * 1.04f, 0.40f, 1f);
+                Vector3 bs1 = new Vector3(lenScale * 1.08f, 0.10f, 1f);
                 beamSr.transform.localScale = bs0;
                 _activeFx.Add(new TransientFx
                 {
@@ -1037,8 +1088,8 @@ namespace Luo2.Gameplay
                 xSr.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-10f, 10f));
                 Color xc = new Color(1f, 0.32f, 0.42f, 1f);
                 xSr.color = xc;
-                Vector3 xs0 = Vector3.one * 0.42f;
-                Vector3 xs1 = Vector3.one * 1.08f;
+                Vector3 xs0 = Vector3.one * 0.34f;
+                Vector3 xs1 = Vector3.one * 0.74f;
                 xSr.transform.localScale = xs0;
                 _activeFx.Add(new TransientFx
                 {

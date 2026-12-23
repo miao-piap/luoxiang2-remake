@@ -1803,6 +1803,8 @@ namespace Luo2.Gameplay
                     _attackCooldown = 0.42f;
                     zhuoHero.anim?.PlayAttackClip(2, 0.40f);
                     AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.08f, zhuoHero.transform.position.x);
+                    // v20-sample: step 3 keeps the original blue-silver kunai + trail (no extra layer).
+                    GameFeelDirector.Instance?.SpawnNormalAttackVfx(CharacterFormId.ZhuoNinja, 2, zhuoHero.transform.position, dir);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, -8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 22f, 0f, 22f, 8f, 9.2f, 2, Color.white, crim, false, true, 0.26f);
                     SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, 8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
@@ -1814,8 +1816,9 @@ namespace Luo2.Gameplay
                     zhuoHero.ApplyCombatLunge(new Vector2(dir * 5.4f, 0f), 0.16f);
                     AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.04f * stepIdx, zhuoHero.transform.position.x);
                     Vector3 atkCenter = zhuoHero.transform.position + new Vector3(dir * 1.20f, 1.0f, 0f);
-                    // No external slash: Zhuo attack frames carry baked crimson
-                    // blade streaks; hit feel is hitstop/shake/flash/knockback/sfx.
+                    // v20-sample: thin cut-line sequence (down on step 1, up on step 2),
+                    // behind the character, peak synced to this hit frame.
+                    GameFeelDirector.Instance?.SpawnNormalAttackVfx(CharacterFormId.ZhuoNinja, stepIdx, zhuoHero.transform.position, dir);
                     DealMeleeArea(atkCenter, 1.85f, stepIdx == 0 ? 26f : 30f, 20f,
                         new Vector2(dir * 3.0f, 0.5f), breaksShield: false, causesBowling: false, shieldDamage: 10f,
                         addsStunStack: false, applyWindAmp: false, applyBleed: true, normalAttack: true);

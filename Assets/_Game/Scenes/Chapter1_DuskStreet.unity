@@ -24317,6 +24317,18 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 57233228b4f9bfb69943a6be6fae4b84, type: 3}
   - {fileID: 21300000, guid: f09cf93d0f5192460992f5ed73b83513, type: 3}
   - {fileID: 21300000, guid: 3abe9ac135bf3003aa14137184a769ab, type: 3}
+  zhuoCutDownSprite: {fileID: 21300000, guid: f52b9ff9ef2b402dadb2156677fe99a8, type: 3}
+  zhuoCutDownSeq:
+  - {fileID: 21300000, guid: d3799534d1de4d70bd82ff36806e542f, type: 3}
+  - {fileID: 21300000, guid: a425977e576b4746ab6bfa0e9e58543b, type: 3}
+  - {fileID: 21300000, guid: 9e9e5fcf48e04fb89caea2686d2c9d46, type: 3}
+  - {fileID: 21300000, guid: ec880b3527ea416b947abdcfcb649530, type: 3}
+  zhuoCutUpSprite: {fileID: 21300000, guid: 36eef9564dff47a4bd5d10564004ab19, type: 3}
+  zhuoCutUpSeq:
+  - {fileID: 21300000, guid: 2ab2085919204a3b92bb10987afa8ef5, type: 3}
+  - {fileID: 21300000, guid: 2193e2800c7844329c7fa3142b9f11dc, type: 3}
+  - {fileID: 21300000, guid: 2435273dab5241ab9864198407952cf7, type: 3}
+  - {fileID: 21300000, guid: 3f21e63848aa45e8bd246431de3e5722, type: 3}
   impactNeutralSprite: {fileID: 21300000, guid: 3feb7a5e8128cfaa8847d73d5e09c14a, type: 3}
   impactNeutralSeq:
   - {fileID: 21300000, guid: 3b2f49c7b735632318cb3da060e980a4, type: 3}

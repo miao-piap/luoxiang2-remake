@@ -152,6 +152,10 @@ namespace Luo2.Editor
             feel.xiaTornadoSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_tornado");
             feel.xiaFistImpactSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_fist_impact.png");
             feel.xiaFistImpactSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_fist_impact");
+            feel.zhuoCutDownSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_cut_down.png");
+            feel.zhuoCutDownSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_cut_down");
+            feel.zhuoCutUpSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_cut_up.png");
+            feel.zhuoCutUpSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_cut_up");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);

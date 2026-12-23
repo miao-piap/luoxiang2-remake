@@ -50,11 +50,11 @@ namespace Luo2.Gameplay
             {
                 var auraGo = new GameObject("ShurikenChakraAura");
                 auraGo.transform.SetParent(transform, false);
-                auraGo.transform.localScale = Vector3.one * 0.42f;
+                auraGo.transform.localScale = Vector3.one * 0.88f;
                 var aSr = auraGo.AddComponent<SpriteRenderer>();
                 aSr.sprite = feel.shurikenAuraSprite;
                 aSr.sharedMaterial = feel.additiveVfxMaterial;
-                aSr.color = new Color(1f, 0.34f, 0.44f, 0.55f);
+                aSr.color = new Color(1f, 0.34f, 0.44f, 0.50f);
                 aSr.sortingOrder = SortingOrder.Projectiles + 1;
                 _auraTf = auraGo.transform;
             }
@@ -128,9 +128,9 @@ namespace Luo2.Gameplay
             {
                 _hoverTimer -= dt;
                 float pulse = 1.0f + 0.14f * Mathf.Sin(Time.time * 12f);
-                transform.localScale = Vector3.one * (0.72f * pulse);
+                transform.localScale = Vector3.one * (0.44f * pulse);
                 if (_auraTf != null)
-                    _auraTf.localScale = Vector3.one * (0.40f + 0.05f * Mathf.Sin(Time.time * 14f));
+                    _auraTf.localScale = Vector3.one * (0.86f + 0.05f * Mathf.Sin(Time.time * 14f));
                 _emberTimer -= dt;
                 if (_emberTimer <= 0f)
                 {
