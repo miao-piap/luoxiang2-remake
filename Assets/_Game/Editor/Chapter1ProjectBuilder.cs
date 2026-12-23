@@ -160,6 +160,7 @@ namespace Luo2.Editor
             feel.luoArcSweepSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_sweep");
             feel.luoArcRiseSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_rise.png");
             feel.luoArcRiseSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_rise");
+            feel.luoChargeAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_charge_aura.png");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);

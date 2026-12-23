@@ -1411,6 +1411,7 @@ namespace Luo2.Gameplay
             if (_luoChargeFxTimer <= 0f)
             {
                 _luoChargeFxTimer = Mathf.Lerp(0.16f, 0.07f, ratio);
+                GameFeelDirector.Instance?.SpawnLuoChargeAura(luoHero.transform.position, ratio);
                 GameFeelDirector.Instance?.EmitDustPuff(luoHero.transform.position + Vector3.up * 0.08f,
                     2 + Mathf.RoundToInt(ratio * 4f), new Color(0.76f, 0.66f, 0.52f, 0.55f));
                 GameFeelDirector.Instance?.EmitFlameEmbers(luoHero.transform.position + Vector3.up * 1.35f,

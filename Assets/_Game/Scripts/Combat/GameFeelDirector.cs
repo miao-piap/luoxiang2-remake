@@ -89,6 +89,7 @@ namespace Luo2.Gameplay
         public Sprite[] luoArcSweepSeq;
         public Sprite luoArcRiseSprite;
         public Sprite[] luoArcRiseSeq;
+        public Sprite luoChargeAuraSprite;
 
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
@@ -835,27 +836,27 @@ namespace Luo2.Gameplay
 
         private void SpawnLuoNormalAttackVfx(int step, Vector3 pos, int dir)
         {
-            var spark = new Color(1f, 0.74f, 0.24f, 1f);
+            var spark = new Color(1f, 0.82f, 0.34f, 1f);
             if (step == 0)
                 // Horizontal cleave: sweep wedge, content 472px wide,
                 // scale 0.339 = 1.60u peak width.
                 SpawnInkArcSeq(luoArcSweepSprite, luoArcSweepSeq,
-                    pos + new Vector3(dir * 1.15f, 1.22f, 0f), dir, 0.339f,
+                    pos + new Vector3(dir * 0.80f, 1.18f, 0f), dir, 0.42f,
                     startTiltDeg: 14f, endTiltDeg: -14f, facing: dir,
                     duration: 0.36f,
                     drift: new Vector2(dir * 0.45f, -0.10f), clipOrigin: pos,
                     contactSparkYOffset: 0.10f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 2.36f, sparkColor: spark, sparkDir: -dir);
+                    weights: LuoArcWeights, frontHalfU: 2.36f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18);
             else if (step == 1)
                 // Uppercut launch: rise wedge, content 320px wide /
                 // 472px tall, scale 0.36 = 1.15u wide, 1.70u tall.
                 SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
-                    pos + new Vector3(dir * 1.00f, 1.05f, 0f), dir, 0.36f,
+                    pos + new Vector3(dir * 0.85f, 1.02f, 0f), dir, 0.46f,
                     startTiltDeg: -14f, endTiltDeg: 12f, facing: dir,
                     duration: 0.36f,
                     drift: new Vector2(dir * 0.45f, 0.30f), clipOrigin: pos,
                     contactSparkYOffset: 0.30f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 1.60f, sparkColor: spark, sparkDir: -dir);
+                    weights: LuoArcWeights, frontHalfU: 1.60f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18);
             else if (step == 2)
                 // Overhead smash: rise wedge mirrored vertically so it
                 // sweeps down in front, longer 420ms finisher timing.
@@ -867,13 +868,13 @@ namespace Luo2.Gameplay
                 // the peak frame), at shield-mid height where the arc
                 // actually truncates, with a heavier burst.
                 SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
-                    pos + new Vector3(dir * 1.38f, 1.55f, 0f), dir, 0.36f,
+                    pos + new Vector3(dir * 0.92f, 1.30f, 0f), dir, 0.46f,
                     startTiltDeg: 10f, endTiltDeg: -28f, facing: dir,
-                    duration: 0.42f, scaleY: -0.36f,
+                    duration: 0.42f, scaleY: -0.46f,
                     drift: new Vector2(dir * 0.45f, -0.35f), clipOrigin: pos,
                     contactSparkYOffset: -0.02f, objName: "Fx_LuoHammerArc",
                     weights: LuoArcWeights, frontHalfU: 1.60f, sparkColor: spark, sparkDir: -dir,
-                    contactSparkAtT: 0.40f, contactSparkCount: 14);
+                    contactSparkAtT: 0.40f, contactSparkCount: 22);
         }
 
         // v29 volume collision for slash arcs: find the nearest living
@@ -1176,6 +1177,36 @@ namespace Luo2.Gameplay
             });
         }
 
+        // v33-sample: Luo charge-up aura. Layered amber flame columns
+        // framing the hero (empty center, renders behind hero so it
+        // never covers body/hands) over a cracked glowing ground ring.
+        // Called on the charge FX tick; grows/brighter with ratio.
+        public void SpawnLuoChargeAura(Vector3 pos, float ratio)
+        {
+            if (luoChargeAuraSprite == null) return;
+            var sr = RentFxRenderer("Fx_LuoChargeAura", luoChargeAuraSprite,
+                additive: false, SortingOrder.CombatVfx - 2);
+            float h = Mathf.Lerp(1.9f, 2.9f, ratio);
+            float w = h * (512f / 768f) * Mathf.Lerp(0.85f, 1.10f, ratio);
+            sr.transform.position = pos + Vector3.up * (h * 0.5f - 0.06f);
+            sr.transform.rotation = Quaternion.identity;
+            Color c = new Color(1f, 1f, 1f, Mathf.Lerp(0.55f, 0.95f, ratio));
+            sr.color = c;
+            Vector3 s0 = new Vector3(w / 5.12f, h / 7.68f, 1f);
+            Vector3 s1 = s0 * 1.12f;
+            sr.transform.localScale = s0;
+            _activeFx.Add(new TransientFx
+            {
+                tf = sr.transform,
+                sr = sr,
+                duration = 0.24f,
+                startScale = s0,
+                endScale = s1,
+                baseColor = c,
+                easeOutQuad = true
+            });
+        }
+
         public void SpawnLuoSkillQuake(Vector3 groundPos, float scale = 1.65f)
         {
             // v31: radial ground wave still hits everyone in radius
@@ -1203,8 +1234,8 @@ namespace Luo2.Gameplay
             SpawnGroundCrater(groundPos, scale * 0.95f);
             SpawnShockwaveRing(groundPos + Vector3.up * 0.14f, new Color(1f, 0.72f, 0.18f, 0.85f), scale * 1.85f, 0.34f, flatGround: true);
             EmitDustPuff(groundPos + Vector3.up * 0.10f, 10, new Color(0.76f, 0.66f, 0.52f, 0.68f));
-            EmitFlameEmbers(groundPos + Vector3.up * 0.38f, new Color(1f, 0.54f, 0.14f, 0.96f), 14);
-            EmitRockDebris(groundPos + Vector3.up * 0.18f, 14);
+            EmitFlameEmbers(groundPos + Vector3.up * 0.38f, new Color(1f, 0.62f, 0.18f, 0.96f), 22);
+            EmitRockDebris(groundPos + Vector3.up * 0.18f, 22);
             AddTrauma(0.45f);
 
             if (hitRingSharpSprite != null)
@@ -1236,12 +1267,12 @@ namespace Luo2.Gameplay
             // 5.18 x 1.73 (was 7.26 x 3.29); center lifted so the
             // flattened blast sits on the ground instead of sinking
             // a full body-height below it.
-            sr.transform.position = groundPos + Vector3.up * 0.42f;
+            sr.transform.position = groundPos + Vector3.up * 0.62f;
             sr.transform.rotation = Quaternion.identity;
             sr.color = Color.white;
 
-            Vector3 s0 = new Vector3(scale * 0.18f, scale * 0.12f, 1f);
-            Vector3 s1 = new Vector3(scale * 0.30f, scale * 0.20f, 1f);
+            Vector3 s0 = new Vector3(scale * 0.20f, scale * 0.16f, 1f);
+            Vector3 s1 = new Vector3(scale * 0.34f, scale * 0.30f, 1f);
             sr.transform.localScale = s0;
 
             _activeFx.Add(new TransientFx
