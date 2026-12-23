@@ -141,6 +141,10 @@ namespace Luo2.Gameplay
             public Vector3 endPos;
             public bool hasDrift;
             public bool growByPeak; // v29: reach full scale by peak frame (et 0.75)
+            public Vector3 contactSparkPos; // v30: sparks at arc truncation point
+            public int contactSparkDir;
+            public float contactSparkAt; // t threshold, 0 = none
+            public bool contactSparkFired;
         }
 
         private void Awake()
@@ -786,10 +790,18 @@ namespace Luo2.Gameplay
                     startTiltDeg: 30f, endTiltDeg: 2f, facing: dir,
                     drift: new Vector2(dir * 0.55f, -0.30f), clipOrigin: pos);
             else if (step == 1)
+                // v30: v29 arc stopped short of the shield and the hit
+                // sparks floated on it disconnected. Peak center moved
+                // forward (spawn 1.24 + drift 0.55) and tilt steepened
+                // (30->52deg) so the band front reaches the shield face
+                // and is truncated there, top tip still at the hand;
+                // contact sparks fire at the truncation point on the
+                // peak frame. Whiff (no enemy in reach) = full arc.
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    pos + new Vector3(dir * 1.00f, 1.07f, 0f), dir, 0.309f,
-                    startTiltDeg: 18f, endTiltDeg: 34f, facing: dir,
-                    drift: new Vector2(dir * 0.40f, 0.20f), clipOrigin: pos);
+                    pos + new Vector3(dir * 1.24f, 1.00f, 0f), dir, 0.309f,
+                    startTiltDeg: 30f, endTiltDeg: 52f, facing: dir,
+                    drift: new Vector2(dir * 0.55f, 0.20f), clipOrigin: pos,
+                    contactSparkYOffset: 0.23f);
             // step 2: original kunai + original trail, no extra layer.
         }
 
@@ -799,8 +811,10 @@ namespace Luo2.Gameplay
         // Luo2/ArcClip shader. No enemy in reach = whiff, full arc.
         // Enemy front face offset 0.48u sits just outside the guard
         // shield face so no arc shows through the translucent shield.
-        private void ApplyArcClip(SpriteRenderer sr, Vector3 origin, int dir, float arcFrontX)
+        private bool ApplyArcClip(SpriteRenderer sr, Vector3 origin, int dir, float arcFrontX,
+            out float contactX)
         {
+            contactX = 0f;
             float clipX = 0f;
             bool found = false;
             foreach (var e in EnemyActor2D.ActiveEnemies)
@@ -825,7 +839,7 @@ namespace Luo2.Gameplay
             if (mat == null)
             {
                 Debug.LogWarning("[GameFeelDirector] Luo2/ArcClip material missing; slash arc will not clip at enemies.");
-                return;
+                return false;
             }
             sr.sharedMaterial = mat;
             var mpb = new MaterialPropertyBlock();
@@ -833,6 +847,8 @@ namespace Luo2.Gameplay
             mpb.SetFloat("_ClipDir", found ? dir : 0f);
             mpb.SetColor("_Color", Color.white);
             sr.SetPropertyBlock(mpb);
+            contactX = clipX;
+            return found;
         }
 
         // 6 frames / 300ms: 35+45+50+55(peak hold)+60+55 ms.
@@ -843,7 +859,8 @@ namespace Luo2.Gameplay
             float scale, float startTiltDeg, float endTiltDeg,
             float delay = 0f, float duration = 0.30f,
             float scaleY = -1f, Color? tint = null, int facing = 1,
-            Vector2 drift = default, Vector3? clipOrigin = null)
+            Vector2 drift = default, Vector3? clipOrigin = null,
+            float contactSparkYOffset = float.NaN)
         {
             if (spr == null) return;
             var sr = RentFxRenderer("Fx_ZhuoInkArc", spr, additive: false,
@@ -866,12 +883,25 @@ namespace Luo2.Gameplay
             Vector3 s0 = new Vector3(dir * scale * 0.8f, sy * 0.8f, 1f);
             sr.transform.localScale = s0;
             sr.enabled = delay <= 0f;
+            Vector3 contactSparkPos = default;
+            float contactSparkAt = 0f;
             if (clipOrigin.HasValue)
             {
                 // Arc front at full growth: center + drift + half the
                 // 1.45u peak width in the facing direction.
                 float frontX = center.x + drift.x + facing * scale * 2.45f;
-                ApplyArcClip(sr, clipOrigin.Value, facing, frontX);
+                // v30: when the arc is truncated at an enemy face and
+                // contact sparks are requested, fire them at the
+                // truncation point on the peak frame (t 0.45) so the
+                // sparks sit where the band actually meets the shield
+                // instead of floating on it. Whiff = no clip, no sparks.
+                if (ApplyArcClip(sr, clipOrigin.Value, facing, frontX, out float contactX)
+                    && !float.IsNaN(contactSparkYOffset))
+                {
+                    contactSparkPos = new Vector3(contactX,
+                        center.y + drift.y * 0.75f + contactSparkYOffset, 0f);
+                    contactSparkAt = 0.45f;
+                }
             }
             _activeFx.Add(new TransientFx
             {
@@ -883,7 +913,10 @@ namespace Luo2.Gameplay
                 startRotZ = startAng, endRotZ = endAng,
                 easeOutQuad = true, flipbookFrames = seq,
                 flipbookWeights = seq != null && seq.Length == 6 ? ZhuoArcWeights : null,
-                alphaHoldUntil = 0.78f, resetFlipX = true
+                alphaHoldUntil = 0.78f, resetFlipX = true,
+                contactSparkPos = contactSparkPos,
+                contactSparkDir = facing,
+                contactSparkAt = contactSparkAt
             });
         }
 
@@ -1177,24 +1210,29 @@ namespace Luo2.Gameplay
             // 3. v29 cross slash at landing: both strokes back to the
             // aligned sizes (stroke1 peak width 1.45u scale 0.309,
             // stroke2 1.30u scale 0.277 with a 30% thinner band via
-            // scaleY 0.194, starting 70ms later) and pulled back toward
-            // the hero so the X crossing point sits in front of the
-            // shield instead of hidden behind it (v28), tilted -25/+25deg
-            // so the two bands cross as an X. Both strokes are clipped
-            // at the first enemy face like the normal-attack arcs.
+            // scaleY 0.194, starting 70ms later), tilted so the two
+            // bands cross as an X in front of the shield. v30: v29
+            // strokes stopped short of the shield (sparks floated);
+            // both moved forward (spawn 0.94/0.83, centers split
+            // vertically so the X stays readable on a whiff) and tilt steepened
+            // to -39/+39deg so each band front reaches the shield
+            // face, is truncated there, and fires contact sparks at
+            // the truncation point on its peak frame.
             {
                 int dir = delta.x >= 0f ? 1 : -1;
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    endPos + new Vector3(dir * 0.74f, 1.26f, 0f), dir, 0.309f,
-                    startTiltDeg: -13f, endTiltDeg: -29f, scaleY: -0.309f, facing: dir,
+                    endPos + new Vector3(dir * 0.94f, 1.37f, 0f), dir, 0.309f,
+                    startTiltDeg: -23f, endTiltDeg: -39f, scaleY: -0.309f, facing: dir,
                     tint: new Color(1.18f, 1.06f, 1.06f, 0.98f),
-                    drift: new Vector2(dir * 0.35f, -0.28f), clipOrigin: endPos);
+                    drift: new Vector2(dir * 0.35f, -0.28f), clipOrigin: endPos,
+                    contactSparkYOffset: -0.16f);
                 SpawnInkArcSeq(zhuoArcUpSprite, zhuoArcUpSeq,
-                    endPos + new Vector3(dir * 0.68f, 0.89f, 0f), dir, 0.277f,
-                    startTiltDeg: 13f, endTiltDeg: 29f,
+                    endPos + new Vector3(dir * 0.83f, 0.78f, 0f), dir, 0.277f,
+                    startTiltDeg: 23f, endTiltDeg: 39f,
                     delay: 0.07f, duration: 0.24f, scaleY: 0.194f,
                     tint: new Color(1.25f, 1.05f, 1.05f, 0.98f), facing: dir,
-                    drift: new Vector2(dir * 0.30f, 0.22f), clipOrigin: endPos);
+                    drift: new Vector2(dir * 0.30f, 0.22f), clipOrigin: endPos,
+                    contactSparkYOffset: 0.06f);
             }
 
             SpawnHitImpact(b, delta.x >= 0f ? 1 : -1, new Color(0.72f, 0.16f, 0.18f, 1f), isHeavy: true, isCrit: true);
@@ -1363,6 +1401,15 @@ namespace Luo2.Gameplay
                 fx.sr.enabled = true;
                 float t = Mathf.Clamp01(fx.elapsed / Mathf.Max(0.01f, fx.duration));
                 float et = fx.easeOutQuad ? (1f - (1f - t) * (1f - t)) : t;
+
+                // v30: contact sparks at the arc truncation point,
+                // fired once when the band reaches its peak frame.
+                if (fx.contactSparkAt > 0f && !fx.contactSparkFired && t >= fx.contactSparkAt)
+                {
+                    fx.contactSparkFired = true;
+                    EmitDirectionalSparks(fx.contactSparkPos, fx.contactSparkDir,
+                        new Color(1f, 0.72f, 0.28f, 1f), 8);
+                }
 
                 if (fx.gravity > 0f)
                 {
