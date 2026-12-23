@@ -7,7 +7,7 @@ namespace Luo2.Gameplay
     /// Homing Dwarven Arcane Rune Bolt automatically fired by Xia Weisong's Shoulder Cannon
     /// during Forge Overdrive whenever Xia attacks or dodges!
     /// </summary>
-    public sealed class DwarfRuneBolt2D : MonoBehaviour
+    public sealed class DwarfRuneBolt2D : PooledBehaviour
     {
         public float damage = 10f;
         public float poiseDamage = 8f;
@@ -16,13 +16,25 @@ namespace Luo2.Gameplay
 
         private float _life = 1.1f;
 
+        public override void ResetForPoolReuse()
+        {
+            damage = 10f;
+            poiseDamage = 8f;
+            speed = 17.5f;
+            velocity = Vector2.zero;
+            _life = 1.1f;
+            transform.rotation = Quaternion.identity;
+            var sr = GetComponent<SpriteRenderer>();
+            if (sr != null) { sr.color = Color.white; sr.flipX = false; sr.flipY = false; }
+        }
+
         private void Update()
         {
             float dt = Time.deltaTime;
             _life -= dt;
             if (_life <= 0f)
             {
-                Destroy(gameObject);
+                ReturnToPool();
                 return;
             }
 
@@ -63,7 +75,7 @@ namespace Luo2.Gameplay
                 {
                     enemy.TakeHit(damage, poiseDamage, dir, breaksShield: true, pinBriefly: false);
                     AudioDirector.Instance?.Play(SfxId.HitFleshLight, 0.12f);
-                    Destroy(gameObject);
+                    ReturnToPool();
                     return;
                 }
             }

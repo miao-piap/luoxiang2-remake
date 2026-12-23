@@ -594,7 +594,7 @@ namespace Luo2.Gameplay
         {
             var zones = UnityEngine.Object.FindObjectsByType<StreetGroundHazard2D>(FindObjectsSortMode.None);
             foreach (var z in zones)
-                if (z != null) Destroy(z.gameObject);
+                if (z != null) z.ReturnToPool();
         }
 
         private void ApplyArenaBounds(float minX, float maxX, float camMaxXOverride = -9999f)

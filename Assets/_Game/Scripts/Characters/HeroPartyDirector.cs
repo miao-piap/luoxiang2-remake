@@ -149,15 +149,14 @@ namespace Luo2.Gameplay
         public float XiaSkillCooldownRatio => Mathf.Clamp01(XiaSkillCooldownRemaining / XiaSkillCooldownDuration);
 
         public const float ZhuoSkillCooldownDuration = 6.0f;
-        public float ZhuoSkillCooldownRemaining { get; private set; }
+        public float ZhuoSkillCooldownRemaining { get; internal set; }
         public float ZhuoSkillCooldownRatio => Mathf.Clamp01(ZhuoSkillCooldownRemaining / ZhuoSkillCooldownDuration);
-        public bool IsZhuoShurikenActive => _activeZhuoShuriken != null;
-        // Zhuo stage-2 (blink recast) window: opens on stage-1 throw, lasts 3s.
-        // Cooldown only starts after stage 2 is cast OR the window expires.
-        public const float ZhuoRecastWindowDuration = 3.0f;
-        public float ZhuoRecastWindowRemaining { get; private set; }
-        public float ZhuoRecastWindowRatio => Mathf.Clamp01(ZhuoRecastWindowRemaining / ZhuoRecastWindowDuration);
-        public bool IsZhuoRecastWindowOpen => _activeZhuoShuriken != null && ZhuoRecastWindowRemaining > 0f;
+        // Shuriken recast state lives in HeroProjectileSpawner (v51 split).
+        public bool IsZhuoShurikenActive => Projectiles.IsZhuoShurikenActive;
+        public const float ZhuoRecastWindowDuration = HeroProjectileSpawner.ZhuoRecastWindowDuration;
+        public float ZhuoRecastWindowRemaining => Projectiles.ZhuoRecastWindowRemaining;
+        public float ZhuoRecastWindowRatio => Projectiles.ZhuoRecastWindowRatio;
+        public bool IsZhuoRecastWindowOpen => Projectiles.IsZhuoRecastWindowOpen;
 
         public bool ActiveHeroHasSkillUnlocked =>
             (ActiveFormId == CharacterFormId.LuoClassic && LuoSkillUnlocked)
@@ -166,11 +165,11 @@ namespace Luo2.Gameplay
             || (ActiveFormId == CharacterFormId.ZhuoNinja && ZhuoUnlocked);
         public float ActiveHeroSkillCooldownRemaining =>
             ActiveFormId == CharacterFormId.LuoClassic ? LuoSkillCooldownRemaining
-                : (ActiveFormId == CharacterFormId.ZhuoNinja ? (_activeZhuoShuriken != null ? 0f : ZhuoSkillCooldownRemaining)
+                : (ActiveFormId == CharacterFormId.ZhuoNinja ? (IsZhuoShurikenActive ? 0f : ZhuoSkillCooldownRemaining)
                     : XiaSkillCooldownRemaining);
         public float ActiveHeroSkillCooldownRatio =>
             ActiveFormId == CharacterFormId.LuoClassic ? LuoSkillCooldownRatio
-                : (ActiveFormId == CharacterFormId.ZhuoNinja ? (_activeZhuoShuriken != null ? 0f : ZhuoSkillCooldownRatio)
+                : (ActiveFormId == CharacterFormId.ZhuoNinja ? (IsZhuoShurikenActive ? 0f : ZhuoSkillCooldownRatio)
                     : XiaSkillCooldownRatio);
 
         private bool ArrayContainsForm(CharacterFormId f)
@@ -286,8 +285,11 @@ namespace Luo2.Gameplay
         private static string VoiceBase(HeroId id, string kind)
             => $"voice_{(id == HeroId.Luo ? "luo" : id == HeroId.Zhuo ? "zhuo" : "xia")}_{kind}";
         public float LuoChargeRatio => Mathf.Clamp01(_luoChargeTimer / LuoChargeFullSeconds);
-        private ZhuoShuriken2D _activeZhuoShuriken;
-        private float _zhuoRecastLockTimer;
+        private HeroProjectileSpawner _projectiles;
+        private HeroProjectileSpawner Projectiles => _projectiles ??=
+            new HeroProjectileSpawner(() => runeBoltSprite, () => nailProjSprite, () => shurikenProjSprite);
+        internal bool IsSkillCastRoutineRunning => _skillCastRoutine != null;
+        internal void RaiseZhuoSkillCast() => OnZhuoSkillCast?.Invoke();
 
         private void Awake()
         {
@@ -330,9 +332,7 @@ namespace Luo2.Gameplay
             DualRelayCooldownRemaining = 0f;
             ChainWindowRemaining = 0f;
             CancelActiveAttack();
-            if (_activeZhuoShuriken != null) { Destroy(_activeZhuoShuriken.gameObject); _activeZhuoShuriken = null; }
-            _zhuoRecastLockTimer = 0f;
-            ZhuoRecastWindowRemaining = 0f;
+            Projectiles.ClearActiveShuriken();
             ChainTarget = null;
             ComboHits = 0;
             LuoRageGauge = 0f;
@@ -725,8 +725,7 @@ namespace Luo2.Gameplay
         {
             if (slot == null) return;
             CancelActiveAttack();
-            if (_activeZhuoShuriken != null) { Destroy(_activeZhuoShuriken.gameObject); _activeZhuoShuriken = null; }
-            ZhuoRecastWindowRemaining = 0f;
+            Projectiles.ClearActiveShuriken();
             LuoHp = Mathf.Clamp(slot.luoHp > 0f ? slot.luoHp : LuoMaxHp, 1f, LuoMaxHp);
             XiaHp = Mathf.Clamp(slot.xiaHp > 0f ? slot.xiaHp : XiaMaxHp, 1f, XiaMaxHp);
             ZhuoHp = Mathf.Clamp(slot.zhuoHp > 0f ? slot.zhuoHp : ZhuoMaxHp, 1f, ZhuoMaxHp);
@@ -820,7 +819,7 @@ namespace Luo2.Gameplay
                 Vector3 p = xiaHero.transform.position;
                 AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.08f);
                 GameFeelDirector.Instance?.TriggerShake(0.22f, 0.20f);
-                FireDwarfShoulderCannonVolley(2);
+                Projectiles.FireDwarfShoulderCannonVolley(xiaHero, 2);
             }
             NotifyCallout(Loc.Get("call_xia_burst"), new Color(0.38f, 0.94f, 1f));
         }
@@ -829,28 +828,6 @@ namespace Luo2.Gameplay
         {
             _xiaOverdriveRemaining = 0f;
             xiaHero?.anim?.SetShoulderCannonActive(false);
-        }
-
-        private void FireDwarfShoulderCannonVolley(int count = 2)
-        {
-            if (xiaHero == null || !xiaHero.gameObject.activeInHierarchy) return;
-            xiaHero.anim?.TriggerShoulderCannonRecoil();
-            int dir = xiaHero.Facing;
-            Vector3 muzzle = xiaHero.transform.position + new Vector3(dir * 0.45f, 1.55f, 0f);
-
-            for (int i = 0; i < count; i++)
-            {
-                var go = new GameObject("DwarfRuneBolt");
-                go.transform.position = muzzle + new Vector3(0f, i * 0.16f, 0f);
-                go.transform.localScale = Vector3.one * 0.65f;
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = runeBoltSprite != null ? runeBoltSprite : Texture2DSpriteCache.WhiteSquare;
-                sr.sortingOrder = SortingOrder.Projectiles + 1;
-                var bolt = go.AddComponent<DwarfRuneBolt2D>();
-                float spreadY = (i - (count - 1) * 0.5f) * 3.5f;
-                bolt.velocity = new Vector2(dir * 16.5f, 2.2f + spreadY);
-            }
-            AudioDirector.Instance?.Play(SfxId.NailFire, 0.18f);
         }
 
         public bool TryUnleashUltimate() => false;
@@ -918,9 +895,9 @@ namespace Luo2.Gameplay
             {
                 if (ActiveHero == null) break;
                 ActiveHero.anim?.PlayAttackPose(0.15f, useSecondaryPose: false, 5f, 20f, AttackMotionStyle.ShotgunNailFan);
-                SpawnNailProjectile(ActiveHero, dir, (i - 2.5f) * 5.0f, 25f, 13f, 14f, pins: true, pierce: 3);
-                SpawnNailProjectile(ActiveHero, dir, -(i - 2.5f) * 3.5f, 24f, 13f, 12f, pins: true, pierce: 3);
-                if (IsXiaOverdrive) FireDwarfShoulderCannonVolley(1);
+                Projectiles.SpawnNailProjectile(ActiveHero, dir, (i - 2.5f) * 5.0f, 25f, 13f, 14f, pins: true, pierce: 3);
+                Projectiles.SpawnNailProjectile(ActiveHero, dir, -(i - 2.5f) * 3.5f, 24f, 13f, 12f, pins: true, pierce: 3);
+                if (IsXiaOverdrive) Projectiles.FireDwarfShoulderCannonVolley(xiaHero, 1);
                 yield return new WaitForSeconds(0.06f);
             }
         }
@@ -938,6 +915,8 @@ namespace Luo2.Gameplay
             var ms = CombatCatalog.GetMoveset(ActiveHeroId, EffectiveWeapon, false);
             return Loc.IsZh ? ms.StyleSummaryZh : ms.StyleSummaryEn;
         }
+
+        internal void CancelActiveAttackInternal() => CancelActiveAttack();
 
         private void CancelActiveAttack()
         {
@@ -991,14 +970,14 @@ namespace Luo2.Gameplay
                         GrantCombatEnergy(_pendingHeroId == HeroId.Luo ? CombatTuning.TraitPerHeavyHit : 0f,
                             _pendingHeroId == HeroId.Xia ? CombatTuning.TraitPerHeavyHit : 0f, CombatTuning.UltPerHeavyHit);
                         if (_pendingHeroId == HeroId.Xia && IsXiaOverdrive)
-                            FireDwarfShoulderCannonVolley(2);
+                            Projectiles.FireDwarfShoulderCannonVolley(xiaHero, 2);
                     }
                     else
                     {
                         if (_pendingHeroId == HeroId.Xia && !ActiveHero.IsGrounded)
                             ActiveHero.TriggerAirHang(0.28f);
                         if (_pendingHeroId == HeroId.Xia && IsXiaOverdrive)
-                            FireDwarfShoulderCannonVolley(1);
+                            Projectiles.FireDwarfShoulderCannonVolley(xiaHero, 1);
                     }
 
                     ExecuteMoveHitbox(ActiveHero, _pendingHeroId, _pendingStep, _pendingSlashColor, isBonusRelay: false);
@@ -1041,18 +1020,8 @@ namespace Luo2.Gameplay
             if (LuoSkillCooldownRemaining > 0f) LuoSkillCooldownRemaining = Mathf.Max(0f, LuoSkillCooldownRemaining - dt);
             if (XiaSkillCooldownRemaining > 0f) XiaSkillCooldownRemaining = Mathf.Max(0f, XiaSkillCooldownRemaining - dt);
             if (ZhuoSkillCooldownRemaining > 0f) ZhuoSkillCooldownRemaining = Mathf.Max(0f, ZhuoSkillCooldownRemaining - dt);
-            if (_zhuoRecastLockTimer > 0f) _zhuoRecastLockTimer = Mathf.Max(0f, _zhuoRecastLockTimer - Time.unscaledDeltaTime);
-            if (ZhuoRecastWindowRemaining > 0f)
-            {
-                ZhuoRecastWindowRemaining = Mathf.Max(0f, ZhuoRecastWindowRemaining - dt);
-                if (ZhuoRecastWindowRemaining <= 0f && _activeZhuoShuriken != null)
-                {
-                    // Window expired without stage 2: shuriken fades, cooldown starts now.
-                    Destroy(_activeZhuoShuriken.gameObject);
-                    _activeZhuoShuriken = null;
-                    ZhuoSkillCooldownRemaining = ZhuoSkillCooldownDuration;
-                }
-            }
+            if (Projectiles.TickZhuoRecast(dt, Time.unscaledDeltaTime))
+                ZhuoSkillCooldownRemaining = ZhuoSkillCooldownDuration;
             if (DualRelayCooldownRemaining > 0f) DualRelayCooldownRemaining = Mathf.Max(0f, DualRelayCooldownRemaining - dt);
             if (ChainWindowRemaining > 0f) ChainWindowRemaining = Mathf.Max(0f, ChainWindowRemaining - dt);
             if (_attackCooldown > 0f) _attackCooldown -= dt;
@@ -1330,7 +1299,7 @@ namespace Luo2.Gameplay
             {
                 int cleared = CombatTokenPool.ClearEnemyProjectilesNear(ActiveHero.transform.position + Vector3.up * 0.9f, 3.8f);
                 TotalProjectilesCleared += cleared;
-                if (IsXiaOverdrive) FireDwarfShoulderCannonVolley(2);
+                if (IsXiaOverdrive) Projectiles.FireDwarfShoulderCannonVolley(xiaHero, 2);
             }
 
             ExecuteMoveHitbox(ActiveHero, heroId, step, ms.SlashColor, isBonusRelay: false);
@@ -1585,75 +1554,7 @@ namespace Luo2.Gameplay
             }
         }
 
-        public bool TryCastOrRecastZhuoSkill()
-        {
-            if (!ZhuoUnlocked || ActiveFormId != CharacterFormId.ZhuoNinja || zhuoHero == null) return false;
-
-            // Stage 2: Second [E] press blinks Zhuo directly to the spinning shuriken!
-            if (_activeZhuoShuriken != null)
-            {
-                if (_zhuoRecastLockTimer > 0f) return false;
-                var sh = _activeZhuoShuriken;
-                _activeZhuoShuriken = null;
-                ZhuoRecastWindowRemaining = 0f;
-                ZhuoSkillCooldownRemaining = ZhuoSkillCooldownDuration;
-                sh.TriggerTeleportRecast(zhuoHero, out int pathHits, out int aoeHits);
-                RegisterLandedHits(pathHits + aoeHits, heavyFeel: true);
-                OnZhuoSkillCast?.Invoke();
-                return true;
-            }
-
-            // Stage 1: Throw spinning giant shuriken forward applying Bleed
-            if (ZhuoSkillCooldownRemaining > 0f || _skillCastRoutine != null) return false;
-            CancelActiveAttack();
-            int dir = zhuoHero.Facing;
-            zhuoHero.anim?.PlaySkillClip(0.36f, isRecast: false);
-            AudioDirector.Instance?.Play(SfxId.ShurikenThrow, 0f, zhuoHero.transform.position.x);
-
-            var go = new GameObject("ZhuoShuriken");
-            go.transform.position = zhuoHero.transform.position + new Vector3(dir * 0.9f, 0.88f, 0f);
-            go.transform.localScale = Vector3.one * 0.0762f; // v29: shuriken content diameter 0.38u (499px @100PPU), body brightened steel
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = shurikenProjSprite != null ? shurikenProjSprite : Texture2DSpriteCache.WhiteSquare;
-            sr.sortingOrder = SortingOrder.Projectiles + 2;
-
-            var shur = go.AddComponent<ZhuoShuriken2D>();
-            shur.direction = dir;
-            _activeZhuoShuriken = shur;
-            _zhuoRecastLockTimer = 0.14f;
-            ZhuoRecastWindowRemaining = ZhuoRecastWindowDuration;
-            AudioDirector.Instance?.PlayBattleVoice("voice_zhuo_skill", 3);
-            OnZhuoSkillCast?.Invoke();
-            return true;
-        }
-
-        private void SpawnHeroMagicProj(HeroController2D actor, Sprite spr, float speed, float spreadDeg,
-            float damage, float shieldDmg, float maxDist, int pierce, Color tint, Color impactCol,
-            bool applyWindAmp, bool applyBleed, float scale = 0.65f, float spin = 0f)
-        {
-            if (actor == null) return;
-            int dir = actor.Facing;
-            var go = new GameObject(applyWindAmp ? "XiaWindBlade" : "ZhuoKunai");
-            go.transform.position = actor.transform.position + new Vector3(dir * 0.82f, 1.05f, 0f);
-            go.transform.localScale = new Vector3(dir * scale, scale, 1f);
-            go.transform.rotation = Quaternion.Euler(0f, 0f, spreadDeg * dir);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = spr != null ? spr : Texture2DSpriteCache.WhiteSquare;
-            sr.sortingOrder = SortingOrder.Projectiles + 1;
-
-            float rad = spreadDeg * Mathf.Deg2Rad;
-            var proj = go.AddComponent<HeroMagicProjectile2D>();
-            proj.velocity = new Vector2(dir * Mathf.Cos(rad) * speed, Mathf.Sin(rad) * speed);
-            proj.damage = damage;
-            proj.shieldDamage = shieldDmg;
-            proj.maxDistance = maxDist;
-            proj.pierceRemaining = pierce;
-            proj.tintColor = tint;
-            proj.impactColor = impactCol;
-            proj.applyWindAmp = applyWindAmp;
-            proj.applyBleed = applyBleed;
-            proj.spinDegPerSec = spin;
-        }
+        public bool TryCastOrRecastZhuoSkill() => Projectiles.TryCastOrRecastZhuoSkill(this);
 
         private IEnumerator RunXiaMiniTornadoRoutine(Vector3 torPos, float damage)
         {
@@ -1726,7 +1627,7 @@ namespace Luo2.Gameplay
                     xiaHero.ApplyCombatLunge(new Vector2(dir * 1.6f, 0f), 0.16f);
                     if (windForm)
                     {
-                        SpawnHeroMagicProj(xiaHero, windBladeProjSprite, 15.5f, 0f,
+                        Projectiles.SpawnHeroMagicProj(xiaHero, windBladeProjSprite, 15.5f, 0f,
                             stepIdx == 0 ? 9f : 10f, 4f, 9.2f, 2, Color.white, mint, true, false, 0.30f);
                     }
                     else
@@ -1758,9 +1659,9 @@ namespace Luo2.Gameplay
                     zhuoHero.anim?.PlayAttackClip(2, 0.40f);
                     AudioDirector.Instance?.Play(SfxId.BladeSlash, 0.08f, zhuoHero.transform.position.x);
                     // v21-sample: step 3 keeps the original blue-silver kunai + trail (no extra layer).
-                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, -8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
-                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 22f, 0f, 22f, 8f, 9.2f, 2, Color.white, crim, false, true, 0.26f);
-                    SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, 8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
+                    Projectiles.SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, -8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
+                    Projectiles.SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 22f, 0f, 22f, 8f, 9.2f, 2, Color.white, crim, false, true, 0.26f);
+                    Projectiles.SpawnHeroMagicProj(zhuoHero, kunaiProjSprite, 21f, 8f, 18f, 6f, 8.8f, 1, Color.white, crim, false, true, 0.22f);
                 }
                 else
                 {
@@ -1831,7 +1732,7 @@ namespace Luo2.Gameplay
                         for (int i = 0; i < pellets; i++)
                         {
                             float ang = (i - (pellets - 1) * 0.5f) * 8.5f;
-                            SpawnNailProjectile(actor, dir, ang, 17f, pelletDmg, finalPoise * 0.40f, pins: true, pierce: 1);
+                            Projectiles.SpawnNailProjectile(actor, dir, ang, 17f, pelletDmg, finalPoise * 0.40f, pins: true, pierce: 1);
                         }
                         if (!heavyFan)
                         {
@@ -1844,7 +1745,7 @@ namespace Luo2.Gameplay
                         int burst = step.Damage >= 40f ? 3 : 1;
                         for (int b = 0; b < burst; b++)
                         {
-                            SpawnNailProjectile(actor, dir, (b - (burst - 1) * 0.5f) * 3.5f, 24f, finalDmg / burst,
+                            Projectiles.SpawnNailProjectile(actor, dir, (b - (burst - 1) * 0.5f) * 3.5f, 24f, finalDmg / burst,
                                 finalPoise * 0.65f, pins: true, pierce: 2);
                         }
                     }
@@ -1892,26 +1793,6 @@ namespace Luo2.Gameplay
                         new Vector2(dir * step.KnockVelocity.x, step.KnockVelocity.y), step.BreaksShield, false, step.ShieldDamage, addsStun, normalAttack: true);
                     break;
             }
-        }
-
-        private void SpawnNailProjectile(HeroController2D actor, int dir, float spreadDeg, float speed, float dmg, float poise, bool pins, int pierce)
-        {
-            var go = new GameObject("HeroNailShot");
-            go.transform.position = actor.transform.position + new Vector3(dir * 0.82f, 1.15f, 0f);
-            go.transform.localScale = new Vector3(dir * 0.85f, 0.85f, 1f);
-            go.transform.rotation = Quaternion.Euler(0f, 0f, spreadDeg * dir);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = nailProjSprite != null ? nailProjSprite : Texture2DSpriteCache.WhiteSquare;
-            sr.sortingOrder = SortingOrder.Projectiles;
-
-            float rad = spreadDeg * Mathf.Deg2Rad;
-            var nail = go.AddComponent<HeroNailProjectile2D>();
-            nail.nailSprite = nailProjSprite;
-            nail.velocity = new Vector2(dir * Mathf.Cos(rad) * speed, Mathf.Sin(rad) * speed);
-            nail.damage = dmg;
-            nail.poiseDamage = poise;
-            nail.pinsTarget = pins;
-            nail.pierceRemaining = pierce;
         }
 
         private void HandleMeteorSlamImpact(HeroController2D hero, Vector3 impactPos)
@@ -1973,6 +1854,9 @@ namespace Luo2.Gameplay
             }
             RegisterLandedHits(hits, breaksShield || shieldDamage > 0f, normalAttack);
         }
+
+        internal void RegisterLandedHitsInternal(int hits, bool heavyFeel) =>
+            RegisterLandedHits(hits, heavyFeel);
 
         private void RegisterLandedHits(int hits, bool heavyFeel, bool normalAttack = false)
         {

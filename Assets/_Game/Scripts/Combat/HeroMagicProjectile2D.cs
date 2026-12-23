@@ -7,7 +7,7 @@ namespace Luo2.Gameplay
     /// V28 Directional Hero Projectile for Xia Weisong · Wind Blades (+25% team Wind Amp)
     /// and Zhuo Jiabin · Ninja Kunai (non-stacking Bleed).
     /// </summary>
-    public sealed class HeroMagicProjectile2D : MonoBehaviour
+    public sealed class HeroMagicProjectile2D : PooledBehaviour
     {
         public Vector2 velocity;
         public float damage = 20f;
@@ -30,11 +30,34 @@ namespace Luo2.Gameplay
             _sr = GetComponent<SpriteRenderer>();
         }
 
-        private void Start()
+        public override void ResetForPoolReuse()
+        {
+            velocity = Vector2.zero;
+            damage = 20f;
+            poiseDamage = 14f;
+            shieldDamage = 6f;
+            maxDistance = 9.0f;
+            pierceRemaining = 1;
+            applyWindAmp = false;
+            applyBleed = false;
+            tintColor = Color.white;
+            impactColor = Color.cyan;
+            spinDegPerSec = 0f;
+            _startPos = Vector3.zero;
+            _lastHitEnemy = null;
+            transform.rotation = Quaternion.identity;
+            if (_sr == null) _sr = GetComponent<SpriteRenderer>();
+            if (_sr != null) { _sr.color = Color.white; _sr.flipX = false; _sr.flipY = false; }
+        }
+
+        // Called by the spawner after transform/fields are written, just
+        // before activation. Replaces the old Start() capture, which only
+        // ran once per instance and would go stale on pooled reuse.
+        public void Begin()
         {
             _startPos = transform.position;
+            if (_sr == null) _sr = GetComponent<SpriteRenderer>();
             if (_sr != null) _sr.color = tintColor;
-
         }
 
         private void Update()
@@ -46,7 +69,7 @@ namespace Luo2.Gameplay
 
             if (Vector3.Distance(_startPos, transform.position) >= maxDistance)
             {
-                Destroy(gameObject);
+                ReturnToPool();
                 return;
             }
 
@@ -79,7 +102,7 @@ namespace Luo2.Gameplay
                     pierceRemaining--;
                     if (pierceRemaining <= 0)
                     {
-                        Destroy(gameObject);
+                        ReturnToPool();
                         return;
                     }
                 }

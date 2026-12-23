@@ -780,18 +780,19 @@ namespace Luo2.Gameplay
                     // Fires a fan of 3 purple-crimson Tiefling Hellfire Orbs!
                     for (int i = -1; i <= 1; i++)
                     {
-                        var orbGo = new GameObject("TieflingHellfireOrb");
+                        var proj = EnemyProjectile2D.Pool.Get();
+                        var orbGo = proj.gameObject;
                         orbGo.transform.position = transform.position + new Vector3(dir * 0.75f, 1.35f + i * 0.15f, 0f);
                         orbGo.transform.localScale = Vector3.one * 0.56f;
-                        var sr = orbGo.AddComponent<SpriteRenderer>();
+                        var sr = orbGo.GetComponent<SpriteRenderer>();
                         sr.sprite = hellfireOrbSprite;
                         sr.sortingOrder = SortingOrder.Projectiles;
-                        var proj = orbGo.AddComponent<EnemyProjectile2D>();
                         proj.damage = _spec.Damage * 0.65f;
                         proj.gravity = 0f;
                         proj.isArcLob = false;
                         proj.laneY = transform.position.y;
                         proj.velocity = new Vector2(dir * 8.6f, i * 1.35f); // Fans across 3 XY street lanes!
+                        orbGo.SetActive(true);
                     }
                     AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0.15f);
                     return;

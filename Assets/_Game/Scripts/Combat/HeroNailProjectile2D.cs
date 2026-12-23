@@ -8,7 +8,7 @@ namespace Luo2.Gameplay
     /// - Xia fires piercing long-range nails that pass through up to 2 targets and embed nails for detonation!
     /// - Luo fires high-impact buckshot nails in a close-range shotgun cone!
     /// </summary>
-    public sealed class HeroNailProjectile2D : MonoBehaviour
+    public sealed class HeroNailProjectile2D : PooledBehaviour
     {
         public Sprite nailSprite;
         public float damage = 16f;
@@ -22,13 +22,29 @@ namespace Luo2.Gameplay
         private readonly System.Collections.Generic.HashSet<EnemyActor2D> _hitSet =
             new System.Collections.Generic.HashSet<EnemyActor2D>();
 
+        public override void ResetForPoolReuse()
+        {
+            nailSprite = null;
+            damage = 16f;
+            poiseDamage = 7f;
+            velocity = new Vector2(19f, 0f);
+            pinsTarget = true;
+            pierceRemaining = 1;
+            _life = 0.62f;
+            _energyGranted = false;
+            _hitSet.Clear();
+            transform.rotation = Quaternion.identity;
+            var sr = GetComponent<SpriteRenderer>();
+            if (sr != null) { sr.color = Color.white; sr.flipX = false; sr.flipY = false; }
+        }
+
         private void Update()
         {
             float dt = Time.deltaTime;
             _life -= dt;
             if (_life <= 0f)
             {
-                Destroy(gameObject);
+                ReturnToPool();
                 return;
             }
 
@@ -59,7 +75,7 @@ namespace Luo2.Gameplay
                     pierceRemaining--;
                     if (pierceRemaining <= 0)
                     {
-                        Destroy(gameObject);
+                        ReturnToPool();
                         return;
                     }
                 }

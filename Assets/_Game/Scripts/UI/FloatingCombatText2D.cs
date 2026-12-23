@@ -27,8 +27,13 @@ namespace Luo2.UI
             public Color baseColor;
         }
 
+        // v51: retained labels capped at 32 (overflow labels are destroyed
+        // on return, same policy as GameObjectPool); ActivePop records are
+        // pooled too so a damage pop allocates nothing in steady state.
+        private const int MaxRetainedLabels = 32;
         private readonly List<ActivePop> _active = new List<ActivePop>();
         private readonly Queue<Text> _pool = new Queue<Text>();
+        private readonly Queue<ActivePop> _popPool = new Queue<ActivePop>();
         private Canvas _canvas;
 
         private void Awake()
@@ -42,6 +47,7 @@ namespace Luo2.UI
         private void OnDestroy()
         {
             Luo2.Core.GameplayUiEvents.OnFloatingText -= SpawnInternal;
+            if (Instance == this) Instance = null;
         }
 
         public static void Spawn(Vector3 worldPos, string label, Color color, int fontSize = 26, float duration = 0.65f)
@@ -61,17 +67,15 @@ namespace Luo2.UI
             txt.gameObject.SetActive(true);
 
             Vector3 jitter = new Vector3(Random.Range(-0.28f, 0.28f), Random.Range(0f, 0.18f), 0f);
-            var pop = new ActivePop
-            {
-                text = txt,
-                rt = txt.rectTransform,
-                worldPos = worldPos + jitter,
-                elapsed = 0f,
-                duration = duration,
-                riseSpeed = fontSize >= 32 ? 1.85f : (fontSize >= 28 ? 1.45f : 1.15f),
-                driftX = Random.Range(-0.55f, 0.55f),
-                baseColor = color
-            };
+            var pop = _popPool.Count > 0 ? _popPool.Dequeue() : new ActivePop();
+            pop.text = txt;
+            pop.rt = txt.rectTransform;
+            pop.worldPos = worldPos + jitter;
+            pop.elapsed = 0f;
+            pop.duration = duration;
+            pop.riseSpeed = fontSize >= 32 ? 1.85f : (fontSize >= 28 ? 1.45f : 1.15f);
+            pop.driftX = Random.Range(-0.55f, 0.55f);
+            pop.baseColor = color;
             PositionPop(pop);
             _active.Add(pop);
         }
@@ -134,7 +138,14 @@ namespace Luo2.UI
                 if (p.elapsed >= p.duration)
                 {
                     p.text.gameObject.SetActive(false);
-                    _pool.Enqueue(p.text);
+                    if (_pool.Count < MaxRetainedLabels)
+                        _pool.Enqueue(p.text);
+                    else
+                        Destroy(p.text.gameObject);
+                    p.text = null;
+                    p.rt = null;
+                    if (_popPool.Count < MaxRetainedLabels)
+                        _popPool.Enqueue(p);
                     _active.RemoveAt(i);
                 }
             }

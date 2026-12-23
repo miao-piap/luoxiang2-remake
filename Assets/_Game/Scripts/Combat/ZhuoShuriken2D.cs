@@ -10,7 +10,7 @@ namespace Luo2.Gameplay
     /// Stage 2: Pressing [E] again blinks Zhuo directly to the shuriken, slicing ALL enemies
     ///          along the path AND unleashing a wide landing AoE burst (all applying Bleed!).
     /// </summary>
-    public sealed class ZhuoShuriken2D : MonoBehaviour
+    public sealed class ZhuoShuriken2D : PooledBehaviour
     {
         public int direction = 1;
         public float speed = 16.0f;
@@ -36,11 +36,46 @@ namespace Luo2.Gameplay
             _sr = GetComponent<SpriteRenderer>();
         }
 
-        private void Start()
+        // Owner (HeroProjectileSpawner) callback, fired on any return to
+        // the pool so a stale active-shuriken reference is never kept.
+        public System.Action<ZhuoShuriken2D> onReturned;
+
+        public override void ResetForPoolReuse()
+        {
+            direction = 1;
+            speed = 16.0f;
+            maxTravelDist = 7.2f;
+            hoverDuration = 3.5f;
+            flightDamage = 36f;
+            pathDamage = 52f;
+            landingAoeDamage = 58f;
+            landingAoeRadius = 3.2f;
+            landingShieldDamage = 24f;
+            IsHovering = false;
+            _originPos = Vector3.zero;
+            _traveled = 0f;
+            _hoverTimer = hoverDuration;
+            _flightHitEnemies.Clear();
+            onReturned = null;
+            transform.rotation = Quaternion.identity;
+            if (_sr == null) _sr = GetComponent<SpriteRenderer>();
+            if (_sr != null) { _sr.color = Color.white; _sr.flipX = false; _sr.flipY = false; }
+        }
+
+        // Called by the spawner after transform/direction are written, just
+        // before activation. Replaces the old Start() capture.
+        public void Begin()
         {
             _originPos = transform.position;
             _hoverTimer = hoverDuration;
+        }
 
+        public override void ReturnToPool()
+        {
+            var cb = onReturned;
+            onReturned = null;
+            cb?.Invoke(this);
+            base.ReturnToPool();
         }
 
         private void Update()
@@ -92,7 +127,7 @@ namespace Luo2.Gameplay
                     _sr.color = Color.Lerp(Color.white, new Color(1f, 0.82f, 0.72f), 0.5f + 0.5f * Mathf.Sin(Time.time * 14f));
                 if (_hoverTimer <= 0f)
                 {
-                    Destroy(gameObject);
+                    ReturnToPool();
                 }
             }
         }
@@ -103,7 +138,7 @@ namespace Luo2.Gameplay
             aoeHits = 0;
             if (zhuo == null)
             {
-                Destroy(gameObject);
+                ReturnToPool();
                 return 0;
             }
 
@@ -162,7 +197,7 @@ namespace Luo2.Gameplay
                 }
             }
 
-            Destroy(gameObject);
+            ReturnToPool();
             return pathHits + aoeHits;
         }
     }

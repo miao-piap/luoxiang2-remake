@@ -1,0 +1,132 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!687078895 &4343727234628468602
+SpriteAtlas:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: UIAtlas
+  m_EditorData:
+    serializedVersion: 2
+    textureSettings:
+      serializedVersion: 2
+      anisoLevel: 0
+      compressionQuality: 0
+      maxTextureSize: 0
+      textureCompression: 0
+      filterMode: 1
+      generateMipMaps: 0
+      readable: 0
+      crunchedCompression: 0
+      sRGB: 1
+    platformSettings:
+    - serializedVersion: 4
+      m_BuildTarget: Android
+      m_MaxTextureSize: 2048
+      m_ResizeAlgorithm: 0
+      m_TextureFormat: 50
+      m_TextureCompression: 1
+      m_CompressionQuality: 50
+      m_CrunchedCompression: 0
+      m_AllowsAlphaSplitting: 0
+      m_Overridden: 1
+      m_IgnorePlatformSupport: 0
+      m_AndroidETC2FallbackOverride: 0
+      m_ForceMaximumCompressionQuality_BC6H_BC7: 0
+    - serializedVersion: 4
+      m_BuildTarget: Standalone
+      m_MaxTextureSize: 2048
+      m_ResizeAlgorithm: 0
+      m_TextureFormat: 12
+      m_TextureCompression: 1
+      m_CompressionQuality: 50
+      m_CrunchedCompression: 0
+      m_AllowsAlphaSplitting: 0
+      m_Overridden: 1
+      m_IgnorePlatformSupport: 0
+      m_AndroidETC2FallbackOverride: 0
+      m_ForceMaximumCompressionQuality_BC6H_BC7: 0
+    packingSettings:
+      serializedVersion: 2
+      padding: 4
+      blockOffset: 1
+      allowAlphaSplitting: 0
+      enableRotation: 0
+      enableTightPacking: 0
+      enableAlphaDilation: 0
+    secondaryTextureSettings: {}
+    variantMultiplier: 1
+    packables:
+    - {fileID: 102900000, guid: 436756bc8c62aee45894aeda701e3709, type: 3}
+    bindAsDefault: 1
+    isAtlasV2: 0
+    cachedData: {fileID: 0}
+    packedSpriteRenderDataKeys:
+    - 81b68810c32d8984193ef07f85352b0d: 21300000
+    - a33ec640c83ea0940a81a5f0b82a5915: 21300000
+    - 1e6fefb030fb30146a2918b621dbffd0: 21300000
+    - 127b69c0d2baa554db74f31c4cac5d4c: 21300000
+    - a34fe7811f15e144b894094273c10490: 21300000
+    - 457ad6c1bc3478d4ba1ff9f0fb09ef35: 21300000
+    - caeb3b12228aabf4388c8a1b617797d5: 21300000
+    - f6cd413291dc8dd48a62d4b8f281f56d: 21300000
+    - ac88b8c226d6ca746ae3148b18ace22b: 21300000
+    - 6c0e09c29aceb5a13952c1ee65cf3e94: 21300000
+    - 34357043c4ec340498a43ea7aae766a9: 21300000
+    - 2d35fc8314de2fd469e176ac7f1fed6d: 21300000
+    - 3efe9d830985b3e4abcfc7b637a97fd2: 21300000
+    - a90f20c3c064e84448cb7627d3926aba: 21300000
+    - 29b286f379651664a8add617e047e4c4: 21300000
+    - 524e0894ea2ff374eb5b6a31e66b725b: 21300000
+    - 769b9d055f899384582b00a04a7de140: 21300000
+    - e49ad44535322c040b87ab9052501323: 21300000
+    - 0f5a8775e4f980c40abc373a3539df21: 21300000
+    - ccc708c558bf0984da7bde7f88521a7b: 21300000
+    - 820f033671a815a4487cc4abe0db828b: 21300000
+    - ecb962564c970b2439b969dd6b3ef9ab: 21300000
+    - 01dd747622dd7a1479f1cd07c45dcbe4: 21300000
+    - fdbe91963bf0b976a947b9aaa81806b8: 21300000
+    - c67d48a64b6c1034c87a26359e98c8e1: 21300000
+    - 6cd7dcf6ab5ad1e40ace2d17ecb1e290: 21300000
+    - 42dbd5a729e63524f886246023df2787: 21300000
+    - 936ee9e7e4751364bb4c98b98c4251db: 21300000
+    - 61cdd24883994d14880106ba02de7997: 21300000
+    - 4f8f74885ff837d4280b787c92aec774: 21300000
+    - 513da488998cee84ebc758dd87f454d4: 21300000
+    - 12b37ab85427c5c4ca60367ec538c577: 21300000
+    - fcee4639acf752c4b9fa853a36cf0de1: 21300000
+    - 3fe50b4936c29d9419794ab187b24b6b: 21300000
+    - 88ae6059ec7e88445b95ebab80661ad8: 21300000
+    - 9e949ea910731c74c8074c9fc5260fba: 21300000
+    - a761a4b92dacc09499705238db8238b2: 21300000
+    - b5eb9a3a3e998194fa74cc1a689d6ae6: 21300000
+    - a518fc5a69a68ff46bf9609f8e2945e2: 21300000
+    - 2f4e1f6ac89d59a4297c23f641bde290: 21300000
+    - dcbeb18acee15c34fbecbee1a5ba34f7: 21300000
+    - aa81a8dacc65ac040b9155501cc3babd: 21300000
+    - f0bfa8ab07dca544397ef44c97ef2eb6: 21300000
+    - e1822ddba8d239243a03682106123f66: 21300000
+    - 6bcb9ffb92362d945a350459a93e1bc9: 21300000
+    - 8fc3371c65b99ad428c3e4669e0c5a0c: 21300000
+    - 90a92d9c220feeb409ae53f1d2062c94: 21300000
+    - 41885adcf953bbb4cbc2143a73920569: 21300000
+    - 1957234dddb621146ae998939a029839: 21300000
+    - aa0d3d7d784eacc46ad9f36c3bf5fdef: 21300000
+    - e019e6cde653ebe4eb600b54295f22ce: 21300000
+    - 50bbd3fd764a0ca45b32eceaa44bec43: 21300000
+    - ac70c41e94f67ca4fbd3d4f00d3d4225: 21300000
+    - c73bed2ea25352720aabc182932fb4e7: 21300000
+    - 904ef15e5e7215f49aa4f785311007ca: 21300000
+    - 7765885ec0155e3479d04b45bcb996af: 21300000
+    - b7c74bbe4e6a2ec4ca1d39ef93c11f73: 21300000
+    - af9aeacedd8321a47b48eb8a75275f5b: 21300000
+    - d38daafeb523bce41846caebe6306065: 21300000
+    - 2180362fc45a5cf409c25b4190ff3e2e: 21300000
+    - 499220cf7429464da5fbeb646820e808: 21300000
+  m_MasterAtlas: {fileID: 0}
+  m_RenderDataMap: {}
+  m_Tag: UIAtlas
+  m_IsVariant: 0
+  m_Guid: 78bf6e4739ead8463aeec1a63e51357d

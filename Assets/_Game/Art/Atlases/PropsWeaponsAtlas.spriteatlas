@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!687078895 &4343727234628468602
+SpriteAtlas:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: PropsWeaponsAtlas
+  m_EditorData:
+    serializedVersion: 2
+    textureSettings:
+      serializedVersion: 2
+      anisoLevel: 0
+      compressionQuality: 0
+      maxTextureSize: 0
+      textureCompression: 0
+      filterMode: 1
+      generateMipMaps: 0
+      readable: 0
+      crunchedCompression: 0
+      sRGB: 1
+    platformSettings:
+    - serializedVersion: 4
+      m_BuildTarget: Android
+      m_MaxTextureSize: 2048
+      m_ResizeAlgorithm: 0
+      m_TextureFormat: 50
+      m_TextureCompression: 1
+      m_CompressionQuality: 50
+      m_CrunchedCompression: 0
+      m_AllowsAlphaSplitting: 0
+      m_Overridden: 1
+      m_IgnorePlatformSupport: 0
+      m_AndroidETC2FallbackOverride: 0
+      m_ForceMaximumCompressionQuality_BC6H_BC7: 0
+    - serializedVersion: 4
+      m_BuildTarget: Standalone
+      m_MaxTextureSize: 2048
+      m_ResizeAlgorithm: 0
+      m_TextureFormat: 12
+      m_TextureCompression: 1
+      m_CompressionQuality: 50
+      m_CrunchedCompression: 0
+      m_AllowsAlphaSplitting: 0
+      m_Overridden: 1
+      m_IgnorePlatformSupport: 0
+      m_AndroidETC2FallbackOverride: 0
+      m_ForceMaximumCompressionQuality_BC6H_BC7: 0
+    packingSettings:
+      serializedVersion: 2
+      padding: 4
+      blockOffset: 1
+      allowAlphaSplitting: 0
+      enableRotation: 0
+      enableTightPacking: 0
+      enableAlphaDilation: 0
+    secondaryTextureSettings: {}
+    variantMultiplier: 1
+    packables:
+    - {fileID: 102900000, guid: 839554a898ffc6441a05cfbd3aaa9309, type: 3}
+    - {fileID: 102900000, guid: ec7c0de4a8dbbd548ba0ba429be7d68a, type: 3}
+    bindAsDefault: 1
+    isAtlasV2: 0
+    cachedData: {fileID: 0}
+    packedSpriteRenderDataKeys:
+    - 794759a0ded1b1d4b833e332c8b6eea5: 21300000
+    - b14427512d134a349ace0c32621853d8: 21300000
+    - 47380bc25ee13fb459f0ac33d0f96918: 21300000
+    - e0b4bea35f9f4f144b87d3a99c296fcd: 21300000
+    - 0a0b8e041fb218749ac41dd73ce31a0b: 21300000
+    - 6ebe05b43de764e4a9043009ec607665: 21300000
+    - 69d26fc4952c66749adf5532acae98a6: 21300000
+    - 092382b588c031543b6c62aff0e697c3: 21300000
+    - 6746a3b5a7a98a94f9ac0fbc12b48225: 21300000
+    - 30f72f2701a36564fb49d0f2f05fe712: 21300000
+    - aef5734822f526b4d8329da7614f6a54: 21300000
+    - 75b8e888838fe18449609d81fe5d992c: 21300000
+    - 8a7f772b0ec90bd42a61d6769a7806ea: 21300000
+    - 9997526bbfe4cf846a3c93ddf8fedf91: 21300000
+    - aa989dfbce5f81643b263002d1e89ac5: 21300000
+    - 748f495ccb3d68e4288619895910e7b5: 21300000
+    - 4ae0519c61beabd4e97eab2a34adb512: 21300000
+    - c4586e9c0bce77143b0f10400e668983: 21300000
+    - ae9ea44e03cf55449bcd65276b367d0e: 21300000
+    - b04c7c4f69aefe745a377914297d509b: 21300000
+  m_MasterAtlas: {fileID: 0}
+  m_RenderDataMap: {}
+  m_Tag: PropsWeaponsAtlas
+  m_IsVariant: 0
+  m_Guid: 0dfefae9d9bc13a4ea2f7f0e0934ce36

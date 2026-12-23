@@ -12,7 +12,7 @@ namespace Luo2.Gameplay
     /// V11 2.5D ground-lane combat hazards & tactical area telegraphs.
     /// Forces players to actively shift up/down along the XY street lanes!
     /// </summary>
-    public sealed class StreetGroundHazard2D : MonoBehaviour
+    public sealed class StreetGroundHazard2D : PooledBehaviour
     {
         public GroundZoneKind kind;
         public float duration = 4.0f;
@@ -26,28 +26,59 @@ namespace Luo2.Gameplay
         private bool _erupted;
         private Vector3 _baseScale;
 
+        private static readonly GameObjectPool<StreetGroundHazard2D> Pool =
+            new GameObjectPool<StreetGroundHazard2D>(CreatePooled);
+
+        private static StreetGroundHazard2D CreatePooled()
+        {
+            var go = new GameObject("GroundZone");
+            go.SetActive(false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = SortingOrder.GroundDecals + 2;
+            var hz = go.AddComponent<StreetGroundHazard2D>();
+            hz.sr = sr;
+            return hz;
+        }
+
+        public override void ResetForPoolReuse()
+        {
+            kind = GroundZoneKind.BossHellfireCircle;
+            duration = 4.0f;
+            radiusX = 1.05f;
+            radiusY = 0.50f;
+            damage = 4f;
+            _elapsed = 0f;
+            _tickTimer = 0f;
+            _erupted = false;
+            _baseScale = Vector3.one;
+            transform.rotation = Quaternion.identity;
+            transform.localScale = Vector3.one;
+            if (sr == null) sr = GetComponent<SpriteRenderer>();
+            if (sr != null) { sr.color = Color.white; sr.flipX = false; sr.flipY = false; }
+        }
+
         public static StreetGroundHazard2D Spawn(GroundZoneKind kind, Vector3 groundPos, Sprite sprite,
             float duration, float radiusX, float radiusY, float damage, Color color)
         {
-            var go = new GameObject($"GroundZone_{kind}");
+            var hz = Pool.Get();
+            var go = hz.gameObject;
+            go.name = $"GroundZone_{kind}";
             go.transform.position = new Vector3(groundPos.x, Mathf.Clamp(groundPos.y, StreetBounds.LaneMinY, StreetBounds.LaneMaxY), 0f);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
-            sr.color = color;
-            sr.sortingOrder = SortingOrder.GroundDecals + 2;
+            hz.sr.sprite = sprite;
+            hz.sr.color = color;
+            hz.sr.sortingOrder = SortingOrder.GroundDecals + 2;
 
             float sx = radiusX * 0.42f;
             float sy = radiusY * 0.85f;
             go.transform.localScale = new Vector3(sx, sy, 1f);
 
-            var hz = go.AddComponent<StreetGroundHazard2D>();
             hz.kind = kind;
             hz.duration = duration;
             hz.radiusX = radiusX;
             hz.radiusY = radiusY;
             hz.damage = damage;
-            hz.sr = sr;
             hz._baseScale = go.transform.localScale;
+            go.SetActive(true);
             return hz;
         }
 
@@ -83,7 +114,7 @@ namespace Luo2.Gameplay
                         if (dx <= radiusX && dy <= radiusY)
                             party.ApplyHeroDamage(damage, hero.Facing * -1, unblockable: true);
                     }
-                    Destroy(gameObject);
+                    ReturnToPool();
                 }
             }
         }
