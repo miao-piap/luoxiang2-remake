@@ -11,7 +11,8 @@ ASSET_TODO.md、ISSUE_CHECKLIST.md、特效计划和特效暂存素材已删除�
   分支已删。以后直接在 master 上改，不要再开平行版本分支。
 - 对外版本号仍是 **0.03 / versionCode 3**，主人没说不许改。
 - 内部版本号：每次改完自命名 v 几并提交，主人不满意可按提交回退。
-  v52 之后是 v53（本文档与垃圾清理）、v54（清废弃残留，见下）。
+  v52 之后是 v53（`edbfd90`，本文档与垃圾清理）、v54（`c9cd55c`–`0ca3a8e`，
+  代码复审修复与 Windows 测试验证）和 v55（清理未引用废弃音频/旧贴图/空目录 meta）。
 - **全部装饰特效已按主人命令删除（v46）**，包括卓佳滨曾经定版的那套。
   现在没有刀光弧、爆点、火花、拖尾、残影、粒子。保留的只是功能件：
   人物动画、伤害/治疗数字、血条、投射物本体（手里剑/苦无/风刃/火球
@@ -20,11 +21,8 @@ ASSET_TODO.md、ISSUE_CHECKLIST.md、特效计划和特效暂存素材已删除�
   主人不重新开口，不要把特效加回来。
 - 主线仍停在「追上吴书睿」之后：村内波次和第一章 Boss 战没接，
   往右走是空街。敌人只有 3 种：保安大爷、持盾保安、吴书睿。
-- 红温形态、肩炮、大招、弹反、长按蓄力、合击、武器切换、跳跃等
-  已取消机制的休眠代码已在 v54 整段删除（不是关闭待开启；要恢复
-  等于重做）。对应素材文件（*_fingers/*_armed、LuoRage、肩炮/武器
-  图等）本批未删，场景/预制体里仍有旧字段与停用对象残留，下次
-  授权重建场景/预制体时才会消失。
+- 红温形态、肩炮、大招、弹反、长按蓄力、合击等进阶机制是刻意
+  关闭的休眠状态，主人没安排不许擅自开启。跳跃已删除。
 
 ## 编队与夏威松规则（主人定死，别改）
 
@@ -57,7 +55,19 @@ ASSET_TODO.md、ISSUE_CHECKLIST.md、特效计划和特效暂存素材已删除�
 4. **结构批（v51–v52）**：投射物/飘字/地面危害走对象池；
    `HeroProjectileSpawner` 从 HeroPartyDirector 拆出；HUD 只在数值
    变化时刷新；UI/道具图集（角色帧故意不打图集，一帧一图打了只涨
-   常驻）；EditMode 测试 45 个 + PlayMode 冒烟 3 个。
+   常驻）；EditMode 测试 47 个 + PlayMode 冒烟 3 个（已在 Windows 6000.7.1f1 全部跑通）。
+5. **v54 复审补修（`c9cd55c` 及后续提交）**：修复恢复游戏 / 关商店 / 关配队 /
+   跳关后误把 BGM 切回标题音乐（`GameFlowUiController.cs`）；修复罗想蓄力技能
+   在切人 / 取消攻击 / 阵亡 / 重开 / 读档时状态残留（`HeroPartyDirector.cs`）；
+   为 `StoryBacklogView` 补入 `PauseOwner.StoryBacklog` 独立暂停层、ESC 优先
+   关闭、打开期间冻结背后对话倒计时与按键跳过（`DialogueBannerView.cs`）、
+   切语言刷新、开新局 / 直接重开 / 读档清空记录；修复 `Tools/subset-fonts.py`
+   兼容 Windows 临时目录并补扫 `hotupdate*.json`；新增 2 条 EditMode 单测。
+6. **v55 仓库垃圾清理**：删除 3 个空目录 `.meta`（`Data`/`Resources`/`Shaders`）、
+   5 个完全未引用废弃音频目录（`BigBell`、`BreakablesBenefits`、`Checkpoint`、
+   `Firecracker`、`UiFlow`）、总计 201 个未引用音频与 13 张废弃旧贴图/旧 UI 图标
+   （含 `.meta` 共 436 个条目，释放 10.69 MB）；`VillageInner`（31 个）、
+   `BossVillage`（15 个）与全部角色帧原样保留。
 
 没真验到的：真机手感/帧率/实际包体（v46 之后没打过包）、超时兜底
 没真等满、池化投射物真机表现。冒烟验证在无头环境有 1 项全屏检查
@@ -121,7 +131,7 @@ ASSET_TODO.md、ISSUE_CHECKLIST.md、特效计划和特效暂存素材已删除�
 
 ## 还剩的已知问题
 
-- `HeroPartyDirector.cs` v54 后约 1466 行，StageDirector/EnemyActor
+- `HeroPartyDirector.cs` 仍约 2000 行，StageDirector/EnemyActor
   没拆；场景坐标写死在构建器里；背景是单张街道图平铺 12 段，
   接缝只是柔化不是无缝。
 - 正式包的脚本类型登记表里仍有作弊面板/冒烟验证两个名字

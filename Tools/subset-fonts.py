@@ -17,6 +17,7 @@ Output overwrites Assets/_Game/Fonts/HoyoUiFont.ttf and HoyoDisplayFont.ttf.
 import os
 import subprocess
 import sys
+import tempfile
 
 OUT = [
     "Assets/_Game/Fonts/HoyoUiFont.ttf",
@@ -39,6 +40,13 @@ def build_charset():
             if name.endswith(".cs"):
                 with open(os.path.join(root, name), encoding="utf-8", errors="ignore") as fh:
                     chars.update(c for c in fh.read() if ord(c) > 127)
+    for json_path in (
+        "Assets/StreamingAssets/hotupdate_config.json",
+        "LiveUpdate/hotupdate.json",
+    ):
+        if os.path.isfile(json_path):
+            with open(json_path, encoding="utf-8", errors="ignore") as fh:
+                chars.update(c for c in fh.read() if ord(c) > 127)
     return "".join(sorted(chars))
 
 
@@ -47,7 +55,7 @@ def main():
         print(__doc__)
         return 2
     charset = build_charset()
-    charset_path = "/tmp/luo2-font-charset.txt"
+    charset_path = os.path.join(tempfile.gettempdir(), "luo2-font-charset.txt")
     with open(charset_path, "w", encoding="utf-8") as fh:
         fh.write(charset)
     print("charset: %d characters" % len(charset))
