@@ -74,14 +74,10 @@ namespace Luo2.Gameplay
         public Sprite[] bossRuneCircleSeq;
         public Sprite[] crossSlashSeq;
         public Sprite[] blinkBeamSeq;
-        public Sprite xiaWindGustSprite;
-        public Sprite[] xiaWindGustSeq;
         public Sprite xiaTornadoSprite;
         public Sprite[] xiaTornadoSeq;
         public Sprite xiaFistImpactSprite;
         public Sprite[] xiaFistImpactSeq;
-        public Sprite impactNeutralSprite;
-        public Sprite[] impactNeutralSeq;
 
         public bool IsPaused { get; private set; }
         public bool IsTutorialModalPaused { get; private set; }
@@ -712,32 +708,6 @@ namespace Luo2.Gameplay
         }
 
 
-        // Ailisi: Xia wind-gust normal attack (hand-painted multi-frame, directional)
-        public void SpawnXiaWindGust(Vector3 pos, int facing, float scale = 1f)
-        {
-            int dir = facing >= 0 ? 1 : -1;
-            Sprite spr = xiaWindGustSprite;
-            if (spr == null) return;
-            var sr = RentFxRenderer("Fx_XiaWindGust", spr, additive: true, SortingOrder.CombatVfx + 2);
-            sr.transform.position = pos;
-            sr.transform.rotation = Quaternion.identity;
-            sr.color = Color.white;
-            Vector3 s0 = new Vector3(dir * 0.20f * scale, 0.20f * scale, 1f);
-            Vector3 s1 = new Vector3(dir * 0.33f * scale, 0.29f * scale, 1f);
-            sr.transform.localScale = s0;
-            _activeFx.Add(new TransientFx
-            {
-                tf = sr.transform, sr = sr, duration = 0.24f,
-                startScale = s0, endScale = s1, baseColor = Color.white,
-                easeOutQuad = true, flipbookFrames = xiaWindGustSeq,
-                flipbookWeights = xiaWindGustSeq != null && xiaWindGustSeq.Length == 6
-                    ? new[] { 0.12f, 0.20f, 0.28f, 0.18f, 0.12f, 0.10f } : null,
-                alphaHoldUntil = 0.65f, resetFlipX = true
-            });
-            EmitWindSwirl(pos, 5);
-        }
-
-
         // Ailisi: Xia CLASSIC fist impact (amber, no wind). Directional, anchored at fist.
         public void SpawnXiaFistImpact(Vector3 pos, int facing, float scale = 1f)
         {
@@ -842,100 +812,15 @@ namespace Luo2.Gameplay
             EmitPickupBurst(pos + Vector3.up * 0.95f, heroColor, 10);
         }
 
+        // Hit feedback is small directional sparks only. The old stamped
+        // impact-burst image is deleted: normal attacks rely on baked frame
+        // trails + hitstop/shake/enemy flash/knockback/sfx (preview15).
         public void SpawnHitImpact(Vector3 pos, int hitDir, Color color, bool isHeavy = false, bool isCrit = false)
         {
-            bool isCrimson = color.r > 0.75f && color.g < 0.45f;
-            bool hasHandPaintedBurst = impactNeutralSeq != null && impactNeutralSeq.Length > 0;
-            Sprite[] fb = hasHandPaintedBurst ? null : isCrimson
-                ? (impactFlipbookCrimson != null && impactFlipbookCrimson.Length > 0 ? impactFlipbookCrimson : impactFlipbookGold)
-                : ((isHeavy || isCrit) && impactFlipbookGold != null && impactFlipbookGold.Length > 0 ? impactFlipbookGold : null);
-
-            if (fb != null && fb.Length > 0 && fb[0] != null)
-            {
-                var fbSr = RentFxRenderer("Fx_ImpactFlipbook", fb[0], additive: true, SortingOrder.CombatVfx + 3);
-                fbSr.transform.position = pos;
-                float rot = UnityEngine.Random.Range(0f, 360f);
-                fbSr.transform.rotation = Quaternion.Euler(0f, 0f, rot);
-                Color fbCol = isCrimson ? new Color(1f, 0.36f, 0.48f, 1f) : Color.white;
-                fbSr.color = fbCol;
-                float fs = isCrit ? 0.92f : (isHeavy ? 0.76f : 0.62f);
-                Vector3 fs0 = Vector3.one * (fs * 0.75f);
-                Vector3 fs1 = Vector3.one * (fs * 1.25f);
-                fbSr.transform.localScale = fs0;
-
-                _activeFx.Add(new TransientFx
-                {
-                    tf = fbSr.transform,
-                    sr = fbSr,
-                    duration = isCrit ? 0.22f : 0.18f,
-                    startScale = fs0,
-                    endScale = fs1,
-                    startRotZ = rot,
-                    endRotZ = rot + 18f,
-                    baseColor = fbCol,
-                    easeOutQuad = true,
-                    flipbookFrames = fb
-                });
-            }
-
-            if (!hasHandPaintedBurst && hitRingSharpSprite != null && (isHeavy || isCrit))
-            {
-                var rsSr = RentFxRenderer("Fx_HitRingSharp", hitRingSharpSprite, additive: true, SortingOrder.CombatVfx + 2);
-                rsSr.transform.position = pos;
-                rsSr.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(0f, 360f));
-                Color rc = isCrit ? new Color(1f, 0.88f, 0.38f, 0.90f) : new Color(color.r, color.g, color.b, 0.82f);
-                rsSr.color = rc;
-                Vector3 r0 = Vector3.one * 0.12f;
-                Vector3 r1 = Vector3.one * (isCrit ? 0.56f : 0.44f);
-                rsSr.transform.localScale = r0;
-                _activeFx.Add(new TransientFx
-                {
-                    tf = rsSr.transform,
-                    sr = rsSr,
-                    duration = 0.16f,
-                    startScale = r0,
-                    endScale = r1,
-                    baseColor = rc,
-                    easeOutQuad = true
-                });
-            }
-
-            Sprite burst = impactNeutralSprite != null ? impactNeutralSprite : (impactBurstSprite != null ? impactBurstSprite : impactStarSprite);
-            if (burst != null)
-            {
-                // Inked 6-point kinetic burst uses Sprites/Default for razor-sharp manga readability!
-                var sr = RentFxRenderer("Fx_ImpactBurst", burst, additive: true, SortingOrder.CombatVfx + 2);
-                sr.transform.position = pos;
-                float rot = UnityEngine.Random.Range(0f, 360f);
-                sr.transform.rotation = Quaternion.Euler(0f, 0f, rot);
-                Color c = isCrit ? new Color(1f, 0.88f, 0.34f, 0.98f) : new Color(color.r, color.g, color.b, isHeavy ? 0.95f : 0.88f);
-                sr.color = c;
-
-                float s = isCrit ? 0.22f : (isHeavy ? 0.18f : 0.14f);
-                Vector3 s0 = Vector3.one * (s * 0.48f);
-                Vector3 s1 = Vector3.one * (s * 1.18f);
-                sr.transform.localScale = s0;
-
-                _activeFx.Add(new TransientFx
-                {
-                    tf = sr.transform,
-                    sr = sr,
-                    duration = hasHandPaintedBurst ? (isCrit ? 0.30f : (isHeavy ? 0.26f : 0.22f)) : (isCrit ? 0.20f : 0.16f),
-                    startScale = s0,
-                    endScale = s1,
-                    startRotZ = rot,
-                    endRotZ = rot + (hasHandPaintedBurst ? 4f : 14f),
-                    baseColor = c,
-                    easeOutQuad = true,
-                    flipbookFrames = hasHandPaintedBurst ? impactNeutralSeq : impactBurstSeq,
-                    flipbookWeights = hasHandPaintedBurst ? new[] { 0.16f, 0.34f, 0.30f, 0.20f } : null,
-                    alphaHoldUntil = hasHandPaintedBurst ? 0.70f : 0f,
-                    resetFlipX = true
-                });
-            }
-
-            EmitDirectionalSparks(pos, hitDir, isCrit ? new Color(1f, 0.88f, 0.26f, 1f) : color, isCrit ? 11 : (isHeavy ? 9 : 5));
-            if (hasHandPaintedBurst && (isHeavy || isCrit))
+            EmitDirectionalSparks(pos, hitDir,
+                isCrit ? new Color(1f, 0.88f, 0.26f, 1f) : color,
+                isCrit ? 11 : (isHeavy ? 9 : 5));
+            if (isHeavy || isCrit)
             {
                 EmitFlameEmbers(pos, new Color(1f, 0.58f, 0.20f, 0.90f), isCrit ? 7 : 5);
                 EmitDustPuff(pos + Vector3.down * 0.18f, isCrit ? 5 : 3, new Color(0.55f, 0.42f, 0.34f, 0.42f));

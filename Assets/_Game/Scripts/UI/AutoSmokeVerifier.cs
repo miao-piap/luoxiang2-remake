@@ -173,10 +173,14 @@ namespace Luo2.UI
             }
             yield return new WaitForSecondsRealtime(0.35f);
 
-            // Opening rule: Xia has no magic crystal -> fists only (classic),
-            // classic is never a selectable form.
-            bool openingFistOk = party != null && party.PartySlots[0] == CharacterFormId.XiaClassic
+            // Opening rule: Xia has no magic crystal -> fists only (classic
+            // battle form). Classic never occupies a formation slot and is
+            // never selectable; default formation is Luo only, Xia/Zhuo empty.
+            bool openingFistOk = party != null && party.PartySlots[0] == CharacterFormId.None
+                                 && party.PartySlots[1] == CharacterFormId.LuoClassic
+                                 && party.PartySlots[2] == CharacterFormId.None
                                  && party.ActiveFormId == CharacterFormId.XiaClassic
+                                 && party.ActiveSlotIndex == -1
                                  && !party.XiaWindUnlocked && party.MagicCrystals == 0
                                  && !party.IsFormUnlocked(CharacterFormId.XiaClassic)
                                  && !party.IsFormUnlocked(CharacterFormId.XiaWind);
@@ -607,10 +611,12 @@ namespace Luo2.UI
 
             flowUi?.OnClickBuyXiaWind();
             yield return new WaitForSecondsRealtime(0.15f);
-            // Buying wind only unlocks the card: XiaClassic stays deployed,
-            // XiaWind must NOT be on the field by default (team tutorial).
+            // Buying wind only unlocks the card: Xia slot stays EMPTY,
+            // XiaWind must NOT be on the field by default (team tutorial),
+            // and XiaClassic appears in no slot.
             bool boughtWindOk = party.XiaWindUnlocked && party.MagicCrystals == 0
-                                && party.PartySlots[0] == CharacterFormId.XiaClassic
+                                && party.PartySlots[0] == CharacterFormId.None
+                                && party.FindSlotOfForm(CharacterFormId.XiaClassic) == -1
                                 && !party.IsXiaWindDeployed
                                 && party.IsFormUnlocked(CharacterFormId.XiaWind)
                                 && !party.IsFormUnlocked(CharacterFormId.XiaClassic)
@@ -637,6 +643,12 @@ namespace Luo2.UI
             }
             dlg?.DismissDialogue();
             yield return new WaitForSecondsRealtime(0.25f);
+            float waitTeamBtn = 0f;
+            while (waitTeamBtn < 1.2f && !(hud != null && hud.teamButtonRoot != null && hud.teamButtonRoot.activeSelf))
+            {
+                waitTeamBtn += Time.unscaledDeltaTime;
+                yield return null;
+            }
             bool teamTutReady = party.ZhuoUnlocked && party.TeamUnlocked
                                 && stage.PostAmbushPhase == PostAmbushTutorialPhase.OpenTeamAndConfigure
                                 && hud != null && hud.teamButtonRoot != null && hud.teamButtonRoot.activeSelf;
@@ -644,10 +656,13 @@ namespace Luo2.UI
                 $"dlg1={zhuoDlg1Ok} zhuo={party.ZhuoUnlocked} team={party.TeamUnlocked} phase={stage.PostAmbushPhase}");
 
             // 6G. Team Setup tutorial: XiaWind is selectable but NOT deployed
-            // by default; XiaClassic still holds slot 1 and the goal is unmet
-            // until the player manually replaces classic with wind + deploys Zhuo.
+            // by default; Xia slot is EMPTY, XiaClassic is nowhere in the
+            // formation, goal unmet until player manually deploys wind+Zhuo.
             bool windNotDeployedByDefault = !party.IsXiaWindDeployed
-                                            && party.PartySlots[0] == CharacterFormId.XiaClassic
+                                            && party.PartySlots[0] == CharacterFormId.None
+                                            && party.PartySlots[1] == CharacterFormId.LuoClassic
+                                            && party.PartySlots[2] == CharacterFormId.None
+                                            && party.FindSlotOfForm(CharacterFormId.XiaClassic) == -1
                                             && !party.HasTeamTutorialGoalMet;
             flowUi?.OpenTeam();
             yield return new WaitForSecondsRealtime(0.22f);
@@ -659,9 +674,9 @@ namespace Luo2.UI
             bool classicRejected = party.PartySlots[2] == CharacterFormId.None
                                    && !party.IsFormUnlocked(CharacterFormId.XiaClassic)
                                    && party.IsFormUnlocked(CharacterFormId.XiaWind);
-            flowUi?.OnClickTeamSlot(0); // classic's slot
+            flowUi?.OnClickTeamSlot(0); // empty Xia slot
             yield return new WaitForSecondsRealtime(0.08f);
-            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // player replaces classic with wind
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // player manually deploys wind into empty slot
             yield return new WaitForSecondsRealtime(0.10f);
             bool windDeployedByPlayer = party.PartySlots[0] == CharacterFormId.XiaWind
                                         && party.IsXiaWindDeployed
@@ -680,7 +695,7 @@ namespace Luo2.UI
             bool afterTeamOk = stage.PostAmbushPhase == PostAmbushTutorialPhase.Completed
                                && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
                                && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V28 Team Setup (Wind Not Default, Player Deploys Wind+Zhuo, Classic Rejected) & Restores Chase Wu",
+            AssertCheck("V28 Team Setup (No Classic In Formation, Wind Not Default, Player Deploys Wind+Zhuo) & Restores Chase Wu",
                 windNotDeployedByDefault && classicRejected && windDeployedByPlayer && teamConfigured && afterTeamOk,
                 $"windDefaultOff={windNotDeployedByDefault} classicRej={classicRejected} windByPlayer={windDeployedByPlayer} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
 
@@ -1087,7 +1102,6 @@ namespace Luo2.UI
             party.ActiveHero.anim?.SetFacing(1);
             stage.cameraRig?.SnapToHero();
             yield return new WaitForSecondsRealtime(0.08f);
-            feel?.SpawnXiaWindGust(party.ActiveHero.transform.position + new Vector3(1.6f, 0.95f, 0f), 1, 1.1f);
             feel?.SpawnHealBurst(party.ActiveHero.transform.position);
             yield return new WaitForSeconds(0.16f);
             bool windTrailOk = feel != null && feel.ActiveFxCount > 0;
@@ -1096,54 +1110,37 @@ namespace Luo2.UI
             AssertCheck("V32 Remaining VFX Overhaul (Fist, Shuriken Aura/Trail, Wind Blade Trail & Heal)",
                 shurAuraOk && windTrailOk, $"shurAura={shurAuraOk} windTrail={windTrailOk}");
 
-            // 13D. Fix3 per-hero normal-attack VFX proof (small, anchored, own colors)
+            // 13D. Preview15 Luo normal attacks: frames carry baked orange
+            // hammer trails, NO external slash/burst overlay. Real attacks
+            // against a fresh dummy per stage; hit feel = hitstop/shake/
+            // enemy flash/knockback/sparks/sfx.
             party.ResetAllCooldowns();
             party.TrySwitchToSlot(1); // LuoClassic hammer
-            yield return new WaitForSecondsRealtime(0.16f);
-            party.ActiveHero.TeleportTo(vfxCenter);
-            party.ActiveHero.anim?.SetFacing(1);
-            stage.cameraRig?.SnapToHero();
-            yield return new WaitForSecondsRealtime(0.08f);
-            party.ActiveHero.anim?.PlayAttackClip(0, 0.40f);
-            feel?.SpawnSlashArc(vfxCenter + new Vector3(1.15f, 0.95f, 0f), 1,
-                new Color(1f, 0.52f, 0.16f, 1f), 1.45f, 0f, isHeavy: true);
-            feel?.SpawnHitImpact(vfxCenter + new Vector3(2.0f, 1.0f, 0f), 1,
-                new Color(1f, 0.52f, 0.16f, 1f), isHeavy: true);
-            yield return new WaitForSecondsRealtime(0.06f);
-            yield return CapturePng("fix3_luo_normal.png");
-            yield return new WaitForSecondsRealtime(0.45f);
-
-            party.ResetAllCooldowns();
-            party.TrySwitchToSlot(2); // ZhuoNinja blade + kunai fan
-            yield return new WaitForSecondsRealtime(0.16f);
-            party.ActiveHero.TeleportTo(vfxCenter);
-            party.ActiveHero.anim?.SetFacing(1);
-            stage.cameraRig?.SnapToHero();
-            yield return new WaitForSecondsRealtime(0.08f);
-            party.ActiveHero.anim?.PlayAttackClip(0, 0.32f);
-            feel?.SpawnSlashArc(vfxCenter + new Vector3(1.20f, 1.0f, 0f), 1,
-                new Color(1f, 0.28f, 0.36f, 1f), 1.55f, 24f, isHeavy: false);
-            feel?.SpawnHitImpact(vfxCenter + new Vector3(2.0f, 1.0f, 0f), 1,
-                new Color(1f, 0.28f, 0.36f, 1f));
-            yield return new WaitForSecondsRealtime(0.06f);
-            yield return CapturePng("fix3_zhuo_normal.png");
-            yield return new WaitForSecondsRealtime(0.45f);
-            input.ScriptAttack();
-            yield return new WaitForSeconds(0.34f);
-            input.ScriptAttack();
-            yield return new WaitForSeconds(0.34f);
-            input.ScriptAttack();
-            yield return new WaitForSeconds(0.14f);
-            yield return CapturePng("fix3_zhuo_kunai_fan.png");
-            yield return new WaitForSecondsRealtime(0.60f);
+            yield return new WaitForSecondsRealtime(1.15f); // combo reset
+            float[] luoStageWaits = { 0.62f, 0.64f, 0.80f };
+            for (int stageIdx = 0; stageIdx < 3; stageIdx++)
+            {
+                party.ActiveHero.TeleportTo(vfxCenter);
+                party.ActiveHero.anim?.SetFacing(1);
+                stage.cameraRig?.SnapToHero();
+                var luoStageDummy = stage.SpawnSingleEnemy(EnemyId.Guard, vfxCenter.x + 1.9f, StreetBounds.DefaultLaneY);
+                if (luoStageDummy != null) { luoStageDummy.SetCutscenePuppet(true); luoStageDummy.anim?.SetFacing(-1); }
+                yield return new WaitForSecondsRealtime(0.10f);
+                if (stageIdx == 0) input.ScriptAttack(); // real hit: hitstop/shake/flash/sparks
+                else party.ActiveHero.anim?.PlayAttackClip(stageIdx, 0.50f);
+                yield return new WaitForSecondsRealtime(stageIdx == 0 ? 0.24f : 0.38f); // strike frame
+                yield return CapturePng($"preview15_luo_atk{stageIdx + 1}.png");
+                yield return new WaitForSecondsRealtime(luoStageWaits[stageIdx]);
+                if (luoStageDummy != null) Destroy(luoStageDummy.gameObject);
+                yield return null;
+            }
             bool fix3AssetsOk = feel != null && feel.xiaFistImpactSeq != null && feel.xiaFistImpactSeq.Length == 6
-                && feel.impactNeutralSeq != null && feel.impactNeutralSeq.Length == 4
                 && party.kunaiProjSprite != null
                 && hud != null && hud.xiaWindSkillIcon != null && hud.xiaWindSkillIcon.name.Contains("xia_wind")
                 && hud.xiaFistSkillIcon != null && hud.xiaFistSkillIcon.name.Contains("xia_fist")
                 && party.PartySlots[0] == CharacterFormId.XiaWind && party.IsXiaWindDeployed;
-            AssertCheck("Fix3 Per-Hero VFX Assets (Fist Seq, Neutral Impact, Kunai)",
-                fix3AssetsOk, $"fistSeq={feel?.xiaFistImpactSeq?.Length} neutralSeq={feel?.impactNeutralSeq?.Length} kunai={party.kunaiProjSprite?.name}");
+            AssertCheck("Preview15 Luo Baked-Trail Normal Attacks (No External Slash/Burst)",
+                fix3AssetsOk, $"fistSkillSeq={feel?.xiaFistImpactSeq?.Length} kunai={party.kunaiProjSprite?.name}");
 
             // 14. V31 Multi-Layer VFX Showcase & Zero Pool Leak
             party.ResetAllCooldowns();

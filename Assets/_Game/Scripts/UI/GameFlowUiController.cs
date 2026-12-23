@@ -445,7 +445,15 @@ namespace Luo2.UI
             if (hudRoot != null) hudRoot.SetActive(false);
             if (touchControls != null && touchControls.touchLayerRoot != null)
                 touchControls.touchLayerRoot.SetActive(false);
-            _selectedTeamSlot = Mathf.Clamp(HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveSlotIndex : 0, 0, 2);
+            // Preselect the first empty slot (deploy target), else active slot.
+            _selectedTeamSlot = 0;
+            var partyForTeam = HeroPartyDirector.Instance;
+            if (partyForTeam != null)
+            {
+                _selectedTeamSlot = Mathf.Clamp(partyForTeam.ActiveSlotIndex, 0, 2);
+                for (int i = 0; i < 3; i++)
+                    if (partyForTeam.PartySlots[i] == CharacterFormId.None) { _selectedTeamSlot = i; break; }
+            }
             if (teamErrorText != null) teamErrorText.text = "";
             _teamErrorTimer = 0f;
             SetActivePanel(teamPanel);

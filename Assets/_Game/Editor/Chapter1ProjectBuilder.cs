@@ -148,14 +148,10 @@ namespace Luo2.Editor
             feel.bossRuneCircleSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_boss_rune_circle");
             feel.crossSlashSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_cross_slash");
             feel.blinkBeamSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_blink_beam");
-            feel.xiaWindGustSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_wind_gust.png");
-            feel.xiaWindGustSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_wind_gust");
             feel.xiaTornadoSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_tornado.png");
             feel.xiaTornadoSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_tornado");
             feel.xiaFistImpactSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_fist_impact.png");
             feel.xiaFistImpactSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_fist_impact");
-            feel.impactNeutralSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_impact_neutral.png");
-            feel.impactNeutralSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_impact_neutral");
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);
