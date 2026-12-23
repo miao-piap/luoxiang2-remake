@@ -46,8 +46,9 @@ namespace Luo2.Gameplay
         // V28 3-Slot Party Roster (same base HeroId may appear at most once!)
         // Opening roster: Xia has NO magic crystal yet, so he can only use his
         // fists (XiaClassic is a temporary story form, never a selectable card).
-        // Buying wind magic in the shop turns him into XiaWind; at team setup
-        // Xia leaves the party entirely (team = Luo + Zhuo).
+        // Buying wind magic in the shop turns him into XiaWind, which IS a
+        // selectable team form. Form selectability is defined in one place:
+        // IsFormUnlocked (classic never, wind after purchase, others normal).
         public readonly CharacterFormId[] PartySlots = new CharacterFormId[3]
         {
             CharacterFormId.XiaClassic,
@@ -134,11 +135,9 @@ namespace Luo2.Gameplay
         public bool TeamUnlocked { get; private set; }
         public bool ZhuoUnlocked { get; private set; }
         public bool IsXiaWindDeployed => ArrayContainsForm(CharacterFormId.XiaWind);
-        public bool IsXiaDeployed => ArrayContainsForm(CharacterFormId.XiaClassic) || IsXiaWindDeployed;
         public bool IsZhuoDeployed => ArrayContainsForm(CharacterFormId.ZhuoNinja);
-        public bool IsLuoDeployed => ArrayContainsForm(CharacterFormId.LuoClassic);
-        // Team setup goal: Luo + Zhuo deployed, Xia NOT in the team.
-        public bool HasTeamTutorialGoalMet => IsLuoDeployed && IsZhuoDeployed && !IsXiaDeployed;
+        // Team setup goal (matches the tutorial copy): Xia Wind + Zhuo deployed.
+        public bool HasTeamTutorialGoalMet => IsXiaWindDeployed && IsZhuoDeployed;
 
         public const float XiaSkillCooldownDuration = 4.5f;
         public float XiaSkillCooldownRemaining { get; private set; }
@@ -401,26 +400,7 @@ namespace Luo2.Gameplay
         {
             ZhuoUnlocked = true;
             TeamUnlocked = true;
-            RemoveXiaFromParty();
             OnPartyChanged?.Invoke();
-        }
-
-        // Story rule: at team setup Xia Weisong is NOT in the team.
-        // His slot empties; if he was active, control passes to Luo (or first occupied).
-        public void RemoveXiaFromParty()
-        {
-            bool activeWasXia = ActiveHeroId == HeroId.Xia;
-            for (int i = 0; i < 3; i++)
-                if (CharacterFormMeta.GetBaseHero(PartySlots[i]) == HeroId.Xia && PartySlots[i] != CharacterFormId.None)
-                    PartySlots[i] = CharacterFormId.None;
-            if (activeWasXia || PartySlots[ActiveSlotIndex] == CharacterFormId.None)
-            {
-                int target = FindSlotOfForm(CharacterFormId.LuoClassic);
-                if (target < 0)
-                    for (int i = 0; i < 3; i++)
-                        if (PartySlots[i] != CharacterFormId.None) { target = i; break; }
-                if (target >= 0) SwitchSlotInternal(target, silent: true);
-            }
         }
 
         public void FullHealAllHeroes()
@@ -447,11 +427,13 @@ namespace Luo2.Gameplay
             switch (form)
             {
                 case CharacterFormId.LuoClassic: return true;
-                // XiaClassic is a temporary opening form (no magic crystal = fists
-                // only). It is NEVER a selectable team/shop card; same for XiaWind:
-                // Xia is not part of team setup at all.
-                case CharacterFormId.XiaClassic:
-                case CharacterFormId.XiaWind: return false;
+                // THE form-selectability rule (single definition, used by the
+                // team cards and TryAssignFormToSlot alike): XiaClassic is a
+                // temporary opening form (no magic crystal = fists only) and
+                // is NEVER selectable or listed; XiaWind becomes selectable
+                // once wind magic is bought; other forms unlock normally.
+                case CharacterFormId.XiaClassic: return false;
+                case CharacterFormId.XiaWind: return XiaWindUnlocked;
                 case CharacterFormId.ZhuoNinja: return ZhuoUnlocked;
                 default: return false;
             }
@@ -486,12 +468,6 @@ namespace Luo2.Gameplay
                 return true;
             }
 
-            if (CharacterFormMeta.GetBaseHero(form) == HeroId.Xia)
-            {
-                // Xia (classic or wind) can never be assigned in team setup.
-                errorKey = "team_locked";
-                return false;
-            }
             if (!IsFormUnlocked(form))
             {
                 errorKey = "team_locked";
@@ -560,18 +536,26 @@ namespace Luo2.Gameplay
             OnPartyChanged?.Invoke();
         }
 
+        // Xia's slot form always follows the wind unlock: no crystal yet ->
+        // classic fists; wind bought -> wind form (classic disappears).
+        private void SyncXiaFormWithUnlock()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                if (PartySlots[i] == CharacterFormId.XiaWind && !XiaWindUnlocked)
+                    PartySlots[i] = CharacterFormId.XiaClassic;
+                else if (PartySlots[i] == CharacterFormId.XiaClassic && XiaWindUnlocked)
+                    PartySlots[i] = CharacterFormId.XiaWind;
+            }
+            xiaHero?.anim?.SetAlternateForm(XiaWindUnlocked);
+        }
+
         public bool TryPurchaseXiaWind()
         {
             if (XiaWindUnlocked || MagicCrystals < 100) return false;
             MagicCrystals -= 100;
             XiaWindUnlocked = true;
-            // With a magic crystal Xia can finally use wind magic:
-            // classic (fists) disappears, only XiaWind remains.
-            for (int i = 0; i < 3; i++)
-                if (PartySlots[i] == CharacterFormId.XiaClassic)
-                    PartySlots[i] = CharacterFormId.XiaWind;
-            if (ActiveHeroId == HeroId.Xia)
-                xiaHero?.anim?.SetAlternateForm(true);
+            SyncXiaFormWithUnlock();
             OnPartyChanged?.Invoke();
             OnCrystalsChanged?.Invoke(MagicCrystals);
             AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.12f);
@@ -646,7 +630,7 @@ namespace Luo2.Gameplay
             XiaWindUnlocked = true;
             ZhuoUnlocked = true;
             TeamUnlocked = true;
-            RemoveXiaFromParty();
+            SyncXiaFormWithUnlock();
             OnPartyChanged?.Invoke();
         }
 
@@ -695,26 +679,8 @@ namespace Luo2.Gameplay
                 PartySlots[1] = CharacterFormId.LuoClassic;
             }
             // Save migration to current story rules (enum values unchanged):
-            // - No wind magic bought yet -> Xia is fists-only classic, even if an
-            //   old save stored XiaWind from the opening.
-            // - Wind bought -> classic is gone, Xia is wind form.
-            // - Team setup reached -> Xia is not in the team at all.
-            for (int i = 0; i < 3; i++)
-            {
-                if (PartySlots[i] == CharacterFormId.XiaWind && !XiaWindUnlocked)
-                    PartySlots[i] = CharacterFormId.XiaClassic;
-                else if (PartySlots[i] == CharacterFormId.XiaClassic && XiaWindUnlocked)
-                    PartySlots[i] = CharacterFormId.XiaWind;
-            }
-            if (TeamUnlocked || ZhuoUnlocked)
-            {
-                for (int i = 0; i < 3; i++)
-                    if (PartySlots[i] != CharacterFormId.None
-                        && CharacterFormMeta.GetBaseHero(PartySlots[i]) == HeroId.Xia)
-                        PartySlots[i] = CharacterFormId.None;
-                if (PartySlots[0] == CharacterFormId.None && PartySlots[1] == CharacterFormId.None && PartySlots[2] == CharacterFormId.None)
-                    PartySlots[1] = CharacterFormId.LuoClassic;
-            }
+            // Xia's slot form follows the wind unlock (see SyncXiaFormWithUnlock).
+            SyncXiaFormWithUnlock();
             ActiveSlotIndex = Mathf.Clamp(slot.activeSlotIndex, 0, 2);
             if (PartySlots[ActiveSlotIndex] == CharacterFormId.None)
             {
@@ -729,7 +695,6 @@ namespace Luo2.Gameplay
             luoHero?.ResetDashCharges();
             xiaHero?.ResetDashCharges();
             zhuoHero?.ResetDashCharges();
-            xiaHero?.anim?.SetAlternateForm(XiaWindUnlocked);
             HeroId targetId = CharacterFormMeta.GetBaseHero(PartySlots[ActiveSlotIndex]);
             ActivateSingleHero(targetId, new Vector3(slot.heroX, slot.heroY, 0f), 1, cancelRelayGhost: true);
             RefreshHeldWeaponVisuals();

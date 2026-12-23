@@ -108,14 +108,16 @@ still apply unless noted here.
     appears in no list (shop/team/formation); buying 夏威松·风 in the
     shop replaces the slot with the wind form and classic disappears.
     New hand-painted fist skill icon, distinct from the wind icon.
-  - At team formation Xia Weisong is **not in the party**: when Zhuo
-    joins and formation triggers, Xia is removed from every slot
-    (control passes to Luo if he was active); formation cards are only
-    罗想·锤 and 卓佳滨·忍者, and swapping afterwards is Luo ⇄ Zhuo.
-    Opening swaps and the shield-guard swap-to-Luo lock line are
-    unchanged. Save-compatible, enum values untouched: no wind bought
-    → classic slot (old saves storing wind are corrected), wind bought
-    → wind form, post-formation → Xia removed.
+  - Xia · Wind **can be in the party** (owner correction after preview12):
+    formation cards are 罗想·锤, 夏威松·风 (selectable once bought) and
+    卓佳滨·忍者; classic is never listed. Xia is not auto-removed at
+    formation. Selectability is defined in ONE place,
+    `HeroPartyDirector.IsFormUnlocked` (classic never, wind after
+    purchase, others normal); the earlier remove-Xia-at-formation patch
+    logic was deleted, not layered over. Team-tutorial goal is Xia Wind
+    + Zhuo deployed (matches the original tutorial copy).
+    Save-compatible, enum values untouched: Xia's slot form follows the
+    wind unlock via `SyncXiaFormWithUnlock`.
   - All 321 character frames (originals + in-betweens) defringed in
     full: white edges and white holes removed (alpha sharpening,
     iterative near-white edge deletion, decontamination, small interior

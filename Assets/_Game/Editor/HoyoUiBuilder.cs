@@ -1125,17 +1125,17 @@ namespace Luo2.Editor
 
             CreateSolidRect("TeamMidRule", teamBox, SoftGoldLine, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(1212f, 1.5f));
 
-            // Bottom Row: 2 Selectable Forms (Luo + Zhuo; Xia is not in team setup)
-            flow.teamFormTachies = new Image[2];
-            flow.teamFormBorders = new Image[2];
-            flow.teamFormNameTexts = new Text[2];
-            flow.teamFormDescTexts = new Text[2];
-            flow.teamFormStatusTexts = new Text[2];
-            flow.teamFormButtons = new Button[2];
-            Sprite[] formTachies4 = { tachieLuoClassic, tachieZhuoNinja };
-            for (int i = 0; i < 2; i++)
+            // Bottom Row: 3 Selectable Forms (Luo + Xia Wind + Zhuo; XiaClassic never listed)
+            flow.teamFormTachies = new Image[3];
+            flow.teamFormBorders = new Image[3];
+            flow.teamFormNameTexts = new Text[3];
+            flow.teamFormDescTexts = new Text[3];
+            flow.teamFormStatusTexts = new Text[3];
+            flow.teamFormButtons = new Button[3];
+            Sprite[] formTachies4 = { tachieLuoClassic, tachieXiaWind, tachieZhuoNinja };
+            for (int i = 0; i < 3; i++)
             {
-                float fx = -152f + i * 304f;
+                float fx = -304f + i * 304f;
                 var fCard = CreateImageRect($"TeamFormCard_{i}", teamBox, panelCard, Color.white,
                     new Vector2(0.5f, 0.5f), new Vector2(fx, -156f), new Vector2(284f, 326f), sliced: true);
                 fCard.pivot = new Vector2(0.5f, 0.5f);
