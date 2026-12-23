@@ -607,8 +607,12 @@ namespace Luo2.UI
 
             flowUi?.OnClickBuyXiaWind();
             yield return new WaitForSecondsRealtime(0.15f);
+            // Buying wind only unlocks the card: XiaClassic stays deployed,
+            // XiaWind must NOT be on the field by default (team tutorial).
             bool boughtWindOk = party.XiaWindUnlocked && party.MagicCrystals == 0
-                                && party.PartySlots[0] == CharacterFormId.XiaWind
+                                && party.PartySlots[0] == CharacterFormId.XiaClassic
+                                && !party.IsXiaWindDeployed
+                                && party.IsFormUnlocked(CharacterFormId.XiaWind)
                                 && !party.IsFormUnlocked(CharacterFormId.XiaClassic)
                                 && flowUi.shopBuyBtnText != null && flowUi.shopBuyBtnText.text == Loc.Get("shop_btn_owned");
             AssertCheck("V27 Shop Purchase [Xia · Wind] (100->0) With Splash Art",
@@ -639,13 +643,15 @@ namespace Luo2.UI
             AssertCheck("V28 Zhuo Jiabin Join Story & Team Button Unlock", zhuoDlg1Ok && teamTutReady,
                 $"dlg1={zhuoDlg1Ok} zhuo={party.ZhuoUnlocked} team={party.TeamUnlocked} phase={stage.PostAmbushPhase}");
 
-            // 6G. Team Setup: Xia Wind (bought) stays in the party and IS a
-            // selectable card; XiaClassic is never selectable/listed.
-            // Deploy Zhuo alongside Xia Wind + Luo.
-            bool xiaWindKept = party.IsXiaWindDeployed && party.PartySlots[0] == CharacterFormId.XiaWind;
+            // 6G. Team Setup tutorial: XiaWind is selectable but NOT deployed
+            // by default; XiaClassic still holds slot 1 and the goal is unmet
+            // until the player manually replaces classic with wind + deploys Zhuo.
+            bool windNotDeployedByDefault = !party.IsXiaWindDeployed
+                                            && party.PartySlots[0] == CharacterFormId.XiaClassic
+                                            && !party.HasTeamTutorialGoalMet;
             flowUi?.OpenTeam();
             yield return new WaitForSecondsRealtime(0.22f);
-            yield return CapturePng("v28_02_team_modal_xia_wind.png");
+            yield return CapturePng("v28_02_team_modal_wind_not_deployed.png");
             flowUi?.OnClickTeamSlot(2); // empty slot 3
             yield return new WaitForSecondsRealtime(0.08f);
             flowUi?.OnClickTeamFormCard(CharacterFormId.XiaClassic); // MUST REJECT: classic never selectable
@@ -653,6 +659,15 @@ namespace Luo2.UI
             bool classicRejected = party.PartySlots[2] == CharacterFormId.None
                                    && !party.IsFormUnlocked(CharacterFormId.XiaClassic)
                                    && party.IsFormUnlocked(CharacterFormId.XiaWind);
+            flowUi?.OnClickTeamSlot(0); // classic's slot
+            yield return new WaitForSecondsRealtime(0.08f);
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // player replaces classic with wind
+            yield return new WaitForSecondsRealtime(0.10f);
+            bool windDeployedByPlayer = party.PartySlots[0] == CharacterFormId.XiaWind
+                                        && party.IsXiaWindDeployed
+                                        && !party.HasTeamTutorialGoalMet; // Zhuo not deployed yet
+            flowUi?.OnClickTeamSlot(2); // empty slot 3
+            yield return new WaitForSecondsRealtime(0.08f);
             flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja); // deploy Zhuo in slot 3
             yield return new WaitForSecondsRealtime(0.18f);
             bool teamConfigured = party.PartySlots[0] == CharacterFormId.XiaWind
@@ -665,9 +680,9 @@ namespace Luo2.UI
             bool afterTeamOk = stage.PostAmbushPhase == PostAmbushTutorialPhase.Completed
                                && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
                                && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V28 Team Setup (Xia Wind Selectable, Classic Rejected) & Restores Chase Wu",
-                xiaWindKept && classicRejected && teamConfigured && afterTeamOk,
-                $"xiaWind={xiaWindKept} classicRej={classicRejected} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
+            AssertCheck("V28 Team Setup (Wind Not Default, Player Deploys Wind+Zhuo, Classic Rejected) & Restores Chase Wu",
+                windNotDeployedByDefault && classicRejected && windDeployedByPlayer && teamConfigured && afterTeamOk,
+                $"windDefaultOff={windNotDeployedByDefault} classicRej={classicRejected} windByPlayer={windDeployedByPlayer} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
 
             // 6H. After team setup: swap among Xia Wind / Luo / Zhuo works.
             party.ResetAllCooldowns();

@@ -46,9 +46,11 @@ namespace Luo2.Gameplay
         // V28 3-Slot Party Roster (same base HeroId may appear at most once!)
         // Opening roster: Xia has NO magic crystal yet, so he can only use his
         // fists (XiaClassic is a temporary story form, never a selectable card).
-        // Buying wind magic in the shop turns him into XiaWind, which IS a
-        // selectable team form. Form selectability is defined in one place:
-        // IsFormUnlocked (classic never, wind after purchase, others normal).
+        // Buying wind magic only makes XiaWind a selectable team card; it does
+        // NOT deploy him. XiaClassic stays in his slot until the player
+        // manually replaces him with XiaWind in the team-setup tutorial.
+        // Form selectability is defined in one place: IsFormUnlocked
+        // (classic never, wind after purchase, others normal).
         public readonly CharacterFormId[] PartySlots = new CharacterFormId[3]
         {
             CharacterFormId.XiaClassic,
@@ -536,26 +538,30 @@ namespace Luo2.Gameplay
             OnPartyChanged?.Invoke();
         }
 
-        // Xia's slot form always follows the wind unlock: no crystal yet ->
-        // classic fists; wind bought -> wind form (classic disappears).
-        private void SyncXiaFormWithUnlock()
+        // Slot normalization for restored saves: XiaWind may only be deployed
+        // after wind magic is bought. Deployment itself is always the
+        // player's manual team-setup choice, never automatic on purchase,
+        // so a deployed XiaClassic is left untouched here.
+        private void NormalizeXiaSlotForm()
         {
-            for (int i = 0; i < 3; i++)
+            if (!XiaWindUnlocked)
             {
-                if (PartySlots[i] == CharacterFormId.XiaWind && !XiaWindUnlocked)
-                    PartySlots[i] = CharacterFormId.XiaClassic;
-                else if (PartySlots[i] == CharacterFormId.XiaClassic && XiaWindUnlocked)
-                    PartySlots[i] = CharacterFormId.XiaWind;
+                for (int i = 0; i < 3; i++)
+                    if (PartySlots[i] == CharacterFormId.XiaWind)
+                        PartySlots[i] = CharacterFormId.XiaClassic;
             }
-            xiaHero?.anim?.SetAlternateForm(XiaWindUnlocked);
+            xiaHero?.anim?.SetAlternateForm(
+                ActiveSlotIndex >= 0 && ActiveSlotIndex < 3
+                && PartySlots[ActiveSlotIndex] == CharacterFormId.XiaWind);
         }
 
         public bool TryPurchaseXiaWind()
         {
             if (XiaWindUnlocked || MagicCrystals < 100) return false;
             MagicCrystals -= 100;
+            // Unlock only: XiaWind becomes a selectable card, XiaClassic
+            // stays deployed until the player replaces him in team setup.
             XiaWindUnlocked = true;
-            SyncXiaFormWithUnlock();
             OnPartyChanged?.Invoke();
             OnCrystalsChanged?.Invoke(MagicCrystals);
             AudioDirector.Instance?.Play(SfxId.WeaponUnlock, 0.12f);
@@ -630,7 +636,6 @@ namespace Luo2.Gameplay
             XiaWindUnlocked = true;
             ZhuoUnlocked = true;
             TeamUnlocked = true;
-            SyncXiaFormWithUnlock();
             OnPartyChanged?.Invoke();
         }
 
@@ -679,8 +684,9 @@ namespace Luo2.Gameplay
                 PartySlots[1] = CharacterFormId.LuoClassic;
             }
             // Save migration to current story rules (enum values unchanged):
-            // Xia's slot form follows the wind unlock (see SyncXiaFormWithUnlock).
-            SyncXiaFormWithUnlock();
+            // wind may not be deployed before purchase; a deployed classic
+            // stays until the player manually replaces him (team tutorial).
+            NormalizeXiaSlotForm();
             ActiveSlotIndex = Mathf.Clamp(slot.activeSlotIndex, 0, 2);
             if (PartySlots[ActiveSlotIndex] == CharacterFormId.None)
             {
