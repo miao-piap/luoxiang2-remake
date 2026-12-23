@@ -126,9 +126,6 @@ namespace Luo2.UI
         public Image[] teamSlotBorders;
         public Text[] teamSlotHeaderTexts;
         public Text[] teamSlotNameTexts;
-        public Button[] teamSlotSelectButtons;
-        public Button[] teamSlotRemoveButtons;
-        public Text[] teamSlotRemoveTexts;
         public Image[] teamFormTachies;
         public Image[] teamFormBorders;
         public Text[] teamFormNameTexts;
@@ -140,7 +137,6 @@ namespace Luo2.UI
         public Text teamBackBtnText;
         public TestCheatPanelView testCheatPanel;
 
-        private int _selectedTeamSlot = 0;
         private float _teamErrorTimer = 0f;
         // Selectable team forms. XiaClassic is never listed (temporary
         // opening form); XiaWind is listed and selectable once bought.
@@ -269,14 +265,6 @@ namespace Luo2.UI
 
             teamCloseButton?.onClick.AddListener(CloseTeam);
             teamBackButton?.onClick.AddListener(CloseTeam);
-            for (int i = 0; i < 3; i++)
-            {
-                int si = i;
-                if (teamSlotSelectButtons != null && i < teamSlotSelectButtons.Length && teamSlotSelectButtons[i] != null)
-                    teamSlotSelectButtons[i].onClick.AddListener(() => OnClickTeamSlot(si));
-                if (teamSlotRemoveButtons != null && i < teamSlotRemoveButtons.Length && teamSlotRemoveButtons[i] != null)
-                    teamSlotRemoveButtons[i].onClick.AddListener(() => OnClickTeamRemoveSlot(si));
-            }
             for (int i = 0; i < AllTeamForms.Length; i++)
             {
                 CharacterFormId f = AllTeamForms[i];
@@ -445,15 +433,6 @@ namespace Luo2.UI
             if (hudRoot != null) hudRoot.SetActive(false);
             if (touchControls != null && touchControls.touchLayerRoot != null)
                 touchControls.touchLayerRoot.SetActive(false);
-            // Preselect the first empty slot (deploy target), else active slot.
-            _selectedTeamSlot = 0;
-            var partyForTeam = HeroPartyDirector.Instance;
-            if (partyForTeam != null)
-            {
-                _selectedTeamSlot = Mathf.Clamp(partyForTeam.ActiveSlotIndex, 0, 2);
-                for (int i = 0; i < 3; i++)
-                    if (partyForTeam.PartySlots[i] == CharacterFormId.None) { _selectedTeamSlot = i; break; }
-            }
             if (teamErrorText != null) teamErrorText.text = "";
             _teamErrorTimer = 0f;
             SetActivePanel(teamPanel);
@@ -483,37 +462,16 @@ namespace Luo2.UI
             touchControls?.RefreshVisibility();
         }
 
-        public void OnClickTeamSlot(int slotIdx)
-        {
-            _selectedTeamSlot = Mathf.Clamp(slotIdx, 0, 2);
-            AudioDirector.Instance?.Play(SfxId.UiClick);
-            if (teamErrorText != null) teamErrorText.text = "";
-            RefreshTeamModal();
-        }
-
-        public void OnClickTeamRemoveSlot(int slotIdx)
-        {
-            var party = HeroPartyDirector.Instance;
-            if (party == null) return;
-            if (party.TryAssignFormToSlot(slotIdx, CharacterFormId.None, out string errKey))
-            {
-                AudioDirector.Instance?.Play(SfxId.UiCancel);
-                if (teamErrorText != null) teamErrorText.text = "";
-            }
-            else
-            {
-                ShowTeamError(Loc.Get(errKey));
-            }
-            RefreshTeamModal();
-        }
-
+        // v16: one click on a form card toggles it — auto-fills the first
+        // empty slot, or removes it if already deployed. Slots themselves
+        // are display-only; there is no slot preselection step.
         public void OnClickTeamFormCard(CharacterFormId form)
         {
             var party = HeroPartyDirector.Instance;
             if (party == null) return;
-            if (party.TryAssignFormToSlot(_selectedTeamSlot, form, out string errKey))
+            if (party.TryToggleFormInParty(form, out string errKey, out bool deployed))
             {
-                AudioDirector.Instance?.Play(SfxId.UiClick);
+                AudioDirector.Instance?.Play(deployed ? SfxId.UiClick : SfxId.UiCancel);
                 if (teamErrorText != null) teamErrorText.text = "";
             }
             else
@@ -554,7 +512,7 @@ namespace Luo2.UI
                 if (teamSlotHeaderTexts != null && i < teamSlotHeaderTexts.Length)
                     SetText(teamSlotHeaderTexts[i], string.Format(Loc.Get("team_slot_lbl"), i + 1));
                 if (teamSlotBorders != null && i < teamSlotBorders.Length && teamSlotBorders[i] != null)
-                    teamSlotBorders[i].color = i == _selectedTeamSlot ? selGold : idleSlate;
+                    teamSlotBorders[i].color = occupied ? selGold : idleSlate;
                 if (teamSlotTachies != null && i < teamSlotTachies.Length && teamSlotTachies[i] != null)
                 {
                     Sprite sp = occupied ? GetTachieSprite(f) : null;
@@ -563,10 +521,6 @@ namespace Luo2.UI
                 }
                 if (teamSlotNameTexts != null && i < teamSlotNameTexts.Length)
                     SetText(teamSlotNameTexts[i], occupied ? Loc.Get(CharacterFormMeta.GetFormNameKey(f)) : Loc.Get("team_empty"));
-                if (teamSlotRemoveButtons != null && i < teamSlotRemoveButtons.Length && teamSlotRemoveButtons[i] != null)
-                    teamSlotRemoveButtons[i].gameObject.SetActive(occupied);
-                if (teamSlotRemoveTexts != null && i < teamSlotRemoveTexts.Length)
-                    SetText(teamSlotRemoveTexts[i], Loc.Get("team_remove"));
             }
 
             for (int i = 0; i < AllTeamForms.Length; i++)

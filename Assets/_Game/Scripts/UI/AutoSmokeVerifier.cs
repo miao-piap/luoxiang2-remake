@@ -666,25 +666,35 @@ namespace Luo2.UI
                                             && !party.HasTeamTutorialGoalMet;
             flowUi?.OpenTeam();
             yield return new WaitForSecondsRealtime(0.22f);
-            yield return CapturePng("v28_02_team_modal_wind_not_deployed.png");
-            flowUi?.OnClickTeamSlot(2); // empty slot 3
-            yield return new WaitForSecondsRealtime(0.08f);
-            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaClassic); // MUST REJECT: classic never selectable
+            yield return CapturePng("v16_01_team_default_empty_slots.png");
+            // v16 one-click toggle: no slot preselection. Classic card
+            // (not listed, called directly) must still reject.
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaClassic);
             yield return new WaitForSecondsRealtime(0.10f);
-            bool classicRejected = party.PartySlots[2] == CharacterFormId.None
+            bool classicRejected = party.PartySlots[0] == CharacterFormId.None
+                                   && party.PartySlots[2] == CharacterFormId.None
                                    && !party.IsFormUnlocked(CharacterFormId.XiaClassic)
                                    && party.IsFormUnlocked(CharacterFormId.XiaWind);
-            flowUi?.OnClickTeamSlot(0); // empty Xia slot
-            yield return new WaitForSecondsRealtime(0.08f);
-            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // player manually deploys wind into empty slot
-            yield return new WaitForSecondsRealtime(0.10f);
-            bool windDeployedByPlayer = party.PartySlots[0] == CharacterFormId.XiaWind
-                                        && party.IsXiaWindDeployed
-                                        && !party.HasTeamTutorialGoalMet; // Zhuo not deployed yet
-            flowUi?.OnClickTeamSlot(2); // empty slot 3
-            yield return new WaitForSecondsRealtime(0.08f);
-            flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja); // deploy Zhuo in slot 3
-            yield return new WaitForSecondsRealtime(0.18f);
+            flowUi?.OnClickTeamFormCard(CharacterFormId.XiaWind); // auto-fills first empty slot (1)
+            yield return new WaitForSecondsRealtime(0.12f);
+            bool windAutoFilled = party.PartySlots[0] == CharacterFormId.XiaWind
+                                  && party.IsXiaWindDeployed
+                                  && !party.HasTeamTutorialGoalMet; // Zhuo not deployed yet
+            yield return CapturePng("v16_02_team_wind_auto_filled.png");
+            flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja); // auto-fills next empty slot (3), party full
+            yield return new WaitForSecondsRealtime(0.15f);
+            bool partyFull = party.PartySlots[0] == CharacterFormId.XiaWind
+                             && party.PartySlots[1] == CharacterFormId.LuoClassic
+                             && party.PartySlots[2] == CharacterFormId.ZhuoNinja
+                             && party.HasTeamTutorialGoalMet;
+            yield return CapturePng("v16_03_team_party_full.png");
+            flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja); // deployed card click removes him
+            yield return new WaitForSecondsRealtime(0.12f);
+            bool zhuoRemoved = party.PartySlots[2] == CharacterFormId.None
+                               && !party.HasTeamTutorialGoalMet;
+            yield return CapturePng("v16_04_team_zhuo_removed.png");
+            flowUi?.OnClickTeamFormCard(CharacterFormId.ZhuoNinja); // refills first empty slot (3)
+            yield return new WaitForSecondsRealtime(0.15f);
             bool teamConfigured = party.PartySlots[0] == CharacterFormId.XiaWind
                                   && party.PartySlots[1] == CharacterFormId.LuoClassic
                                   && party.PartySlots[2] == CharacterFormId.ZhuoNinja
@@ -695,9 +705,9 @@ namespace Luo2.UI
             bool afterTeamOk = stage.PostAmbushPhase == PostAmbushTutorialPhase.Completed
                                && dlg != null && dlg.tutorialCardRoot != null && dlg.tutorialCardRoot.activeSelf
                                && dlg.tutorialTitleText != null && dlg.tutorialTitleText.text.Contains("追上吴书睿");
-            AssertCheck("V28 Team Setup (No Classic In Formation, Wind Not Default, Player Deploys Wind+Zhuo) & Restores Chase Wu",
-                windNotDeployedByDefault && classicRejected && windDeployedByPlayer && teamConfigured && afterTeamOk,
-                $"windDefaultOff={windNotDeployedByDefault} classicRej={classicRejected} windByPlayer={windDeployedByPlayer} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
+            AssertCheck("V28 Team Setup (No Classic, Wind Not Default, One-Click Auto-Fill/Remove v16) & Restores Chase Wu",
+                windNotDeployedByDefault && classicRejected && windAutoFilled && partyFull && zhuoRemoved && teamConfigured && afterTeamOk,
+                $"windDefaultOff={windNotDeployedByDefault} classicRej={classicRejected} windAutoFill={windAutoFilled} full={partyFull} removed={zhuoRemoved} slots=[{party.PartySlots[0]},{party.PartySlots[1]},{party.PartySlots[2]}] after={afterTeamOk}");
 
             // 6H. After team setup: swap among Xia Wind / Luo / Zhuo works.
             party.ResetAllCooldowns();

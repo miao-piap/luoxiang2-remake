@@ -432,7 +432,7 @@ namespace Luo2.Gameplay
             {
                 case CharacterFormId.LuoClassic: return true;
                 // THE form-selectability rule (single definition, used by the
-                // team cards and TryAssignFormToSlot alike): XiaClassic is a
+                // team cards and TryToggleFormInParty alike): XiaClassic is a
                 // temporary opening form (no magic crystal = fists only) and
                 // is NEVER selectable or listed; XiaWind becomes selectable
                 // once wind magic is bought; other forms unlock normally.
@@ -450,45 +450,57 @@ namespace Luo2.Gameplay
             return -1;
         }
 
-        public bool TryAssignFormToSlot(int slotIdx, CharacterFormId form, out string errorKey)
+        /// <summary>
+        /// THE formation interaction (single entry, v16): clicking a form
+        /// card toggles it. Not deployed -> fills the first empty slot
+        /// (same-hero other form replaces its slot; full party prompts to
+        /// remove someone first). Deployed -> removed, freeing its slot.
+        /// No slot preselection step.
+        /// </summary>
+        public bool TryToggleFormInParty(CharacterFormId form, out string errorKey, out bool deployed)
         {
             errorKey = "";
-            if (slotIdx < 0 || slotIdx >= 3) return false;
-
-            if (form == CharacterFormId.None)
-            {
-                int otherOccupied = -1;
-                for (int i = 0; i < 3; i++)
-                    if (i != slotIdx && PartySlots[i] != CharacterFormId.None) { otherOccupied = i; break; }
-                if (otherOccupied < 0)
-                {
-                    errorKey = "team_err_last_hero";
-                    return false;
-                }
-                CharacterFormId removedForm = PartySlots[slotIdx];
-                PartySlots[slotIdx] = CharacterFormId.None;
-                if (ActiveFormId == removedForm)
-                    SwitchFormInternal(PartySlots[otherOccupied], silent: true);
-                OnPartyChanged?.Invoke();
-                return true;
-            }
-
+            deployed = false;
             if (!IsFormUnlocked(form))
             {
                 errorKey = "team_locked";
                 return false;
             }
 
-            HeroId targetHero = CharacterFormMeta.GetBaseHero(form);
-            // Enforce strict same-name uniqueness (同名角色只能上阵一个!)
-            for (int i = 0; i < 3; i++)
+            int deployedAt = FindSlotOfForm(form);
+            if (deployedAt >= 0)
             {
-                if (i == slotIdx || PartySlots[i] == CharacterFormId.None) continue;
-                if (CharacterFormMeta.GetBaseHero(PartySlots[i]) == targetHero)
+                int otherOccupied = -1;
+                for (int i = 0; i < 3; i++)
+                    if (i != deployedAt && PartySlots[i] != CharacterFormId.None) { otherOccupied = i; break; }
+                if (otherOccupied < 0)
                 {
-                    errorKey = "team_err_same_name";
+                    errorKey = "team_err_last_hero";
                     return false;
                 }
+                PartySlots[deployedAt] = CharacterFormId.None;
+                if (ActiveFormId == form)
+                    SwitchFormInternal(PartySlots[otherOccupied], silent: true);
+                OnPartyChanged?.Invoke();
+                return true;
+            }
+
+            HeroId targetHero = CharacterFormMeta.GetBaseHero(form);
+            int slotIdx = -1;
+            for (int i = 0; i < 3; i++)
+            {
+                if (PartySlots[i] != CharacterFormId.None
+                    && CharacterFormMeta.GetBaseHero(PartySlots[i]) == targetHero)
+                { slotIdx = i; break; } // same hero: replace that form in place
+            }
+            if (slotIdx < 0)
+                for (int i = 0; i < 3; i++)
+                    if (PartySlots[i] == CharacterFormId.None) { slotIdx = i; break; }
+            if (slotIdx < 0)
+            {
+                // Party full: prompt to remove someone first, never auto-kick.
+                errorKey = "team_err_same_name";
+                return false;
             }
 
             CharacterFormId prevForm = PartySlots[slotIdx];
@@ -501,6 +513,7 @@ namespace Luo2.Gameplay
             if (ActiveFormId == prevForm
                 || (ActiveFormId == CharacterFormId.XiaClassic && form == CharacterFormId.XiaWind))
                 SwitchFormInternal(form, silent: true);
+            deployed = true;
             OnPartyChanged?.Invoke();
             return true;
         }

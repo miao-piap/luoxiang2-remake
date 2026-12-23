@@ -1085,9 +1085,6 @@ namespace Luo2.Editor
             flow.teamSlotBorders = new Image[3];
             flow.teamSlotHeaderTexts = new Text[3];
             flow.teamSlotNameTexts = new Text[3];
-            flow.teamSlotSelectButtons = new Button[3];
-            flow.teamSlotRemoveButtons = new Button[3];
-            flow.teamSlotRemoveTexts = new Text[3];
             for (int i = 0; i < 3; i++)
             {
                 float sx = (i - 1) * 408f;
@@ -1095,11 +1092,8 @@ namespace Luo2.Editor
                     new Vector2(0.5f, 0.5f), new Vector2(sx, 158f), new Vector2(382f, 224f), sliced: true);
                 slotCard.pivot = new Vector2(0.5f, 0.5f);
                 var sImg = slotCard.GetComponent<Image>();
-                sImg.raycastTarget = true;
-                var sBtn = slotCard.gameObject.AddComponent<Button>();
-                sBtn.targetGraphic = sImg;
+                sImg.raycastTarget = false; // display only; click form cards below
                 flow.teamSlotBorders[i] = sImg;
-                flow.teamSlotSelectButtons[i] = sBtn;
 
                 var tacFrame = CreateSolidRect("SlotTachieBg", slotCard, new Color(0.03f, 0.05f, 0.09f, 0.96f),
                     new Vector2(0f, 0.5f), new Vector2(88f, 0f), new Vector2(148f, 196f));
@@ -1119,8 +1113,6 @@ namespace Luo2.Editor
                     new Vector2(0f, 0.5f), new Vector2(178f, 18f), new Vector2(190f, 38f));
                 flow.teamSlotNameTexts[i].rectTransform.pivot = new Vector2(0f, 0.5f);
 
-                flow.teamSlotRemoveButtons[i] = CreateSlatePillButton($"BtnSlotRemove_{i}", slotCard, btnSlate, displayFont, "下阵", 18, CoralDangerText,
-                    new Vector2(0f, 0f), new Vector2(246f, 44f), new Vector2(124f, 38f), out flow.teamSlotRemoveTexts[i]);
             }
 
             CreateSolidRect("TeamMidRule", teamBox, SoftGoldLine, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(1212f, 1.5f));
