@@ -9,7 +9,7 @@ namespace Luo2.UI
 {
     /// <summary>
     /// V32 Opening Studio Splash Screen: 「缥缈游戏」(PIAOMIAO GAMES).
-    /// Plays smoothly on launch using unscaledTime with mist glow pulse, tap/Space skip after 0.55s,
+    /// Plays smoothly on launch using unscaledTime, tap/Space skip after 0.55s,
     /// and seamless fade-out directly into the Title Screen.
     /// </summary>
     public sealed class PiaomiaoSplashView : MonoBehaviour
@@ -18,7 +18,6 @@ namespace Luo2.UI
         public CanvasGroup rootCanvasGroup;
         public CanvasGroup logoCanvasGroup;
         public RectTransform logoRect;
-        public Image ambientGlowImg;
         public Button skipOverlayButton;
         public Text skipHintText;
 
@@ -123,13 +122,6 @@ namespace Luo2.UI
                     if (logoRect != null) logoRect.localScale = Vector3.one * (1.00f + ht * 0.014f);
                 }
 
-                if (ambientGlowImg != null)
-                {
-                    float pulse = 0.24f + 0.14f * Mathf.Sin(Elapsed * 2.4f);
-                    Color gc = ambientGlowImg.color;
-                    gc.a = Elapsed < fadeInDur ? pulse * (Elapsed / fadeInDur) : pulse;
-                    ambientGlowImg.color = gc;
-                }
 
                 if (skipHintText != null)
                 {

@@ -46,7 +46,6 @@ namespace Luo2.Gameplay
         {
             _broken = true;
             AudioDirector.Instance?.Play(SfxId.CrateBreak);
-            GameFeelDirector.Instance?.EmitCrateSmash(transform.position + Vector3.up * 0.45f);
             GameplayUiEvents.EmitFloatingText(transform.position + Vector3.up * 1.15f, $"+{Mathf.RoundToInt(healOnBreak)} HP", new Color(0.45f, 1f, 0.56f), 26, 0.85f);
             HeroPartyDirector.Instance?.HealBothHeroes(healOnBreak);
             gameObject.SetActive(false);

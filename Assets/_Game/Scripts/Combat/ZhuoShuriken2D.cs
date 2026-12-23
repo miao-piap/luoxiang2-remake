@@ -29,9 +29,6 @@ namespace Luo2.Gameplay
         private float _traveled;
         private float _hoverTimer;
         private SpriteRenderer _sr;
-        private Transform _auraTf;
-        private float _sparkTimer;
-        private float _emberTimer;
         private readonly HashSet<EnemyActor2D> _flightHitEnemies = new HashSet<EnemyActor2D>();
 
         private void Awake()
@@ -44,45 +41,12 @@ namespace Luo2.Gameplay
             _originPos = transform.position;
             _hoverTimer = hoverDuration;
 
-            var feel = GameFeelDirector.Instance;
-            // v23: thin broken ink ring (band thinned + gaps widened in the
-            // asset), ring diameter ~0.48u around the 0.32u body so a clear
-            // gap separates ring from blade tips; counter-rotates slowly
-            // so the three gaps stay readable instead of blurring to a blob.
-            if (feel != null && feel.zhuoInkRingSprite != null)
-            {
-                var auraGo = new GameObject("ShurikenInkRing");
-                auraGo.transform.SetParent(transform, false);
-                auraGo.transform.localScale = Vector3.one * 1.90f;
-                var aSr = auraGo.AddComponent<SpriteRenderer>();
-                aSr.sprite = feel.zhuoInkRingSprite;
-                aSr.color = new Color(0.92f, 0.86f, 0.88f, 0.92f);
-                aSr.sortingOrder = SortingOrder.Projectiles - 1;
-                _auraTf = auraGo.transform;
-            }
-
-            // Attach tapered deep-crimson trail ribbon
-            var tr = gameObject.AddComponent<TrailRenderer>();
-            tr.time = 0.22f;
-            tr.minVertexDistance = 0.08f;
-            tr.widthCurve = Luo2.Core.Ease.SpindleTrailCurve(0.045f);
-            tr.sortingOrder = SortingOrder.Projectiles;
-            tr.material = (feel != null && feel.additiveVfxMaterial != null)
-                ? feel.additiveVfxMaterial
-                : new Material(Shader.Find("Sprites/Default"));
-            var grad = new Gradient();
-            grad.SetKeys(
-                new[] { new GradientColorKey(new Color(0.78f, 0.30f, 0.28f), 0f), new GradientColorKey(new Color(0.45f, 0.08f, 0.10f), 1f) },
-                new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0.0f, 1f) });
-            tr.colorGradient = grad;
         }
 
         private void Update()
         {
             float dt = Time.deltaTime;
             transform.Rotate(0f, 0f, -720f * direction * dt);
-            if (_auraTf != null)
-                _auraTf.Rotate(0f, 0f, 170f * direction * dt);
 
             if (!IsHovering)
             {
@@ -94,12 +58,6 @@ namespace Luo2.Gameplay
                 transform.position = p;
                 _traveled += moved;
 
-                _sparkTimer -= dt;
-                if (_sparkTimer <= 0f)
-                {
-                    _sparkTimer = 0.07f;
-                    GameFeelDirector.Instance?.EmitDirectionalSparks(p, -direction, new Color(0.78f, 0.26f, 0.26f, 0.95f), 2);
-                }
 
                 // Slice enemies touched along outgoing throw
                 for (int i = EnemyActor2D.ActiveEnemies.Count - 1; i >= 0; i--)
@@ -123,7 +81,6 @@ namespace Luo2.Gameplay
                 if (_traveled >= maxTravelDist || moved <= 0.001f)
                 {
                     IsHovering = true;
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(p, new Color(0.72f, 0.20f, 0.20f, 0.78f), 1.45f, 0.20f);
                 }
             }
             else
@@ -131,14 +88,6 @@ namespace Luo2.Gameplay
                 _hoverTimer -= dt;
                 float pulse = 1.0f + 0.14f * Mathf.Sin(Time.time * 12f);
                 transform.localScale = Vector3.one * (0.064f * pulse); // v22 diameter 0.32u
-                if (_auraTf != null)
-                    _auraTf.localScale = Vector3.one * (1.88f + 0.05f * Mathf.Sin(Time.time * 14f));
-                _emberTimer -= dt;
-                if (_emberTimer <= 0f)
-                {
-                    _emberTimer = 0.12f;
-                    GameFeelDirector.Instance?.EmitFlameEmbers(transform.position, new Color(0.72f, 0.20f, 0.20f, 0.88f), 2);
-                }
                 if (_sr != null)
                     _sr.color = Color.Lerp(Color.white, new Color(1f, 0.82f, 0.72f), 0.5f + 0.5f * Mathf.Sin(Time.time * 14f));
                 if (_hoverTimer <= 0f)
@@ -170,10 +119,6 @@ namespace Luo2.Gameplay
             int dir = targetPos.x >= startPos.x ? 1 : -1;
 
             // v21 ink dash ribbon + afterimages + two-stroke ink cross slash
-            GameFeelDirector.Instance?.SpawnZhuoBlinkSlash(
-                startPos, targetPos,
-                zhuo.anim != null ? zhuo.anim.bodyRenderer : null,
-                landingAoeRadius);
 
             // Teleport Zhuo instantly to the shuriken beacon!
             zhuo.TeleportTo(targetPos);
@@ -182,8 +127,6 @@ namespace Luo2.Gameplay
             AudioDirector.Instance?.Play(SfxId.SwordHit, 0.05f, targetPos.x);
             AudioDirector.Instance?.Play(SfxId.HitFleshHeavy, -0.04f, targetPos.x);
             GameFeelDirector.Instance?.TriggerShake(0.28f, 0.22f);
-            GameFeelDirector.Instance?.SpawnShockwaveRing(targetPos + Vector3.up * 0.2f,
-                new Color(0.72f, 0.20f, 0.20f, 0.95f), landingAoeRadius * 1.45f, 0.32f, flatGround: true);
 
             // Track enemies hit by Path vs Landing AoE (both apply non-stacking Bleed!)
             for (int i = EnemyActor2D.ActiveEnemies.Count - 1; i >= 0; i--)

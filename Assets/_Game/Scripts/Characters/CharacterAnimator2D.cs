@@ -142,12 +142,10 @@ namespace Luo2.Gameplay
 
         // v44 Luo hammer presentation: per-frame scale normalizes the
         // hand-drawn hammer-head size across the swing (heads were
-        // drawn 70-120px depending on frame), a short ghost of the
-        // previous pose bridges frame changes (no hammer teleport),
-        // and a shield-brace pose replaces the hurt clip for a guard
-        // whose riot shield is still up (shield never flips away).
+        // drawn 70-120px depending on frame), and a shield-brace pose
+        // replaces the hurt clip for a guard whose riot shield is
+        // still up (shield never flips away).
         private float _frameScale = 1f;
-        private float _ghostTimer;
         private float _braceTimer;
         private float _braceDuration;
 
@@ -173,9 +171,6 @@ namespace Luo2.Gameplay
                 default: return 1f;
             }
         }
-
-        private static bool IsLuoAttackFrame(Sprite spr)
-            => spr != null && spr.name.StartsWith("luohammer_atk");
 
         private void Awake()
         {
@@ -700,17 +695,6 @@ namespace Luo2.Gameplay
                     bodyRenderer.color = Color.white;
             }
 
-            if (_ghostTimer > 0f && fingerOverlayRenderer != null)
-            {
-                _ghostTimer -= dt;
-                float ga = 0.34f * Mathf.Clamp01(_ghostTimer / 0.07f);
-                fingerOverlayRenderer.color = new Color(1f, 0.82f, 0.55f, ga);
-                if (_ghostTimer <= 0f)
-                {
-                    fingerOverlayRenderer.enabled = false;
-                    fingerOverlayRenderer.sprite = null;
-                }
-            }
 
             float absSpeed = Mathf.Abs(worldSpeedX);
 
@@ -919,17 +903,6 @@ namespace Luo2.Gameplay
         {
             if (bodyRenderer != null && bodySpr != null && bodyRenderer.sprite != bodySpr)
             {
-                // v44 in-between: ghost the outgoing Luo swing pose
-                // for 70ms so the hammer sweeps instead of teleporting
-                // between hand-drawn frames.
-                if (IsLuoAttackFrame(bodyRenderer.sprite) && IsLuoAttackFrame(bodySpr)
-                    && fingerOverlayRenderer != null)
-                {
-                    fingerOverlayRenderer.sprite = bodyRenderer.sprite;
-                    fingerOverlayRenderer.color = new Color(1f, 0.82f, 0.55f, 0.34f);
-                    fingerOverlayRenderer.enabled = true;
-                    _ghostTimer = 0.07f;
-                }
                 bodyRenderer.sprite = bodySpr;
                 _frameScale = LuoFrameScale(bodySpr);
             }
@@ -939,7 +912,7 @@ namespace Luo2.Gameplay
             }
 
             bool useModular = IsUsingModularArm;
-            if (fingerOverlayRenderer != null && _ghostTimer <= 0f)
+            if (fingerOverlayRenderer != null)
             {
                 fingerOverlayRenderer.sprite = fingerSpr;
                 fingerOverlayRenderer.enabled = !IsAlternateFormActive && !useModular && fingerSpr != null && weaponRenderer != null && weaponRenderer.enabled;

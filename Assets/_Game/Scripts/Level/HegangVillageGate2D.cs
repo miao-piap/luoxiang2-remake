@@ -14,7 +14,6 @@ namespace Luo2.Gameplay
         public SpriteRenderer gateRenderer;
         public Transform retractableGatePivot;
         public Transform barrierArmPivot;
-        public SpriteRenderer barrierGlowRenderer;
 
         public bool IsLocked { get; private set; } = true;
 
@@ -55,11 +54,6 @@ namespace Luo2.Gameplay
                 gateRenderer.color = Color.white;
                 gateRenderer.enabled = true;
             }
-            if (barrierGlowRenderer != null)
-            {
-                barrierGlowRenderer.enabled = true;
-                barrierGlowRenderer.color = new Color(1f, 0.34f, 0.24f, 0.36f);
-            }
         }
 
         public void UnlockAndOpen(bool silent = false)
@@ -67,8 +61,6 @@ namespace Luo2.Gameplay
             CacheDefaults();
             if (!IsLocked && silent) return;
             IsLocked = false;
-            if (barrierGlowRenderer != null)
-                barrierGlowRenderer.enabled = false;
 
             if (_openRoutine != null)
             {
@@ -87,11 +79,6 @@ namespace Luo2.Gameplay
 
             AudioDirector.Instance?.Play(SfxId.DoorOpen, 0.04f);
             GameFeelDirector.Instance?.TriggerShake(0.18f, 0.20f);
-            GameFeelDirector.Instance?.SpawnShockwaveRing(
-                transform.position + Vector3.up * 1.1f,
-                new Color(1f, 0.86f, 0.30f, 0.88f),
-                3.2f,
-                0.30f);
             _openRoutine = StartCoroutine(OpenAnimateRoutine());
         }
 
@@ -115,13 +102,5 @@ namespace Luo2.Gameplay
             _openRoutine = null;
         }
 
-        private void Update()
-        {
-            if (IsLocked && barrierGlowRenderer != null && barrierGlowRenderer.enabled)
-            {
-                float a = 0.20f + 0.14f * Mathf.Sin(Time.time * 3.8f);
-                barrierGlowRenderer.color = new Color(1f, 0.30f, 0.20f, a);
-            }
-        }
     }
 }

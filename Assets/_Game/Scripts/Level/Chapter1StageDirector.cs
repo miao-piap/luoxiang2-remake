@@ -79,7 +79,6 @@ namespace Luo2.Gameplay
         [Header("V27 Loot Drop Sprites")]
         public Sprite magicCrystalDropSprite;
         public Sprite potionDropSprite;
-        public Sprite softGlowSprite;
 
         public int CurrentSubStage { get; private set; } = 1;
         public int TutorialStep { get; private set; }
@@ -587,8 +586,6 @@ namespace Luo2.Gameplay
             {
                 GateTutorialGuard.SetPacifiedNpc(false);
                 Vector3 gp = GateTutorialGuard.transform.position;
-                GameFeelDirector.Instance?.SpawnShockwaveRing(gp + Vector3.up * 1.15f,
-                    new Color(0.82f, 0.34f, 1f, 0.92f), 2.8f, 0.32f);
             }
             AudioDirector.Instance?.TransitionMusic(MusicState.Combat, 0.6f);
             AudioDirector.Instance?.Play(SfxId.GuardRage, 0.05f);
@@ -649,9 +646,9 @@ namespace Luo2.Gameplay
             {
                 Vector3 dropPos = enemy.transform.position;
                 if (magicCrystalDropSprite != null)
-                    LootDrop2D.Spawn(LootKind.MagicCrystal, 10, dropPos, magicCrystalDropSprite, softGlowSprite, transform);
+                    LootDrop2D.Spawn(LootKind.MagicCrystal, 10, dropPos, magicCrystalDropSprite, transform);
                 if (potionDropSprite != null && UnityEngine.Random.value < 0.05f)
-                    LootDrop2D.Spawn(LootKind.Potion, 1, dropPos + new Vector3(0.45f, -0.10f, 0f), potionDropSprite, softGlowSprite, transform);
+                    LootDrop2D.Spawn(LootKind.Potion, 1, dropPos + new Vector3(0.45f, -0.10f, 0f), potionDropSprite, transform);
             }
 
             if (IsGateTutorialActive && enemy == GateTutorialGuard)

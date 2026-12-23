@@ -39,7 +39,7 @@ namespace Luo2.Editor
         private static Sprite Load(string path) => UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(path);
 
         public static void BuildAdaptiveCanvasUi(GameObject systemsGo, Font uiFont, Font displayFont,
-            Sprite circleSpr, Sprite ringSpr, Sprite softGlowSpr, Material additiveVfxMat, HeroPartyDirector party)
+            Sprite circleSpr, Sprite ringSpr, HeroPartyDirector party)
         {
             // Character portraits & existing game icons
             Sprite luoPort = Load("Assets/_Game/Art/UI/portrait_luo.png");
@@ -105,11 +105,6 @@ namespace Luo2.Editor
             vigImg.color = new Color(1f, 1f, 1f, 0.50f);
             vigImg.raycastTarget = false;
 
-            var atm = systemsGo.AddComponent<ImmersionAtmosphereDirector>();
-            atm.vignetteOverlay = vigImg;
-            atm.moteSprite = softGlowSpr;
-            atm.moteMaterial = additiveVfxMat;
-            atm.moteCount = 24;
 
             var safeGo = new GameObject("SafeAreaRoot", typeof(RectTransform));
             safeGo.transform.SetParent(canvasGo.transform, false);
@@ -1236,16 +1231,15 @@ namespace Luo2.Editor
                 new Vector2(0.5f, 0.5f), new Vector2(0f, -112f), new Vector2(340f, 58f), out flow.victoryReplayBtnText);
             vicPnl.gameObject.SetActive(false);
 
-            flow.piaomiaoSplash = BuildPiaomiaoSplashOverlay(canvasGo.transform, piaomiaoLogoSpr, softGlowSpr, displayFont);
+            flow.piaomiaoSplash = BuildPiaomiaoSplashOverlay(canvasGo.transform, piaomiaoLogoSpr, displayFont);
 
-            systemsGo.AddComponent<LuoVfxEngineCapture>();
             var verifier = systemsGo.AddComponent<AutoSmokeVerifier>();
             verifier.flowUi = flow;
             verifier.touchView = touchCtrl;
         }
 
         private static PiaomiaoSplashView BuildPiaomiaoSplashOverlay(Transform canvasTransform,
-            Sprite logoSpr, Sprite softGlowSpr, Font displayFont)
+            Sprite logoSpr, Font displayFont)
         {
             var root = CreateRect("PiaomiaoSplashOverlay", canvasTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var cgRoot = root.gameObject.AddComponent<CanvasGroup>();
@@ -1261,10 +1255,6 @@ namespace Luo2.Editor
             skipBtn.transition = Selectable.Transition.None;
             skipBtn.targetGraphic = bg;
 
-            var glowRt = CreateImageRect("SplashAmbientGlow", root, softGlowSpr, new Color(0.45f, 0.78f, 0.96f, 0.28f),
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(1280f, 620f), sliced: false);
-            glowRt.pivot = new Vector2(0.5f, 0.5f);
-            var glowImg = glowRt.GetComponent<Image>();
 
             var logoHolder = CreateRect("SplashLogoHolder", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060f, 477f));
             logoHolder.pivot = new Vector2(0.5f, 0.5f);
@@ -1287,7 +1277,6 @@ namespace Luo2.Editor
             view.rootCanvasGroup = cgRoot;
             view.logoCanvasGroup = logoCg;
             view.logoRect = logoHolder;
-            view.ambientGlowImg = glowImg;
             view.skipOverlayButton = skipBtn;
             view.skipHintText = hintTxt;
             return view;

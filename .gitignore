@@ -9,3 +9,9 @@
 *.csproj
 *.sln
 .vs/
+
+# Signing secrets: never commit keystores or credentials
+*.keystore
+*.jks
+*.p12
+*.pfx

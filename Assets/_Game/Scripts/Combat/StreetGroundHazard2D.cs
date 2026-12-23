@@ -20,7 +20,6 @@ namespace Luo2.Gameplay
         public float radiusY = 0.50f;
         public float damage = 4f;
         public SpriteRenderer sr;
-        public Sprite[] flipbookFrames;
 
         private float _elapsed;
         private float _tickTimer;
@@ -28,7 +27,7 @@ namespace Luo2.Gameplay
         private Vector3 _baseScale;
 
         public static StreetGroundHazard2D Spawn(GroundZoneKind kind, Vector3 groundPos, Sprite sprite,
-            float duration, float radiusX, float radiusY, float damage, Color color, Material mat = null, Sprite[] flipbookFrames = null)
+            float duration, float radiusX, float radiusY, float damage, Color color)
         {
             var go = new GameObject($"GroundZone_{kind}");
             go.transform.position = new Vector3(groundPos.x, Mathf.Clamp(groundPos.y, StreetBounds.LaneMinY, StreetBounds.LaneMaxY), 0f);
@@ -36,7 +35,6 @@ namespace Luo2.Gameplay
             sr.sprite = sprite;
             sr.color = color;
             sr.sortingOrder = SortingOrder.GroundDecals + 2;
-            if (mat != null) sr.sharedMaterial = mat;
 
             float sx = radiusX * 0.42f;
             float sy = radiusY * 0.85f;
@@ -49,7 +47,6 @@ namespace Luo2.Gameplay
             hz.radiusY = radiusY;
             hz.damage = damage;
             hz.sr = sr;
-            hz.flipbookFrames = flipbookFrames;
             hz._baseScale = go.transform.localScale;
             return hz;
         }
@@ -70,21 +67,12 @@ namespace Luo2.Gameplay
                 {
                     Color c = Color.Lerp(new Color(1f, 0.35f, 0.55f, 0.72f), new Color(1f, 0.85f, 0.35f, 0.98f), t);
                     sr.color = c;
-                    if (flipbookFrames != null && flipbookFrames.Length > 0)
-                    {
-                        int fi = Mathf.Clamp(Mathf.FloorToInt(t * flipbookFrames.Length), 0, flipbookFrames.Length - 1);
-                        if (flipbookFrames[fi] != null) sr.sprite = flipbookFrames[fi];
-                    }
                     transform.rotation = Quaternion.Euler(0f, 0f, _elapsed * 24f);
                 }
 
                 if (!_erupted && _elapsed >= duration)
                 {
                     _erupted = true;
-                    GameFeelDirector.Instance?.EmitFlameEmbers(transform.position + Vector3.up * 0.35f, new Color(1f, 0.24f, 0.56f, 1f), 14);
-                    GameFeelDirector.Instance?.EmitRockDebris(transform.position + Vector3.up * 0.18f, 8);
-                    GameFeelDirector.Instance?.SpawnHitImpact(transform.position + Vector3.up * 0.55f, 1, new Color(1f, 0.24f, 0.56f), isHeavy: true, isCrit: true);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(1f, 0.32f, 0.55f, 0.85f), 2.4f, 0.24f, flatGround: true);
                     GameFeelDirector.Instance?.TriggerShake(0.22f, 0.18f);
                     AudioDirector.Instance?.Play(SfxId.ShieldBreak, 0.15f);
 

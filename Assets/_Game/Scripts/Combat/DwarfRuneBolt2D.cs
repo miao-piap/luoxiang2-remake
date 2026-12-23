@@ -62,8 +62,6 @@ namespace Luo2.Gameplay
                 if (Mathf.Abs(transform.position.x - ec.x) <= 0.78f && Mathf.Abs(transform.position.y - ec.y) <= 0.85f)
                 {
                     enemy.TakeHit(damage, poiseDamage, dir, breaksShield: true, pinBriefly: false);
-                    GameFeelDirector.Instance?.EmitElectricBurst(transform.position, new Color(0.38f, 0.94f, 1f, 1f), 6);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position, new Color(0.38f, 0.92f, 1f, 0.72f), 1.05f, 0.14f);
                     AudioDirector.Instance?.Play(SfxId.HitFleshLight, 0.12f);
                     Destroy(gameObject);
                     return;

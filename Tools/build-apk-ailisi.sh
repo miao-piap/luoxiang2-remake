@@ -39,32 +39,40 @@ export GRADLE_USER_HOME="$TOOLS/gradle-home"
 export JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=$TOOLS/cacerts -Djavax.net.ssl.trustStorePassword=changeit"
 
 # 固定签名：注入 signingConfigs.ailisi 并让 release 用它，避免每次 debug 签名不同不能覆盖安装。
-# 密钥 Tools/ailisi-release.keystore，alias ailisi，密码 ***REMOVED***（见 Docs/AILISI-APK-BUILD.md）。
-python3 - "$G/launcher/build.gradle" "$PROJ/Tools/ailisi-release.keystore" <<'PYEOF'
-import sys, pathlib
-p = pathlib.Path(sys.argv[1]); ks = sys.argv[2]
+# 密钥在仓库外，路径/密码只从环境变量读，绝不写进仓库或 build.gradle（见 Docs/AILISI-APK-BUILD.md）。
+: "${LUOXIANG2_KEYSTORE_PATH:?set LUOXIANG2_KEYSTORE_PATH to the keystore file outside the repo}"
+: "${LUOXIANG2_KEYSTORE_PASS:?set LUOXIANG2_KEYSTORE_PASS}"
+[ -f "$LUOXIANG2_KEYSTORE_PATH" ] || { echo "keystore not found: $LUOXIANG2_KEYSTORE_PATH" >&2; exit 1; }
+export LUOXIANG2_KEY_ALIAS="${LUOXIANG2_KEY_ALIAS:-ailisi}"
+export LUOXIANG2_KEY_PASS="${LUOXIANG2_KEY_PASS:-$LUOXIANG2_KEYSTORE_PASS}"
+python3 - "$G/launcher/build.gradle" <<'PYEOF'
+import sys, pathlib, re
+p = pathlib.Path(sys.argv[1])
 t = p.read_text()
-if "signingConfigs.ailisi" not in t:
+# Unity export embeds literal keystore path/passwords in signingConfigs;
+# rewrite every such line to read from the environment instead.
+t = re.sub(r"storeFile file\('[^']*'\)", "storeFile file(System.getenv('LUOXIANG2_KEYSTORE_PATH'))", t)
+t = re.sub(r"storePassword '[^']*'", "storePassword System.getenv('LUOXIANG2_KEYSTORE_PASS')", t)
+t = re.sub(r"keyAlias '[^']*'", "keyAlias System.getenv('LUOXIANG2_KEY_ALIAS')", t)
+t = re.sub(r"keyPassword '[^']*'", "keyPassword System.getenv('LUOXIANG2_KEY_PASS')", t)
+if "signingConfigs {" not in t:
     cfg = """    signingConfigs {
         ailisi {
-            storeFile file('%s')
-            storePassword '***REMOVED***'
-            keyAlias 'ailisi'
-            keyPassword '***REMOVED***'
+            storeFile file(System.getenv('LUOXIANG2_KEYSTORE_PATH'))
+            storePassword System.getenv('LUOXIANG2_KEYSTORE_PASS')
+            keyAlias System.getenv('LUOXIANG2_KEY_ALIAS')
+            keyPassword System.getenv('LUOXIANG2_KEY_PASS')
         }
     }
 
-""" % ks
+"""
     t = t.replace("    buildTypes {", cfg + "    buildTypes {", 1)
-    # release 段的 debug 签名换成 ailisi（只换 release 那处）
     i = t.find("release {")
     j = t.find("signingConfig signingConfigs.debug", i)
     if j != -1:
         t = t[:j] + "signingConfig signingConfigs.ailisi" + t[j+len("signingConfig signingConfigs.debug"):]
-    p.write_text(t)
-    print("signing config injected")
-else:
-    print("signing config already present")
+p.write_text(t)
+print("signing config env-based, literal credentials scrubbed")
 PYEOF
 
 cd "$G"

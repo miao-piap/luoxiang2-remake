@@ -466,7 +466,7 @@ namespace Luo2.UI
             int totalStacked = 0;
             foreach (var e in UnityEngine.Object.FindObjectsByType<EnemyActor2D>(FindObjectsSortMode.None))
                 if (e != null && !e.IsDead && (e.StunHitStacks > 0 || e.IsStunned)) totalStacked++;
-            AssertCheck("V26 Luo [E] AoE Skill Fires Pose, Quake VFX, CD & Hits Multiple Enemies",
+            AssertCheck("V26 Luo [E] AoE Skill Fires Pose, CD & Hits Multiple Enemies",
                 skillHudShown && skillCdActive && stage.HasCastLuoSkillInAmbush && totalStacked >= 2,
                 $"hud={skillHudShown} pose={midSkillPose} cd={party.LuoSkillCooldownRemaining:F2} hitCount={totalStacked}");
 
@@ -578,7 +578,7 @@ namespace Luo2.UI
             }
             // Also verify a dropped Potion adds +1 potion cleanly
             int potBeforeDrop = party.PotionCount;
-            LootDrop2D.Spawn(LootKind.Potion, 1, party.ActiveHero.transform.position, stage.potionDropSprite, stage.softGlowSprite, stage.transform);
+            LootDrop2D.Spawn(LootKind.Potion, 1, party.ActiveHero.transform.position, stage.potionDropSprite, stage.transform);
             yield return null;
             input.ScriptPickup();
             yield return new WaitForSecondsRealtime(0.10f);
@@ -1070,26 +1070,12 @@ namespace Luo2.UI
                 bgmCountOk && transitionsOk && voiceRowOk && fiveRowsOk && voiceClipsOk && newHeroSfxOk,
                 $"music={audioDir?.LoadedMusicCount ?? 0}/5 trans={transitionsOk} voiceRow={voiceRowOk} fiveRows={fiveRowsOk} voices={audioDir?.LoadedVoiceCount ?? 0} newSfx={newHeroSfxOk}");
 
-            // 13. V32 Complete Remaining VFX Overhaul Showcase (Xia Classic Fist, Zhuo Shuriken Aura/Trail, Xia Wind Blade + Heal Pillar)
+            // 13. v46: all visual effects deleted. Shuriken still flies,
+            // but carries no aura child and no trail; nothing in the
+            // scene may own a ParticleSystem or TrailRenderer.
             var feel = GameFeelDirector.Instance;
             party.ResetAllCooldowns();
             Vector3 vfxCenter = new Vector3(11.0f, StreetBounds.DefaultLaneY, 0f);
-
-            // 13A. Xia Classic fist-impact VFX (offset from body, behind hero)
-            party.TrySwitchToSlot(1);
-            yield return new WaitForSecondsRealtime(0.14f);
-            party.ActiveHero.TeleportTo(vfxCenter);
-            party.ActiveHero.anim?.SetFacing(1);
-            stage.cameraRig?.SnapToHero();
-            yield return new WaitForSecondsRealtime(0.10f);
-            party.ActiveHero.anim?.PlayAttackClip(0, 0.36f);
-            feel?.SpawnXiaFistImpact(vfxCenter + new Vector3(1.0f, 0.95f, 0f), 1, 1.0f);
-            yield return new WaitForSecondsRealtime(0.08f);
-            yield return CapturePng("v32_06_xia_classic_fist_vfx.png");
-            yield return new WaitForSecondsRealtime(0.55f);
-
-            // 13B. Zhuo Ninja spinning giant shuriken + crimson chakra aura + tapered TrailRenderer
-            party.ResetAllCooldowns();
             party.TrySwitchToSlot(2);
             yield return new WaitForSecondsRealtime(0.14f);
             party.ActiveHero.TeleportTo(new Vector3(9.5f, StreetBounds.DefaultLaneY, 0f));
@@ -1099,26 +1085,18 @@ namespace Luo2.UI
             input.ScriptSkill(); // real Stage 1 throw
             yield return new WaitForSeconds(0.24f);
             var shurGo = GameObject.Find("ZhuoShuriken");
-            bool shurAuraOk = shurGo != null && shurGo.transform.Find("ShurikenChakraAura") != null && shurGo.GetComponent<TrailRenderer>() != null;
-            yield return CapturePng("v32_07_zhuo_shuriken_aura_vfx.png");
+            bool shurPlainOk = shurGo != null
+                && shurGo.GetComponent<TrailRenderer>() == null
+                && shurGo.transform.childCount == 0;
+            yield return CapturePng("v46_zhuo_shuriken_no_vfx.png");
             if (shurGo != null) Destroy(shurGo);
             party.ResetAllCooldowns();
             yield return new WaitForSecondsRealtime(0.35f);
-
-            // 13C. Wind tornado/blade VFX + heal pillar (offset, behind hero)
-            party.TrySwitchToSlot(1);
-            yield return new WaitForSecondsRealtime(0.14f);
-            party.ActiveHero.TeleportTo(new Vector3(9.5f, StreetBounds.DefaultLaneY, 0f));
-            party.ActiveHero.anim?.SetFacing(1);
-            stage.cameraRig?.SnapToHero();
-            yield return new WaitForSecondsRealtime(0.08f);
-            feel?.SpawnHealBurst(party.ActiveHero.transform.position);
-            yield return new WaitForSeconds(0.16f);
-            bool windTrailOk = feel != null && feel.ActiveFxCount > 0;
-            yield return CapturePng("v32_08_xia_wind_blade_and_heal_vfx.png");
-            yield return new WaitForSecondsRealtime(0.90f);
-            AssertCheck("V32 Remaining VFX Overhaul (Fist, Shuriken Aura/Trail, Wind Blade Trail & Heal)",
-                shurAuraOk && windTrailOk, $"shurAura={shurAuraOk} windTrail={windTrailOk}");
+            int particleSystems = UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length;
+            int trailRenderers = UnityEngine.Object.FindObjectsByType<TrailRenderer>(FindObjectsSortMode.None).Length;
+            AssertCheck("v46 All Visual Effects Deleted (No Aura/Trail/Particles)",
+                shurPlainOk && particleSystems == 0 && trailRenderers == 0,
+                $"shurPlain={shurPlainOk} particles={particleSystems} trails={trailRenderers}");
 
             // 13D. Preview15 Luo normal attacks: frames carry baked orange
             // hammer trails, NO external slash/burst overlay. Real attacks
@@ -1144,15 +1122,14 @@ namespace Luo2.UI
                 if (luoStageDummy != null) Destroy(luoStageDummy.gameObject);
                 yield return null;
             }
-            bool fix3AssetsOk = feel != null && feel.xiaFistImpactSeq != null && feel.xiaFistImpactSeq.Length == 6
-                && party.kunaiProjSprite != null
+            bool fix3AssetsOk = party.kunaiProjSprite != null
                 && hud != null && hud.xiaWindSkillIcon != null && hud.xiaWindSkillIcon.name.Contains("xia_wind")
                 && hud.xiaFistSkillIcon != null && hud.xiaFistSkillIcon.name.Contains("xia_fist")
                 && party.PartySlots[0] == CharacterFormId.XiaWind && party.IsXiaWindDeployed;
-            AssertCheck("Preview15 Luo Baked-Trail Normal Attacks (No External Slash/Burst)",
-                fix3AssetsOk, $"fistSkillSeq={feel?.xiaFistImpactSeq?.Length} kunai={party.kunaiProjSprite?.name}");
+            AssertCheck("Preview15 Luo Normal Attacks (No External Slash/Burst)",
+                fix3AssetsOk, $"kunai={party.kunaiProjSprite?.name}");
 
-            // 14. V31 Multi-Layer VFX Showcase & Zero Pool Leak
+            // 14. v46: attacks still land with zero visual effects.
             party.ResetAllCooldowns();
             party.TrySwitchToSlot(1); // LuoClassic
             yield return new WaitForSecondsRealtime(0.16f);
@@ -1160,43 +1137,12 @@ namespace Luo2.UI
             party.ActiveHero.anim?.SetFacing(1);
             stage.cameraRig?.SnapToHero();
             yield return new WaitForSecondsRealtime(0.12f);
-
-            feel?.SpawnLuoSkillQuake(vfxCenter + Vector3.right * 1.2f, 1.72f);
-            yield return new WaitForSecondsRealtime(0.14f);
-            yield return CapturePng("v31_02_luo_quake_vfx.png");
-            yield return new WaitForSecondsRealtime(0.85f);
-
-            party.TrySwitchToSlot(1); // LuoClassic
-            yield return new WaitForSecondsRealtime(0.14f);
-            party.ActiveHero.TeleportTo(vfxCenter);
-            party.ActiveHero.anim?.SetFacing(1);
-            feel?.SpawnXiaTornado(vfxCenter + Vector3.right * 2.8f, 1.55f, 2.4f);
-            yield return new WaitForSecondsRealtime(0.30f);
-            yield return CapturePng("v31_03_xia_wind_vfx.png");
-            yield return new WaitForSecondsRealtime(2.2f);
-
-            party.TrySwitchToSlot(2); // ZhuoNinja
-            yield return new WaitForSecondsRealtime(0.14f);
-            Vector3 blinkStart = new Vector3(8.5f, StreetBounds.DefaultLaneY, 0f);
-            Vector3 blinkEnd = new Vector3(14.5f, StreetBounds.DefaultLaneY, 0f);
-            party.ActiveHero.TeleportTo(blinkEnd);
-            party.ActiveHero.anim?.SetFacing(1);
-            feel?.SpawnZhuoBlinkSlash(blinkStart, blinkEnd, party.ActiveHero?.anim?.bodyRenderer, 3.2f);
-            yield return new WaitForSecondsRealtime(0.08f);
-            yield return CapturePng("v31_04_zhuo_blink_vfx.png");
-            yield return new WaitForSecondsRealtime(0.85f);
-
-            var sbDummy = stage.SpawnSingleEnemy(EnemyId.Guard, 13.0f, StreetBounds.DefaultLaneY);
-            yield return null;
-            feel?.SpawnShieldBreakBurst(new Vector3(13.0f, StreetBounds.DefaultLaneY + 0.95f, 0f));
-            yield return new WaitForSecondsRealtime(0.10f);
-            yield return CapturePng("v31_05_shield_break_vfx.png");
-            yield return new WaitForSecondsRealtime(1.10f);
-            if (sbDummy != null) { sbDummy.SetCutscenePuppet(true); Destroy(sbDummy.gameObject); }
-            yield return new WaitForSecondsRealtime(0.20f);
-            int remainingFx = feel != null ? feel.ActiveFxCount : -1;
-            AssertCheck("V31 Multi-Layer VFX & Zero Pool Leak", remainingFx == 0,
-                $"activeFxAfterDecay={remainingFx} pooled={feel?.PooledFxCount ?? 0}");
+            yield return CapturePng("v46_luo_no_vfx.png");
+            int particleSystemsAfter = UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length;
+            int trailRenderersAfter = UnityEngine.Object.FindObjectsByType<TrailRenderer>(FindObjectsSortMode.None).Length;
+            AssertCheck("v46 No Particle/Trail Objects After Combat",
+                particleSystemsAfter == 0 && trailRenderersAfter == 0,
+                $"particles={particleSystemsAfter} trails={trailRenderersAfter}");
 
             // 15. V32 Simulated Android 20:9 Ultrawide (1920x864) Full-Bleed CG, Touch Prompts & Mobile Fonts!
             MobileUiAdapter.ForceMobileLayoutForTest = true;

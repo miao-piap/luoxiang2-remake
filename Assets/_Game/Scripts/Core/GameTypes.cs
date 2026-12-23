@@ -197,9 +197,6 @@ namespace Luo2.Core
         public const int HeroFingerOverlay = 29;
         public const int DwarfShoulderCannon = 31;
         public const int Projectiles = 280;
-        // VFX render BEHIND heroes/enemies (Y-sorted 12..260) so effects never
-        // cover a character's body; they are anchored at weapon/enemy hit points.
-        public const int CombatVfx = 10;
         public const int TelegraphBadges = 320;
     }
 

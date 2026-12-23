@@ -137,8 +137,9 @@ still apply unless noted here.
   bell, transform, gate, tornado loop, god/boss entrances, victory,
   guard down/whistle/charge, Wu cast/teleport/summon/laugh/down.
   Those spots keep the previous sounds.
-- APK signing is fixed since 2026-12-23: keystore
-  `Tools/ailisi-release.keystore`, alias `ailisi`, password `***REMOVED***`
+- APK signing is fixed since 2026-12-23: keystore OUTSIDE the repo
+  (`~/.local/share/luoxiang2-signing/ailisi-release.keystore`, mode 600), alias `ailisi`,
+  password only via env `LUOXIANG2_KEYSTORE_PASS` (path via `LUOXIANG2_KEYSTORE_PATH`)
   (store and key), wired in `Chapter1ProjectBuilder.BuildAndroidApk` and
   injected by `Tools/build-apk-ailisi.sh`. Cert SHA-256
   `8A:40:F4:C0:FF:45:32:30:78:09:DD:5B:34:E6:C4:0F:89:4F:BD:92:A9:4B:21:8C:B5:94:3A:D7:4A:F1:2C:22`.
@@ -186,7 +187,7 @@ still apply unless noted here.
   run `BuildAndroidApk` (its internal Gradle step fails; the exported
   Gradle project is complete), then run `Tools/build-apk-ailisi.sh`.
   Verified output: `com.luoxiang.hegang2`, 0.03/code 3, arm64, fat-cat
-  icon, v2 signature from the fixed `Tools/ailisi-release.keystore`.
+  icon, v2 signature from the fixed signing keystore (outside repo, env-configured).
 - On this VM: prefix Unity execs with
   `mount -t tmpfs -o size=2048M tmpfs /dev/shm && ` and reactivate the
   Personal license after restarts (`unity license activate --personal

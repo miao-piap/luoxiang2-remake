@@ -57,37 +57,14 @@ namespace Luo2.Editor
             Sprite shadowSpr = LoadSprite("Assets/_Game/Art/UI/contact_shadow.png");
             Sprite circleSpr = LoadSprite("Assets/_Game/Art/UI/ui_circle.png");
             Sprite ringSpr = LoadSprite("Assets/_Game/Art/UI/ui_ring.png");
-            Sprite slashSpr = LoadSprite("Assets/_Game/Art/UI/vfx_slash_arc.png");
             Sprite nailSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_nail.png");
             Sprite hellfireOrbSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_hellfire_orb.png");
-            Sprite parryGlintSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_parry_star.png");
-            Sprite softGlowSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_soft_glow.png");
-            Sprite sparkStreakSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_spark_streak.png");
-            Sprite impactStarSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_impact_star.png");
-            Sprite shockWaveSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_shock_wave.png");
-            Sprite smokePuffSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_smoke_puff.png");
-            Sprite flameWispSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_flame_wisp.png");
-            Sprite muzzleFlashSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_muzzle_flash.png");
-            Sprite electricArcSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_electric_arc.png");
-            Sprite scorchCrackSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_scorch_crack.png");
-            Sprite bloodSplatSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_blood_splat.png");
-            Sprite slashLightSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_slash_light.png");
-            Sprite slashHeavySpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_slash_heavy.png");
-            Sprite slashSpinSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_slash_spin.png");
-            Sprite impactBurstSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_impact_burst.png");
-            Sprite dustRingSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_comic_dust_ring.png");
-            Sprite pickupGlintSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_pickup_glint.png");
-            Sprite bossRuneSpr = LoadSprite("Assets/_Game/Art/VFX/vfx_boss_rune_circle.png");
 
-            Material additiveVfxMat = CreateOrLoadAdditiveVfxMaterial();
-            Material energyScrollMat = CreateOrLoadVfxMaterial("Assets/_Game/Art/VFX/Mat_VfxEnergyScroll.mat", "Luo2/VfxEnergyScroll");
-            Material afterimageMat = CreateOrLoadVfxMaterial("Assets/_Game/Art/VFX/Mat_Afterimage.mat", "Luo2/Afterimage");
-            Material arcClipMat = CreateOrLoadVfxMaterial("Assets/_Game/Art/VFX/Mat_ArcClip.mat", "Luo2/ArcClip");
 
             // 1. Save Chapter 1 multi-frame Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
-            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, null, additiveVfxMat);
-            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, hellfireOrbSpr, additiveVfxMat);
-            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, shockWaveSpr, nailSpr, parryGlintSpr, null, additiveVfxMat);
+            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, ringSpr, nailSpr, null);
+            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, ringSpr, nailSpr, hellfireOrbSpr);
+            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, ringSpr, nailSpr, null);
 
             // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
             GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, shadowSpr, anchorJson);
@@ -104,63 +81,7 @@ namespace Luo2.Editor
             var systemsGo = new GameObject("GameSystems");
             systemsGo.AddComponent<InputIntentSource>();
 
-            var feel = systemsGo.AddComponent<GameFeelDirector>();
-            feel.circleSprite = circleSpr;
-            feel.ringSprite = ringSpr;
-            feel.slashSprite = slashSpr;
-            feel.additiveVfxMaterial = additiveVfxMat;
-            feel.energyScrollVfxMaterial = energyScrollMat;
-            feel.afterimageVfxMaterial = afterimageMat;
-            feel.arcClipVfxMaterial = arcClipMat;
-            feel.zhuoInkDashSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_dash.png");
-            feel.windRibbonSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_wind_ribbon.png");
-            feel.rockChunkSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_rock_chunk.png");
-            feel.shieldShardSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_shield_shard.png");
-            feel.hitRingSharpSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_hit_ring_sharp.png");
-            feel.impactFlipbookGold = LoadFrameSeq("Assets/_Game/Art/VFX/vfx_impact_gold_", 4);
-            feel.impactFlipbookCrimson = LoadFrameSeq("Assets/_Game/Art/VFX/vfx_impact_crimson_", 5);
-            feel.softGlowSprite = softGlowSpr;
-            feel.sparkStreakSprite = sparkStreakSpr;
-            feel.impactStarSprite = impactStarSpr;
-            feel.shockWaveSprite = shockWaveSpr;
-            feel.smokePuffSprite = smokePuffSpr;
-            feel.flameWispSprite = flameWispSpr;
-            feel.muzzleFlashSprite = muzzleFlashSpr;
-            feel.electricArcSprite = electricArcSpr;
-            feel.scorchCrackSprite = scorchCrackSpr;
-            feel.bloodSplatSprite = bloodSplatSpr;
-            feel.slashLightSprite = slashLightSpr;
-            feel.slashHeavySprite = slashHeavySpr;
-            feel.slashSpinSprite = slashSpinSpr;
-            feel.impactBurstSprite = impactBurstSpr;
-            feel.dustRingSprite = dustRingSpr;
-            feel.bossRuneCircleSprite = bossRuneSpr;
-            feel.luoSkillQuakeSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_skill_quake.png");
-            feel.zhuoInkRingSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_ring.png");
-            feel.healAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_heal_aura.png");
-            feel.slashLightSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_slash_light");
-            feel.slashHeavySeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_slash_heavy");
-            feel.slashSpinSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_slash_spin");
-            feel.impactBurstSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_impact_burst");
-            feel.dustRingSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_comic_dust_ring");
-            feel.shockWaveSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_shock_wave");
-            feel.healAuraSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_heal_aura");
-            feel.luoSkillQuakeSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_skill_quake");
-            feel.bossRuneCircleSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_boss_rune_circle");
-            feel.zhuoInkDashSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_dash");
-            feel.xiaTornadoSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_tornado.png");
-            feel.xiaTornadoSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_tornado");
-            feel.xiaFistImpactSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_xia_fist_impact.png");
-            feel.xiaFistImpactSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_xia_fist_impact");
-            feel.zhuoArcDownSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_down.png");
-            feel.zhuoArcDownSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_down");
-            feel.zhuoArcUpSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_up.png");
-            feel.zhuoArcUpSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_zhuo_ink_arc_up");
-            feel.luoArcSweepSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_sweep.png");
-            feel.luoArcSweepSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_sweep");
-            feel.luoArcRiseSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_rise.png");
-            feel.luoArcRiseSeq = LoadSeqAuto("Assets/_Game/Art/VFX/vfx_luo_hammer_arc_rise");
-            feel.luoChargeAuraSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_luo_charge_aura.png");
+            systemsGo.AddComponent<GameFeelDirector>();
 
             var audio = systemsGo.AddComponent<AudioDirector>();
             WireAudioClips(audio);
@@ -229,7 +150,7 @@ namespace Luo2.Editor
             Sprite retractSpr = LoadSprite("Assets/_Game/Art/Props/prop_retractable_gate.png");
             Sprite barrierArmSpr = LoadSprite("Assets/_Game/Art/Props/prop_barrier_arm.png");
             Sprite barrierBoxSpr = LoadSprite("Assets/_Game/Art/Props/prop_barrier_box.png");
-            HegangVillageGate2D entranceGate = CreateCompoundGate("HegangVillageGate", retractSpr, barrierArmSpr, barrierBoxSpr, softGlowSpr, additiveVfxMat,
+            HegangVillageGate2D entranceGate = CreateCompoundGate("HegangVillageGate", retractSpr, barrierArmSpr, barrierBoxSpr,
                 new Vector3(-2.55f, -2.72f, 0f), interactablesRoot);
 
             // V15 Clean Street: ALL shared weapon pickups REMOVED; V30: Bell Shrines REMOVED per client spec!
@@ -255,7 +176,6 @@ namespace Luo2.Editor
             stage.entranceGate = entranceGate;
             stage.magicCrystalDropSprite = LoadSprite("Assets/_Game/Art/Props/prop_magic_crystal.png");
             stage.potionDropSprite = LoadSprite("Assets/_Game/Art/UI/icon_potion.png");
-            stage.softGlowSprite = softGlowSpr;
             stage.allowAutoBossSpawn = false;
             stage.bossTriggerX = 192.0f;
             stage.bossSpawnX = 204.0f;
@@ -275,7 +195,7 @@ namespace Luo2.Editor
 
             systemsGo.AddComponent<HotUpdateService>();
 
-            HoyoUiBuilder.BuildAdaptiveCanvasUi(systemsGo, uiFont, displayFont, circleSpr, ringSpr, softGlowSpr, additiveVfxMat, party);
+            HoyoUiBuilder.BuildAdaptiveCanvasUi(systemsGo, uiFont, displayFont, circleSpr, ringSpr, party);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -338,12 +258,21 @@ namespace Luo2.Editor
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-            // Fixed signing key so every APK can overwrite-install (see Docs/AILISI-APK-BUILD.md).
+            // Signing key lives OUTSIDE the repo (see Docs/AILISI-APK-BUILD.md).
+            // Path/password come from the environment, never from source.
+            string keystorePath = Environment.GetEnvironmentVariable("LUOXIANG2_KEYSTORE_PATH");
+            string keystorePass = Environment.GetEnvironmentVariable("LUOXIANG2_KEYSTORE_PASS");
+            if (string.IsNullOrEmpty(keystorePath) || !File.Exists(keystorePath) || string.IsNullOrEmpty(keystorePass))
+                throw new InvalidOperationException(
+                    "Android signing not configured: set LUOXIANG2_KEYSTORE_PATH (keystore file outside the repo) " +
+                    "and LUOXIANG2_KEYSTORE_PASS before building. See Docs/AILISI-APK-BUILD.md.");
             PlayerSettings.Android.useCustomKeystore = true;
-            PlayerSettings.Android.keystoreName = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Tools/ailisi-release.keystore"));
-            PlayerSettings.Android.keystorePass = "***REMOVED***";
-            PlayerSettings.Android.keyaliasName = "ailisi";
-            PlayerSettings.Android.keyaliasPass = "***REMOVED***";
+            PlayerSettings.Android.keystoreName = Path.GetFullPath(keystorePath);
+            PlayerSettings.Android.keystorePass = keystorePass;
+            PlayerSettings.Android.keyaliasName =
+                Environment.GetEnvironmentVariable("LUOXIANG2_KEY_ALIAS") ?? "ailisi";
+            PlayerSettings.Android.keyaliasPass =
+                Environment.GetEnvironmentVariable("LUOXIANG2_KEY_PASS") ?? keystorePass;
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
 
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Build/Android/LuoXiang2.apk"));
@@ -441,7 +370,7 @@ namespace Luo2.Editor
                 bool isTachie = path.Contains("/Tachie/");
                 bool isBottomProp = path.Contains("prop_crate")
                                     || path.Contains("prop_hegang_gate")
-                                    || path.Contains("hazard_hydrant") || path.Contains("vfx_water_geyser")
+                                    || path.Contains("hazard_hydrant")
                                     || path.Contains("hazard_powerbox") || path.Contains("hazard_scooter");
 
                 float ppu = isChar ? 175f : 100f;
@@ -454,10 +383,6 @@ namespace Luo2.Editor
                 else if (isChar)
                 {
                     pivot = new Vector2(256f / 512f, 16f / 512f);
-                }
-                else if (fname == "vfx_pickup_glint.png")
-                {
-                    pivot = new Vector2(0.5f, 0.12f);
                 }
                 else if (isBottomProp)
                 {
@@ -510,28 +435,6 @@ namespace Luo2.Editor
             AssetDatabase.Refresh();
         }
 
-        private static Material CreateOrLoadVfxMaterial(string matPath, string shaderName)
-        {
-            Shader sh = Shader.Find(shaderName);
-            if (sh == null)
-            {
-                Debug.LogWarning($"[Chapter1ProjectBuilder] Shader {shaderName} not found; falling back to Sprites/Default.");
-                sh = Shader.Find("Sprites/Default");
-            }
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-            if (mat == null)
-            {
-                mat = new Material(sh);
-                AssetDatabase.CreateAsset(mat, matPath);
-            }
-            else
-            {
-                mat.shader = sh;
-            }
-            EditorUtility.SetDirty(mat);
-            AssetDatabase.SaveAssets();
-            return mat;
-        }
 
         private static void ImportAllAudioClips()
         {
@@ -570,31 +473,6 @@ namespace Luo2.Editor
             }
         }
 
-        private static Material CreateOrLoadAdditiveVfxMaterial()
-        {
-            const string matPath = "Assets/_Game/Art/VFX/Mat_AdditiveVfx.mat";
-            Shader sh = Shader.Find("Luo2/AdditiveVfx");
-            if (sh == null)
-            {
-                Debug.LogWarning("[Chapter1ProjectBuilder] Shader Luo2/AdditiveVfx not found; falling back to Sprites/Default.");
-                sh = Shader.Find("Sprites/Default");
-            }
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-            if (mat == null)
-            {
-                mat = new Material(sh);
-                AssetDatabase.CreateAsset(mat, matPath);
-            }
-            else
-            {
-                mat.shader = sh;
-            }
-            if (mat.HasProperty("_Intensity")) mat.SetFloat("_Intensity", 1.35f);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
-            EditorUtility.SetDirty(mat);
-            AssetDatabase.SaveAssets();
-            return mat;
-        }
 
         private static Sprite LoadSprite(string path) =>
             AssetDatabase.LoadAssetAtPath<Sprite>(path);
@@ -964,7 +842,7 @@ namespace Luo2.Editor
 
         private static GameObject CreateEnemyPrefab(string prefabName, EnemyId id, string folder,
             Sprite shadowSpr, Sprite circleSpr, Sprite ringSpr, Sprite nailSpr,
-            Sprite parryGlintSpr, Sprite hellfireOrbSpr, Material additiveVfxMat)
+            Sprite hellfireOrbSpr)
         {
             var root = new GameObject(prefabName);
             var rb = root.AddComponent<Rigidbody2D>();
@@ -1040,13 +918,11 @@ namespace Luo2.Editor
             actor.circleSprite = circleSpr;
             actor.ringSprite = ringSpr;
             actor.nailStuckSprite = nailSpr;
-            actor.parryGlintSprite = parryGlintSpr;
-            actor.attackAlertSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_attack_alert.png");
-            actor.stunStarsSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_stun_stars.png");
-            actor.bleedDropSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_bleed_drop.png");
-            actor.windDebuffSprite = LoadSprite("Assets/_Game/Art/VFX/vfx_wind_debuff.png");
+            actor.attackAlertSprite = LoadSprite("Assets/_Game/Art/UI/badge_attack_alert.png");
+            actor.stunStarsSprite = LoadSprite("Assets/_Game/Art/UI/badge_stun_stars.png");
+            actor.bleedDropSprite = LoadSprite("Assets/_Game/Art/UI/badge_bleed_drop.png");
+            actor.windDebuffSprite = LoadSprite("Assets/_Game/Art/UI/badge_wind_debuff.png");
             actor.hellfireOrbSprite = hellfireOrbSpr;
-            actor.additiveVfxMaterial = additiveVfxMat;
 
             string outPath = $"{PrefabDir}/{prefabName}.prefab";
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, outPath);
@@ -1106,22 +982,13 @@ namespace Luo2.Editor
             // Keep actors smoothly grounded on StreetBounds [LaneMinY..LaneMaxY].
         }
 
-        private static WeaponPickup2D CreateWeaponPickup(string name, WeaponId id, Sprite iconSpr, Sprite glowSpr, Material additiveMat,
+        private static WeaponPickup2D CreateWeaponPickup(string name, WeaponId id, Sprite iconSpr,
             Vector3 pos, Transform parent)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
 
-            var glowGo = new GameObject("GlowHalo");
-            glowGo.transform.SetParent(go.transform, false);
-            glowGo.transform.localPosition = new Vector3(0f, -0.64f, 0f);
-            glowGo.transform.localScale = new Vector3(0.68f, 0.56f, 1f);
-            var glowSr = glowGo.AddComponent<SpriteRenderer>();
-            glowSr.sprite = glowSpr;
-            if (additiveMat != null) glowSr.sharedMaterial = additiveMat;
-            glowSr.color = new Color(1f, 0.86f, 0.36f, 0.38f);
-            glowSr.sortingOrder = SortingOrder.Pickups - 1;
 
             var iconGo = new GameObject("WeaponIcon");
             iconGo.transform.SetParent(go.transform, false);
@@ -1133,12 +1000,11 @@ namespace Luo2.Editor
             var pickup = go.AddComponent<WeaponPickup2D>();
             pickup.weaponId = id;
             pickup.iconTransform = iconGo.transform;
-            pickup.glowRenderer = glowSr;
             return pickup;
         }
 
         private static HegangVillageGate2D CreateCompoundGate(string name, Sprite retractSpr, Sprite barrierArmSpr, Sprite barrierBoxSpr,
-            Sprite glowSpr, Material additiveMat, Vector3 pos, Transform parent)
+            Vector3 pos, Transform parent)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -1168,21 +1034,11 @@ namespace Luo2.Editor
             armSr.sprite = barrierArmSpr;
             armSr.sortingOrder = SortingOrder.StageProps + 6;
 
-            var barrierGo = new GameObject("LockBarrierGlow");
-            barrierGo.transform.SetParent(go.transform, false);
-            barrierGo.transform.localPosition = new Vector3(-3.15f, 1.48f, 0f);
-            barrierGo.transform.localScale = new Vector3(0.28f, 0.20f, 1f);
-            var bSr = barrierGo.AddComponent<SpriteRenderer>();
-            bSr.sprite = glowSpr;
-            if (additiveMat != null) bSr.sharedMaterial = additiveMat;
-            bSr.color = new Color(1f, 0.34f, 0.24f, 0.36f);
-            bSr.sortingOrder = SortingOrder.StageProps + 7;
 
             var gate = go.AddComponent<HegangVillageGate2D>();
             gate.gateRenderer = rSr;
             gate.retractableGatePivot = retractGo.transform;
             gate.barrierArmPivot = armGo.transform;
-            gate.barrierGlowRenderer = bSr;
             return gate;
         }
 

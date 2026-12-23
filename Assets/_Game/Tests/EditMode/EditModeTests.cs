@@ -115,24 +115,24 @@ namespace Luo2.Tests.EditMode
         };
 
         [Test]
-        public void Particles_StayInMediumTierRange()
+        public void PitchOffset_StayInSaneRange()
         {
             foreach (var form in Forms)
             foreach (bool finisher in new[] { false, true })
             {
-                int p = GameFeelDirector.NormalHitParticles(form, finisher);
-                Assert.GreaterOrEqual(p, 6, form.ToString());
-                Assert.LessOrEqual(p, 12, form.ToString());
+                float pitch = GameFeelDirector.NormalHitPitchOffset(form, finisher);
+                Assert.GreaterOrEqual(pitch, -0.15f, form.ToString());
+                Assert.LessOrEqual(pitch, 0.15f, form.ToString());
             }
         }
 
         [Test]
-        public void Finisher_HasAtLeastAsManyParticles()
+        public void Finisher_PitchFartherFromZeroThanNormal()
         {
             foreach (var form in Forms)
                 Assert.GreaterOrEqual(
-                    GameFeelDirector.NormalHitParticles(form, true),
-                    GameFeelDirector.NormalHitParticles(form, false), form.ToString());
+                    System.Math.Abs(GameFeelDirector.NormalHitPitchOffset(form, true)),
+                    System.Math.Abs(GameFeelDirector.NormalHitPitchOffset(form, false)), form.ToString());
         }
 
         [Test]
@@ -140,9 +140,9 @@ namespace Luo2.Tests.EditMode
         {
             Assert.Less(GameFeelDirector.NormalHitPitchOffset(CharacterFormId.LuoClassic, false), 0f);
             Assert.Greater(GameFeelDirector.NormalHitPitchOffset(CharacterFormId.ZhuoNinja, false), 0f);
-            Assert.Greater(
-                GameFeelDirector.NormalHitParticles(CharacterFormId.LuoClassic, false),
-                GameFeelDirector.NormalHitParticles(CharacterFormId.ZhuoNinja, false));
+            Assert.Less(
+                GameFeelDirector.NormalHitPitchOffset(CharacterFormId.LuoClassic, false),
+                GameFeelDirector.NormalHitPitchOffset(CharacterFormId.ZhuoNinja, false));
         }
     }
 

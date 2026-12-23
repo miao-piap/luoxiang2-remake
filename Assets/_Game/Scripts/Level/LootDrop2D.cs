@@ -21,14 +21,12 @@ namespace Luo2.Gameplay
         public int amount = 1;
 
         private Transform _visualTransform;
-        private SpriteRenderer _glowRenderer;
         private float _groundY;
         private float _altitude;
         private float _velX;
         private float _velZ;
         private float _bobSeed;
         private bool _settled;
-        private float _glintTimer;
 
         private void OnEnable()
         {
@@ -42,7 +40,7 @@ namespace Luo2.Gameplay
         }
 
         public static LootDrop2D Spawn(LootKind kind, int amount, Vector3 worldPos,
-            Sprite iconSprite, Sprite glowSprite, Transform parent = null)
+            Sprite iconSprite, Transform parent = null)
         {
             float clampedX = Mathf.Clamp(worldPos.x, 0.9f, StreetBounds.WorldLength - 0.9f);
             float clampedY = Mathf.Clamp(worldPos.y, StreetBounds.LaneMinY, StreetBounds.LaneMaxY);
@@ -51,16 +49,6 @@ namespace Luo2.Gameplay
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.position = new Vector3(clampedX, clampedY, 0f);
 
-            var glowGo = new GameObject("LootGlow");
-            glowGo.transform.SetParent(go.transform, false);
-            glowGo.transform.localPosition = new Vector3(0f, 0.06f, 0f);
-            glowGo.transform.localScale = kind == LootKind.MagicCrystal ? new Vector3(0.46f, 0.30f, 1f) : new Vector3(0.42f, 0.28f, 1f);
-            var glowSr = glowGo.AddComponent<SpriteRenderer>();
-            glowSr.sprite = glowSprite;
-            glowSr.color = kind == LootKind.MagicCrystal
-                ? new Color(0.38f, 0.86f, 1.0f, 0.62f)
-                : new Color(0.36f, 0.98f, 0.56f, 0.62f);
-            glowSr.sortingOrder = SortingOrder.Pickups - 1;
 
             var visGo = new GameObject("Icon");
             visGo.transform.SetParent(go.transform, false);
@@ -75,13 +63,11 @@ namespace Luo2.Gameplay
             drop.kind = kind;
             drop.amount = Mathf.Max(1, amount);
             drop._visualTransform = visGo.transform;
-            drop._glowRenderer = glowSr;
             drop._groundY = clampedY;
             drop._altitude = 0.35f;
             drop._velX = Random.Range(-1.45f, 1.45f);
             drop._velZ = Random.Range(3.6f, 5.2f);
             drop._bobSeed = Random.Range(0f, 6.28f);
-            drop._glintTimer = Random.Range(0.25f, 0.9f);
             return drop;
         }
 
@@ -119,23 +105,7 @@ namespace Luo2.Gameplay
                 _visualTransform.localPosition = new Vector3(0f, 0.24f + _altitude + bob, 0f);
             }
 
-            if (_glowRenderer != null)
-            {
-                float pulse = 0.48f + 0.22f * (0.5f + 0.5f * Mathf.Sin(Time.time * 4.2f + _bobSeed));
-                _glowRenderer.color = kind == LootKind.MagicCrystal
-                    ? new Color(0.38f, 0.88f, 1.0f, pulse)
-                    : new Color(0.36f, 0.98f, 0.56f, pulse);
-            }
 
-            _glintTimer -= dt;
-            if (_glintTimer <= 0f)
-            {
-                _glintTimer = 1.15f;
-                Color c = kind == LootKind.MagicCrystal
-                    ? new Color(0.55f, 0.92f, 1.0f, 0.9f)
-                    : new Color(0.45f, 1.0f, 0.62f, 0.9f);
-                GameFeelDirector.Instance?.EmitPickupBurst(transform.position + Vector3.up * 0.25f, c, 1);
-            }
         }
 
         public static LootDrop2D FindNearestInRange(Vector3 heroPos, float maxDx = 3.4f, float maxDy = 1.8f)
@@ -180,14 +150,10 @@ namespace Luo2.Gameplay
                     if (d.kind == LootKind.MagicCrystal)
                     {
                         crystalsCollected += d.amount;
-                        GameFeelDirector.Instance?.EmitPickupBurst(pos + Vector3.up * 0.2f, new Color(0.42f, 0.90f, 1f, 1f), 7);
-                        GameFeelDirector.Instance?.SpawnShockwaveRing(pos + Vector3.up * 0.1f, new Color(0.42f, 0.88f, 1f, 0.65f), 1.15f, 0.18f);
                     }
                     else
                     {
                         potionsCollected += d.amount;
-                        GameFeelDirector.Instance?.EmitPickupBurst(pos + Vector3.up * 0.2f, new Color(0.38f, 0.98f, 0.56f, 1f), 8);
-                        GameFeelDirector.Instance?.SpawnShockwaveRing(pos + Vector3.up * 0.1f, new Color(0.38f, 0.98f, 0.56f, 0.65f), 1.20f, 0.18f);
                     }
                     count++;
                     ActiveDrops.RemoveAt(i);

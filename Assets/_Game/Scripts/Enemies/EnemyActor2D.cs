@@ -22,14 +22,12 @@ namespace Luo2.Gameplay
         public CharacterAnimator2D anim;
         public Sprite ringSprite;
         public Sprite circleSprite;
-        public Sprite parryGlintSprite;
         public Sprite attackAlertSprite;
         public Sprite stunStarsSprite;
         public Sprite bleedDropSprite;
         public Sprite windDebuffSprite;
         public Sprite nailStuckSprite;
         public Sprite hellfireOrbSprite;
-        public Material additiveVfxMaterial;
 
         public float Hp { get; private set; }
         public float MaxHp { get; private set; }
@@ -558,24 +556,20 @@ namespace Luo2.Gameplay
             int dirToHero = dx >= 0f ? 1 : -1;
 
             // Wu Shurui Boss Phase 2: cast 2 delayed Hellfire Rune Circles directly under hero's XY lane!
-            if (IsMiniBoss && _bossEnraged && _bossRuneTimer <= 0f && GameFeelDirector.Instance != null && GameFeelDirector.Instance.bossRuneCircleSprite != null)
+            if (IsMiniBoss && _bossEnraged && _bossRuneTimer <= 0f && ringSprite != null)
             {
                 _bossRuneTimer = 4.8f;
                 Vector3 hp = hero.transform.position;
                 StreetGroundHazard2D.Spawn(
                     GroundZoneKind.BossHellfireCircle, hp,
-                    GameFeelDirector.Instance.bossRuneCircleSprite,
+                    ringSprite,
                     duration: 1.05f, radiusX: 1.35f, radiusY: 0.65f, damage: 26f,
-                    color: new Color(1f, 0.40f, 0.58f, 0.90f),
-                    mat: GameFeelDirector.Instance.additiveVfxMaterial,
-                    flipbookFrames: GameFeelDirector.Instance.bossRuneCircleSeq);
+                    color: new Color(1f, 0.40f, 0.58f, 0.90f));
                 StreetGroundHazard2D.Spawn(
                     GroundZoneKind.BossHellfireCircle, hp + new Vector3(dirToHero * 2.2f, UnityEngine.Random.Range(-0.85f, 0.85f), 0f),
-                    GameFeelDirector.Instance.bossRuneCircleSprite,
+                    ringSprite,
                     duration: 1.15f, radiusX: 1.35f, radiusY: 0.65f, damage: 26f,
-                    color: new Color(1f, 0.40f, 0.58f, 0.90f),
-                    mat: GameFeelDirector.Instance.additiveVfxMaterial,
-                    flipbookFrames: GameFeelDirector.Instance.bossRuneCircleSeq);
+                    color: new Color(1f, 0.40f, 0.58f, 0.90f));
             }
 
             // Active Telegraph Windup
@@ -634,7 +628,6 @@ namespace Luo2.Gameplay
                     int dir = vx >= 0f ? 1 : -1;
                     other.ApplyLaunchAndHit(24f, 34f, new Vector2(dir * 8.5f, 5.8f), breaksShield: true);
                     AudioDirector.Instance?.Play(SfxId.HitFleshHeavy);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(other.transform.position + Vector3.up * 0.9f, new Color(1f, 0.78f, 0.25f, 0.9f), 1.8f, 0.20f);
                     HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_bowling"), new Color(1f, 0.80f, 0.24f));
                 }
             }
@@ -655,7 +648,6 @@ namespace Luo2.Gameplay
                     TakeRawDamageOnly(14f, 18f);
                     AudioDirector.Instance?.Play(SfxId.HitFleshHeavy);
                     GameFeelDirector.Instance?.TriggerShake(0.18f, 0.14f);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(1f, 0.90f, 0.40f, 0.95f), 2.0f, 0.22f);
                     HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_wall_bounce"), new Color(1f, 0.88f, 0.32f));
                 }
             }
@@ -793,7 +785,6 @@ namespace Luo2.Gameplay
                         orbGo.transform.localScale = Vector3.one * 0.56f;
                         var sr = orbGo.AddComponent<SpriteRenderer>();
                         sr.sprite = hellfireOrbSprite;
-                        if (additiveVfxMaterial != null) sr.sharedMaterial = additiveVfxMaterial;
                         sr.sortingOrder = SortingOrder.Projectiles;
                         var proj = orbGo.AddComponent<EnemyProjectile2D>();
                         proj.damage = _spec.Damage * 0.65f;
@@ -802,18 +793,12 @@ namespace Luo2.Gameplay
                         proj.laneY = transform.position.y;
                         proj.velocity = new Vector2(dir * 8.6f, i * 1.35f); // Fans across 3 XY street lanes!
                     }
-                    GameFeelDirector.Instance?.EmitFlameEmbers(transform.position + new Vector3(dir * 0.8f, 1.3f, 0f),
-                        new Color(0.95f, 0.22f, 0.62f, 0.90f), 8);
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + new Vector3(dir * 0.8f, 1.3f, 0f),
-                        new Color(0.92f, 0.24f, 0.68f, 0.78f), 1.5f, 0.18f);
                     AudioDirector.Instance?.Play(SfxId.SwingHeavy, 0.15f);
                     return;
                 }
                 else if (dHero > 2.1f)
                 {
                     // Sinister Shadow-Step blink onto hero's Y lane!
-                    GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f,
-                        new Color(0.75f, 0.20f, 0.85f, 0.85f), 1.8f, 0.18f);
                     float ny = Mathf.Clamp(hero.transform.position.y, StreetBounds.LaneMinY, StreetBounds.LaneMaxY);
                     _rb.position = new Vector2(hero.transform.position.x - dir * 1.45f, ny);
                     transform.position = new Vector3(_rb.position.x, _rb.position.y, 0f);
@@ -826,7 +811,6 @@ namespace Luo2.Gameplay
                 _shieldChargeTimer = 0.46f;
                 _shieldChargeDir = dir;
                 AudioDirector.Instance?.Play(SfxId.Dash, -0.15f);
-                GameFeelDirector.Instance?.EmitDustPuff(transform.position, 5);
                 return;
             }
 
@@ -836,11 +820,8 @@ namespace Luo2.Gameplay
             Color arcCol = firedType == TelegraphType.RedUnblockable
                 ? new Color(1f, 0.24f, 0.22f, 0.90f)
                 : new Color(1f, 0.84f, 0.25f, 0.88f);
-            GameFeelDirector.Instance?.SpawnSlashArc(transform.position + new Vector3(dir * 1.0f, 1.05f, 0f), dir, arcCol, IsMiniBoss ? 1.80f : 1.25f, 0f, isHeavy: IsMiniBoss || firedType == TelegraphType.RedUnblockable);
             if (IsMiniBoss && firedType == TelegraphType.RedUnblockable)
             {
-                GameFeelDirector.Instance?.EmitFlameEmbers(transform.position + new Vector3(dir * 1.2f, 0.4f, 0f), new Color(0.95f, 0.20f, 0.55f, 0.9f), 10);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + new Vector3(dir * 1.2f, 0.15f, 0f), new Color(0.95f, 0.24f, 0.62f, 0.78f), 2.5f, 0.24f, flatGround: true);
             }
 
             AudioDirector.Instance?.Play(IsMiniBoss ? SfxId.SwingHeavy : SfxId.GuardAttack);
@@ -955,7 +936,7 @@ namespace Luo2.Gameplay
         public void ApplyLaunchAndHit(float damage, float poiseDmg, Vector2 launchVelocity,
             bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true,
             float shieldDamage = 0f, bool addsStunStack = false, bool applyWindAmp = false, bool applyBleed = false,
-            Color? hitColor = null, int hitParticles = 0)
+            Color? hitColor = null)
         {
             if (IsDead || _awakenedFleeing) return;
 
@@ -987,10 +968,6 @@ namespace Luo2.Gameplay
                         _hurtStaggerTimer = 0.65f;
                         AudioDirector.Instance?.Play(SfxId.ShieldBreak, 0.05f, transform.position.x);
                         Camera.main?.GetComponent<ParallaxCameraRig2D>()?.TriggerFocusZoom(-0.22f, 0.25f);
-                        GameFeelDirector.Instance?.SpawnShieldBreakBurst(transform.position + Vector3.up * 0.95f);
-                        GameFeelDirector.Instance?.SpawnHitImpact(transform.position + new Vector3(-hitDir * 0.45f, 1.1f, 0f), hitDir, new Color(0.55f, 0.92f, 1f, 1f), isHeavy: true, isCrit: true);
-                        GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 12);
-                        GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1f, 0.80f), 2.2f, 0.24f);
                         GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(0f, 2.60f, 0f), Loc.Get("pop_shield_break"), new Color(1f, 0.88f, 0.24f), 26, 0.65f);
                         Chapter1StageDirector.Instance?.NotifyShieldBroken();
                     }
@@ -1012,8 +989,6 @@ namespace Luo2.Gameplay
                     launchVelocity = Vector2.zero;
                     _attackCooldown = Mathf.Min(_attackCooldown, 0.22f);
                     AudioDirector.Instance?.Play(SfxId.ShieldBlock);
-                    GameFeelDirector.Instance?.EmitElectricBurst(transform.position + Vector3.up * 1.1f, new Color(0.48f, 0.94f, 1f, 1f), 6);
-                    GameFeelDirector.Instance?.EmitDirectionalSparks(transform.position + new Vector3(-hitDir * 0.45f, 1.1f, 0f), -hitDir, new Color(0.55f, 0.92f, 1f, 1f), 8);
                     anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
                     GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(hitDir * 0.95f, 2.30f, 0f), Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 20, 0.60f);
                     HeroPartyDirector.Instance?.NotifyGuardBlockedLightHit();
@@ -1134,20 +1109,11 @@ namespace Luo2.Gameplay
             if (!blockedByShield && !shieldBraceHit)
             {
                 anim?.TriggerFlash(new Color(1.8f, 1.7f, 1.5f, 1f), 0.05f); // overbright white flash
-                GameFeelDirector.Instance?.SpawnHitImpact(
-                    transform.position + new Vector3(-hitDir * 0.45f, 1.05f, 0f),
-                    hitDir,
-                    isCrit ? new Color(1f, 0.88f, 0.24f, 1f) : (hitColor ?? new Color(1f, 0.78f, 0.30f, 1f)),
-                    isHeavy: breaksShield,
-                    isCrit: isCrit,
-                    particleCount: hitParticles);
                 if (isCrit)
                     GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopLight);
             }
             // No blood spray behind an intact riot shield; blood
             // only when the body itself is hit.
-            if (!shieldBraceHit && (!ShieldIntact || breaksShield || !shieldCoversHit))
-                GameFeelDirector.Instance?.SpawnBloodBurst(transform.position + Vector3.up * 0.95f, hitDir, 4, _groundY + 0.04f);
 
             if (Hp <= 0f)
             {
@@ -1159,8 +1125,6 @@ namespace Luo2.Gameplay
             if (IsMiniBoss && !_bossEnraged && Hp <= MaxHp * 0.55f)
             {
                 _bossEnraged = true;
-                GameFeelDirector.Instance?.EmitFlameEmbers(transform.position + Vector3.up * 1.1f, new Color(0.95f, 0.22f, 0.62f, 0.95f), 14);
-                GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.1f, new Color(0.95f, 0.22f, 0.62f, 0.80f), 3.4f, 0.30f);
                 HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("boss_taunt_2"), new Color(1f, 0.48f, 0.82f));
                 if (!_bossSummonedGuards)
                 {
@@ -1219,9 +1183,6 @@ namespace Luo2.Gameplay
             AudioDirector.Instance?.Play(SfxId.ShieldBreak, 0.10f);
             GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
             GameFeelDirector.Instance?.TriggerShake(0.28f, 0.24f);
-            GameFeelDirector.Instance?.SpawnHitImpact(transform.position + Vector3.up * 1.0f, hitDir, new Color(1f, 0.86f, 0.24f, 1f), isHeavy: true, isCrit: true);
-            GameFeelDirector.Instance?.EmitFlameEmbers(transform.position + Vector3.up * 1.0f, new Color(1f, 0.62f, 0.18f, 0.95f), 10);
-            GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.0f, new Color(1f, 0.88f, 0.22f, 0.82f), 3.2f, 0.26f);
             HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_nail_blast"), new Color(1f, 0.88f, 0.24f));
 
             // Splash armor-shatter shockwave to nearby enemies!
@@ -1282,12 +1243,9 @@ namespace Luo2.Gameplay
                 if (n != null) Destroy(n);
 
             // Clean comic slash pop on defeat (NO floating bell clutter!)
-            GameFeelDirector.Instance?.SpawnSlashArc(transform.position + Vector3.up * 1.25f, hitDir >= 0 ? 1 : -1,
-                new Color(1f, 0.84f, 0.32f, 0.90f), IsMiniBoss ? 1.9f : 1.15f, 25f, isHeavy: IsMiniBoss);
 
             AudioDirector.Instance?.Play(IsMiniBoss ? SfxId.CheckpointBell : SfxId.EnemyDown);
             GameFeelDirector.Instance?.TriggerHitstop(IsMiniBoss ? CombatTuning.HitstopFinisher : CombatTuning.HitstopHeavy);
-            GameFeelDirector.Instance?.SpawnShockwaveRing(transform.position + Vector3.up * 1.4f, new Color(1f, 0.88f, 0.30f, 0.96f), IsMiniBoss ? 4.0f : 2.2f, 0.30f);
 
             if (IsMiniBoss)
                 HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_trance_broken"), new Color(1f, 0.90f, 0.32f));

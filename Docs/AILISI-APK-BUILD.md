@@ -8,12 +8,17 @@ APK 206MB，包名 com.luoxiang.hegang2，versionName 0.03 / versionCode 3，
 
 ## 固定签名（2026-12-23）
 以前每次导出都是 Gradle 临时 debug 签名，签名次次不同，手机不能覆盖安装。
-现在固定密钥：`Tools/ailisi-release.keystore`，alias `ailisi`，
-store/key 密码均为 `***REMOVED***`，证书 SHA-256
+固定密钥在**仓库外**（本机 `~/.local/share/luoxiang2-signing/ailisi-release.keystore`，
+权限 600），alias `ailisi`，证书 SHA-256
 `8A:40:F4:C0:FF:45:32:30:78:09:DD:5B:34:E6:C4:0F:89:4F:BD:92:A9:4B:21:8C:B5:94:3A:D7:4A:F1:2C:22`。
-`Chapter1ProjectBuilder.BuildAndroidApk` 里设了 PlayerSettings 自定义
-keystore；`Tools/build-apk-ailisi.sh` 打包前还会往 launcher/build.gradle
-注入 `signingConfigs.ailisi` 并让 release 用它（幂等，导出覆盖也不怕）。
+keystore 文件和密码**绝不进仓库**：打包前设环境变量
+`LUOXIANG2_KEYSTORE_PATH`（仓库外 keystore 路径）和 `LUOXIANG2_KEYSTORE_PASS`
+（可选 `LUOXIANG2_KEY_ALIAS` / `LUOXIANG2_KEY_PASS`，默认 alias `ailisi`、
+key 密码同 store 密码）。`Chapter1ProjectBuilder.BuildAndroidApk` 和
+`Tools/build-apk-ailisi.sh` 都只从环境变量读，缺失直接报错停；注入
+launcher/build.gradle 的 signingConfigs 也只写 `System.getenv(...)`，
+不落明文。注意：旧 keystore/密码曾进过 git 历史（见审计），移出当前树
+不等于历史干净，清历史与轮换签名是后续步骤。
 此后本分支的包可互相覆盖安装；第一个固定签名包仍需先卸载旧 debug 包一次。
 
 ## 根因（实测，非理论）

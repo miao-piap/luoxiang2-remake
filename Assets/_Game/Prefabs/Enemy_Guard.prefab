@@ -433,13 +433,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Luo2.Gameplay::Luo2.Gameplay.EnemyActor2D
   enemyId: 0
   anim: {fileID: 7448907331644140383}
-  ringSprite: {fileID: 21300000, guid: e68405626c8d7684fa417ede227b4735, type: 3}
+  ringSprite: {fileID: 21300000, guid: 820f033671a815a4487cc4abe0db828b, type: 3}
   circleSprite: {fileID: 21300000, guid: 34357043c4ec340498a43ea7aae766a9, type: 3}
-  parryGlintSprite: {fileID: 21300000, guid: 0f7c2e6f419b6084aa104136c50f68c0, type: 3}
   attackAlertSprite: {fileID: 21300000, guid: dcbeb18acee15c34fbecbee1a5ba34f7, type: 3}
   stunStarsSprite: {fileID: 21300000, guid: 01dd747622dd7a1479f1cd07c45dcbe4, type: 3}
   bleedDropSprite: {fileID: 21300000, guid: 90a92d9c220feeb409ae53f1d2062c94, type: 3}
   windDebuffSprite: {fileID: 21300000, guid: a90f20c3c064e84448cb7627d3926aba, type: 3}
   nailStuckSprite: {fileID: 21300000, guid: b04c7c4f69aefe745a377914297d509b, type: 3}
   hellfireOrbSprite: {fileID: 0}
-  additiveVfxMaterial: {fileID: 2100000, guid: cfdcd11b00191e04fb829d88d994d436, type: 2}
