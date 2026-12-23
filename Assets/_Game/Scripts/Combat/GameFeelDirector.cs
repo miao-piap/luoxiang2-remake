@@ -154,6 +154,7 @@ namespace Luo2.Gameplay
             public bool contactSparkFired;
             public Color contactSparkColor;
             public int contactSparkCount; // v32: per-attack spark count, 0 = default 8
+            public float contactBurstScale; // v34: >0 = weapon-hit explosion diffusion at contact
         }
 
         private void Awake()
@@ -840,23 +841,31 @@ namespace Luo2.Gameplay
             if (step == 0)
                 // Horizontal cleave: sweep wedge, content 472px wide,
                 // scale 0.339 = 1.60u peak width.
+                // v34: Lilia failed v33 ATK1 - arc tip stopped short
+                // of the shield, sparks floated. Anchor+drift moved
+                // forward and frontHalfU corrected to the measured
+                // sprite tip (248px @100PPU) so the band itself
+                // reaches the shield face and truncates there;
+                // contact burst explodes/diffuses from that point.
                 SpawnInkArcSeq(luoArcSweepSprite, luoArcSweepSeq,
-                    pos + new Vector3(dir * 0.80f, 1.18f, 0f), dir, 0.42f,
+                    pos + new Vector3(dir * 0.92f, 1.22f, 0f), dir, 0.42f,
                     startTiltDeg: 14f, endTiltDeg: -14f, facing: dir,
                     duration: 0.36f,
-                    drift: new Vector2(dir * 0.45f, -0.10f), clipOrigin: pos,
+                    drift: new Vector2(dir * 0.52f, -0.10f), clipOrigin: pos,
                     contactSparkYOffset: 0.10f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 2.36f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18);
+                    weights: LuoArcWeights, frontHalfU: 2.48f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18,
+                    contactBurstScale: 1.9f);
             else if (step == 1)
                 // Uppercut launch: rise wedge, content 320px wide /
                 // 472px tall, scale 0.36 = 1.15u wide, 1.70u tall.
                 SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
-                    pos + new Vector3(dir * 0.85f, 1.02f, 0f), dir, 0.46f,
+                    pos + new Vector3(dir * 0.95f, 1.02f, 0f), dir, 0.46f,
                     startTiltDeg: -14f, endTiltDeg: 12f, facing: dir,
                     duration: 0.36f,
-                    drift: new Vector2(dir * 0.45f, 0.30f), clipOrigin: pos,
+                    drift: new Vector2(dir * 0.52f, 0.30f), clipOrigin: pos,
                     contactSparkYOffset: 0.30f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 1.60f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18);
+                    weights: LuoArcWeights, frontHalfU: 1.21f, sparkColor: spark, sparkDir: -dir, contactSparkCount: 18,
+                    contactBurstScale: 1.9f);
             else if (step == 2)
                 // Overhead smash: rise wedge mirrored vertically so it
                 // sweeps down in front, longer 420ms finisher timing.
@@ -867,14 +876,21 @@ namespace Luo2.Gameplay
                 // (t 0.40, as the front reaches the shield going into
                 // the peak frame), at shield-mid height where the arc
                 // actually truncates, with a heavier burst.
+                // v34: Lilia failed v33 ATK3 whiff - arc floated
+                // detached above the lowered hammer. Arc now starts
+                // lower and drifts down-forward with the hammer
+                // (end center y 0.92), tilt steepens to -38deg so
+                // the band hugs the overhead-to-ground trajectory;
+                // frontHalfU = measured rise tip 121px @100PPU.
                 SpawnInkArcSeq(luoArcRiseSprite, luoArcRiseSeq,
-                    pos + new Vector3(dir * 0.92f, 1.30f, 0f), dir, 0.46f,
-                    startTiltDeg: 10f, endTiltDeg: -28f, facing: dir,
-                    duration: 0.42f, scaleY: -0.46f,
-                    drift: new Vector2(dir * 0.45f, -0.35f), clipOrigin: pos,
-                    contactSparkYOffset: -0.02f, objName: "Fx_LuoHammerArc",
-                    weights: LuoArcWeights, frontHalfU: 1.60f, sparkColor: spark, sparkDir: -dir,
-                    contactSparkAtT: 0.40f, contactSparkCount: 22);
+                    pos + new Vector3(dir * 0.80f, 1.34f, 0f), dir, 0.40f,
+                    startTiltDeg: 18f, endTiltDeg: -38f, facing: dir,
+                    duration: 0.42f, scaleY: -0.40f,
+                    drift: new Vector2(dir * 0.44f, -0.42f), clipOrigin: pos,
+                    contactSparkYOffset: 0.25f, objName: "Fx_LuoHammerArc",
+                    weights: LuoArcWeights, frontHalfU: 1.21f, sparkColor: spark, sparkDir: -dir,
+                    contactSparkAtT: 0.40f, contactSparkCount: 22,
+                    contactBurstScale: 2.4f);
         }
 
         // v29 volume collision for slash arcs: find the nearest living
@@ -935,7 +951,8 @@ namespace Luo2.Gameplay
             float contactSparkYOffset = float.NaN,
             string objName = "Fx_ZhuoInkArc", float[] weights = null,
             float frontHalfU = 2.45f, Color? sparkColor = null, int sparkDir = 0,
-            float contactSparkAtT = 0.45f, int contactSparkCount = 8)
+            float contactSparkAtT = 0.45f, int contactSparkCount = 8,
+            float contactBurstScale = 0f)
         {
             if (spr == null) return;
             var sr = RentFxRenderer(objName, spr, additive: false,
@@ -994,7 +1011,8 @@ namespace Luo2.Gameplay
                 contactSparkDir = sparkDir != 0 ? sparkDir : facing,
                 contactSparkAt = contactSparkAt,
                 contactSparkColor = sparkColor ?? new Color(1f, 0.72f, 0.28f, 1f),
-                contactSparkCount = contactSparkCount
+                contactSparkCount = contactSparkCount,
+                contactBurstScale = contactSparkAt > 0f ? contactBurstScale : 0f
             });
         }
 
@@ -1175,6 +1193,53 @@ namespace Luo2.Gameplay
                 easeOutQuad = true,
                 flipbookFrames = flatGround ? dustRingSeq : shockWaveSeq
             });
+        }
+
+        // v34: Luo weapon-hit explosion diffusion. Amber sharp
+        // ring expands from the contact point + gold impact burst
+        // flipbook (shock-wave sprite is blue, tinting it amber
+        // goes muddy, so it is not used here). Particles are
+        // emitted by the caller at the same point.
+        private void SpawnLuoContactBurst(Vector3 pos, float burstScale)
+        {
+            if (hitRingSharpSprite != null)
+            {
+                var ringSr = RentFxRenderer("Fx_LuoContactRing", hitRingSharpSprite,
+                    additive: true, SortingOrder.CombatVfx + 2,
+                    matOverride: energyScrollVfxMaterial);
+                ringSr.transform.position = pos;
+                ringSr.transform.rotation = Quaternion.identity;
+                Color rc = new Color(1f, 0.78f, 0.26f, 0.85f);
+                ringSr.color = rc;
+                float end = 0.55f * burstScale;
+                Vector3 rs0 = new Vector3(end * 0.25f, end * 0.25f, 1f);
+                Vector3 rs1 = new Vector3(end, end, 1f);
+                ringSr.transform.localScale = rs0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = ringSr.transform, sr = ringSr, duration = 0.30f,
+                    startScale = rs0, endScale = rs1, baseColor = rc,
+                    easeOutQuad = true
+                });
+            }
+            if (impactBurstSprite != null)
+            {
+                var sr = RentFxRenderer("Fx_LuoContactBurst", impactBurstSprite,
+                    additive: false, SortingOrder.CombatVfx + 2);
+                sr.transform.position = pos;
+                sr.transform.rotation = Quaternion.identity;
+                sr.color = Color.white;
+                float end = 0.42f * burstScale;
+                Vector3 s0 = new Vector3(end * 0.45f, end * 0.45f, 1f);
+                Vector3 s1 = new Vector3(end, end, 1f);
+                sr.transform.localScale = s0;
+                _activeFx.Add(new TransientFx
+                {
+                    tf = sr.transform, sr = sr, duration = 0.32f,
+                    startScale = s0, endScale = s1, baseColor = Color.white,
+                    easeOutQuad = true, flipbookFrames = impactBurstSeq
+                });
+            }
         }
 
         // v33-sample: Luo charge-up aura. Layered amber flame columns
@@ -1546,6 +1611,21 @@ namespace Luo2.Gameplay
                         fx.contactSparkColor.a > 0f ? fx.contactSparkColor
                             : new Color(1f, 0.72f, 0.28f, 1f),
                         fx.contactSparkCount > 0 ? fx.contactSparkCount : 8);
+                    // v34: weapon collision must explode/diffuse,
+                    // not just spark: expanding ring + rock debris
+                    // + embers + dust radiate from the contact
+                    // point. Whiff never sets contactSparkAt, so
+                    // no burst on a miss.
+                    if (fx.contactBurstScale > 0f)
+                    {
+                        SpawnLuoContactBurst(fx.contactSparkPos,
+                            fx.contactBurstScale);
+                        EmitRockDebris(fx.contactSparkPos, 10);
+                        EmitFlameEmbers(fx.contactSparkPos,
+                            new Color(1f, 0.62f, 0.18f, 0.96f), 8);
+                        EmitDustPuff(fx.contactSparkPos, 6,
+                            new Color(0.76f, 0.66f, 0.52f, 0.60f));
+                    }
                 }
 
                 if (fx.gravity > 0f)
