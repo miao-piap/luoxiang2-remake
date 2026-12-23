@@ -7,7 +7,7 @@ using Luo2.Gameplay;
 namespace Luo2.UI
 {
     /// <summary>
-    /// RPG Immersion, Cinematic Letterbox, Interactive Tutorial Objective Card & Freeze-Frame Parry Prompt!
+    /// RPG Immersion, Cinematic Letterbox & Interactive Tutorial Objective Card.
     /// Keeps storytelling sharp and unobtrusive during gameplay.
     /// </summary>
     public sealed class DialogueBannerView : MonoBehaviour
@@ -27,7 +27,6 @@ namespace Luo2.UI
         public Button backlogButton;
         public Text backlogButtonText;
         public Sprite luoPortrait;
-        public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
         public Sprite zhuoPortrait;
         public Sprite wuShuruiPortrait;
@@ -46,11 +45,6 @@ namespace Luo2.UI
         public Text tutorialTitleText;
         public Text tutorialBodyText;
 
-        [Header("Freeze-Frame Interactive Parry Prompt")]
-        public GameObject parryPromptRoot;
-        public Text parryPromptTitleText;
-        public Text parryPromptBodyText;
-
         [Header("Screen Fade Transition")]
         public Image screenFadeOverlay;
 
@@ -67,8 +61,6 @@ namespace Luo2.UI
         private float _dialogueTimer;
         private float _mandatoryGraceTimer;
         private float _mandatoryElapsed;
-        private float _parryFreezeTimeout;
-        private bool _parryFreezeActive;
         private Coroutine _bossIntroRoutine;
         private Coroutine _fadeRoutine;
         private System.Action _pendingFadeMidpoint;
@@ -92,7 +84,6 @@ namespace Luo2.UI
             GameplayUiEvents.OnShowDialogue += ShowDialogue;
             GameplayUiEvents.OnShowBossIntro += ShowBossIntroCinematic;
             GameplayUiEvents.OnSetTutorialCard += SetTutorialCard;
-            GameplayUiEvents.OnTriggerParryFreeze += TriggerInteractiveParryFreeze;
             GameplayUiEvents.OnScreenFadeTransition += StartScreenFadeTransition;
             GameplayUiEvents.OnClearDialogue += HideDialogueInstant;
         }
@@ -114,7 +105,6 @@ namespace Luo2.UI
             GameplayUiEvents.OnShowDialogue -= ShowDialogue;
             GameplayUiEvents.OnShowBossIntro -= ShowBossIntroCinematic;
             GameplayUiEvents.OnSetTutorialCard -= SetTutorialCard;
-            GameplayUiEvents.OnTriggerParryFreeze -= TriggerInteractiveParryFreeze;
             GameplayUiEvents.OnScreenFadeTransition -= StartScreenFadeTransition;
             GameplayUiEvents.OnClearDialogue -= HideDialogueInstant;
         }
@@ -226,11 +216,9 @@ namespace Luo2.UI
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             if (bossCardRoot != null) bossCardRoot.SetActive(false);
             if (tutorialCardRoot != null) tutorialCardRoot.SetActive(false);
-            if (parryPromptRoot != null) parryPromptRoot.SetActive(false);
             if (tutorialClickCatcherButton != null) tutorialClickCatcherButton.gameObject.SetActive(false);
             if (topLetterboxBar != null) topLetterboxBar.sizeDelta = new Vector2(0f, 0f);
             if (bottomLetterboxBar != null) bottomLetterboxBar.sizeDelta = new Vector2(0f, 0f);
-            _parryFreezeActive = false;
             _dialogueTimer = 0f;
         }
 
@@ -362,7 +350,6 @@ namespace Luo2.UI
         private IEnumerator BossIntroRoutine(string bossTitle, string subtitle, string tauntLine)
         {
             // Presentation Mutex: clear dialogue & callouts before Boss Title Card so nothing stacks!
-            ClearInteractiveParryFreeze();
             DismissDialogue();
             var hud = UnityEngine.Object.FindAnyObjectByType<HudView>();
             if (hud != null && hud.calloutText != null) hud.calloutText.gameObject.SetActive(false);
@@ -401,25 +388,6 @@ namespace Luo2.UI
             _bossIntroRoutine = null;
         }
 
-        public void TriggerInteractiveParryFreeze()
-        {
-            if (_parryFreezeActive || IsBossCardVisible) return;
-            _parryFreezeActive = true;
-            _parryFreezeTimeout = 3.5f;
-            if (parryPromptRoot != null) parryPromptRoot.SetActive(true);
-            if (parryPromptTitleText != null) parryPromptTitleText.text = Loc.Get("dlg_parry_freeze_title");
-            if (parryPromptBodyText != null) parryPromptBodyText.text = Loc.Get("dlg_parry_freeze_body");
-            GameFeelDirector.Instance?.TriggerGuidedTutorialSlowMo(3.5f);
-        }
-
-        public void ClearInteractiveParryFreeze()
-        {
-            if (!_parryFreezeActive) return;
-            _parryFreezeActive = false;
-            if (parryPromptRoot != null) parryPromptRoot.SetActive(false);
-            GameFeelDirector.Instance?.ClearGuidedTutorialSlowMo();
-        }
-
         private void Update()
         {
             float udt = Time.unscaledDeltaTime;
@@ -438,8 +406,6 @@ namespace Luo2.UI
             // never be dismissed by the player; recover immediately.
             if (IsMandatoryDialogueActive && !IsDialogueVisible)
                 DismissDialogue();
-            if (IsBossCardVisible && _parryFreezeActive)
-                ClearInteractiveParryFreeze();
 
             if (dialogueRoot != null && dialogueRoot.activeSelf)
             {
@@ -473,12 +439,6 @@ namespace Luo2.UI
                 }
             }
 
-            if (_parryFreezeActive)
-            {
-                _parryFreezeTimeout -= udt;
-                if (_parryFreezeTimeout <= 0f || (input != null && (input.SwapPressed || input.DashPressed)))
-                    ClearInteractiveParryFreeze();
-            }
         }
     }
 }

@@ -43,7 +43,6 @@ namespace Luo2.Editor
         {
             // Character portraits & existing game icons
             Sprite luoPort = Load("Assets/_Game/Art/UI/portrait_luo.png");
-            Sprite luoRagePort = Load("Assets/_Game/Art/UI/portrait_luo_rage.png");
             Sprite xiaPort = Load("Assets/_Game/Art/UI/portrait_xia.png");
             Sprite xiaWindPort = Load("Assets/_Game/Art/UI/portrait_xia_wind.png");
             Sprite zhuoPort = Load("Assets/_Game/Art/UI/portrait_zhuo.png");
@@ -118,7 +117,6 @@ namespace Luo2.Editor
             var hudGo = CreateRect("HudRoot", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var hud = hudGo.gameObject.AddComponent<HudView>();
             hud.luoPortrait = luoPort;
-            hud.luoRagePortrait = luoRagePort;
             hud.xiaPortrait = xiaPort;
             hud.xiaWindPortrait = xiaWindPort != null ? xiaWindPort : xiaPort;
             hud.zhuoPortrait = zhuoPort != null ? zhuoPort : xiaPort;
@@ -451,7 +449,6 @@ namespace Luo2.Editor
             var dlgRt = CreateRect("DialogueImmersionLayer", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var dlgView = dlgRt.gameObject.AddComponent<DialogueBannerView>();
             dlgView.luoPortrait = luoPort;
-            dlgView.luoRagePortrait = luoRagePort;
             dlgView.xiaPortrait = xiaPort;
             dlgView.zhuoPortrait = zhuoPort != null ? zhuoPort : xiaPort;
             dlgView.wuShuruiPortrait = wuPort;
@@ -599,18 +596,6 @@ namespace Luo2.Editor
                 new Vector2(1f, 1f), new Vector2(-52f, -6f), new Vector2(104f, 44f), out dlgView.backlogButtonText);
             dlgScrim.gameObject.SetActive(false);
 
-            var parryCard = CreateImageRect("InteractiveParryPrompt", dlgRt, panelGlass, Color.white,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(680f, 108f), sliced: true);
-            parryCard.pivot = new Vector2(0.5f, 0.5f);
-            dlgView.parryPromptRoot = parryCard.gameObject;
-            dlgView.parryPromptTitleText = CreateGoldDisplayText("ParryPromptTitle", parryCard, displayFont, 30, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(620f, 38f));
-            dlgView.parryPromptTitleText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            dlgView.parryPromptBodyText = CreateIvoryText("ParryPromptBody", parryCard, uiFont, 20, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(620f, 34f));
-            dlgView.parryPromptBodyText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            parryCard.gameObject.SetActive(false);
-
             var fadeRt = CreateRect("ScreenFadeOverlay", canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             fadeRt.SetAsLastSibling();
             var fadeImg = fadeRt.gameObject.AddComponent<Image>();
@@ -654,41 +639,12 @@ namespace Luo2.Editor
             Color glassDark = new Color(0.08f, 0.11f, 0.18f, 0.80f);
             touchCtrl.attackPad = CreateTouchPad("Pad_Attack", touchRoot, circleRing, iconAttack, displayFont, "攻击",
                 new Vector2(-128f, 128f), 160f, new Color(1f, 1f, 1f, 0.94f), IvoryText, out _);
-            var atkChargeRt = CreateRect("AttackChargeRing", touchCtrl.attackPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 180f));
-            atkChargeRt.pivot = new Vector2(0.5f, 0.5f);
-            touchCtrl.attackChargeRing = atkChargeRt.gameObject.AddComponent<Image>();
-            touchCtrl.attackChargeRing.sprite = ringSpr;
-            touchCtrl.attackChargeRing.color = ChampagneGold;
-            touchCtrl.attackChargeRing.type = Image.Type.Filled;
-            touchCtrl.attackChargeRing.fillMethod = Image.FillMethod.Radial360;
-            touchCtrl.attackChargeRing.raycastTarget = false;
-            touchCtrl.attackChargeRing.enabled = false;
 
             touchCtrl.dashPad = CreateTouchPad("Pad_Dash", touchRoot, circleRing, iconDodge, displayFont, "闪避",
                 new Vector2(-288f, 254f), 122f, glassDark, AstralCyan, out _);
             touchCtrl.swapPad = CreateTouchPad("Pad_Swap", touchRoot, circleRing, iconSwap, displayFont, "换人",
                 new Vector2(-114f, 298f), 126f, glassDark, ChampagneGold, out touchCtrl.swapLabelText);
-            var swapRingRt = CreateRect("SwapHighlightRing", touchCtrl.swapPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(146f, 146f));
-            swapRingRt.pivot = new Vector2(0.5f, 0.5f);
-            touchCtrl.swapHighlightRing = swapRingRt.gameObject.AddComponent<Image>();
-            touchCtrl.swapHighlightRing.sprite = ringSpr;
-            touchCtrl.swapHighlightRing.color = ChampagneGold;
-            touchCtrl.swapHighlightRing.raycastTarget = false;
-            touchCtrl.swapHighlightRing.enabled = false;
 
-            touchCtrl.weaponPad = CreateTouchPad("Pad_Weapon", touchRoot, circleRing, iconAttack, displayFont, "WPN",
-                new Vector2(-438f, 198f), 112f, glassDark, IvoryText, out _);
-            touchCtrl.ultPad = CreateTouchPad("Pad_Ult", touchRoot, circleRing, starDiamond, displayFont, "ULT",
-                new Vector2(-258f, 396f), 118f, glassDark, ChampagneGold, out touchCtrl.ultLabelText);
-            var ultRingRt = CreateRect("UltReadyRing", touchCtrl.ultPad.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(138f, 138f));
-            ultRingRt.pivot = new Vector2(0.5f, 0.5f);
-            touchCtrl.ultReadyRing = ultRingRt.gameObject.AddComponent<Image>();
-            touchCtrl.ultReadyRing.sprite = ringSpr;
-            touchCtrl.ultReadyRing.color = ChampagneGold;
-            touchCtrl.ultReadyRing.raycastTarget = false;
-            touchCtrl.ultReadyRing.enabled = false;
-            touchCtrl.weaponPad.gameObject.SetActive(false);
-            touchCtrl.ultPad.gameObject.SetActive(false);
 
             touchCtrl.potionPad = CreateTouchPad("Pad_Potion", touchRoot, circleRing, iconPotion, displayFont, "喝药",
                 new Vector2(-426f, 186f), 118f, new Color(0.14f, 0.24f, 0.22f, 0.88f), Color.white, out touchCtrl.potionLabelText);
@@ -725,7 +681,6 @@ namespace Luo2.Editor
             flow.hudRoot = hudGo.gameObject;
             flow.touchControls = touchCtrl;
             flow.luoPortrait = luoPort;
-            flow.luoRagePortrait = luoRagePort;
             flow.xiaPortrait = xiaPort;
 
             flow.openingCutscene = BuildOpeningCutsceneOverlay(canvasGo.transform, uiFont, displayFont,

@@ -6,7 +6,7 @@ namespace Luo2.Gameplay
 {
     /// <summary>
     /// Enforces PLANNING-BOOK rule: at most 2 enemies may wind up / attack simultaneously.
-    /// Also tracks active enemy projectiles so Xia Weisong's tag-in & chain strikes can clear them.
+    /// Also tracks active enemy projectiles.
     /// </summary>
     public static class CombatTokenPool
     {
@@ -40,22 +40,5 @@ namespace Luo2.Gameplay
             ActiveEnemyProjectiles.RemoveAll(p => p == null);
         }
 
-        public static int ClearEnemyProjectilesNear(Vector3 center, float radius)
-        {
-            PruneDead();
-            int cleared = 0;
-            float r2 = radius * radius;
-            for (int i = ActiveEnemyProjectiles.Count - 1; i >= 0; i--)
-            {
-                var proj = ActiveEnemyProjectiles[i];
-                if (proj == null) continue;
-                if ((proj.transform.position - center).sqrMagnitude <= r2)
-                {
-                    proj.DeflectDestroy();
-                    cleared++;
-                }
-            }
-            return cleared;
-        }
     }
 }

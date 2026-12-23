@@ -92,7 +92,7 @@ namespace Luo2.Gameplay
                     bool finisher = !applyWindAmp; // kunai fan is Zhuo's 3rd-stage finisher
                     // Xia wind pushes (3.4), Zhuo kunai stays light (2.2).
                     enemy.ApplyLaunchAndHit(damage, poiseDamage, new Vector2(hitDir * (applyWindAmp ? 3.4f : 2.2f), 0.35f),
-                        breaksShield: false, startBowling: false, canDetonateNails: false,
+                        breaksShield: false,
                         shieldDamage: shieldDamage, addsStunStack: false,
                         applyWindAmp: applyWindAmp, applyBleed: applyBleed, hitColor: impactColor);
                     AudioDirector.Instance?.Play(applyWindAmp ? SfxId.WindCast : SfxId.HitFleshLight,

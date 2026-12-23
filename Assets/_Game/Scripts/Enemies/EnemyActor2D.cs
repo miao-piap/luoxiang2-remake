@@ -6,12 +6,10 @@ using Luo2.Core;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// Upgraded Chapter 1 Enemy & Mini-Boss Actor:
-    /// - 4-phase ground-synced stride animation (zero sliding!).
-    /// - Air Juggling, Wall-Bounce, and Bowling-Ball chain collisions (knocked enemies bowl through crowds!).
-    /// - Nail-Stack Cross-Weapon Synergy: Nails embed into the enemy; hitting a nailed enemy with heavy melee
-    ///   or swap strike triggers an explosive NAIL DETONATION that shatters poise & splashes neighbors!
-    /// - Wu Shurui Mini-Boss Phase 2 fury + Awakened Citizen flee animation!
+    /// Chapter 1 enemy & mini-boss actor: stride animation, telegraph
+    /// windups, shield/stun/wind-amp/bleed states. (Nail stacking,
+    /// bowling/wall-bounce, poise daze and hero parry were cancelled
+    /// and their dormant code removed in v54.)
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public sealed class EnemyActor2D : MonoBehaviour
@@ -26,7 +24,6 @@ namespace Luo2.Gameplay
         public Sprite stunStarsSprite;
         public Sprite bleedDropSprite;
         public Sprite windDebuffSprite;
-        public Sprite nailStuckSprite;
         public Sprite hellfireOrbSprite;
 
         public float Hp { get; private set; }
@@ -37,8 +34,8 @@ namespace Luo2.Gameplay
         public bool IsDead { get; private set; }
         public bool IsDazed => false; // Legacy poise daze removed in V16
         public bool IsStunned => _stunTimer > 0f;
-        public bool IsStunImmune => _isEliteRuntime || _isStunImmuneRuntime
-                                    || ((_spec ?? CombatCatalog.GetEnemy(enemyId)) is EnemySpec sp && (sp.IsMiniBoss || sp.IsElite || sp.IsStunImmune));
+        public bool IsStunImmune =>
+            ((_spec ?? CombatCatalog.GetEnemy(enemyId)) is EnemySpec sp && (sp.IsMiniBoss || sp.IsElite || sp.IsStunImmune));
         public int StunHitStacks => _stunHitStacks;
         public float StunRemaining => _stunTimer;
         public bool HasWindAmpDebuff => _windAmpTimer > 0f;
@@ -46,48 +43,25 @@ namespace Luo2.Gameplay
         public const float WindAmpMultiplier = 1.25f;
         public bool IsBleeding => _bleedTimer > 0f;
         public float BleedRemaining => _bleedTimer;
-        public bool IsPinned => _pinTimer > 0f;
         public bool IsAirborne => Altitude > 0.14f;
         public bool IsMiniBoss => _spec != null && _spec.IsMiniBoss;
         public float ShieldHp { get; private set; }
         public float MaxShieldHp { get; private set; }
         public bool ShieldIntact => ShieldHp > 0f;
         public bool IsTutorialShieldGuard { get; private set; }
-        public bool ChainConsumed { get; private set; }
         public bool IsPacifiedNpc { get; private set; }
         public bool IsCutscenePuppet { get; private set; }
-        public int EmbeddedNails { get; private set; }
         public TelegraphType ActiveTelegraph { get; private set; } = TelegraphType.None;
 
-        public void MarkChainConsumed() => ChainConsumed = true;
-
-        public bool InGoldParryWindow =>
-            ActiveTelegraph == TelegraphType.GoldParry && _windupRemaining > 0f &&
-            _windupRemaining <= CombatTuning.GoldParryWindow;
-
-        public bool InRedDodgeWindow =>
-            ActiveTelegraph == TelegraphType.RedUnblockable && _windupRemaining > 0f &&
-            _windupRemaining <= 0.45f;
-
-        public event Action<EnemyActor2D> OnEnteredDaze;
         public event Action<EnemyActor2D> OnDefeated;
-
-        public static int TotalBowlingCrashes { get; private set; }
-        public static int TotalNailDetonations { get; private set; }
-        public static int TotalWallBounces { get; private set; }
 
         private EnemySpec _spec;
         private Rigidbody2D _rb;
         private BoxCollider2D _col;
-        private float _dazeTimer;
-        private float _pinTimer;
         private float _hurtStaggerTimer;
-        private float _bowlingTimer;
-        private bool _wallBouncedThisFlight;
         private float _attackCooldown;
         private float _windupRemaining;
         private float _windupTotal = 0.62f;
-        private float _auraBuffTimer;
         private float _hasteBuffTimer;
         private float _shieldChargeTimer;
         private int _shieldChargeDir = 1;
@@ -95,7 +69,6 @@ namespace Luo2.Gameplay
         private float _verticalVel;
         private float _knockVelX;
         private float _groundY;
-        private float _laneFlankOffset;
         private bool _bossEnraged;
         private bool _bossSummonedGuards;
         private int _bossComboFlurryRemaining;
@@ -104,8 +77,6 @@ namespace Luo2.Gameplay
         private float _staggerResetTimer;
         private float _counterArmorTimer;
         private float _overrideMaxHp = -1f;
-        private bool _isEliteRuntime;
-        private bool _isStunImmuneRuntime;
         private float _stunTimer;
         private int _stunHitStacks;
         private float _stunStackDecayTimer;
@@ -122,17 +93,11 @@ namespace Luo2.Gameplay
         private Transform _hpFill;
         private Transform _shieldBg;
         private Transform _shieldFill;
-        private Transform _poiseFill;
-        private SpriteRenderer _telegraphRing;
         private SpriteRenderer _alertBadge;
         private SpriteRenderer _stunStarsBadge;
         private SpriteRenderer _windDebuffBadge;
         private SpriteRenderer _bleedBadge;
         private SpriteRenderer _chargeLaneIndicator;
-        private SpriteRenderer _dazeRing;
-        private SpriteRenderer _bellBadgeRenderer;
-        private readonly List<GameObject> _stuckNailVisuals = new List<GameObject>();
-        private readonly HashSet<EnemyActor2D> _bowledVictimsThisFlight = new HashSet<EnemyActor2D>();
 
         private void Awake()
         {
@@ -145,7 +110,6 @@ namespace Luo2.Gameplay
             if (_col != null) _col.isTrigger = true;
             _groundY = Mathf.Clamp(transform.position.y, StreetBounds.LaneMinY, StreetBounds.LaneMaxY);
             transform.position = new Vector3(transform.position.x, _groundY, 0f);
-            _laneFlankOffset = UnityEngine.Random.Range(-0.42f, 0.42f);
         }
 
         private void OnEnable()
@@ -190,22 +154,6 @@ namespace Luo2.Gameplay
             _attackCooldown = 0.55f;
             UpdateOverheadBars();
         }
-
-        // v43 capture dummy: no attacks/charge, but still a real
-        // hittable enemy (arc clip + contact burst + recoil apply).
-        // Pacified NPCs skip arc clip, so they cannot be used.
-        private bool _captureDummy;
-        public void SetCaptureDummy()
-        {
-            _captureDummy = true;
-            _attackCooldown = 999f;
-            _shieldChargeTimer = 0f;
-            CancelWindup();
-            if (_rb != null) _rb.linearVelocity = Vector2.zero;
-        }
-
-        public void ConfigureAsElite(bool elite = true) => _isEliteRuntime = elite;
-        public void SetStunImmune(bool immune) => _isStunImmuneRuntime = immune;
 
         public void SetCutscenePuppet(bool puppet)
         {
@@ -334,7 +282,6 @@ namespace Luo2.Gameplay
                 _bleedBadge.enabled = false;
             }
 
-            // DazeHalo removed in V16 (legacy poise daze cancelled!)
         }
 
         private Transform MakeBarPart(string partName, Vector3 localPos, Vector2 size, Color col, int order)
@@ -433,9 +380,7 @@ namespace Luo2.Gameplay
             if (_hasteBuffTimer > 0f) _hasteBuffTimer -= dt;
 
             _attackCooldown -= dt * hasteMul;
-            _auraBuffTimer -= dt;
             if (_bossEnraged) _bossRuneTimer -= dt;
-            if (_pinTimer > 0f) _pinTimer -= dt;
             if (_hurtStaggerTimer > 0f) _hurtStaggerTimer -= dt;
             if (_counterArmorTimer > 0f) _counterArmorTimer -= dt;
             if (_staggerResetTimer > 0f)
@@ -461,34 +406,6 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            if (_captureDummy)
-            {
-                // Acceptance dummy: no AI, no attacks; brace/knock
-                // slide still plays so recoil reads in capture.
-                _attackCooldown = 999f;
-                if (_hurtStaggerTimer > 0f && Mathf.Abs(_knockVelX) > 0.05f)
-                {
-                    _rb.linearVelocity = new Vector2(_knockVelX, 0f);
-                    _knockVelX = Mathf.MoveTowards(_knockVelX, 0f, 18.0f * dt);
-                }
-                else if (_rb != null)
-                    _rb.linearVelocity = Vector2.zero;
-                UpdateOverheadBars();
-                anim?.TickLocomotion(0f, _spec != null ? _spec.MoveSpeed : 2f, !IsAirborne, dt);
-                return;
-            }
-
-            // Bowling-ball collision & Camera/Stage Edge Wall-Bounce check while flying!
-            if (_bowlingTimer > 0f)
-            {
-                _bowlingTimer -= dt;
-                TickBowlingAndWallBounce();
-            }
-            else if (!IsAirborne)
-            {
-                _wallBouncedThisFlight = false;
-                _bowledVictimsThisFlight.Clear();
-            }
             if (!IsAirborne)
                 _airJuggleHits = 0;
 
@@ -529,9 +446,6 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            // Daze stun removed in V16!
-            _dazeTimer = 0f;
-
             var hero = HeroPartyDirector.Instance != null ? HeroPartyDirector.Instance.ActiveHero : null;
             if (hero == null)
             {
@@ -540,7 +454,7 @@ namespace Luo2.Gameplay
             }
 
             // Airborne juggle physics: keep enemy suspended slightly longer when hit mid-air!
-            if (IsAirborne || _hurtStaggerTimer > 0f || IsPinned)
+            if (IsAirborne || _hurtStaggerTimer > 0f)
             {
                 _knockVelX = Mathf.MoveTowards(_knockVelX, 0f, (IsAirborne ? 4f : 18f) * dt);
                 _rb.linearVelocity = new Vector2(_knockVelX, 0f);
@@ -608,51 +522,6 @@ namespace Luo2.Gameplay
             anim?.TickLocomotion(Mathf.Sqrt(vx * vx + vy * vy), _spec.MoveSpeed, true, dt);
         }
 
-        private void TickBowlingAndWallBounce()
-        {
-            float vx = _rb.linearVelocity.x;
-            if (Mathf.Abs(vx) < 3.5f) return;
-
-            // 1. Bowling crash into other standing enemies!
-            for (int i = ActiveEnemies.Count - 1; i >= 0; i--)
-            {
-                var other = ActiveEnemies[i];
-                if (other == null || other == this || other.IsDead || _bowledVictimsThisFlight.Contains(other))
-                    continue;
-
-                if (Mathf.Abs(other.transform.position.x - transform.position.x) <= 0.95f &&
-                    Mathf.Abs(other.transform.position.y - transform.position.y) <= 1.35f)
-                {
-                    _bowledVictimsThisFlight.Add(other);
-                    TotalBowlingCrashes++;
-                    int dir = vx >= 0f ? 1 : -1;
-                    other.ApplyLaunchAndHit(24f, 34f, new Vector2(dir * 8.5f, 5.8f), breaksShield: true);
-                    AudioDirector.Instance?.Play(SfxId.HitFleshHeavy);
-                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_bowling"), new Color(1f, 0.80f, 0.24f));
-                }
-            }
-
-            // 2. Camera / Arena Screen-Edge Wall Bounce back toward the player for extended combos!
-            if (!_wallBouncedThisFlight && Camera.main != null)
-            {
-                float camX = Camera.main.transform.position.x;
-                float halfW = Camera.main.orthographicSize * Camera.main.aspect - 0.85f;
-                float leftWall = camX - halfW;
-                float rightWall = camX + halfW;
-
-                if ((transform.position.x >= rightWall && vx > 4f) || (transform.position.x <= leftWall && vx < -4f))
-                {
-                    _wallBouncedThisFlight = true;
-                    TotalWallBounces++;
-                    _rb.linearVelocity = new Vector2(-vx * 0.62f, Mathf.Max(_rb.linearVelocity.y, 6.2f));
-                    TakeRawDamageOnly(14f, 18f);
-                    AudioDirector.Instance?.Play(SfxId.HitFleshHeavy);
-                    GameFeelDirector.Instance?.TriggerShake(0.18f, 0.14f);
-                    HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_wall_bounce"), new Color(1f, 0.88f, 0.32f));
-                }
-            }
-        }
-
         private int _pendingAttackIdx;
         private int _nextBasicAttackIdx;
 
@@ -685,8 +554,7 @@ namespace Luo2.Gameplay
                 _pendingAttackIdx = (enemyId == EnemyId.Guard && ShieldIntact) ? 1 : (_nextBasicAttackIdx++ % 2);
             }
             _windupTotal = Mathf.Max(0.1f, _windupRemaining);
-            anim?.PlayAttackWindup(_pendingAttackIdx, _windupRemaining,
-                ActiveTelegraph == TelegraphType.RedUnblockable ? AttackMotionStyle.SlideCharge : AttackMotionStyle.HorizontalStrike);
+            anim?.PlayAttackWindup(_pendingAttackIdx, _windupRemaining);
             // ONE clean brief highlight pulse at start of windup (NO continuous neon red face tint!)
             anim?.TriggerFlash(new Color(1f, 0.96f, 0.84f, 1f), 0.09f);
             UpdateTelegraphVisual();
@@ -699,7 +567,6 @@ namespace Luo2.Gameplay
                 AudioDirector.Instance?.Play(SfxId.SwingLight, 0.25f, transform.position.x);
             else if (ActiveTelegraph == TelegraphType.RedUnblockable)
                 AudioDirector.Instance?.Play(SfxId.SwingHeavy, -0.22f, transform.position.x);
-            Chapter1StageDirector.Instance?.NotifyEnemyWindupStarted(this);
         }
 
         private void UpdateTelegraphVisual()
@@ -768,8 +635,7 @@ namespace Luo2.Gameplay
             }
 
             anim?.SetFacing(dir);
-            anim?.PlayAttackStrike(_pendingAttackIdx, 0.34f,
-                firedType == TelegraphType.RedUnblockable ? AttackMotionStyle.SlideCharge : AttackMotionStyle.HorizontalStrike);
+            anim?.PlayAttackStrike(_pendingAttackIdx, 0.34f);
 
             // Wu Shurui Tiefling Boss Ranged Hellfire 3-Orb Fan OR Shadow-Step Cane Thrust!
             if (enemyId == EnemyId.WuShuruiTieflingBoss)
@@ -844,41 +710,6 @@ namespace Luo2.Gameplay
             CombatTokenPool.Release(this);
         }
 
-        public void OnParriedByHero(int heroDir)
-        {
-            CancelWindup();
-            _bossComboFlurryRemaining = 0;
-            _attackCooldown = 1.8f;
-            ApplyLaunchAndHit(26f, MaxPoise * 0.62f, new Vector2(heroDir * 4.5f, 2.5f), breaksShield: true);
-        }
-
-        /// <summary>
-        /// Embeds a pneumatic nail into this enemy. Stacking >=2 nails primes them for NAIL DETONATION!
-        /// </summary>
-        public void EmbedNail(int hitDir, Sprite nailSpr)
-        {
-            if (IsDead || IsCutscenePuppet) return;
-            EmbeddedNails = Mathf.Min(5, EmbeddedNails + 1);
-            if (nailSpr != null)
-            {
-                var nGo = new GameObject("EmbeddedNail");
-                nGo.transform.SetParent(transform, false);
-                nGo.transform.localPosition = new Vector3(UnityEngine.Random.Range(-0.18f, 0.18f), UnityEngine.Random.Range(0.75f, 1.45f), 0f);
-                nGo.transform.localRotation = Quaternion.Euler(0f, 0f, hitDir >= 0 ? -12f : 192f);
-                nGo.transform.localScale = Vector3.one * 0.65f;
-                var sr = nGo.AddComponent<SpriteRenderer>();
-                sr.sprite = nailSpr;
-                sr.sortingOrder = SortingOrder.Enemies + 2;
-                _stuckNailVisuals.Add(nGo);
-            }
-        }
-
-        public void TakeHit(float damage, float poiseDmg, int hitDir, bool breaksShield, bool pinBriefly = false)
-        {
-            ApplyLaunchAndHit(damage, poiseDmg, new Vector2(hitDir * 3.2f, IsAirborne ? 4.8f : 1.4f),
-                breaksShield, pinBriefly ? 1.15f : 0f, startBowling: false, canDetonateNails: !pinBriefly);
-        }
-
         public void ApplyWindAmpDebuff(float duration = 6.0f)
         {
             if (IsDead || IsCutscenePuppet) return;
@@ -935,7 +766,7 @@ namespace Luo2.Gameplay
         }
 
         public void ApplyLaunchAndHit(float damage, float poiseDmg, Vector2 launchVelocity,
-            bool breaksShield, float pinDuration = 0f, bool startBowling = false, bool canDetonateNails = true,
+            bool breaksShield,
             float shieldDamage = 0f, bool addsStunStack = false, bool applyWindAmp = false, bool applyBleed = false,
             Color? hitColor = null)
         {
@@ -950,7 +781,7 @@ namespace Luo2.Gameplay
             // Luo's Hammer (shieldDamage > 0) chunks ShieldHp until it shatters!
             bool blockedByShield = false;
             bool hitFromFront = anim != null && hitDir == -anim.Facing;
-            bool shieldCoversHit = IsTutorialShieldGuard || (hitFromFront && !IsDazed && !IsAirborne);
+            bool shieldCoversHit = IsTutorialShieldGuard || (hitFromFront && !IsAirborne);
             // v44: hit taken on the raised shield. Reaction is a
             // brace (shield stays up), not the hurt clip; no blood,
             // no leg sparks, no whole-body flash behind the shield.
@@ -993,22 +824,20 @@ namespace Luo2.Gameplay
                     anim?.TriggerFlash(new Color(0.55f, 0.88f, 1f, 1f), 0.12f);
                     GameplayUiEvents.EmitFloatingText(transform.position + new Vector3(hitDir * 0.95f, 2.30f, 0f), Loc.Get("pop_blocked"), new Color(0.55f, 0.92f, 1f), 20, 0.60f);
                     HeroPartyDirector.Instance?.NotifyGuardBlockedLightHit();
-                    Chapter1StageDirector.Instance?.NotifyShieldBlockedHero();
                 }
             }
 
-            if (IsDazed) damage *= 1.35f;
             if (IsAirborne) damage *= 1.15f; // Air-juggle bonus!
             // V28 Team-Wide Wind Vulnerability (+25% damage from ALL allies!)
             if (HasWindAmpDebuff && !blockedByShield)
                 damage *= WindAmpMultiplier;
 
-            // Natural RPG variance (±6%) + Crit roll (8% base, 18% when dazed or shield-breaker -> 1.45x). Round ONCE!
+            // Natural RPG variance (±6%) + Crit roll (8% base, 18% vs shield-breaker -> 1.45x). Round ONCE!
             bool isCrit = false;
             if (!blockedByShield && damage >= 1f)
             {
                 float variance = UnityEngine.Random.Range(0.94f, 1.06f);
-                float critChance = (IsDazed || breaksShield) ? 0.18f : 0.08f;
+                float critChance = breaksShield ? 0.18f : 0.08f;
                 isCrit = UnityEngine.Random.value < critChance;
                 damage *= variance * (isCrit ? 1.45f : 1.0f);
             }
@@ -1030,24 +859,21 @@ namespace Luo2.Gameplay
                     popSize, isCrit ? 0.55f : 0.45f);
             }
 
-            if (pinDuration > 0f && !blockedByShield)
-                _pinTimer = Mathf.Max(_pinTimer, pinDuration);
-
-            // Mini-boss resists extreme sky-launch unless dazed or shield-broken, keeping boss fights grounded & intense
-            if (IsMiniBoss && !IsDazed)
+            // Mini-boss resists extreme sky-launch, keeping boss fights grounded & intense
+            if (IsMiniBoss)
                 launchVelocity *= 0.35f;
             if (shieldBraceHit)
                 launchVelocity = new Vector2(launchVelocity.x * 0.45f, 0f);
 
             // Active combat super-armor:
-            // - Boss Wu Shurui permanently resists light-attack stunlock unless dazed or hit by shield-breaker.
-            // - Active windup cannot be interrupted by flat light attacks (use Gold Parry, Daze, or Ultimate!).
+            // - Boss Wu Shurui permanently resists light-attack stunlock unless hit by shield-breaker.
+            // - Active windup cannot be interrupted by flat light attacks.
             // - Anti-stunlock counter-armor activates after 3 hits (Guard: 2 hits).
-            bool windupArmor = ActiveTelegraph != TelegraphType.None && !IsDazed && !breaksShield;
+            bool windupArmor = ActiveTelegraph != TelegraphType.None && !breaksShield;
             bool hyperArmor = blockedByShield
                               || _counterArmorTimer > 0f
                               || windupArmor
-                              || (IsMiniBoss && !IsDazed && !breaksShield)
+                              || (IsMiniBoss && !breaksShield)
                               || (ActiveTelegraph == TelegraphType.RedUnblockable && Poise < MaxPoise);
 
             if (!hyperArmor && Hp > 0f)
@@ -1056,7 +882,7 @@ namespace Luo2.Gameplay
                 _staggerResetTimer = 1.6f;
                 _consecutiveStaggers++;
                 int staggerLimit = (enemyId == EnemyId.Guard) ? 3 : 4;
-                if (!IsMiniBoss && !IsDazed && _consecutiveStaggers >= staggerLimit)
+                if (!IsMiniBoss && _consecutiveStaggers >= staggerLimit)
                 {
                     _consecutiveStaggers = 0;
                     _counterArmorTimer = 2.0f;
@@ -1096,7 +922,6 @@ namespace Luo2.Gameplay
                             _verticalVel = launchVelocity.y;
                             Altitude = Mathf.Max(Altitude, 0.05f);
                         }
-                        // Bowling/wall-bounce disabled in V15
                         if (shieldBraceHit) anim?.PlayShieldBracePose(0.24f);
                         else anim?.PlayHurtPose(0.24f);
                     }
@@ -1162,8 +987,6 @@ namespace Luo2.Gameplay
                 }
             }
 
-            // Poise Daze/Stun removed in V16 (zero yellow halo, zero bell stun chime!)
-
             UpdateOverheadBars();
         }
 
@@ -1171,29 +994,6 @@ namespace Luo2.Gameplay
         {
             Hp = Mathf.Max(0f, Hp - damage);
             Poise = Mathf.Min(MaxPoise, Poise + poiseDmg);
-        }
-
-        private void TriggerNailDetonation(int hitDir)
-        {
-            EmbeddedNails = 0;
-            TotalNailDetonations++;
-            foreach (var n in _stuckNailVisuals)
-                if (n != null) Destroy(n);
-            _stuckNailVisuals.Clear();
-
-            AudioDirector.Instance?.Play(SfxId.ShieldBreak, 0.10f);
-            GameFeelDirector.Instance?.TriggerHitstop(CombatTuning.HitstopFinisher);
-            GameFeelDirector.Instance?.TriggerShake(0.28f, 0.24f);
-            HeroPartyDirector.Instance?.NotifyCallout(Loc.Get("call_nail_blast"), new Color(1f, 0.88f, 0.24f));
-
-            // Splash armor-shatter shockwave to nearby enemies!
-            for (int i = ActiveEnemies.Count - 1; i >= 0; i--)
-            {
-                var other = ActiveEnemies[i];
-                if (other == null || other == this || other.IsDead) continue;
-                if (Vector2.Distance(other.transform.position, transform.position) <= 3.3f)
-                    other.ApplyLaunchAndHit(28f, 42f, new Vector2(hitDir * 7.5f, 5.5f), breaksShield: true, canDetonateNails: false);
-            }
         }
 
         private void UpdateOverheadBars()
@@ -1239,10 +1039,6 @@ namespace Luo2.Gameplay
             _bleedTimer = 0f;
             _stunTimer = 0f;
             _stunHitStacks = 0;
-            if (_dazeRing != null) _dazeRing.enabled = false;
-            foreach (var n in _stuckNailVisuals)
-                if (n != null) Destroy(n);
-
             // Clean comic slash pop on defeat (NO floating bell clutter!)
 
             AudioDirector.Instance?.Play(IsMiniBoss ? SfxId.CheckpointBell : SfxId.EnemyDown);

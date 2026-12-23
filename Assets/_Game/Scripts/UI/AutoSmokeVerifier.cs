@@ -123,8 +123,7 @@ namespace Luo2.UI
             bool noZoneRibbon = GameObject.Find("ZoneRibbon") == null;
             bool titleButtonsOk = flowUi != null
                                   && flowUi.titleSettingsButton != null && flowUi.titleSettingsButton.gameObject.activeInHierarchy
-                                  && flowUi.titleSaveButton != null && flowUi.titleSaveButton.gameObject.activeInHierarchy
-                                  && flowUi.titleLangButton == null && flowUi.titleTouchButton == null;
+                                  && flowUi.titleSaveButton != null && flowUi.titleSaveButton.gameObject.activeInHierarchy;
             AssertCheck("V23 Stylized Fonts, Title Logo, Gradient & No ZoneRibbon", defaultIsZh && titleButtonsOk && logoActive && stylizedFontOk && noZoneRibbon,
                 $"logo={logoActive} font={heroFontName} grad={hasStyledGradient} noRibbon={noZoneRibbon}");
             yield return CapturePng("v23_01_title_hoyo.png");
@@ -343,10 +342,7 @@ namespace Luo2.UI
             bool shieldSwapLockedOk = party.ActiveHeroId == HeroId.Luo && party.ShieldFightSwapLocked;
             yield return CapturePng("fix2_shield_swap_locked.png");
             bool luoHammerOk = party.ActiveHeroId == HeroId.Luo
-                               && party.EffectiveWeapon == WeaponId.Hammer
                                && party.luoHero != null && party.luoHero.anim != null
-                               && party.luoHero.anim.armedIdleSprite == null
-                               && !party.luoHero.anim.IsUsingModularArm
                                && party.luoHero.anim.idleSprite != null
                                && party.luoHero.anim.idleSprite.name.Contains("luohammer");
             for (int k = 0; k < 5 && sg != null && sg.ShieldHp > 0f; k++)
@@ -372,10 +368,9 @@ namespace Luo2.UI
                                 && sg.anim.bodyRenderer != null
                                 && sg.anim.bodyRenderer.sprite != null
                                 && sg.anim.bodyRenderer.sprite.name.Contains("guardbroken");
-            bool noComboText = hud == null || hud.comboText == null || !hud.comboText.gameObject.activeSelf;
             AssertCheck("V18 GuardBroken Shieldless Sprite Swaps On Break",
-                sgFrozen && xiaBlocked && potFrozen && swapFrozen && luoHammerOk && shieldBroken && guardAltForm && noComboText && shieldSwapLockedOk,
-                $"sgFrozen={sgFrozen} xiaBlocked={xiaBlocked} potFrozen={potFrozen} swapFrozen={swapFrozen} luoHammer={luoHammerOk} brk={shieldBroken} altForm={guardAltForm} spr={(sg?.anim?.bodyRenderer?.sprite?.name ?? "null")} noHits={noComboText} shieldLock={shieldSwapLockedOk}");
+                sgFrozen && xiaBlocked && potFrozen && swapFrozen && luoHammerOk && shieldBroken && guardAltForm && shieldSwapLockedOk,
+                $"sgFrozen={sgFrozen} xiaBlocked={xiaBlocked} potFrozen={potFrozen} swapFrozen={swapFrozen} luoHammer={luoHammerOk} brk={shieldBroken} altForm={guardAltForm} spr={(sg?.anim?.bodyRenderer?.sprite?.name ?? "null")} shieldLock={shieldSwapLockedOk}");
             yield return CapturePng("v18_01_guard_shield_broken_form.png");
 
             // 6. Open Gate -> Fade to Interior -> V26 Empty Map + Pre-CG Wu Walk-In + CG Cutscene + 10-Enemy Ambush Skill Tutorial + AoE Skill + 3-Hit Stun!
@@ -795,14 +790,13 @@ namespace Luo2.UI
             string auditErr = "";
             bool auditOk = true;
             int auditTotal = 0;
-            void VerifyForm(string label, Sprite[] idleSet, Sprite[] run, Sprite[] jmp, Sprite[] ddg,
+            void VerifyForm(string label, Sprite[] idleSet, Sprite[] run, Sprite[] ddg,
                 Sprite[] a1, Sprite[] a2, Sprite[] a3, Sprite[] sk, Sprite[] skr, Sprite[] hrt,
                 int expSk, int expSkr, bool isHero, int expAtk = 3)
             {
                 var used = new HashSet<string>();
                 if (!CheckSetUnique(idleSet, 1, used, out string e0)) { auditOk = false; auditErr += $"{label}.idle({e0}) "; }
                 if (!CheckSetUnique(run, 8, used, out string e1)) { auditOk = false; auditErr += $"{label}.run({e1}) "; }
-                if (isHero && jmp != null && jmp.Length > 0) { auditOk = false; auditErr += $"{label}.jumpFramesStillWired "; }
                 if (isHero && !CheckSetUnique(ddg, 5, used, out string e3)) { auditOk = false; auditErr += $"{label}.dodge({e3}) "; }
                 if (!CheckSetUnique(a1, expAtk, used, out string e4)) { auditOk = false; auditErr += $"{label}.a1({e4}) "; }
                 if (!CheckSetUnique(a2, expAtk, used, out string e5)) { auditOk = false; auditErr += $"{label}.a2({e5}) "; }
@@ -815,24 +809,24 @@ namespace Luo2.UI
             var lAn = party.luoHero?.anim;
             var xAn = party.xiaHero?.anim;
             var zAn = party.zhuoHero?.anim;
-            VerifyForm("Luo", lAn?.idleFrames, lAn?.runFrames, lAn?.jumpFrames, lAn?.dodgeFrames,
+            VerifyForm("Luo", lAn?.idleFrames, lAn?.runFrames, lAn?.dodgeFrames,
                 lAn?.attack1Frames, lAn?.attack2Frames, lAn?.attack3Frames, lAn?.skillFrames, null, lAn?.hurtFrames, 6, 0, true, expAtk: 5); // v32 Luo 5-frame attacks
-            VerifyForm("Xia", xAn?.idleFrames, xAn?.runFrames, xAn?.jumpFrames, xAn?.dodgeFrames,
+            VerifyForm("Xia", xAn?.idleFrames, xAn?.runFrames, xAn?.dodgeFrames,
                 xAn?.attack1Frames, xAn?.attack2Frames, xAn?.attack3Frames, xAn?.skillFrames, null, xAn?.hurtFrames, 4, 0, true);
-            VerifyForm("XiaWind", xAn?.altIdleFrames, xAn?.altRunFrames, xAn?.altJumpFrames, xAn?.altDodgeFrames,
+            VerifyForm("XiaWind", xAn?.altIdleFrames, xAn?.altRunFrames, xAn?.altDodgeFrames,
                 xAn?.altAttack1Frames, xAn?.altAttack2Frames, xAn?.altAttack3Frames, xAn?.altSkillFrames, null, xAn?.altHurtFrames, 6, 0, true);
-            VerifyForm("Zhuo", zAn?.idleFrames, zAn?.runFrames, zAn?.jumpFrames, zAn?.dodgeFrames,
+            VerifyForm("Zhuo", zAn?.idleFrames, zAn?.runFrames, zAn?.dodgeFrames,
                 zAn?.attack1Frames, zAn?.attack2Frames, zAn?.attack3Frames, zAn?.skillFrames, zAn?.skillRecastFrames, zAn?.hurtFrames, 4, 4, true, expAtk: 5);
             foreach (var eid in new[] { EnemyId.GuardGrandpa, EnemyId.Guard, EnemyId.WuShuruiTieflingBoss })
             {
                 var te = stage.SpawnSingleEnemy(eid, 15f, StreetBounds.DefaultLaneY);
                 yield return null;
                 var ea = te?.anim;
-                VerifyForm(eid.ToString(), ea?.idleFrames, ea?.runFrames, null, null,
+                VerifyForm(eid.ToString(), ea?.idleFrames, ea?.runFrames, null,
                     ea?.attack1Frames, ea?.attack2Frames, null, null, null, ea?.hurtFrames, 0, 0, false);
                 if (eid == EnemyId.Guard && ea != null)
                 {
-                    VerifyForm("GuardBroken", ea.altIdleFrames, ea.altRunFrames, null, null,
+                    VerifyForm("GuardBroken", ea.altIdleFrames, ea.altRunFrames, null,
                         ea.altAttack1Frames, ea.altAttack2Frames, null, null, null, ea.altHurtFrames, 0, 0, false);
                 }
                 if (te != null) { te.SetCutscenePuppet(true); Destroy(te.gameObject); }

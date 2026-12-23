@@ -8,7 +8,7 @@ namespace Luo2.Gameplay
     /// V11 True 2.5D XY-Axis Belt-Scroller Hero Controller:
     /// - Free Up/Down (W/S) & Left/Right (A/D) movement across the wide dusk street lane!
     /// - Combat knockup altitude separated from street ground Y (no player jump; shadow stays pinned).
-    /// - Smooth chili-oil puddle slow debuff + Dash along any XY vector + Air Meteor Slam Dive!
+    /// - Dash along any XY vector.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public sealed class HeroController2D : MonoBehaviour
@@ -22,21 +22,16 @@ namespace Luo2.Gameplay
         public float gravity25D = 34.0f;
         public float dashSpeed = 13.8f;
         public float dashDuration = 0.21f;
-        public float slamDiveSpeed = 20.5f;
 
         public float Altitude { get; private set; }
         public bool IsGrounded => Altitude <= 0.001f;
         public bool IsCombatMovementLocked { get; private set; }
         public bool IsDashing => _dashTimer > 0f;
-        public bool IsSlamDiving { get; private set; }
         public int DashCharges { get; private set; } = 1;
         public int MaxDashCharges => 1;
         public float DashRechargeDuration => 0.70f;
         public float DashChargeFill01 => DashCharges >= MaxDashCharges ? 1f : Mathf.Clamp01(_dashRechargeTimer / DashRechargeDuration);
         public int Facing => anim != null ? anim.Facing : 1;
-        public int SlamCount { get; private set; }
-
-        public event Action<HeroController2D, Vector3> OnMeteorSlamLanded;
 
         private Rigidbody2D _rb;
         private BoxCollider2D _col;
@@ -45,9 +40,7 @@ namespace Luo2.Gameplay
         private Vector2 _dashStartPos;
         private float _dashRechargeTimer;
         private Vector2 _dashDir = Vector2.right;
-        private float _airHangTimer;
         private float _lungeOverrideTimer;
-        private float _slowTimer;
         private Vector2 _lungeVel;
         private bool _wasGroundedLastFrame = true;
         private float _footstepTimer;
@@ -69,8 +62,6 @@ namespace Luo2.Gameplay
         }
 
         public void SetCombatMovementLock(bool locked) => IsCombatMovementLocked = locked;
-
-        public void ApplySlow(float duration) => _slowTimer = Mathf.Max(_slowTimer, duration);
 
         public void ResetDashCharges()
         {
@@ -109,7 +100,6 @@ namespace Luo2.Gameplay
             }
             Altitude = 0f;
             _verticalVel = 0f;
-            IsSlamDiving = false;
             _lungeOverrideTimer = 0f;
             _dashTimer = 0f;
             anim?.SetAltitude(0f);
@@ -117,25 +107,10 @@ namespace Luo2.Gameplay
 
         public void TickActiveHero(InputIntentSource input, float dt)
         {
-            if (_slowTimer > 0f) _slowTimer -= dt;
-
             // Integrate combat knockup altitude separately from ground Y lane!
-            if (IsSlamDiving)
+            if (Altitude > 0f || _verticalVel > 0f)
             {
-                _verticalVel = -slamDiveSpeed;
-                Altitude += _verticalVel * dt;
-            }
-            else if (Altitude > 0f || _verticalVel > 0f)
-            {
-                if (_airHangTimer > 0f)
-                {
-                    _airHangTimer -= dt;
-                    _verticalVel = Mathf.Max(_verticalVel, -0.8f);
-                }
-                else
-                {
-                    _verticalVel -= gravity25D * dt;
-                }
+                _verticalVel -= gravity25D * dt;
                 Altitude += _verticalVel * dt;
             }
 
@@ -147,12 +122,6 @@ namespace Luo2.Gameplay
                 {
                     anim?.TriggerLandingSquash(0.10f);
                     AudioDirector.Instance?.Play(SfxId.Land, 0f, transform.position.x);
-                }
-                if (IsSlamDiving)
-                {
-                    IsSlamDiving = false;
-                    SlamCount++;
-                    OnMeteorSlamLanded?.Invoke(this, transform.position);
                 }
             }
             _wasGroundedLastFrame = IsGrounded;
@@ -184,14 +153,10 @@ namespace Luo2.Gameplay
                 _dashTimer = dashDuration;
                 _dashStartPos = transform.position;
                 _lungeOverrideTimer = 0f;
-                IsSlamDiving = false;
-                _airHangTimer = 0f;
                 HeroPartyDirector.Instance?.GrantInvulnerability(0.36f);
                 anim?.TriggerFlash(new Color(0.68f, 0.94f, 1f, 0.72f), 0.22f);
                 AudioDirector.Instance?.Play(SfxId.Dash, 0.08f, transform.position.x);
             }
-
-            // Air Meteor Slam Dive disabled in V15
 
             if (_dashTimer > 0f)
             {
@@ -219,19 +184,9 @@ namespace Luo2.Gameplay
                 return;
             }
 
-            if (IsSlamDiving)
-            {
-                _rb.linearVelocity = Vector2.zero;
-                ClampBounds();
-                anim?.PlayAttackPose(0.15f, useSecondaryPose: true, 85f, -55f);
-                anim?.TickLocomotion(0f, moveSpeed, false, dt, isDashing: false, dashProgress01: 0f, verticalVel: _verticalVel);
-                return;
-            }
-
             if (!IsCombatMovementLocked && _lungeOverrideTimer <= 0f && Mathf.Abs(moveX) > 0.08f)
                 anim?.SetFacing(moveX > 0f ? 1 : -1);
 
-            float slowMul = _slowTimer > 0f ? 0.55f : 1f;
             Vector2 vel;
             if (_lungeOverrideTimer > 0f)
             {
@@ -242,7 +197,7 @@ namespace Luo2.Gameplay
             else
             {
                 float cap = IsCombatMovementLocked ? 0.15f : 1f;
-                Vector2 target = new Vector2(moveX * moveSpeed, moveY * moveSpeed * verticalLaneRatio) * (cap * slowMul);
+                Vector2 target = new Vector2(moveX * moveSpeed, moveY * moveSpeed * verticalLaneRatio) * cap;
                 float accel = IsGrounded ? 62f : 38f;
                 vel = Vector2.MoveTowards(_rb.linearVelocity, target, accel * dt);
             }
@@ -268,20 +223,6 @@ namespace Luo2.Gameplay
             }
         }
 
-
-        public void StartMeteorSlamDive()
-        {
-            IsSlamDiving = true;
-            _airHangTimer = 0f;
-            _verticalVel = -slamDiveSpeed;
-            AudioDirector.Instance?.Play(SfxId.SwingHeavy);
-        }
-
-        public void TriggerAirHang(float duration = 0.28f)
-        {
-            if (!IsGrounded)
-                _airHangTimer = Mathf.Max(_airHangTimer, duration);
-        }
 
         public void ApplyCombatLunge(Vector2 velocity, float lockSeconds = 0.18f)
         {

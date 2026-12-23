@@ -59,8 +59,6 @@ namespace Luo2.Gameplay
         public float ShakeOffsetY { get; private set; }
 
         private double _hitstopUntilRealtime;
-        private float _bulletTimeRemaining;
-        private float _guidedSlowMoRemaining;
         private float _trauma;
         private float _shakeClock;
 
@@ -74,8 +72,6 @@ namespace Luo2.Gameplay
             // A disabled/destroyed director must never strand the game
             // at timeScale 0: drop every layer and restore base time.
             _hitstopUntilRealtime = 0;
-            _bulletTimeRemaining = 0f;
-            _guidedSlowMoRemaining = 0f;
             _trauma = 0f;
             ShakeOffsetX = ShakeOffsetY = 0f;
             _pauseOwners.Clear();
@@ -168,34 +164,11 @@ namespace Luo2.Gameplay
             ApplyTimeScale();
         }
 
-        public void TriggerBulletTime(float seconds)
-        {
-            _bulletTimeRemaining = Mathf.Max(_bulletTimeRemaining, seconds);
-            ApplyTimeScale();
-        }
-
-        public void TriggerGuidedTutorialSlowMo(float seconds)
-        {
-            _guidedSlowMoRemaining = Mathf.Max(_guidedSlowMoRemaining, seconds);
-            ApplyTimeScale();
-        }
-
-        public void ClearGuidedTutorialSlowMo()
-        {
-            _guidedSlowMoRemaining = 0f;
-            ApplyTimeScale();
-        }
-
         public void TriggerShake(float amplitude, float duration)
         {
             // Map legacy amplitude into decaying trauma [0..1]
             float add = Mathf.Clamp(amplitude * 2.2f, 0.12f, 0.85f);
             _trauma = Mathf.Clamp01(_trauma + add);
-        }
-
-        public void AddTrauma(float amount)
-        {
-            _trauma = Mathf.Clamp01(_trauma + Mathf.Max(0f, amount));
         }
 
         private void ApplyTimeScale()
@@ -208,16 +181,6 @@ namespace Luo2.Gameplay
             if (_hitstopUntilRealtime > Time.realtimeSinceStartupAsDouble)
             {
                 Time.timeScale = 0.03f * TimeScaleBase;
-                return;
-            }
-            if (_guidedSlowMoRemaining > 0f)
-            {
-                Time.timeScale = 0.18f * TimeScaleBase;
-                return;
-            }
-            if (_bulletTimeRemaining > 0f)
-            {
-                Time.timeScale = CombatTuning.RedBulletTimeScale * TimeScaleBase;
                 return;
             }
             Time.timeScale = TimeScaleBase;
@@ -233,16 +196,6 @@ namespace Luo2.Gameplay
             {
                 _hitstopUntilRealtime = 0;
                 changed = true;
-            }
-            else if (_hitstopUntilRealtime <= 0 && _guidedSlowMoRemaining > 0f)
-            {
-                _guidedSlowMoRemaining -= unscaled * TimeScaleBase;
-                if (_guidedSlowMoRemaining <= 0f) changed = true;
-            }
-            else if (_hitstopUntilRealtime <= 0 && _bulletTimeRemaining > 0f)
-            {
-                _bulletTimeRemaining -= unscaled * TimeScaleBase;
-                if (_bulletTimeRemaining <= 0f) changed = true;
             }
             if (changed) ApplyTimeScale();
 

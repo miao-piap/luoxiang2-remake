@@ -107,7 +107,7 @@ namespace Luo2.Gameplay
                     {
                         _flightHitEnemies.Add(enemy);
                         enemy.ApplyLaunchAndHit(flightDamage, 22f, new Vector2(direction * 3.0f, 0.6f),
-                            breaksShield: false, startBowling: false, canDetonateNails: false,
+                            breaksShield: false,
                             shieldDamage: 12f, addsStunStack: false, applyWindAmp: false, applyBleed: true,
                             hitColor: new Color(1f, 0.28f, 0.36f, 1f));
                     }
@@ -172,7 +172,7 @@ namespace Luo2.Gameplay
                 if (ep.x >= minX && ep.x <= maxX && Mathf.Abs(ep.y - midY) <= StreetBounds.LaneWideHitTolerance + 0.35f)
                 {
                     enemy.ApplyLaunchAndHit(pathDamage, 28f, new Vector2(dir * 3.8f, 0.9f),
-                        breaksShield: false, startBowling: false, canDetonateNails: false,
+                        breaksShield: false,
                         shieldDamage: 14f, addsStunStack: false, applyWindAmp: false, applyBleed: true,
                         hitColor: new Color(1f, 0.28f, 0.36f, 1f));
                     pathHits++;
@@ -190,7 +190,7 @@ namespace Luo2.Gameplay
                 {
                     int outDir = ep.x >= targetPos.x ? 1 : -1;
                     enemy.ApplyLaunchAndHit(landingAoeDamage, 36f, new Vector2(outDir * 4.5f, 1.4f),
-                        breaksShield: false, startBowling: false, canDetonateNails: false,
+                        breaksShield: false,
                         shieldDamage: landingShieldDamage, addsStunStack: false, applyWindAmp: false, applyBleed: true,
                         hitColor: new Color(1f, 0.28f, 0.36f, 1f));
                     aoeHits++;

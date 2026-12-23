@@ -277,45 +277,10 @@ namespace Luo2.Core
             }
         }
 
-        public static bool UnlockWeapon(WeaponId id)
-        {
-            if (id == WeaponId.None) return false;
-            int raw = (int)id;
-            bool added = false;
-            if (!Data.unlockedWeaponIds.Contains(raw))
-            {
-                Data.unlockedWeaponIds.Add(raw);
-                added = true;
-            }
-            Data.equippedWeaponId = raw;
-            Save();
-            return added;
-        }
-
-        public static void SetEquippedWeapon(WeaponId id)
-        {
-            Data.equippedWeaponId = (int)id;
-            Save();
-        }
-
-        public static bool IsWeaponUnlocked(WeaponId id)
-        {
-            return id != WeaponId.None && Data.unlockedWeaponIds.Contains((int)id);
-        }
-
-        public static List<WeaponId> GetUnlockedWeapons()
-        {
-            var result = new List<WeaponId>();
-            foreach (int raw in Data.unlockedWeaponIds)
-            {
-                if (Enum.IsDefined(typeof(WeaponId), raw) && raw != (int)WeaponId.None)
-                    result.Add((WeaponId)raw);
-            }
-            return result;
-        }
-
         /// <summary>
-        /// Starts a clean run (weapons locked at start per core design rule), keeping language/UI prefs.
+        /// Starts a clean run, keeping language/UI prefs. (The legacy
+        /// unlockedWeaponIds/equippedWeaponId save fields are still cleared
+        /// here for old-save compatibility; no weapon system reads them.)
         /// </summary>
         public static void ResetRunProgress(bool saveToDisk = true)
         {

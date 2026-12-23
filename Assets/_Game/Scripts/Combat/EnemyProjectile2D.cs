@@ -55,7 +55,6 @@ namespace Luo2.Gameplay
 
         private void OnDisable()
         {
-            // Pooled reuse: an idle projectile must not stay deflectable.
             CombatTokenPool.ActiveEnemyProjectiles.Remove(this);
         }
 
@@ -63,11 +62,6 @@ namespace Luo2.Gameplay
         {
             CombatTokenPool.ActiveEnemyProjectiles.Remove(this);
             base.OnDestroy();
-        }
-
-        public void DeflectDestroy()
-        {
-            ReturnToPool();
         }
 
         private void Update()

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -18,9 +17,7 @@ using Luo2.UI;
 namespace Luo2.Editor
 {
     /// <summary>
-    /// Upgrades Chapter 1 Prefabs, Weapon Handle Pivots, Per-Frame Hand Grip Sockets,
-    /// Luo Shirtless Red-Hot Rage, Xia Dwarven Rune Shoulder Cannon, Tiefling Boss Wu Shurui,
-    /// 3-Sub-Stage Tutorials, Interactive Hazards, uGUI Trait/Ult HUD, and Android Landscape APK Build!
+    /// Rebuilds Chapter 1 prefabs/scene/UI from code and builds players.
     /// </summary>
     public static class Chapter1ProjectBuilder
     {
@@ -29,15 +26,8 @@ namespace Luo2.Editor
         private const string PrefabDir = "Assets/_Game/Prefabs";
         private const float FloorY = -3.25f;
 
-        private static readonly Dictionary<string, Vector2> WeaponPivots = new Dictionary<string, Vector2>
+        private static readonly Dictionary<string, Vector2> PropPivots = new Dictionary<string, Vector2>
         {
-            ["wpn_hammer.png"] = new Vector2(0.300f, 0.628f),
-            ["wpn_wrench.png"] = new Vector2(0.255f, 0.465f),
-            ["wpn_pistol.png"] = new Vector2(0.195f, 0.465f),
-            ["luo_arm_weapon.png"] = new Vector2(0.16f, 0.52f),
-            ["luo_arm_weapon_fingers.png"] = new Vector2(0.16f, 0.52f),
-            ["xia_arm_weapon.png"] = new Vector2(0.16f, 0.52f),
-            ["xia_arm_weapon_fingers.png"] = new Vector2(0.16f, 0.52f),
             ["prop_retractable_gate.png"] = new Vector2(1.0f, 0.03f),
             ["prop_barrier_arm.png"] = new Vector2(0.92f, 0.5f),
             ["prop_barrier_box.png"] = new Vector2(0.5f, 0.03f)
@@ -50,28 +40,24 @@ namespace Luo2.Editor
             ImportAllArtSprites();
             ImportAllAudioClips();
 
-            string anchorJsonPath = "Assets/_Game/Art/Characters/hand_anchors.json";
-            string anchorJson = File.Exists(anchorJsonPath) ? File.ReadAllText(anchorJsonPath) : "";
-
             Directory.CreateDirectory(PrefabDir);
             Directory.CreateDirectory("Assets/_Game/Scenes");
 
             Sprite shadowSpr = LoadSprite("Assets/_Game/Art/UI/contact_shadow.png");
             Sprite circleSpr = LoadSprite("Assets/_Game/Art/UI/ui_circle.png");
             Sprite ringSpr = LoadSprite("Assets/_Game/Art/UI/ui_ring.png");
-            Sprite nailSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_nail.png");
             Sprite hellfireOrbSpr = LoadSprite("Assets/_Game/Art/Weapons/proj_hellfire_orb.png");
 
 
             // 1. Save Chapter 1 multi-frame Enemy + Tiefling Mini-Boss Wu Shurui Prefabs
-            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, ringSpr, nailSpr, null);
-            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, ringSpr, nailSpr, hellfireOrbSpr);
-            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, ringSpr, nailSpr, null);
+            GameObject guardPrefab = CreateEnemyPrefab("Enemy_Guard", EnemyId.Guard, "Guard", shadowSpr, circleSpr, ringSpr, null);
+            GameObject wuShuruiPrefab = CreateEnemyPrefab("Boss_WuShurui", EnemyId.WuShuruiTieflingBoss, "WuShurui", shadowSpr, circleSpr, ringSpr, hellfireOrbSpr);
+            GameObject grandpaPrefab = CreateEnemyPrefab("Enemy_GuardGrandpa", EnemyId.GuardGrandpa, "GuardGrandpa", shadowSpr, circleSpr, ringSpr, null);
 
-            // 2. Save 8-frame Hero Prefabs with exact per-frame palm anchors & Finger-Over-Handle overlays!
-            GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, shadowSpr, anchorJson);
-            GameObject xiaPrefab = CreateHeroPrefab("Hero_XiaWeisong", HeroId.Xia, "Xia", 6.8f, shadowSpr, anchorJson);
-            GameObject zhuoPrefab = CreateHeroPrefab("Hero_ZhuoJiabin", HeroId.Zhuo, "ZhuoNinja", 7.1f, shadowSpr, anchorJson);
+            // 2. Save multi-frame hero prefabs.
+            GameObject luoPrefab = CreateHeroPrefab("Hero_LuoXiang", HeroId.Luo, "Luo", 5.6f, shadowSpr);
+            GameObject xiaPrefab = CreateHeroPrefab("Hero_XiaWeisong", HeroId.Xia, "Xia", 6.8f, shadowSpr);
+            GameObject zhuoPrefab = CreateHeroPrefab("Hero_ZhuoJiabin", HeroId.Zhuo, "ZhuoNinja", 7.1f, shadowSpr);
 
             // 3. Author Chapter 1 Scene
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -122,8 +108,6 @@ namespace Luo2.Editor
                 new ParallaxCameraRig2D.ParallaxLayer { layerRoot = streetLayer, parallaxFactor = 0.0f, baseX = 0f }
             };
 
-            BuildPhysicsStage(envRoot.transform);
-
             var luoInst = (GameObject)PrefabUtility.InstantiatePrefab(luoPrefab);
             luoInst.transform.position = new Vector3(3.5f, StreetBounds.DefaultLaneY, 0f);
             luoInst.SetActive(false);
@@ -138,11 +122,6 @@ namespace Luo2.Editor
             party.luoHero = luoInst.GetComponent<HeroController2D>();
             party.xiaHero = xiaInst.GetComponent<HeroController2D>();
             party.zhuoHero = zhuoInst.GetComponent<HeroController2D>();
-            party.hammerSprite = LoadSprite("Assets/_Game/Art/Weapons/wpn_hammer.png");
-            party.wrenchSprite = LoadSprite("Assets/_Game/Art/Weapons/wpn_wrench.png");
-            party.pistolSprite = LoadSprite("Assets/_Game/Art/Weapons/wpn_pistol.png");
-            party.nailProjSprite = nailSpr;
-            party.runeBoltSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_rune_bolt.png");
             party.windBladeProjSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_wind_blade.png");
             party.kunaiProjSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_kunai.png");
             party.shurikenProjSprite = LoadSprite("Assets/_Game/Art/Weapons/proj_shuriken.png");
@@ -155,7 +134,7 @@ namespace Luo2.Editor
             HegangVillageGate2D entranceGate = CreateCompoundGate("HegangVillageGate", retractSpr, barrierArmSpr, barrierBoxSpr,
                 new Vector3(-2.55f, -2.72f, 0f), interactablesRoot);
 
-            // V15 Clean Street: ALL shared weapon pickups REMOVED; V30: Bell Shrines REMOVED per client spec!
+            // Breakable crates only; no weapon pickups / bell shrines.
             var crateSpr = LoadSprite("Assets/_Game/Art/Props/prop_crate.png");
             var crates = new[]
             {
@@ -165,16 +144,13 @@ namespace Luo2.Editor
                 CreateBreakableCrate("Crate_04", crateSpr, new Vector3(178.0f, -3.60f, 0f), interactablesRoot)
             };
 
-            // V11 Clean Street: ALL 10 street hazards (fire hydrants, power boxes, scooters) REMOVED per client spec!
             var stage = systemsGo.AddComponent<Chapter1StageDirector>();
             stage.cameraRig = camRig;
             stage.fullStageMinX = StreetBounds.EntranceMinX;
             stage.fullStageMaxX = StreetBounds.WorldLength;
             stage.streetFloorY = StreetBounds.DefaultLaneY;
             stage.enemyPrefabs = new[] { guardPrefab, wuShuruiPrefab, grandpaPrefab };
-            stage.weaponPickups = new WeaponPickup2D[0];
             stage.breakables = crates;
-            stage.streetHazards = new StreetHazard2D[0];
             stage.entranceGate = entranceGate;
             stage.magicCrystalDropSprite = LoadSprite("Assets/_Game/Art/Props/prop_magic_crystal.png");
             stage.potionDropSprite = LoadSprite("Assets/_Game/Art/UI/icon_potion.png");
@@ -424,10 +400,9 @@ namespace Luo2.Editor
 
                 float ppu = isChar ? 175f : 100f;
                 Vector2 pivot;
-                if (WeaponPivots.TryGetValue(fname, out Vector2 wpnGripPivot))
+                if (PropPivots.TryGetValue(fname, out Vector2 propPivot))
                 {
-                    // Exact weapon handle grip pivot!
-                    pivot = wpnGripPivot;
+                    pivot = propPivot;
                 }
                 else if (isChar)
                 {
@@ -584,61 +559,8 @@ namespace Luo2.Editor
         private static Sprite[] Hurt4(string p) => LoadFrames(
             $"{p}_hurt0.png", $"{p}_hurt_mid.png", $"{p}_hurt1.png", $"{p}_hurt2.png");
 
-        private static Sprite[] LoadSeqAuto(string prefixNoExt)
-        {
-            var list = new List<Sprite>();
-            for (int i = 0; i < 10; i++)
-            {
-                var spr = LoadSprite($"{prefixNoExt}_seq{i}.png");
-                if (spr == null) break;
-                list.Add(spr);
-            }
-            return list.Count > 0 ? list.ToArray() : null;
-        }
-
-        private static Vector2 ParseGripAnchor(string json, string heroFolder, string poseKey, Vector2 fallback)
-        {
-            if (string.IsNullOrEmpty(json)) return fallback;
-            int hIdx = json.IndexOf($"\"{heroFolder}\"", StringComparison.Ordinal);
-            if (hIdx < 0) return fallback;
-            string sub = json.Substring(hIdx);
-            var m = Regex.Match(sub, $"\"{poseKey}\"\\s*:\\s*\\{{\\s*\"x\"\\s*:\\s*([-0-9.]+)\\s*,\\s*\"y\"\\s*:\\s*([-0-9.]+)");
-            if (!m.Success) return fallback;
-            return new Vector2(
-                float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
-                float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
-        }
-
-        private static Vector2 ParseAnchorInSection(string json, string section, string heroFolder, string poseKey, Vector2 fallback)
-        {
-            if (string.IsNullOrEmpty(json)) return fallback;
-            int sIdx = json.IndexOf($"\"{section}\"", StringComparison.Ordinal);
-            if (sIdx < 0) return fallback;
-            int hIdx = json.IndexOf($"\"{heroFolder}\"", sIdx, StringComparison.Ordinal);
-            if (hIdx < 0) return fallback;
-            string sub = json.Substring(hIdx);
-            var m = Regex.Match(sub, $"\"{poseKey}\"\\s*:\\s*\\{{\\s*\"x\"\\s*:\\s*([-0-9.]+)\\s*,\\s*\"y\"\\s*:\\s*([-0-9.]+)");
-            if (!m.Success) return fallback;
-            return new Vector2(
-                float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
-                float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
-        }
-
-        private static Vector2 ParseArmHandOffset(string json, string heroFolder, Vector2 fallback)
-        {
-            if (string.IsNullOrEmpty(json)) return fallback;
-            int sIdx = json.IndexOf("\"armHandOffsets\"", StringComparison.Ordinal);
-            if (sIdx < 0) return fallback;
-            string sub = json.Substring(sIdx);
-            var m = Regex.Match(sub, $"\"{heroFolder}\"\\s*:\\s*\\[\\s*([-0-9.]+)\\s*,\\s*([-0-9.]+)\\s*\\]");
-            if (!m.Success) return fallback;
-            return new Vector2(
-                float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
-                float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
-        }
-
         private static GameObject CreateHeroPrefab(string prefabName, HeroId id, string folder,
-            float speed, Sprite shadowSpr, string anchorJson)
+            float speed, Sprite shadowSpr)
         {
             var root = new GameObject(prefabName);
             var rb = root.AddComponent<Rigidbody2D>();
@@ -666,38 +588,6 @@ namespace Luo2.Editor
 
             string prefix = $"Assets/_Game/Art/Characters/{folder}/{folder.ToLower()}";
 
-            // V9 2D Modular Weapon-Arm Rig (tucked naturally behind torso):
-            // WeaponArmBack (-3) -> WeaponSocket (-2) -> WeaponArmFingers (-1) -> Body (0)!
-            var armPivotGo = new GameObject("WeaponArmPivot");
-            armPivotGo.transform.SetParent(visGo.transform, false);
-
-            var armBackGo = new GameObject("WeaponArmBack");
-            armBackGo.transform.SetParent(armPivotGo.transform, false);
-            var armBackSr = armBackGo.AddComponent<SpriteRenderer>();
-            armBackSr.sprite = LoadSprite($"{prefix}_arm_weapon.png");
-            armBackSr.sortingOrder = SortingOrder.ActiveHero - 3;
-            armBackSr.enabled = false;
-
-            var wpnPivot = new GameObject("WeaponSocket");
-            wpnPivot.transform.SetParent(armPivotGo.transform, false);
-            var wpnSr = wpnPivot.AddComponent<SpriteRenderer>();
-            wpnSr.sortingOrder = SortingOrder.ActiveHero - 2;
-            wpnSr.enabled = false;
-
-            var armFngGo = new GameObject("WeaponArmFingers");
-            armFngGo.transform.SetParent(armPivotGo.transform, false);
-            var armFngSr = armFngGo.AddComponent<SpriteRenderer>();
-            armFngSr.sprite = LoadSprite($"{prefix}_arm_weapon_fingers.png");
-            armFngSr.sortingOrder = SortingOrder.ActiveHero - 1;
-            armFngSr.enabled = false;
-
-            // Legacy finger overlay kept inactive when modular arm rig is active
-            var fingerGo = new GameObject("FingerGripOverlay");
-            fingerGo.transform.SetParent(visGo.transform, false);
-            var fingerSr = fingerGo.AddComponent<SpriteRenderer>();
-            fingerSr.sortingOrder = SortingOrder.HeroFingerOverlay;
-            fingerSr.enabled = false;
-
             var anim = root.AddComponent<CharacterAnimator2D>();
             anim.idleSprite = LoadSprite($"{prefix}_idle.png");
             anim.runFrames = new[]
@@ -711,21 +601,9 @@ namespace Luo2.Editor
             anim.attack2Sprite = LoadSprite($"{prefix}_attack2.png");
             anim.hurtSprite = LoadSprite($"{prefix}_hurt.png");
 
-            anim.armedIdleSprite = LoadSprite($"{prefix}_idle_armed.png");
-            anim.armedRunFrames = new[]
-            {
-                LoadSprite($"{prefix}_run0_armed.png"),
-                LoadSprite($"{prefix}_run1_armed.png"),
-                LoadSprite($"{prefix}_run2_armed.png"),
-                LoadSprite($"{prefix}_run3_armed.png")
-            };
-            anim.armedAttackSprite = LoadSprite($"{prefix}_attack_armed.png");
-            anim.armedAttack2Sprite = LoadSprite($"{prefix}_attack2_armed.png");
-            anim.armedHurtSprite = LoadSprite($"{prefix}_hurt_armed.png");
 
             if (id == HeroId.Luo)
             {
-                anim.scaleBoostOnAlternateForm = true;
                 string hammerPrefix = "Assets/_Game/Art/Characters/LuoHammer/luohammer";
                 Sprite hammerIdle = LoadSprite($"{hammerPrefix}_idle.png");
                 if (hammerIdle != null)
@@ -744,25 +622,8 @@ namespace Luo2.Editor
                     anim.attack2Sprite = LoadSprite($"{hammerPrefix}_attack2.png");
                     anim.hurtSprite = LoadSprite($"{hammerPrefix}_hurt.png");
                     anim.skillSprite = LoadSprite($"{hammerPrefix}_skill.png");
-                    anim.armedIdleSprite = null;
-                    anim.armedRunFrames = null;
-                    anim.armedAttackSprite = null;
-                    anim.armedAttack2Sprite = null;
-                    anim.armedHurtSprite = null;
                 }
 
-                string ragePrefix = "Assets/_Game/Art/Characters/LuoRage/luorage";
-                anim.altIdleSprite = LoadSprite($"{ragePrefix}_idle.png");
-                anim.altRunFrames = new[]
-                {
-                    LoadSprite($"{ragePrefix}_run0.png"),
-                    LoadSprite($"{ragePrefix}_run1.png"),
-                    LoadSprite($"{ragePrefix}_run2.png"),
-                    LoadSprite($"{ragePrefix}_run3.png")
-                };
-                anim.altAttackSprite = LoadSprite($"{ragePrefix}_attack.png");
-                anim.altAttack2Sprite = LoadSprite($"{ragePrefix}_attack2.png");
-                anim.altHurtSprite = LoadSprite($"{ragePrefix}_hurt.png");
             }
             else if (id == HeroId.Xia)
             {
@@ -776,11 +637,6 @@ namespace Luo2.Editor
                 anim.skillFrames = LoadFrameSeq($"{prefix}_skill", 4);
                 anim.combo3UsesSkillFrames = false; // Ailisi: Xia combo 3rd = mini tornado, use atk3 frames
                 anim.hurtFrames = Hurt4(prefix);
-                anim.armedIdleSprite = null;
-                anim.armedRunFrames = null;
-                anim.armedAttackSprite = null;
-                anim.armedAttack2Sprite = null;
-                anim.armedHurtSprite = null;
 
                 // V29 Xia Weisong · Wind alt form multi-frame zero-reuse sprites!
                 string windPrefix = "Assets/_Game/Art/Characters/XiaWind/xiawind";
@@ -800,16 +656,6 @@ namespace Luo2.Editor
                     anim.altAttack2Sprite = LoadSprite($"{windPrefix}_attack2.png");
                     anim.altHurtSprite = LoadSprite($"{windPrefix}_hurt.png");
                 }
-                var cannonGo = new GameObject("DwarfShoulderCannon");
-                cannonGo.transform.SetParent(visGo.transform, false);
-                cannonGo.transform.localPosition = new Vector3(-0.08f, 1.48f, 0f);
-                cannonGo.transform.localScale = Vector3.one * 0.42f;
-                var cannonSr = cannonGo.AddComponent<SpriteRenderer>();
-                cannonSr.sprite = LoadSprite("Assets/_Game/Art/Props/prop_dwarf_cannon.png");
-                cannonSr.sortingOrder = SortingOrder.DwarfShoulderCannon;
-                cannonSr.enabled = false;
-                anim.shoulderCannonPivot = cannonGo.transform;
-                anim.shoulderCannonRenderer = cannonSr;
             }
             else if (id == HeroId.Zhuo)
             {
@@ -827,58 +673,10 @@ namespace Luo2.Editor
                 anim.attackSprite = LoadSprite($"{zPrefix}_attack.png");
                 anim.attack2Sprite = LoadSprite($"{zPrefix}_attack2.png");
                 anim.hurtSprite = LoadSprite($"{zPrefix}_hurt.png");
-                anim.armedIdleSprite = null;
-                anim.armedRunFrames = null;
-                anim.armedAttackSprite = null;
-                anim.armedAttack2Sprite = null;
-                anim.armedHurtSprite = null;
             }
-
-            anim.idleFingerSprite = LoadSprite($"{prefix}_idle_fingers.png");
-            anim.runFingerSprites = new[]
-            {
-                LoadSprite($"{prefix}_run0_fingers.png"),
-                LoadSprite($"{prefix}_run1_fingers.png"),
-                LoadSprite($"{prefix}_run2_fingers.png"),
-                LoadSprite($"{prefix}_run3_fingers.png")
-            };
-            anim.attackFingerSprite = LoadSprite($"{prefix}_attack_fingers.png");
-            anim.attack2FingerSprite = LoadSprite($"{prefix}_attack2_fingers.png");
-            anim.hurtFingerSprite = LoadSprite($"{prefix}_hurt_fingers.png");
-
-            anim.idleGrip = ParseGripAnchor(anchorJson, folder, "idle", new Vector2(0.45f, 1.35f));
-            anim.runGrips = new[]
-            {
-                ParseGripAnchor(anchorJson, folder, "run0", anim.idleGrip),
-                ParseGripAnchor(anchorJson, folder, "run1", anim.idleGrip),
-                ParseGripAnchor(anchorJson, folder, "run2", anim.idleGrip),
-                ParseGripAnchor(anchorJson, folder, "run3", anim.idleGrip)
-            };
-            anim.attackGrip = ParseGripAnchor(anchorJson, folder, "attack", new Vector2(0.95f, 1.42f));
-            anim.attack2Grip = ParseGripAnchor(anchorJson, folder, "attack2", anim.attackGrip);
-            anim.hurtGrip = ParseGripAnchor(anchorJson, folder, "hurt", anim.idleGrip);
-
-            anim.idleShoulder = ParseAnchorInSection(anchorJson, "shoulders", folder, "idle", new Vector2(0.27f, 1.80f));
-            anim.runShoulders = new[]
-            {
-                ParseAnchorInSection(anchorJson, "shoulders", folder, "run0", anim.idleShoulder),
-                ParseAnchorInSection(anchorJson, "shoulders", folder, "run1", anim.idleShoulder),
-                ParseAnchorInSection(anchorJson, "shoulders", folder, "run2", anim.idleShoulder),
-                ParseAnchorInSection(anchorJson, "shoulders", folder, "run3", anim.idleShoulder)
-            };
-            anim.attackShoulder = ParseAnchorInSection(anchorJson, "shoulders", folder, "attack", anim.idleShoulder);
-            anim.attack2Shoulder = ParseAnchorInSection(anchorJson, "shoulders", folder, "attack2", anim.idleShoulder);
-            anim.hurtShoulder = ParseAnchorInSection(anchorJson, "shoulders", folder, "hurt", anim.idleShoulder);
-            anim.armHandLocalOffset = ParseArmHandOffset(anchorJson, folder, new Vector2(0.75f, -0.07f));
 
             anim.visualRoot = visGo.transform;
             anim.bodyRenderer = bodySr;
-            anim.fingerOverlayRenderer = fingerSr;
-            anim.weaponArmPivot = armPivotGo.transform;
-            anim.weaponArmRenderer = armBackSr;
-            anim.weaponArmFingersRenderer = armFngSr;
-            anim.weaponPivot = wpnPivot.transform;
-            anim.weaponRenderer = wpnSr;
             anim.shadowTransform = shadowGo.transform;
             if (id == HeroId.Luo)
             {
@@ -906,7 +704,7 @@ namespace Luo2.Editor
         }
 
         private static GameObject CreateEnemyPrefab(string prefabName, EnemyId id, string folder,
-            Sprite shadowSpr, Sprite circleSpr, Sprite ringSpr, Sprite nailSpr,
+            Sprite shadowSpr, Sprite circleSpr, Sprite ringSpr,
             Sprite hellfireOrbSpr)
         {
             var root = new GameObject(prefabName);
@@ -982,7 +780,6 @@ namespace Luo2.Editor
             actor.anim = anim;
             actor.circleSprite = circleSpr;
             actor.ringSprite = ringSpr;
-            actor.nailStuckSprite = nailSpr;
             actor.attackAlertSprite = LoadSprite("Assets/_Game/Art/UI/badge_attack_alert.png");
             actor.stunStarsSprite = LoadSprite("Assets/_Game/Art/UI/badge_stun_stars.png");
             actor.bleedDropSprite = LoadSprite("Assets/_Game/Art/UI/badge_bleed_drop.png");
@@ -993,25 +790,6 @@ namespace Luo2.Editor
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, outPath);
             UnityEngine.Object.DestroyImmediate(root);
             return saved;
-        }
-
-        private static StreetHazard2D CreateStreetHazard(string name, StreetHazardKind kind, Sprite mainSpr,
-            Sprite secondarySpr, Sprite ringSpr, Vector3 pos, float scale, Transform parent)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-            go.transform.localScale = Vector3.one * scale;
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = mainSpr;
-            sr.sortingOrder = SortingOrder.StageProps + 2;
-
-            var haz = go.AddComponent<StreetHazard2D>();
-            haz.kind = kind;
-            haz.mainRenderer = sr;
-            haz.secondaryEffectSprite = secondarySpr;
-            haz.ringSprite = ringSpr;
-            return haz;
         }
 
         private static Transform BuildTiledBackgroundStrip(string name, string spritePath, int order,
@@ -1039,33 +817,6 @@ namespace Luo2.Editor
                 }
             }
             return root;
-        }
-
-        private static void BuildPhysicsStage(Transform parent)
-        {
-            // V11 2.5D XY Belt-Scroller: NO rigid sidewalk floor collider or floating awning platforms!
-            // Keep actors smoothly grounded on StreetBounds [LaneMinY..LaneMaxY].
-        }
-
-        private static WeaponPickup2D CreateWeaponPickup(string name, WeaponId id, Sprite iconSpr,
-            Vector3 pos, Transform parent)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-
-
-            var iconGo = new GameObject("WeaponIcon");
-            iconGo.transform.SetParent(go.transform, false);
-            iconGo.transform.localScale = Vector3.one * 0.68f;
-            var iconSr = iconGo.AddComponent<SpriteRenderer>();
-            iconSr.sprite = iconSpr;
-            iconSr.sortingOrder = SortingOrder.Pickups;
-
-            var pickup = go.AddComponent<WeaponPickup2D>();
-            pickup.weaponId = id;
-            pickup.iconTransform = iconGo.transform;
-            return pickup;
         }
 
         private static HegangVillageGate2D CreateCompoundGate(string name, Sprite retractSpr, Sprite barrierArmSpr, Sprite barrierBoxSpr,
@@ -1172,9 +923,7 @@ namespace Luo2.Editor
                 MakeEntry(SfxId.HitFleshHeavy, 0.96f, "CombatV32/sfx_hit_heavy_01.ogg", "CombatV32/sfx_hit_heavy_02.ogg", "CombatV32/sfx_hit_heavy_03.ogg"),
                 MakeEntry(SfxId.HitShield, 0.90f, "SfxEleven/sfx_shield_hit.mp3"),
                 MakeEntry(SfxId.ShieldBreak, 1.00f, "SfxEleven/sfx_shield_break.mp3"),
-                MakeEntry(SfxId.ParryClang, 0.98f, "CombatV32/sfx_shield_hit_01.ogg", "CombatV32/sfx_shield_break_01.ogg"),
                 MakeEntry(SfxId.SwapWhoosh, 0.86f, "SfxEleven/sfx_switch.mp3"),
-                MakeEntry(SfxId.Jump, 0.75f, "sfx_jump_01.wav", "sfx_jump_02.wav"),
                 MakeEntry(SfxId.Land, 0.68f, "CombatV32/sfx_land_01.ogg", "CombatV32/sfx_land_02.ogg"),
                 MakeEntry(SfxId.Dash, 0.95f, "SfxEleven/sfx_dodge.mp3"),
                 MakeEntry(SfxId.PotionDrink, 0.92f, "CombatV32/sfx_potion_heal_01.ogg", "CombatV32/sfx_potion_heal_02.ogg"),
@@ -1182,12 +931,8 @@ namespace Luo2.Editor
                 MakeEntry(SfxId.EnemyDown, 0.90f, "SfxEleven/sfx_enemy_down.mp3"),
                 MakeEntry(SfxId.WeaponUnlock, 0.95f, "sfx_weapon_unlock_01.wav"),
                 MakeEntry(SfxId.CheckpointBell, 0.95f, "sfx_bell_shatter_wake_01.wav"),
-                MakeEntry(SfxId.NailFire, 0.80f, "Weapons/sfx_nailgun_fire_01.wav", "Weapons/sfx_nailgun_fire_02.wav"),
-                MakeEntry(SfxId.NailPin, 0.85f, "Weapons/sfx_nailgun_pin_01.wav"),
                 MakeEntry(SfxId.CrateBreak, 0.85f, "BreakablesCollectibles/sfx_break_cardboard_break_01.wav"),
-                MakeEntry(SfxId.WrenchHit, 0.92f, "Weapons/sfx_pipe_hit_01.wav", "Weapons/sfx_pipe_hit_02.wav", "Weapons/sfx_pipe_hit_03.wav"),
                 MakeEntry(SfxId.HammerHit, 1.15f, "SfxEleven/sfx_hammer_hit.mp3"),
-                MakeEntry(SfxId.PistolFire, 0.88f, "Weapons/sfx_pistol_fire_01.wav", "Weapons/sfx_pistol_fire_02.wav"),
                 MakeEntry(SfxId.DoorLocked, 0.92f, "Door/sfx_door_locked_rattle_01.wav", "Door/sfx_door_locked_rattle_02.wav"),
                 MakeEntry(SfxId.DoorOpen, 0.96f, "Door/sfx_door_creak_open_01.wav", "Door/sfx_door_open_bump_01.wav"),
                 MakeEntry(SfxId.GuardRage, 0.95f, "Telegraph/sfx_guard_rage_start_01.wav", "Telegraph/sfx_guard_rage_start_02.wav"),

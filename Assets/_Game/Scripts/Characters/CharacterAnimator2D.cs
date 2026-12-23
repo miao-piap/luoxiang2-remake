@@ -4,14 +4,12 @@ using Luo2.Core;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// V29 True Multi-Frame Zero-Reuse 2D Character Animator:
-    /// - Dedicated 6-frame run cycle (never hardcoded to 4!).
-    /// - Dedicated 4-frame Jump cycle (takeoff / rise / apex / fall).
-    /// - Dedicated 3-frame Dodge dash cycle (coil / lunge / brake).
-    /// - Dedicated 3-hit combo attack clips (2 frames per hit = 6 distinct hero attack frames; 4 for enemies).
-    /// - Dedicated E-skill clips (3-4 frames) & E-skill Recast clips (3 frames for Zhuo Blink Slash).
-    /// - Dedicated 3-frame Hurt reaction clips (flinch / stagger / kneel).
-    /// - Supports alternate form sets (XiaWind, GuardBroken, LuoRage) seamlessly.
+    /// Multi-frame 2D character animator: idle/run/dodge/attack/skill/
+    /// hurt clips plus an alternate form set (XiaWind, GuardBroken).
+    /// (The modular weapon-arm rig, finger overlays, shoulder cannon
+    /// and jump frames were cancelled and removed in v54; airborne
+    /// knockup still shows the run frame, as it did with empty
+    /// jumpFrames.)
     /// </summary>
     public sealed class CharacterAnimator2D : MonoBehaviour
     {
@@ -25,7 +23,6 @@ namespace Luo2.Gameplay
 
         [Header("V29 Dedicated Multi-Frame Action Sets (Zero Reuse)")]
         public Sprite[] idleFrames;
-        public Sprite[] jumpFrames;
         public Sprite[] dodgeFrames;
         public Sprite[] attack1Frames;
         public Sprite[] attack2Frames;
@@ -36,21 +33,13 @@ namespace Luo2.Gameplay
         public bool combo3UsesSkillFrames;
         public Sprite[] hurtFrames;
 
-        [Header("Armed Body 8-Frame Pose Set (far arm hidden for Modular Weapon-Arm Rig)")]
-        public Sprite armedIdleSprite;
-        public Sprite[] armedRunFrames;
-        public Sprite armedAttackSprite;
-        public Sprite armedAttack2Sprite;
-        public Sprite armedHurtSprite;
-
-        [Header("Alternate Form Pose Set (XiaWind / GuardBroken / LuoRage)")]
+        [Header("Alternate Form Pose Set (XiaWind / GuardBroken)")]
         public Sprite altIdleSprite;
         public Sprite[] altIdleFrames;
         public Sprite[] altRunFrames;
         public Sprite altAttackSprite;
         public Sprite altAttack2Sprite;
         public Sprite altHurtSprite;
-        public Sprite[] altJumpFrames;
         public Sprite[] altDodgeFrames;
         public Sprite[] altAttack1Frames;
         public Sprite[] altAttack2Frames;
@@ -59,80 +48,32 @@ namespace Luo2.Gameplay
         public Sprite[] altSkillRecastFrames;
         public Sprite[] altHurtFrames;
 
-        [Header("Finger-Over-Handle Overlays")]
-        public Sprite idleFingerSprite;
-        public Sprite[] runFingerSprites;
-        public Sprite attackFingerSprite;
-        public Sprite attack2FingerSprite;
-        public Sprite hurtFingerSprite;
-
-        [Header("Exact Per-Frame Hand Grip Coordinates")]
-        public Vector2 idleGrip = new Vector2(0.35f, 1.35f);
-        public Vector2[] runGrips = new Vector2[4];
-        public Vector2 attackGrip = new Vector2(0.85f, 1.42f);
-        public Vector2 attack2Grip = new Vector2(0.75f, 1.25f);
-        public Vector2 hurtGrip = new Vector2(0.30f, 1.35f);
-
-        [Header("Per-Frame Far-Shoulder Anchors (Modular Weapon-Arm Rig)")]
-        public Vector2 idleShoulder = new Vector2(0.27f, 1.82f);
-        public Vector2[] runShoulders = new Vector2[4];
-        public Vector2 attackShoulder = new Vector2(0.33f, 1.75f);
-        public Vector2 attack2Shoulder = new Vector2(0.32f, 1.61f);
-        public Vector2 hurtShoulder = new Vector2(0.26f, 1.62f);
-        public Vector2 armHandLocalOffset = new Vector2(0.75f, -0.07f);
-
         [Header("Renderers")]
         public Transform visualRoot;
         public SpriteRenderer bodyRenderer;
-        public SpriteRenderer fingerOverlayRenderer;
-        public Transform weaponArmPivot;
-        public SpriteRenderer weaponArmRenderer;
-        public SpriteRenderer weaponArmFingersRenderer;
-        public Transform weaponPivot;
-        public SpriteRenderer weaponRenderer;
-        public Transform shoulderCannonPivot;
-        public SpriteRenderer shoulderCannonRenderer;
         public Transform shadowTransform;
 
         public int Facing { get; private set; } = 1;
         public PoseState CurrentPose { get; private set; } = PoseState.Idle;
         public bool IsAlternateFormActive { get; private set; }
         public float CurrentAltitude { get; private set; }
-        public float ActiveArmRestDeg { get; private set; }
-        public float ActiveWristRestDeg { get; private set; }
-        public bool IsUsingModularArm =>
-            !IsAlternateFormActive && weaponArmPivot != null && weaponArmRenderer != null && _assignedWeaponSprite != null;
 
         [Header("Locomotion Stride Style")]
-        public bool scaleBoostOnAlternateForm = false;
         public float strideRateMultiplier = 1.65f;
         public float strideBobHeight = 0.03f;
         public float runForwardLeanDeg = 1.5f;
 
-        private Sprite _assignedWeaponSprite;
-        private HeroId _heroId = HeroId.Luo;
-        private WeaponId _weaponId = WeaponId.None;
-        private AttackMotionStyle _activeStyle = AttackMotionStyle.HorizontalStrike;
-        private Vector2 _weaponGripOffset;
-        private float _assignedWeaponScale = 0.44f;
-        private float _armRestAngle;
-        private float _restWeaponAngle = 28f;
         private float _stridePhase;
         private float _poseLockTimer;
         private float _flashTimer;
         private float _swingTimer = -1f;
         private float _swingDuration = 0.22f;
-        private float _swingStartDeg;
-        private float _swingEndDeg;
         private float _anticipationTimer;
         private float _anticipationDuration = 0.10f;
         private float _landingSquashTimer;
         private float _landingSquashDuration = 0.10f;
-        private float _cannonRecoilTimer;
         private Vector3 _baseScale = Vector3.one;
         private float _groundY;
-        private Vector2 _currentActiveGrip;
-        private Vector2 _currentActiveShoulder;
 
         // V29 Clip Sequencer for multi-frame attacks, skills, skill recasts, and hurts
         private Sprite[] _activeClip;
@@ -177,8 +118,6 @@ namespace Luo2.Gameplay
             if (visualRoot != null)
                 _baseScale = new Vector3(Mathf.Abs(visualRoot.localScale.x), visualRoot.localScale.y, 1f);
             _groundY = transform.position.y;
-            _currentActiveGrip = idleGrip;
-            _currentActiveShoulder = idleShoulder;
         }
 
         public void SetGroundReferenceY(float groundY) => _groundY = groundY;
@@ -189,11 +128,6 @@ namespace Luo2.Gameplay
             int baseOrder = 20 + Mathf.Clamp(Mathf.RoundToInt((-groundY - 2.6f) * 20f), 0, 56) * 4;
             if (isGhost) baseOrder = Mathf.Max(12, baseOrder - 2);
             if (bodyRenderer != null) bodyRenderer.sortingOrder = baseOrder;
-            if (weaponArmRenderer != null) weaponArmRenderer.sortingOrder = baseOrder - 3;
-            if (weaponRenderer != null) weaponRenderer.sortingOrder = baseOrder - 2;
-            if (weaponArmFingersRenderer != null) weaponArmFingersRenderer.sortingOrder = baseOrder - 1;
-            if (fingerOverlayRenderer != null) fingerOverlayRenderer.sortingOrder = baseOrder + 2;
-            if (shoulderCannonRenderer != null) shoulderCannonRenderer.sortingOrder = baseOrder + 1;
         }
 
         public void SetFacing(int dir)
@@ -212,74 +146,15 @@ namespace Luo2.Gameplay
             if (IsAlternateFormActive == active) return;
             IsAlternateFormActive = active;
             _activeClip = null;
-            RefreshWeaponVisibility();
             _poseLockTimer = 0f;
-            ApplyFrame(ActiveIdle, ActiveIdleFinger, idleGrip, idleShoulder, force: true);
-        }
-
-        public void SetShoulderCannonActive(bool active)
-        {
-            if (shoulderCannonRenderer != null)
-                shoulderCannonRenderer.enabled = active;
-        }
-
-        public void TriggerShoulderCannonRecoil() => _cannonRecoilTimer = 0.14f;
-
-        public void SetWeaponSprite(Sprite sprite, float scale = 0.44f, float restAngleDeg = 28f)
-            => SetWeaponContext(_heroId, _weaponId, sprite, scale, 0f, restAngleDeg, Vector2.zero);
-
-        public void SetWeaponContext(HeroId hero, WeaponId weapon, Sprite sprite, float scale, float restAngleDeg, Vector2 gripOffset)
-            => SetWeaponContext(hero, weapon, sprite, scale, 0f, restAngleDeg, gripOffset);
-
-        public void SetWeaponContext(HeroId hero, WeaponId weapon, Sprite sprite, float scale, float armRestDeg, float wristRestDeg, Vector2 gripOffset)
-        {
-            _heroId = hero;
-            _weaponId = weapon;
-            _assignedWeaponSprite = sprite;
-            _assignedWeaponScale = scale;
-            _armRestAngle = armRestDeg;
-            _restWeaponAngle = wristRestDeg;
-            ActiveArmRestDeg = armRestDeg;
-            ActiveWristRestDeg = wristRestDeg;
-            _weaponGripOffset = gripOffset;
-            RefreshWeaponVisibility();
-            ApplyFrameForPose(CurrentPose, force: true);
-        }
-
-        private void RefreshWeaponVisibility()
-        {
-            bool showWeapon = !IsAlternateFormActive && _assignedWeaponSprite != null;
-            bool useModular = showWeapon && weaponArmPivot != null && weaponArmRenderer != null;
-
-            if (weaponArmRenderer != null) weaponArmRenderer.enabled = useModular;
-            if (weaponArmFingersRenderer != null) weaponArmFingersRenderer.enabled = useModular && weaponArmFingersRenderer.sprite != null;
-            if (weaponRenderer != null)
-            {
-                weaponRenderer.sprite = showWeapon ? _assignedWeaponSprite : null;
-                weaponRenderer.enabled = showWeapon;
-            }
-            if (fingerOverlayRenderer != null)
-                fingerOverlayRenderer.enabled = showWeapon && !useModular && fingerOverlayRenderer.sprite != null;
-            if (weaponPivot != null)
-                weaponPivot.localScale = Vector3.one * _assignedWeaponScale;
-            if (useModular)
-            {
-                weaponArmPivot.localPosition = _currentActiveShoulder;
-                weaponArmPivot.localRotation = Quaternion.Euler(0f, 0f, _armRestAngle);
-                weaponPivot.localPosition = armHandLocalOffset + _weaponGripOffset;
-                weaponPivot.localRotation = Quaternion.Euler(0f, 0f, _restWeaponAngle);
-            }
+            ApplyFrame(ActiveIdle);
         }
 
         private static bool HasFrames(Sprite[] arr) => arr != null && arr.Length > 0 && arr[0] != null;
 
         private Sprite ActiveIdle =>
             (IsAlternateFormActive && altIdleSprite != null) ? altIdleSprite
-            : (IsUsingModularArm && armedIdleSprite != null) ? armedIdleSprite
             : idleSprite;
-
-        private Sprite[] ActiveIdleFrames =>
-            (IsAlternateFormActive && HasFrames(altIdleFrames)) ? altIdleFrames : idleFrames;
 
         private Sprite CurrentIdleFrame()
         {
@@ -291,11 +166,7 @@ namespace Luo2.Gameplay
 
         private Sprite[] ActiveRunFrames =>
             (IsAlternateFormActive && HasFrames(altRunFrames)) ? altRunFrames
-            : (IsUsingModularArm && HasFrames(armedRunFrames)) ? armedRunFrames
             : runFrames;
-
-        private Sprite[] ActiveJumpFrames =>
-            (IsAlternateFormActive && HasFrames(altJumpFrames)) ? altJumpFrames : jumpFrames;
 
         private Sprite[] ActiveDodgeFrames =>
             (IsAlternateFormActive && HasFrames(altDodgeFrames)) ? altDodgeFrames : dodgeFrames;
@@ -335,17 +206,14 @@ namespace Luo2.Gameplay
 
         private Sprite ActiveAttack =>
             (IsAlternateFormActive && altAttackSprite != null) ? altAttackSprite
-            : (IsUsingModularArm && armedAttackSprite != null) ? armedAttackSprite
             : (attackSprite != null ? attackSprite : idleSprite);
 
         private Sprite ActiveAttack2 =>
             (IsAlternateFormActive && altAttack2Sprite != null) ? altAttack2Sprite
-            : (IsUsingModularArm && armedAttack2Sprite != null) ? armedAttack2Sprite
             : (attack2Sprite != null ? attack2Sprite : ActiveAttack);
 
         private Sprite ActiveHurt =>
             (IsAlternateFormActive && altHurtSprite != null) ? altHurtSprite
-            : (IsUsingModularArm && armedHurtSprite != null) ? armedHurtSprite
             : (hurtSprite != null ? hurtSprite : idleSprite);
 
         private Sprite ActiveRun(int i)
@@ -354,11 +222,6 @@ namespace Luo2.Gameplay
             if (HasFrames(arr)) return arr[i % arr.Length] ?? ActiveIdle;
             return ActiveIdle;
         }
-
-        private Vector2 ActiveRunShoulder(int i) =>
-            (runShoulders != null && runShoulders.Length > 0) ? runShoulders[i % runShoulders.Length] : idleShoulder;
-
-        private Sprite ActiveIdleFinger => IsAlternateFormActive ? null : idleFingerSprite;
 
         private static PoseState ComboIdxToPose(int comboIdx)
         {
@@ -377,7 +240,7 @@ namespace Luo2.Gameplay
             _clipElapsed = 0f;
             _clipDuration = Mathf.Max(0.05f, duration);
             if (_activeClip != null)
-                ApplyFrame(_activeClip[0], null, attackGrip, attackShoulder, force: true);
+                ApplyFrame(_activeClip[0], force: true);
         }
 
         private Sprite EvaluateActiveClip()
@@ -407,67 +270,62 @@ namespace Luo2.Gameplay
                     int ci = pose == PoseState.AttackA ? 0 : (pose == PoseState.AttackB ? 1 : 2);
                     var seq = ActiveAttackFramesForCombo(ci);
                     Sprite s = seq != null ? seq[seq.Length - 1] : (ci == 1 ? ActiveAttack2 : ActiveAttack);
-                    ApplyFrame(s, IsAlternateFormActive ? null : (ci == 1 ? attack2FingerSprite : attackFingerSprite),
-                        ci == 1 ? attack2Grip : attackGrip, ci == 1 ? attack2Shoulder : attackShoulder, force);
+                    ApplyFrame(s, force);
                     break;
                 }
                 case PoseState.Skill:
                 {
                     var seq = ActiveSkillFrames(false);
                     Sprite s = seq != null ? seq[0] : (skillSprite != null ? skillSprite : ActiveAttack2);
-                    ApplyFrame(s, null, attack2Grip, attack2Shoulder, force);
+                    ApplyFrame(s, force);
                     break;
                 }
                 case PoseState.SkillRecast:
                 {
                     var seq = ActiveSkillFrames(true);
                     Sprite s = seq != null ? seq[0] : ActiveAttack2;
-                    ApplyFrame(s, null, attack2Grip, attack2Shoulder, force);
+                    ApplyFrame(s, force);
                     break;
                 }
                 case PoseState.Hurt:
                 {
                     var hf = ActiveHurtFrames;
-                    ApplyFrame(HasFrames(hf) ? hf[0] : ActiveHurt, IsAlternateFormActive ? null : hurtFingerSprite, hurtGrip, hurtShoulder, force);
+                    ApplyFrame(HasFrames(hf) ? hf[0] : ActiveHurt, force);
                     break;
                 }
                 case PoseState.Jump:
                 {
-                    var jf = ActiveJumpFrames;
-                    ApplyFrame(HasFrames(jf) ? jf[0] : ActiveRun(0), null, idleGrip, idleShoulder, force);
+                    ApplyFrame(ActiveRun(0));
                     break;
                 }
                 case PoseState.Dodge:
                 {
                     var df = ActiveDodgeFrames;
-                    ApplyFrame(HasFrames(df) ? df[Mathf.Min(1, df.Length - 1)] : ActiveRun(0), null, idleGrip, idleShoulder, force);
+                    ApplyFrame(HasFrames(df) ? df[Mathf.Min(1, df.Length - 1)] : ActiveRun(0), force);
                     break;
                 }
                 case PoseState.Run:
                 {
                     int len = HasFrames(ActiveRunFrames) ? ActiveRunFrames.Length : 1;
                     int fi = Mathf.FloorToInt(_stridePhase) % len;
-                    Sprite rf = (!IsAlternateFormActive && runFingerSprites != null && fi < runFingerSprites.Length) ? runFingerSprites[fi] : null;
-                    Vector2 rg = (runGrips != null && fi < runGrips.Length) ? runGrips[fi] : idleGrip;
-                    ApplyFrame(ActiveRun(fi), rf, rg, ActiveRunShoulder(fi), force);
+                    ApplyFrame(ActiveRun(fi));
                     break;
                 }
                 default:
-                    ApplyFrame(ActiveIdle, ActiveIdleFinger, idleGrip, idleShoulder, force);
+                    ApplyFrame(ActiveIdle, force);
                     break;
             }
         }
 
-        public void PlayAnticipationPose(float startupSeconds, AttackMotionStyle style)
+        public void PlayAnticipationPose(float startupSeconds)
         {
             _anticipationDuration = Mathf.Max(0.04f, startupSeconds);
             _anticipationTimer = _anticipationDuration;
-            _activeStyle = style;
             _swingTimer = -1f;
             _activeClip = null;
             _poseLockTimer = Mathf.Max(_poseLockTimer, startupSeconds + 0.05f);
             CurrentPose = PoseState.Idle;
-            ApplyFrame(ActiveIdle, ActiveIdleFinger, idleGrip, idleShoulder);
+            ApplyFrame(ActiveIdle);
         }
 
         // 5-frame attack clip layout: windup/in-between/STRIKE/in-between/recover.
@@ -482,17 +340,16 @@ namespace Luo2.Gameplay
             return part;
         }
 
-        public void PlayAttackWindup(int comboIdx, float startupSeconds, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
+        public void PlayAttackWindup(int comboIdx, float startupSeconds)
         {
             var seq = ActiveAttackFramesForCombo(comboIdx);
             if (seq == null)
             {
-                PlayAnticipationPose(startupSeconds, style);
+                PlayAnticipationPose(startupSeconds);
                 return;
             }
             _anticipationDuration = Mathf.Max(0.04f, startupSeconds);
             _anticipationTimer = _anticipationDuration;
-            _activeStyle = style;
             _swingTimer = -1f;
             CurrentPose = ComboIdxToPose(comboIdx);
             _poseLockTimer = Mathf.Max(_poseLockTimer, startupSeconds + 0.04f);
@@ -505,19 +362,18 @@ namespace Luo2.Gameplay
             if (strikeIdx >= 2)
                 StartClip(Slice(seq, 0, strikeIdx), startupSeconds, new[] { 0.62f });
             else
-                ApplyFrame(seq[0], null, attackGrip, attackShoulder, force: true);
+                ApplyFrame(seq[0], force: true);
         }
 
-        public void PlayAttackStrike(int comboIdx, float lockSeconds, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
+        public void PlayAttackStrike(int comboIdx, float lockSeconds)
         {
             var seq = ActiveAttackFramesForCombo(comboIdx);
             if (seq == null)
             {
-                PlayAttackPose(lockSeconds, useSecondaryPose: (comboIdx % 2) == 1, style: style);
+                PlayAttackPose(lockSeconds, useSecondaryPose: (comboIdx % 2) == 1);
                 return;
             }
             _anticipationTimer = 0f;
-            _activeStyle = style;
             _swingDuration = Mathf.Max(0.10f, lockSeconds);
             _swingTimer = 0f;
             CurrentPose = ComboIdxToPose(comboIdx);
@@ -539,19 +395,18 @@ namespace Luo2.Gameplay
             else if (tail.Length == 2)
                 StartClip(tail, lockSeconds, new[] { 0.55f });
             else
-                ApplyFrame(tail[0], null, attackGrip, attackShoulder, force: true);
+                ApplyFrame(tail[0], force: true);
         }
 
-        public void PlayAttackClip(int comboIdx, float lockSeconds, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
+        public void PlayAttackClip(int comboIdx, float lockSeconds)
         {
             var seq = ActiveAttackFramesForCombo(comboIdx);
             if (seq == null)
             {
-                PlayAttackPose(lockSeconds, useSecondaryPose: (comboIdx % 2) == 1, style: style);
+                PlayAttackPose(lockSeconds, useSecondaryPose: (comboIdx % 2) == 1);
                 return;
             }
             _anticipationTimer = 0f;
-            _activeStyle = style;
             _swingDuration = Mathf.Max(0.10f, lockSeconds);
             _swingTimer = 0f;
             CurrentPose = ComboIdxToPose(comboIdx);
@@ -581,30 +436,27 @@ namespace Luo2.Gameplay
             _landingSquashTimer = _landingSquashDuration;
         }
 
-        public void PlayAttackPose(float lockSeconds, bool useSecondaryPose, float startAngleDeg = 65f, float endAngleDeg = -35f, AttackMotionStyle style = AttackMotionStyle.HorizontalStrike)
+        public void PlayAttackPose(float lockSeconds, bool useSecondaryPose)
         {
             _anticipationTimer = 0f;
-            bool effSecondary = useSecondaryPose && _weaponId != WeaponId.NailPistol;
+            bool effSecondary = useSecondaryPose;
             int ci = effSecondary ? 1 : 0;
             var seq = ActiveAttackFramesForCombo(ci);
             CurrentPose = effSecondary ? PoseState.AttackB : PoseState.AttackA;
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
             _swingDuration = Mathf.Max(0.10f, lockSeconds);
             _swingTimer = 0f;
-            _swingStartDeg = startAngleDeg;
-            _swingEndDeg = endAngleDeg;
-            _activeStyle = style;
             _activeClip = null;
 
             if (seq != null)
             {
-                ApplyFrame(seq[seq.Length - 1], null, effSecondary ? attack2Grip : attackGrip, effSecondary ? attack2Shoulder : attackShoulder, force: true);
+                ApplyFrame(seq[seq.Length - 1], force: true);
                 return;
             }
             if (effSecondary)
-                ApplyFrame(ActiveAttack2, IsAlternateFormActive ? null : attack2FingerSprite, attack2Grip, attack2Shoulder);
+                ApplyFrame(ActiveAttack2);
             else
-                ApplyFrame(ActiveAttack, IsAlternateFormActive ? null : attackFingerSprite, attackGrip, attackShoulder);
+                ApplyFrame(ActiveAttack);
         }
 
         public void PlaySkillClip(float lockSeconds, bool isRecast = false)
@@ -614,7 +466,6 @@ namespace Luo2.Gameplay
             _poseLockTimer = Mathf.Max(_poseLockTimer, lockSeconds);
             _swingDuration = Mathf.Max(0.14f, lockSeconds);
             _swingTimer = 0f;
-            _activeStyle = AttackMotionStyle.HorizontalStrike;
 
             var seq = ActiveSkillFrames(isRecast);
             if (seq != null)
@@ -624,10 +475,8 @@ namespace Luo2.Gameplay
             }
             _activeClip = null;
             Sprite s = skillSprite != null ? skillSprite : ActiveAttack2;
-            ApplyFrame(s, null, attack2Grip, attack2Shoulder, force: true);
+            ApplyFrame(s, force: true);
         }
-
-        public void PlaySkillPose(float lockSeconds) => PlaySkillClip(lockSeconds, isRecast: false);
 
         // Ailisi: hold the charge pose while Luo charges his skill
         public void PlayChargePose(float lockSeconds)
@@ -640,7 +489,7 @@ namespace Luo2.Gameplay
             _activeClip = null;
             Sprite s = skillChargeSprite != null ? skillChargeSprite
                 : (skillFrames != null && skillFrames.Length > 0 ? skillFrames[0] : ActiveAttack2);
-            ApplyFrame(s, null, attack2Grip, attack2Shoulder, force: true);
+            ApplyFrame(s, force: true);
         }
 
         public void PlayHurtPose(float lockSeconds)
@@ -658,7 +507,7 @@ namespace Luo2.Gameplay
                 return;
             }
             _activeClip = null;
-            ApplyFrame(ActiveHurt, IsAlternateFormActive ? null : hurtFingerSprite, hurtGrip, hurtShoulder);
+            ApplyFrame(ActiveHurt);
         }
 
         // v44: riot-shield brace. The shield stays up and vertical:
@@ -676,7 +525,7 @@ namespace Luo2.Gameplay
             _braceTimer = _braceDuration;
             _flashTimer = 0f;
             if (bodyRenderer != null) bodyRenderer.color = Color.white;
-            ApplyFrame(ActiveIdle, null, hurtGrip, hurtShoulder, force: true);
+            ApplyFrame(ActiveIdle, force: true);
         }
 
         public void TriggerFlash(Color tint, float duration = 0.10f)
@@ -706,7 +555,7 @@ namespace Luo2.Gameplay
                 CurrentPose = PoseState.Dodge;
                 var df = ActiveDodgeFrames;
                 int di = Mathf.Clamp(Mathf.FloorToInt(Mathf.Clamp01(dashProgress01) * df.Length), 0, df.Length - 1);
-                ApplyFrame(df[di], null, idleGrip, idleShoulder);
+                ApplyFrame(df[di]);
             }
             else if (_poseLockTimer > 0f)
             {
@@ -715,7 +564,7 @@ namespace Luo2.Gameplay
                 {
                     _clipElapsed += dt;
                     Sprite cs = EvaluateActiveClip();
-                    if (cs != null) ApplyFrame(cs, null, attackGrip, attackShoulder);
+                    if (cs != null) ApplyFrame(cs);
                     if (_poseLockTimer <= 0f) _activeClip = null;
                 }
             }
@@ -725,28 +574,12 @@ namespace Luo2.Gameplay
                 if (!grounded)
                 {
                     CurrentPose = PoseState.Jump;
-                    var jf = ActiveJumpFrames;
-                    if (HasFrames(jf))
-                    {
-                        float jumpU;
-                        if (CurrentAltitude < 0.25f && verticalVel > 2f) jumpU = 0f;
-                        else if (verticalVel > 5f) jumpU = 0.22f;
-                        else if (verticalVel > 1.5f) jumpU = 0.42f;
-                        else if (verticalVel >= -1.5f) jumpU = 0.58f;
-                        else if (verticalVel >= -5f) jumpU = 0.78f;
-                        else jumpU = 0.95f;
-                        int ji = Mathf.Clamp(Mathf.FloorToInt(jumpU * jf.Length), 0, jf.Length - 1);
-                        ApplyFrame(jf[ji], null, idleGrip, idleShoulder);
-                    }
-                    else
-                    {
-                        ApplyFrame(ActiveRun(0), null, idleGrip, ActiveRunShoulder(0));
-                    }
+                    ApplyFrame(ActiveRun(0));
                 }
                 else if (isDashing)
                 {
                     CurrentPose = PoseState.Dodge;
-                    ApplyFrame(ActiveRun(0), null, idleGrip, ActiveRunShoulder(0));
+                    ApplyFrame(ActiveRun(0));
                 }
                 else if (absSpeed > 0.35f)
                 {
@@ -755,22 +588,20 @@ namespace Luo2.Gameplay
                     _stridePhase += rate * dt;
                     int frameIdx = Mathf.FloorToInt(_stridePhase) % runCount;
                     CurrentPose = PoseState.Run;
-                    Sprite rFng = (!IsAlternateFormActive && runFingerSprites != null && frameIdx < runFingerSprites.Length) ? runFingerSprites[frameIdx] : null;
-                    Vector2 rGrp = (runGrips != null && frameIdx < runGrips.Length) ? runGrips[frameIdx] : idleGrip;
-                    ApplyFrame(ActiveRun(frameIdx), rFng, rGrp, ActiveRunShoulder(frameIdx));
+                    ApplyFrame(ActiveRun(frameIdx));
                 }
                 else
                 {
                     CurrentPose = PoseState.Idle;
                     _stridePhase = 0f;
-                    ApplyFrame(CurrentIdleFrame(), ActiveIdleFinger, idleGrip, idleShoulder);
+                    ApplyFrame(CurrentIdleFrame());
                 }
             }
 
             if (visualRoot != null)
             {
-                float sx = _baseScale.x * _frameScale * (scaleBoostOnAlternateForm && IsAlternateFormActive ? 1.06f : 1f);
-                float sy = _baseScale.y * _frameScale * (scaleBoostOnAlternateForm && IsAlternateFormActive ? 1.05f : 1f);
+                float sx = _baseScale.x * _frameScale;
+                float sy = _baseScale.y * _frameScale;
                 Vector3 localPos = Vector3.zero;
                 float bodyTiltDeg = 0f;
 
@@ -866,30 +697,6 @@ namespace Luo2.Gameplay
             }
             UpdateDepthSorting(transform.position.y);
 
-            if (IsUsingModularArm)
-            {
-                weaponArmPivot.localPosition = _currentActiveShoulder;
-                weaponArmPivot.localRotation = Quaternion.Euler(0f, 0f, _armRestAngle);
-                if (weaponPivot != null)
-                {
-                    weaponPivot.localPosition = armHandLocalOffset + _weaponGripOffset;
-                    weaponPivot.localRotation = Quaternion.Euler(0f, 0f, _restWeaponAngle);
-                }
-            }
-            else if (weaponPivot != null)
-            {
-                weaponPivot.localPosition = _currentActiveGrip + _weaponGripOffset;
-                weaponPivot.localRotation = Quaternion.Euler(0f, 0f, _restWeaponAngle);
-            }
-
-            if (shoulderCannonPivot != null && shoulderCannonRenderer != null && shoulderCannonRenderer.enabled)
-            {
-                if (_cannonRecoilTimer > 0f) _cannonRecoilTimer -= dt;
-                float kick = _cannonRecoilTimer > 0f ? -0.14f : 0f;
-                float bob = Mathf.Sin(Time.time * 5.0f) * 0.04f;
-                shoulderCannonPivot.localPosition = new Vector3(-0.08f + kick, 1.48f + bob, 0f);
-            }
-
             if (shadowTransform != null)
             {
                 float heightAboveGround = Mathf.Max(0f, CurrentAltitude);
@@ -899,7 +706,7 @@ namespace Luo2.Gameplay
             }
         }
 
-        private void ApplyFrame(Sprite bodySpr, Sprite fingerSpr, Vector2 gripLocal, Vector2 shoulderLocal, bool force = false)
+        private void ApplyFrame(Sprite bodySpr, bool force = false)
         {
             if (bodyRenderer != null && bodySpr != null && bodyRenderer.sprite != bodySpr)
             {
@@ -910,16 +717,6 @@ namespace Luo2.Gameplay
             {
                 _frameScale = LuoFrameScale(bodySpr);
             }
-
-            bool useModular = IsUsingModularArm;
-            if (fingerOverlayRenderer != null)
-            {
-                fingerOverlayRenderer.sprite = fingerSpr;
-                fingerOverlayRenderer.enabled = !IsAlternateFormActive && !useModular && fingerSpr != null && weaponRenderer != null && weaponRenderer.enabled;
-            }
-
-            _currentActiveGrip = gripLocal;
-            _currentActiveShoulder = shoulderLocal;
         }
     }
 }

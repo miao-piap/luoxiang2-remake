@@ -26,11 +26,8 @@ namespace Luo2.Gameplay
     }
 
     /// <summary>
-    /// V11 Seamless 220-Unit Backtrackable Chapter 1 Director (2.5D XY Belt-Scroller):
-    /// - Zone 1-1 (0..74, Dusk Street): Basic Move & Attack + Wrench pickup. Guard reveals Heavy Charge!
-    /// - Zone 1-2 (74..148, Neon Night Market): Xia Weisong joins! Unlocks Partner Swap & Gold Parry!
-    /// - Zone 1-3 (148..220, Hegang Plaza): Unlocks Trait Gauge; Boss Wu Shurui unlocks Ultimate!
-    /// - TRUE FREE BACKTRACKING: whenever no wave lock is active, left boundary ALWAYS opens to x=0!
+    /// Chapter 1 director (2.5D XY belt-scroller): gate tutorial,
+    /// post-gate ambush/shop/team tutorials and stage mechanisms.
     /// </summary>
     public enum GateTutorialPhase
     {
@@ -71,9 +68,7 @@ namespace Luo2.Gameplay
         public float bossTriggerX = 192.0f;
         public float bossSpawnX = 204.0f;
 
-        public WeaponPickup2D[] weaponPickups;
         public BreakableProp2D[] breakables;
-        public StreetHazard2D[] streetHazards;
         public HegangVillageGate2D entranceGate;
 
         [Header("V27 Loot Drop Sprites")]
@@ -116,7 +111,6 @@ namespace Luo2.Gameplay
         private readonly List<EnemyActor2D> _spawnedEnemies = new List<EnemyActor2D>();
         private readonly HashSet<int> _triggeredWaves = new HashSet<int>();
         private bool _bossSpawnedThisStage;
-        private bool _guidedParrySlowMoShown;
         private bool _shieldWarnDialogueShown;
         private bool _zone2DialogueShown;
         private bool _zone3DialogueShown;
@@ -257,7 +251,6 @@ namespace Luo2.Gameplay
             SaveService.ResetRunProgress(saveToDisk: true);
             IsChapterCleared = false;
             IsPlaying = true;
-            _guidedParrySlowMoShown = false;
             _shieldWarnDialogueShown = false;
             _zone2DialogueShown = false;
             _zone3DialogueShown = false;
@@ -270,7 +263,7 @@ namespace Luo2.Gameplay
             CombatTokenPool.ResetAll();
 
             // Every mechanism back to its initial state for the new run
-            // (gate locked, hazards/breakables restored, pickups per save).
+            // (gate locked, breakables restored).
             ResetStageMechanisms(gateOpen: false);
 
             ClearSpawnedEnemies();
@@ -360,7 +353,6 @@ namespace Luo2.Gameplay
 
             int resumeStage = SaveService.Data.checkpointIndex >= 2 ? 3
                 : (SaveService.Data.checkpointIndex == 1 ? 2 : Mathf.Clamp(CurrentSubStage, 1, 3));
-            HeroPartyDirector.Instance?.SyncFromSave();
             LoadSubStage(resumeStage, repositionHero: true);
 
             GameFeelDirector.Instance?.ReleaseMenuPauses();
@@ -567,22 +559,13 @@ namespace Luo2.Gameplay
         /// <summary>
         /// Reset every stage mechanism to its initial state for the
         /// entry path being taken (new game / load / continue / debug
-        /// jump): gate locked or open, street hazards and breakables
-        /// restored, weapon pickups refreshed from save. Previously
-        /// hazards were never reset and several entry paths skipped
-        /// mechanisms entirely, leaking state across runs.
+        /// jump): gate locked or open, breakables restored.
         /// </summary>
         private void ResetStageMechanisms(bool gateOpen)
         {
-            if (weaponPickups != null)
-                foreach (var pickup in weaponPickups)
-                    if (pickup != null) pickup.RefreshFromSave();
             if (breakables != null)
                 foreach (var b in breakables)
                     if (b != null) b.ResetForNewRun();
-            if (streetHazards != null)
-                foreach (var h in streetHazards)
-                    if (h != null) h.ResetForNewRun();
             if (entranceGate != null)
             {
                 if (gateOpen) entranceGate.UnlockAndOpen(silent: true);
@@ -658,7 +641,6 @@ namespace Luo2.Gameplay
                 Destroy(go);
                 return null;
             }
-            actor.OnEnteredDaze += HandleEnemyDazed;
             actor.OnDefeated += HandleEnemyDefeated;
             _spawnedEnemies.Add(actor);
             return actor;
@@ -804,24 +786,9 @@ namespace Luo2.Gameplay
             GameplayUiEvents.EmitDialogue(HeroId.Luo, Loc.HeroName(HeroId.Luo), Loc.Get("dlg_teach_swap"), 5.5f, isMandatory: true, voiceKey: "dlg_teach_swap");
         }
 
-        public void NotifyShieldBlockedHero()
-        {
-            // Handled via Xia <= 60% HP potion tutorial flow in V15
-        }
-
         public void NotifyShieldBroken()
         {
             if (TutorialStep < 3) TutorialStep = 3;
-        }
-
-        public void NotifyEnemyWindupStarted(EnemyActor2D attacker)
-        {
-            // Parry freeze disabled in V15
-        }
-
-        private void HandleEnemyDazed(EnemyActor2D enemy)
-        {
-            // Chain window disabled in V15
         }
 
         private void HandleEnemyDefeated(EnemyActor2D enemy)

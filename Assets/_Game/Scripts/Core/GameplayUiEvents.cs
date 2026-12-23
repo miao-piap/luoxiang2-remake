@@ -12,7 +12,6 @@ namespace Luo2.Core
         public static event Action<HeroId?, string, string, float, bool, string> OnShowDialogue;
         public static event Action<string, string, string> OnShowBossIntro;
         public static event Action<bool, string, string> OnSetTutorialCard;
-        public static event Action OnTriggerParryFreeze;
         public static event Action<float, float, Action> OnScreenFadeTransition;
         public static event Action OnDialogueDismissed;
         public static event Action OnClearDialogue;
@@ -29,9 +28,6 @@ namespace Luo2.Core
 
         public static void EmitTutorialCard(bool visible, string title, string body)
             => OnSetTutorialCard?.Invoke(visible, title, body);
-
-        public static void EmitParryFreeze()
-            => OnTriggerParryFreeze?.Invoke();
 
         public static void EmitScreenFadeTransition(float fadeOutSec, float fadeInSec, Action onMidpoint)
             => OnScreenFadeTransition?.Invoke(fadeOutSec, fadeInSec, onMidpoint);

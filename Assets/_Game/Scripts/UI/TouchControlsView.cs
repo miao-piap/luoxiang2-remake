@@ -10,7 +10,7 @@ namespace Luo2.UI
     /// <summary>
     /// True Floating Joystick + Right-hand Action Button Cluster:
     /// - Touching anywhere in the left 44% zone snaps the joystick base directly under the finger.
-    /// - Deadzone 0.13 per PLANNING-BOOK.md; supports downward push + Attack for Luo's Air Slam!
+    /// - Deadzone 0.13 per PLANNING-BOOK.md.
     /// - Genuine GraphicRaycaster targets verified by EventSystem.RaycastAll.
     /// </summary>
     public sealed class TouchControlsView : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
@@ -25,17 +25,11 @@ namespace Luo2.UI
         public ActionPadButton attackPad;
         public ActionPadButton dashPad;
         public ActionPadButton swapPad;
-        public ActionPadButton weaponPad;
-        public ActionPadButton ultPad;
         public ActionPadButton potionPad;
         public ActionPadButton skillPad;
         public ActionPadButton pickupPad;
 
-        public Image attackChargeRing;
-        public Image swapHighlightRing;
         public Text swapLabelText;
-        public Image ultReadyRing;
-        public Text ultLabelText;
         public Text potionLabelText;
         public Image skillIconImg;
         public Sprite luoSkillIcon;
@@ -76,10 +70,6 @@ namespace Luo2.UI
                 dashPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchDash(); };
             if (swapPad != null)
                 swapPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchSwap(); };
-            if (weaponPad != null)
-                weaponPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchCycleWeapon(); };
-            if (ultPad != null)
-                ultPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchUltimate(); };
             if (potionPad != null)
                 potionPad.OnPressChanged = down => { if (down) InputIntentSource.Instance?.TouchHealPotion(); };
             if (skillPad != null)
@@ -135,21 +125,14 @@ namespace Luo2.UI
                 _touchCanvasGroup.interactable = true;
             }
 
-            if (attackChargeRing != null)
-                attackChargeRing.enabled = false;
-
             var party = HeroPartyDirector.Instance;
             if (party != null)
             {
                 if (swapPartnerIcon != null)
                     swapPartnerIcon.sprite = party.ActiveHeroId == HeroId.Luo ? xiaPortrait : luoPortrait;
 
-                if (weaponPad != null) weaponPad.gameObject.SetActive(false);
-                if (ultPad != null) ultPad.gameObject.SetActive(false);
                 if (attackPad != null) attackPad.gameObject.SetActive(party.AttackAndDodgeUnlocked);
                 if (dashPad != null) dashPad.gameObject.SetActive(party.AttackAndDodgeUnlocked);
-                if (swapHighlightRing != null) swapHighlightRing.enabled = false;
-                if (ultReadyRing != null) ultReadyRing.enabled = false;
 
                 if (swapPad != null)
                 {
@@ -272,8 +255,6 @@ namespace Luo2.UI
             attackPad?.ForceRelease();
             dashPad?.ForceRelease();
             swapPad?.ForceRelease();
-            weaponPad?.ForceRelease();
-            ultPad?.ForceRelease();
             potionPad?.ForceRelease();
             skillPad?.ForceRelease();
             pickupPad?.ForceRelease();

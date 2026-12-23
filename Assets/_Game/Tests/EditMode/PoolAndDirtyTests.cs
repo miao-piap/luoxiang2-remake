@@ -31,7 +31,7 @@ namespace Luo2.Tests.EditMode
         [Test]
         public void GetReleaseGet_ReusesSameInstance()
         {
-            var pool = new GameObjectPool<HeroNailProjectile2D>(CreatePooled<HeroNailProjectile2D>);
+            var pool = new GameObjectPool<HeroMagicProjectile2D>(CreatePooled<HeroMagicProjectile2D>);
             var first = pool.Get();
             Assert.IsFalse(first.gameObject.activeSelf, "pool hands out inactive objects");
             first.gameObject.SetActive(true);
@@ -48,8 +48,8 @@ namespace Luo2.Tests.EditMode
         public void ReleaseBeyondCap_DestroysOverflow()
         {
             int destroyed = 0;
-            var pool = new GameObjectPool<HeroNailProjectile2D>(
-                CreatePooled<HeroNailProjectile2D>, maxRetained: 2,
+            var pool = new GameObjectPool<HeroMagicProjectile2D>(
+                CreatePooled<HeroMagicProjectile2D>, maxRetained: 2,
                 destroy: item => { destroyed++; Object.DestroyImmediate(item.gameObject); });
 
             var a = pool.Get();
@@ -67,7 +67,7 @@ namespace Luo2.Tests.EditMode
         [Test]
         public void DoubleRelease_IsNoOp()
         {
-            var pool = new GameObjectPool<HeroNailProjectile2D>(CreatePooled<HeroNailProjectile2D>);
+            var pool = new GameObjectPool<HeroMagicProjectile2D>(CreatePooled<HeroMagicProjectile2D>);
             var item = pool.Get();
             pool.Release(item);
             pool.Release(item);
@@ -78,23 +78,23 @@ namespace Luo2.Tests.EditMode
         [Test]
         public void Get_ResetsProjectileState()
         {
-            var pool = new GameObjectPool<HeroNailProjectile2D>(CreatePooled<HeroNailProjectile2D>);
-            var nail = pool.Get();
-            nail.damage = 999f;
-            nail.poiseDamage = 999f;
-            nail.pierceRemaining = 7;
-            nail.pinsTarget = false;
-            nail.velocity = new Vector2(-3f, 9f);
-            nail.transform.rotation = Quaternion.Euler(0f, 0f, 123f);
-            pool.Release(nail);
+            var pool = new GameObjectPool<HeroMagicProjectile2D>(CreatePooled<HeroMagicProjectile2D>);
+            var proj = pool.Get();
+            proj.damage = 999f;
+            proj.poiseDamage = 999f;
+            proj.pierceRemaining = 7;
+            proj.applyBleed = true;
+            proj.velocity = new Vector2(-3f, 9f);
+            proj.transform.rotation = Quaternion.Euler(0f, 0f, 123f);
+            pool.Release(proj);
 
             var reused = pool.Get();
-            Assert.AreSame(nail, reused);
-            Assert.AreEqual(16f, reused.damage);
-            Assert.AreEqual(7f, reused.poiseDamage);
+            Assert.AreSame(proj, reused);
+            Assert.AreEqual(20f, reused.damage);
+            Assert.AreEqual(14f, reused.poiseDamage);
             Assert.AreEqual(1, reused.pierceRemaining);
-            Assert.IsTrue(reused.pinsTarget);
-            Assert.AreEqual(new Vector2(19f, 0f), reused.velocity);
+            Assert.IsFalse(reused.applyBleed);
+            Assert.AreEqual(Vector2.zero, reused.velocity);
             Assert.AreEqual(Quaternion.identity, reused.transform.rotation);
         }
 
@@ -117,7 +117,7 @@ namespace Luo2.Tests.EditMode
         [Test]
         public void ExternallyDestroyedIdle_IsNotHandedOutAgain()
         {
-            var pool = new GameObjectPool<HeroNailProjectile2D>(CreatePooled<HeroNailProjectile2D>);
+            var pool = new GameObjectPool<HeroMagicProjectile2D>(CreatePooled<HeroMagicProjectile2D>);
             var item = pool.Get();
             pool.Release(item);
             Object.DestroyImmediate(item.gameObject);

@@ -5,28 +5,20 @@ using Luo2.Core;
 namespace Luo2.Gameplay
 {
     /// <summary>
-    /// v51: hero projectile spawning, split out of HeroPartyDirector.
-    /// Owns the four hero projectile pools (rune bolt / shuriken / magic
-    /// blade+kunai / nail) and the Zhuo shuriken recast-window state.
-    /// HeroPartyDirector keeps party/skill state and delegates here;
-    /// sprite references are injected as providers so builder-assigned
-    /// fields on the director are read at spawn time, as before.
-    /// All speeds/damages/timings are the pre-split values, unchanged.
+    /// Hero projectile spawning, split out of HeroPartyDirector (v51).
+    /// Owns the shuriken and magic blade/kunai pools and the Zhuo
+    /// shuriken recast-window state. (The shoulder-cannon rune-bolt
+    /// and nail-pistol pools were removed with those cancelled
+    /// systems in v54.) Speeds/damages/timings unchanged.
     /// </summary>
     public sealed class HeroProjectileSpawner
     {
-        private readonly Func<Sprite> _runeBoltSprite;
-        private readonly Func<Sprite> _nailProjSprite;
         private readonly Func<Sprite> _shurikenProjSprite;
 
-        private readonly GameObjectPool<DwarfRuneBolt2D> _runeBoltPool =
-            new GameObjectPool<DwarfRuneBolt2D>(() => CreatePooled<DwarfRuneBolt2D>("DwarfRuneBolt"));
         private readonly GameObjectPool<ZhuoShuriken2D> _shurikenPool =
             new GameObjectPool<ZhuoShuriken2D>(() => CreatePooled<ZhuoShuriken2D>("ZhuoShuriken"));
         private readonly GameObjectPool<HeroMagicProjectile2D> _magicPool =
             new GameObjectPool<HeroMagicProjectile2D>(() => CreatePooled<HeroMagicProjectile2D>("HeroMagicProj"));
-        private readonly GameObjectPool<HeroNailProjectile2D> _nailPool =
-            new GameObjectPool<HeroNailProjectile2D>(() => CreatePooled<HeroNailProjectile2D>("HeroNailShot"));
 
         private static T CreatePooled<T>(string name) where T : PooledBehaviour
         {
@@ -36,37 +28,9 @@ namespace Luo2.Gameplay
             return go.AddComponent<T>();
         }
 
-        public HeroProjectileSpawner(Func<Sprite> runeBoltSprite, Func<Sprite> nailProjSprite,
-            Func<Sprite> shurikenProjSprite)
+        public HeroProjectileSpawner(Func<Sprite> shurikenProjSprite)
         {
-            _runeBoltSprite = runeBoltSprite;
-            _nailProjSprite = nailProjSprite;
             _shurikenProjSprite = shurikenProjSprite;
-        }
-
-        // ---- Xia shoulder-cannon rune bolts ----
-
-        public void FireDwarfShoulderCannonVolley(HeroController2D xiaHero, int count = 2)
-        {
-            if (xiaHero == null || !xiaHero.gameObject.activeInHierarchy) return;
-            xiaHero.anim?.TriggerShoulderCannonRecoil();
-            int dir = xiaHero.Facing;
-            Vector3 muzzle = xiaHero.transform.position + new Vector3(dir * 0.45f, 1.55f, 0f);
-
-            for (int i = 0; i < count; i++)
-            {
-                var bolt = _runeBoltPool.Get();
-                var go = bolt.gameObject;
-                go.transform.position = muzzle + new Vector3(0f, i * 0.16f, 0f);
-                go.transform.localScale = Vector3.one * 0.65f;
-                var sr = go.GetComponent<SpriteRenderer>();
-                sr.sprite = _runeBoltSprite() != null ? _runeBoltSprite() : Texture2DSpriteCache.WhiteSquare;
-                sr.sortingOrder = SortingOrder.Projectiles + 1;
-                float spreadY = (i - (count - 1) * 0.5f) * 3.5f;
-                bolt.velocity = new Vector2(dir * 16.5f, 2.2f + spreadY);
-                go.SetActive(true);
-            }
-            AudioDirector.Instance?.Play(SfxId.NailFire, 0.18f);
         }
 
         // ---- Zhuo shuriken: throw, recast window, blink ----
@@ -197,27 +161,5 @@ namespace Luo2.Gameplay
             go.SetActive(true);
         }
 
-        // ---- Nail pistol shots ----
-
-        public void SpawnNailProjectile(HeroController2D actor, int dir, float spreadDeg, float speed, float dmg, float poise, bool pins, int pierce)
-        {
-            var nail = _nailPool.Get();
-            var go = nail.gameObject;
-            go.transform.position = actor.transform.position + new Vector3(dir * 0.82f, 1.15f, 0f);
-            go.transform.localScale = new Vector3(dir * 0.85f, 0.85f, 1f);
-            go.transform.rotation = Quaternion.Euler(0f, 0f, spreadDeg * dir);
-            var sr = go.GetComponent<SpriteRenderer>();
-            sr.sprite = _nailProjSprite() != null ? _nailProjSprite() : Texture2DSpriteCache.WhiteSquare;
-            sr.sortingOrder = SortingOrder.Projectiles;
-
-            float rad = spreadDeg * Mathf.Deg2Rad;
-            nail.nailSprite = _nailProjSprite();
-            nail.velocity = new Vector2(dir * Mathf.Cos(rad) * speed, Mathf.Sin(rad) * speed);
-            nail.damage = dmg;
-            nail.poiseDamage = poise;
-            nail.pinsTarget = pins;
-            nail.pierceRemaining = pierce;
-            go.SetActive(true);
-        }
     }
 }

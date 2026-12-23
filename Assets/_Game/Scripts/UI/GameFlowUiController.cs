@@ -37,11 +37,6 @@ namespace Luo2.UI
         public Text titleSaveBtnText;
         public Button titleQuitButton;
         public Text titleQuitBtnText;
-        // Legacy unused slots kept null-safe
-        public Button titleLangButton;
-        public Text titleLangBtnText;
-        public Button titleTouchButton;
-        public Text titleTouchBtnText;
 
         [Header("Pause Panel")]
         public GameObject pausePanel;
@@ -49,7 +44,6 @@ namespace Luo2.UI
         public Text pauseHeroNameText;
         public Text pauseLocationText;
         public Sprite luoPortrait;
-        public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
         public Text pauseTitleText;
         public Button resumeButton;
@@ -66,10 +60,6 @@ namespace Luo2.UI
         public Text pauseBacklogBtnText;
         public Button pauseQuitButton;
         public Text pauseQuitBtnText;
-        public Button pauseLangButton;
-        public Text pauseLangBtnText;
-        public Button pauseTouchButton;
-        public Text pauseTouchBtnText;
 
         [Header("Settings Panel")]
         public GameObject settingsPanel;
@@ -906,10 +896,8 @@ namespace Luo2.UI
             {
                 bool isLuo = party.ActiveHeroId == HeroId.Luo;
                 if (pauseHeroPortraitImg != null)
-                    pauseHeroPortraitImg.sprite = isLuo
-                        ? ((party.IsLuoRedHot && luoRagePortrait != null) ? luoRagePortrait : luoPortrait)
-                        : xiaPortrait;
-                SetText(pauseHeroNameText, Loc.HeroName(party.ActiveHeroId, party.IsActiveHeroTransformed));
+                    pauseHeroPortraitImg.sprite = isLuo ? luoPortrait : xiaPortrait;
+                SetText(pauseHeroNameText, Loc.HeroName(party.ActiveHeroId, false));
             }
             var stage = Chapter1StageDirector.Instance;
             if (stage != null)

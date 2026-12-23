@@ -17,7 +17,6 @@ namespace Luo2.UI
     {
         [Header("Sprites")]
         public Sprite luoPortrait;
-        public Sprite luoRagePortrait;
         public Sprite xiaPortrait;
         public Sprite xiaWindPortrait;
         public Sprite zhuoPortrait;
@@ -92,8 +91,6 @@ namespace Luo2.UI
         public Image bossHpFillImg;
         public GameObject calloutRoot;
         public Text calloutText;
-        // Kept null for AutoSmokeVerifier compatibility (legacy combo counter permanently removed)
-        public Text comboText;
 
         private float _ghostHpFrac = 1f;
         private float _bossGhostHpFrac = 1f;
@@ -274,7 +271,7 @@ namespace Luo2.UI
 
             // Active hero vitals
             if (activeHeroNameText != null)
-                SetTextIfChanged(activeHeroNameText, Loc.HeroName(party.ActiveHeroId, party.IsActiveHeroTransformed));
+                SetTextIfChanged(activeHeroNameText, Loc.HeroName(party.ActiveHeroId, false));
 
             float hpFrac = party.ActiveMaxHp > 0f ? Mathf.Clamp01(party.ActiveHp / party.ActiveMaxHp) : 0f;
             _ghostHpFrac = Mathf.MoveTowards(_ghostHpFrac, hpFrac, Time.unscaledDeltaTime * 0.55f);
@@ -338,10 +335,10 @@ namespace Luo2.UI
                         }
 
                         HeroId hid = CharacterFormMeta.GetBaseHero(f);
-                        Sprite port = GetPortraitForForm(f, party.IsLuoRedHot);
+                        Sprite port = GetPortraitForForm(f);
                         float hpFracRow = party.GetHeroHp(hid) / Mathf.Max(1f, party.GetHeroMaxHp(hid));
                         UpdatePartyRow(i, hid, port, hpFracRow,
-                            party.ActiveSlotIndex == i, party.SwapCooldownRatio, hid == HeroId.Luo && party.IsLuoRedHot);
+                            party.ActiveSlotIndex == i, party.SwapCooldownRatio);
                     }
                 }
             }
@@ -440,12 +437,12 @@ namespace Luo2.UI
             }
         }
 
-        private Sprite GetPortraitForForm(CharacterFormId form, bool luoRage)
+        private Sprite GetPortraitForForm(CharacterFormId form)
         {
             switch (form)
             {
                 case CharacterFormId.LuoClassic:
-                    return (luoRage && luoRagePortrait != null) ? luoRagePortrait : luoPortrait;
+                    return luoPortrait;
                 case CharacterFormId.XiaWind:
                     return xiaWindPortrait != null ? xiaWindPortrait : xiaPortrait;
                 case CharacterFormId.ZhuoNinja:
@@ -456,7 +453,7 @@ namespace Luo2.UI
         }
 
         private void UpdatePartyRow(int index, HeroId heroId, Sprite portrait, float hpFrac,
-            bool isActive, float swapCdRatio, bool traitActive)
+            bool isActive, float swapCdRatio)
         {
             if (partyPortraits != null && index < partyPortraits.Length && partyPortraits[index] != null)
             {
@@ -470,7 +467,7 @@ namespace Luo2.UI
                 SetActiveIfChanged(partyActiveMarkers[index], isActive);
             if (partyNameTexts != null && index < partyNameTexts.Length && partyNameTexts[index] != null)
             {
-                SetTextIfChanged(partyNameTexts[index], Loc.HeroName(heroId, traitActive));
+                SetTextIfChanged(partyNameTexts[index], Loc.HeroName(heroId, false));
                 SetColorIfChanged(partyNameTexts[index], isActive ? ActiveNameColor : StandbyNameColor);
             }
             if (partyHpFillImgs != null && index < partyHpFillImgs.Length && partyHpFillImgs[index] != null)

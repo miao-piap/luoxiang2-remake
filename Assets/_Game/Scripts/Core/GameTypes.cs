@@ -94,15 +94,6 @@ namespace Luo2.Core
         RedUnblockable = 2
     }
 
-    public enum SwapActionKind
-    {
-        None = 0,
-        NormalTag = 1,
-        AssistRelayTag = 2,
-        GoldParryAssist = 3,
-        RedDodgeAssist = 4,
-        ChainFinisher = 5
-    }
 
     public enum MusicState
     {
@@ -191,11 +182,7 @@ namespace Luo2.Core
         public const int Shadows = -5;
         public const int Pickups = 5;
         public const int Enemies = 15;
-        public const int AssistGhostHero = 20;
         public const int ActiveHero = 25;
-        public const int HeldWeapon = 27;
-        public const int HeroFingerOverlay = 29;
-        public const int DwarfShoulderCannon = 31;
         public const int Projectiles = 280;
         public const int TelegraphBadges = 320;
     }
@@ -205,51 +192,13 @@ namespace Luo2.Core
     /// </summary>
     public static class CombatTuning
     {
-        public const float SwapCooldown = 2.60f;
-        public const float DualRelayCooldown = 4.50f;
-        public const float TagInInvuln = 0.15f;
-        public const float RedDodgeInvuln = 0.45f;
-        public const float RedBulletTimeDuration = 0.30f;
-        public const float RedBulletTimeScale = 0.28f;
-
         public const float YellowWindup = 0.62f;
         public const float RedWindup = 0.72f;
-        public const float GoldParryWindow = 0.42f;
 
-        public const int MaxAssistPoints = 4;
-        public const int StartAssistPoints = 2;
-        public const int HitsPerAssistPoint = 8;
-
-        public const float DazeDuration = 4.2f;
-        public const float ChainWindowDuration = 2.5f;
         public const int MaxSimultaneousAttackers = 3;
-
-        public const int NailPistolMaxAmmo = 15;
-        public const float GunPoiseEfficiency = 0.35f;
 
         public const float HitstopLight = 0.04f;
         public const float HitstopHeavy = 0.09f;
         public const float HitstopFinisher = 0.14f;
-
-        public const int MaxBloodPuddles = 30;
-        public const float MaxBloodAlpha = 0.72f;
-
-        public const float ChargeHoldThreshold = 0.28f;
-        public const int NailsForDetonation = 2;
-
-        // Hero Unique Trait & Ultimate Parameters (V11: ~3.5x slower purposeful pacing!)
-        public const float MaxTraitGauge = 100f;
-        public const float LuoRedHotDuration = 12.0f;
-        public const float LuoRedHotDamageMultiplier = 1.55f;
-        public const float XiaOverdriveDuration = 12.0f;
-        public const float MaxUltimateGauge = 100f;
-        public const float TraitPerNormalHit = 2.5f;
-        public const float TraitPerHeavyHit = 4.5f;
-        public const float UltPerNormalHit = 1.8f;
-        public const float UltPerHeavyHit = 3.0f;
-        public const float TraitPerParry = 10f;
-        public const float UltPerParry = 8f;
-        public const float TraitPerHurt = 8f;
-        public const float UltPerHurt = 2f;
     }
 }
